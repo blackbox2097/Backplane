@@ -205,7 +205,8 @@ async def dismiss_device(device_id: str, user=Depends(get_current_user)):
     await execute(
         """INSERT INTO dashboard_dismissals (operator_id, device_id, dismissed_at)
            VALUES ($1,$2,NOW())
-           ON CONFLICT (operator_id, device_id) DO UPDATE SET dismissed_at=NOW()""",
+           ON CONFLICT (operator_id, device_id) WHERE device_id IS NOT NULL
+           DO UPDATE SET dismissed_at=NOW()""",   # DISMISS_DEV_V1: indeks je delimican, WHERE mora da se navede
         user["id"], device_id)
     return {"ok": True}
 

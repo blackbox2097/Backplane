@@ -137,6 +137,10 @@ napraviti git tag `vX.Y.Z`.
   jedan po jedan“) i u patching politici za izabrane servere (redosled = red čekanja uz „Paralelno
   servera“).
 
+### Ispravke
+- Dashboard: upozorenje u listi problematičnih mrežnih uređaja ponovo može da se odbaci (X) —
+  upis odbacivanja je padao u bazi, pa se red samo vraćao. <!-- DISMISS_DEV_V1 -->
+
 ## [1.0.0] — 2026-12-04
 
 Prvo izdanje. Obuhvata sve što je razvijeno od jula 2026: nadzor servera, mrežnih uređaja i
