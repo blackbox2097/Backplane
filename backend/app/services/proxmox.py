@@ -187,3 +187,95 @@ async def test_connection(server: dict) -> dict:
         return {"ok": True, "hostname": node, "durationMs": int((time.time() - start) * 1000)}
     except Exception as e:
         return {"ok": False, "error": str(e), "durationMs": int((time.time() - start) * 1000)}
+
+
+# ── AUTO_POWER_V1 (15.12.2026): restart/gasenje hosta preko API-ja (automatizacija, faza 3b) ──
+# VM-ovi se gase uredno (shutdown, forceStop=0) PRE komande za host -- automation_power.py vodi
+# redosled; ovde su samo API pozivi. Token mora imati VM.PowerMgmt i Sys.PowerMgmt.
+# Isti oblik funkcija kao u esxi.py: power_info, guest_shutdown, running_guests, guest_start,
+# host_power, boot_time. Id gosta: "qemu/101" ili "lxc/102".
+import re as _re
+import time as _time
+
+
+async def _api(client, method: str, path: str, **kw):
+    try:
+        r = await client.request(method, path, **kw)
+    except httpx.RequestError as e:
+        raise ProxmoxConnectionError(f"Proxmox API konekcija neuspesna: {e}") from e
+    if r.status_code >= 400:
+        raise ProxmoxConnectionError(f"Proxmox API greška {r.status_code}: {(r.reason_phrase or '').strip()[:200]}")
+    return r.json().get("data")
+
+
+async def _guests(client, node: str) -> list[dict]:
+    out = []
+    for kind in ("qemu", "lxc"):
+        for g in await _api(client, "GET", f"/nodes/{node}/{kind}") or []:
+            out.append({"id": f"{kind}/{g['vmid']}", "name": g.get("name") or f"{kind}-{g['vmid']}",
+                        "running": g.get("status") == "running"})
+    return out
+
+
+async def power_info(server: dict) -> dict:
+    """Ukljuceni gosti (MAC adrese, autostart) i vreme podizanja hosta. Pre bilo kakvog gasenja
+    proverava prava tokena, da VM-ovi ne ostanu ugaseni a host odbije komandu."""
+    async with _client(server) as client:
+        node = await _get_single_node(client)
+        guests = [g for g in await _guests(client, node) if g["running"]]
+        need = [(f"/nodes/{node}", "Sys.PowerMgmt")] + [(f"/vms/{g['id'].split('/')[1]}", "VM.PowerMgmt") for g in guests]
+        missing = set()
+        for path, priv in need:
+            have = (await _api(client, "GET", "/access/permissions", params={"path": path}) or {}).get(path) or {}
+            if priv not in have:
+                missing.add(priv)
+        if missing:
+            raise ProxmoxConnectionError(f"Proxmox API token nema pravo: {' + '.join(sorted(missing))}")
+        for g in guests:
+            cfg = await _api(client, "GET", f"/nodes/{node}/{g['id']}/config") or {}
+            g["autostart"] = str(cfg.get("onboot") or "0") == "1"
+            g["blocked"] = None
+            g["macs"] = [m.lower() for k, v in cfg.items() if _re.fullmatch(r"net\d+", k)
+                         for m in _re.findall(r"(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}", str(v))]
+        st = await _api(client, "GET", f"/nodes/{node}/status")
+        return {"guests": guests, "boot": _time.time() - int(st.get("uptime") or 0)}
+
+
+async def running_guests(server: dict) -> dict[str, str]:
+    async with _client(server) as client:
+        node = await _get_single_node(client)
+        return {g["id"]: g["name"] for g in await _guests(client, node) if g["running"]}
+
+
+async def _guest_cmd(server: dict, ids: list[str], cmd: str, data: dict | None = None) -> dict[str, str]:
+    errs = {}
+    async with _client(server) as client:
+        node = await _get_single_node(client)
+        for gid in ids:
+            try:
+                await _api(client, "POST", f"/nodes/{node}/{gid}/status/{cmd}", data=data or {})
+            except ProxmoxConnectionError as e:
+                errs[gid] = str(e)
+    return errs
+
+
+async def guest_shutdown(server: dict, ids: list[str], timeout_sec: int) -> dict[str, str]:
+    """Uredno gasenje (ACPI/guest agent); forceStop=0 -- VM se ne ubija ni kad istekne rok."""
+    return await _guest_cmd(server, ids, "shutdown", {"timeout": timeout_sec, "forceStop": 0})
+
+
+async def guest_start(server: dict, ids: list[str]) -> dict[str, str]:
+    return await _guest_cmd(server, ids, "start")
+
+
+async def host_power(server: dict, restart: bool):
+    async with _client(server) as client:
+        node = await _get_single_node(client)
+        await _api(client, "POST", f"/nodes/{node}/status", data={"command": "reboot" if restart else "shutdown"})
+
+
+async def boot_time(server: dict) -> float:
+    async with _client(server) as client:
+        node = await _get_single_node(client)
+        st = await _api(client, "GET", f"/nodes/{node}/status")
+        return _time.time() - int(st.get("uptime") or 0)

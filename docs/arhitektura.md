@@ -319,12 +319,29 @@ kao `snmp.py`).
     {{tenant}} {{rule}} {{message}}` (`template_vars`; naziv događaja na jeziku primaoca —
     `event_catalog.LABEL_EN`).
   - `conditions.maxPerHour` (podrazumevano 10): najviše toliko okidanja pravila na sat
-    (`automation_fires`), preko toga „preskočeno: ograničenje“. Akcija sa `destructive=True` (3b:
-    restart, gašenje): takvo pravilo čuva, menja i briše samo superadmin (`_guard_destructive`);
+    (`automation_fires`), preko toga „preskočeno: ograničenje“. Akcija sa `destructive=True`
+    (restart, gašenje): takvo pravilo čuva, menja i briše samo superadmin (`_guard_destructive`);
     operater ga uključuje/isključuje kroz `PUT …/automation-rules/{id}/enabled`.
   - „Test“: `POST …/automation-rules/test` validira pravilo i vraća plan (`describe_steps`: korak,
     detalj, ciljevi, obuhvat) bez izvršavanja. Posle restarta aplikacije ishodi „u toku“ stariji od
     starta označavaju se kao „prekinuto“ (`recover_pending`).
+  - **Restart, gašenje, Docker, provera patchinga** (AUTO_POWER_V1, `automation_power.py`):
+    `server_restart`, `server_shutdown` (destruktivne), `docker_restart`, `patch_check`. Ishod koraka
+    ima `details` po serveru (`name`, `error` / `downtimeSec` / `updates` / `note`).
+    - Linux: SSH (`patching._Remote`, sudo); Windows/Hyper-V: `conn_dispatch.execute_script` (SSH uz
+      WinRM fallback). Restart je uspešan kad se promeni boot ID, gašenje kad dva kruga zaredom nema
+      odgovora na portu (i na ping, ako je pre gašenja odgovarao).
+    - Proxmox/ESXi: isti oblik funkcija u `proxmox.py` i `esxi.py` (`power_info`, `guest_shutdown`,
+      `running_guests`, `guest_start`, `host_power`, `boot_time`); redosled vodi `_hv_power`: provera
+      prava → VM-ovi (bez sile) → host. VM preko roka → host ostaje upaljen.
+    - Zaštita od gašenja samog sebe: lokalne IP adrese (pri čuvanju i izvršavanju) i MAC adrese
+      VM-ova na hostu (pri izvršavanju).
+    - Rezervacija (`_active`, u memoriji) obuhvata host i povezane VM servere; `server_busy` je vidi kao
+      `power`. Restart utišava preko `patch_mute_until`; gašenje preko `quiet()` — `monitor.py` tada u
+      audit upisuje `details.automation`, pa događaj ne okida pravila, a mejl ide.
+  - **Mejl o neuspehu** (`events._report_failure` → `automation_actions.send_failure`): greška,
+    prekid restartom aplikacije ili preskakanje zbog zauzetog servera. `conditions.notifyFail`
+    (podrazumevano `true`) važi za pravila bez destruktivne akcije; za ostala se šalje uvek.
 
 ## 8. Real-time (WebSocket)
 

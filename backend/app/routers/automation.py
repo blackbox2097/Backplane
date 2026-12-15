@@ -91,6 +91,7 @@ async def _validate(tid: str, body: RuleIn) -> tuple[str, dict, list]:
     if not isinstance(mph, int) or not (1 <= mph <= 1000):
         raise HTTPException(400, "Ogranicenje mora biti od 1 do 1000 okidanja na sat")
     conds["maxPerHour"] = mph
+    conds["notifyFail"] = c.get("notifyFail") is not False     # AUTO_POWER_V1 (destruktivna pravila: uvek)
     if not body.actions:
         raise HTTPException(400, "Pravilo mora imati bar jednu akciju")
     if len(body.actions) > events.MAX_STEPS:

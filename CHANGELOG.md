@@ -136,6 +136,12 @@ napraviti git tag `vX.Y.Z`.
 - **Redosled servera** prevlačenjem mišem: u koraku skripte (uz izbor „istovremeno“ ili „redom,
   jedan po jedan“) i u patching politici za izabrane servere (redosled = red čekanja uz „Paralelno
   servera“).
+- Novi koraci: **restart servera**, **gašenje servera** (Linux i Windows; Proxmox i ESXi preko API-ja,
+  prvo uredno VM-ovi pa host; VM koji se ne ugasi u roku zadržava host upaljenim), **restart Docker
+  kontejnera** i **provera ažuriranja**. Server Manager ne može da ugasi ni restartuje server ni
+  hipervizor na kome sam radi. <!-- AUTO_POWER_V1 -->
+- **Mejl kad pravilo ne uspe** (koji korak, na kom serveru i zašto), odmah i na jeziku primaoca:
+  prekidač po pravilu, podrazumevano uključen i za postojeća pravila; za restart i gašenje uvek.
 
 ### Ispravke
 - Dashboard: upozorenje u listi problematičnih mrežnih uređaja ponovo može da se odbaci (X) —

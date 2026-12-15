@@ -57,6 +57,7 @@ Spisak servera → **Dodaj server**. Forma ima dve kolone.
 - **API host** i **Port** (Proxmox 8006, ESXi 443).
 - Proxmox: **Token ID** (`korisnik@realm!naziv`, npr. `root@pam!servermanager`) i tajni deo
   tokena. Token se pravi u Proxmox-u: Datacenter → Permissions → API Tokens.
+  Za restart i gašenje hosta iz Automatizacije token mora imati `VM.PowerMgmt` i `Sys.PowerMgmt`.
 - ESXi: korisnik i lozinka.
 
 **Docker host** (Linux) — kontejneri se prikazuju u posebnoj sekciji (vidi „VM-ovi i kontejneri“).

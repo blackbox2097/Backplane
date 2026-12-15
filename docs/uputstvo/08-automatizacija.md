@@ -1,7 +1,8 @@
 # 8. Automatizacija
 
 Stranica **Operacije → Automatizacija** sadrži pravila koja sama izvršavaju korake kada se nešto
-desi u aplikaciji. Korak je skripta, pauza, webhook ili mejl. Primeri: kada disk pređe 90 %, pokreni
+desi u aplikaciji. Korak je skripta, pauza, webhook, mejl, restart ili gašenje servera, restart
+Docker kontejnera ili provera ažuriranja. Primeri: kada disk pređe 90 %, pokreni
 čišćenje; kada server ode offline, javi u Teams i pošalji mejl; kada je UPS na bateriji duže od 10
 min, pokreni skriptu na serverima, sačekaj 2 min, pa pokreni drugu.
 
@@ -32,6 +33,9 @@ Automatizacija → **Novo pravilo**:
   pravilo čeka (podrazumevano najduže 30 min), pa se preskače.
 - **Najviše na sat** — pravilo okida najviše toliko puta na sat (podrazumevano 10); preko toga se
   preskače. Štiti od lavine, npr. kad padne ceo tenant i svaki server okine pravilo.
+- **Javi mejlom ako ne uspe** — primaoci alarma odmah dobijaju mejl kad pravilo ne uspe, kad ga
+  prekine restart Server Managera ili kad se preskoči jer je server predugo zauzet: koji korak, na
+  kom serveru i zašto. Podrazumevano uključeno; za pravilo sa restartom ili gašenjem uvek.
 - **Grupa** — pravila se mogu grupisati (dugme **Nova grupa**). Grupe su prikazane kao kartice;
   **Isključi grupu** isključuje sva pravila u njoj. Kad se grupa obriše, njena pravila prelaze u
   „Bez grupe“.
@@ -61,6 +65,10 @@ pomeranje, kanta za uklanjanje). Za svaki korak se bira šta se radi **pri neusp
 | **Sačekaj** | Pauza od 1 do 1440 min pre sledećeg koraka. Čekanje preživljava restart Server Managera. Ne može biti poslednji korak. |
 | **Webhook** | Poziv drugog sistema (HTTP POST sa JSON telom). **Oblik:** Opšti JSON, n8n, Slack, Microsoft Teams ili Telegram — oblik popunjava predlog URL-a i tela, koji se mogu menjati. Prazno telo = sva polja događaja kao JSON (zgodno za n8n). Opciona zaglavlja (npr. `Authorization: Bearer …`). URL i vrednosti zaglavlja se čuvaju šifrovano i posle čuvanja se ne prikazuju (prazno polje pri izmeni = zadrži sačuvano). Poziv traje najduže 10 s, uz jedan ponovni pokušaj ako server ne odgovori ili vrati grešku 5xx. **Proveri TLS sertifikat** se isključuje za sistem sa sopstvenim sertifikatom. |
 | **Mejl** | Mejl **primaocima alarma tenanta** (svako dobija tekst događaja na svom jeziku) ili **posebnim adresama** (uz izbor jezika). Šalje se odmah, mimo sažetka. Prazan naslov ili tekst = podrazumevani (pravilo, događaj, resurs, vrednost, vreme). |
+| **Restart servera** | Restart servera događaja ili izabranih servera (istovremeno ili redom). Uspešan je tek kad se server vrati (najduže 15 min Linux, 45 min Windows, 30 min Proxmox/ESXi). Alarmi i pravila za server miruju tokom restarta. Vidi „Restart i gašenje“. |
+| **Gašenje servera** | Uredno gašenje. Uspešno je kad server prestane da odgovara; server koji je već ugašen preskače se kao uspešan. Server Manager ne može ponovo da uključi server. |
+| **Restart Docker kontejnera** | Kontejner iz događaja (npr. „Kontejner stao“) ili izabrani kontejneri jednog Docker hosta. Uspešan je ako kontejner radi 5 s posle restarta. |
+| **Provera ažuriranja** | Isto što i **Proveri** na stranici Patching; ništa se ne instalira. Zahtev koji čeka odobrenje superadmina se ne poništava (korak je tada neuspešan). |
 
 U tekstu webhook-a i mejla mogu se koristiti zamene: `{{event}}` (naziv događaja), `{{resource}}`
 (server, uređaj…), `{{value}}` (npr. 95% ili ime kontejnera), `{{time}}`, `{{tenant}}`, `{{rule}}`
@@ -84,8 +92,36 @@ Ako se obriše skripta pravila, pravilo se briše. Ako se obriše server koji je
 se iz koraka; pravilo čiji korak ostane bez ijednog servera se briše. Ako se obriše resurs koji
 pravilo prati, uklanja se iz pravila; pravilo kome je to bio jedini resurs se briše.
 
-**Restart i gašenje servera** (u pripremi): pravilo sa takvim korakom može da sačuva, menja i briše
-samo superadmin; operater ga vidi sa katancem i može samo da ga uključi ili isključi.
+## Restart i gašenje
+
+Pravilo sa korakom restart ili gašenje može da sačuva, menja i briše **samo superadmin**; operater
+ga vidi sa katancem i može samo da ga uključi ili isključi.
+
+- **Linux i Windows:** preko SSH-a (Windows i preko WinRM fallback-a). Linux traži korisnika `root`
+  ili sudo lozinku u formi servera.
+- **Proxmox i ESXi:** preko API-ja. Prvo se uredno gase svi VM-ovi i kontejneri, istovremeno, pa tek
+  onda host. Ako se neki VM ne ugasi u roku (**Rok za gašenje VM-ova**, podrazumevano 5 min), host
+  **ostaje upaljen** i korak je neuspešan. Ništa se ne gasi na silu. Ako je redosled VM-ova bitan,
+  napravi ranije korake koji gase pojedine servere.
+- Kod **restarta** hipervizora ponovo se uključuju VM-ovi koji su radili, a nemaju automatsko
+  pokretanje. Ako restart otpadne zbog VM-a koji se nije ugasio, ostali se vraćaju. Kod **gašenja**
+  VM-ovi koji su se ugasili ostaju ugašeni.
+- **Prava:** Proxmox token mora imati `VM.PowerMgmt` i `Sys.PowerMgmt` (token samo za čitanje nije
+  dovoljan). ESXi VM mora imati pokrenut VMware Tools, a besplatna ESXi licenca ne dozvoljava
+  upravljanje preko API-ja. Prava se proveravaju pre gašenja prvog VM-a.
+- **Hyper-V:** VM-ove sprema sam host po njihovom „Automatic Stop Action“ (Save ili Shut down). Ako
+  je neki uključen VM podešen na „Turn off“, korak se ne izvršava.
+- **Server Manager ne može da restartuje ni ugasi server na kome radi, ni hipervizor na kome je
+  njegov VM.** Takav host isključi drugim putem (npr. softverom UPS-a).
+- Korak čeka patching i skripte na serveru i na povezanim VM serverima, najduže koliko piše u
+  „Najduže čekanje“.
+- Server koji je ugasila automatizacija šalje uobičajen mejl da je offline, ali ne okida druga
+  pravila.
+- Ako se Server Manager restartuje usred koraka, pravilo se ne nastavlja: stiže mejl, a stanje
+  servera treba proveriti ručno.
+
+Primer: „UPS na bateriji“, traje duže od 10 min → gašenje servera app-01 i db-01 → gašenje servera
+pve-01.
 
 ## Pravila ponašanja
 
@@ -94,7 +130,7 @@ samo superadmin; operater ga vidi sa katancem i može samo da ga uključi ili is
 - Cooldown se računa po serveru na kome se desio događaj: pravilo za „Svi serveri“ može da se
   pokrene za više servera zaredom, i kada se skripta izvršava na istom izabranom serveru.
 - Izvršavanje koje je pokrenula automatizacija ne može da pokrene drugo pravilo (nema petlji).
-- Za vreme patchinga servera pravila za taj server se ne pokreću: ni „offline“ i „oporavio se“
+- Za vreme patchinga i restarta iz automatizacije pravila za taj server se ne pokreću: ni „offline“ i „oporavio se“
   (restart posle ažuriranja), ni CPU, RAM i disk (povišena potrošnja tokom ažuriranja je
   očekivana).
 - Pravilo može da se privremeno **isključi** i ponovo **uključi** bez brisanja.
@@ -106,7 +142,7 @@ i gde.
 
 Tab **Događaji** prikazuje svaki događaj iz aplikacije (poslednjih 30 dana) i ishod po pravilu:
 **okinuto**, **greška**, **cooldown**, **uslov nije ispunjen** (npr. vrednost ispod praga),
-**čeka do HH:MM** (traje duže od), **čeka (patching u toku)**, **pauza do HH:MM** (korak
+**čeka do HH:MM** (traje duže od), **čeka (patching, skripta, restart ili gašenje u toku)**, **pauza do HH:MM** (korak
 „Sačekaj“), **otkazano** (npr. oporavak), **preskočeno** (i **ograničenje na sat**) ili **van
 vremenskog prozora**. Ispod ishoda je red sa koracima, npr. „1. Skripta web1, web2 ✓ · 2. Webhook
 hooks.slack.com ✗“; prelaz mišem pokazuje grešku. Pravilo koje je bilo usred koraka kada je Server

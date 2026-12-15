@@ -164,6 +164,14 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Tekst je predugacak": ("Tekst je predugačak", "The text is too long"),
     "Telo webhook-a nije ispravan JSON": (None, "The webhook body is not valid JSON"),
     "Neispravna email adresa": (None, "Invalid email address"),
+    # AUTO_POWER_V1
+    "Rok za gasenje VM-ova mora biti od 1 do 60 min": ("Rok za gašenje VM-ova mora biti od 1 do 60 min", "The VM shutdown timeout must be from 1 to 60 min"),
+    "Server Manager radi na ovom serveru": ("Server Manager radi na izabranom serveru, pa ne može da ga restartuje ni ugasi", "Server Manager runs on the selected server, so it cannot restart or shut it down"),
+    "Server Manager radi kao VM na ovom hipervizoru": ("Server Manager radi kao VM na izabranom hipervizoru, pa ne može da ga restartuje ni ugasi", "Server Manager runs as a VM on the selected hypervisor, so it cannot restart or shut it down"),
+    "Dogadjaj nije na kontejneru -- izaberi kontejnere": ("Događaj nije na kontejneru — izaberi kontejnere", "The event is not on a container — choose the containers"),
+    "Izaberi jedan Docker host": (None, "Choose one Docker host"),
+    "Izaberi bar jedan kontejner": (None, "Choose at least one container"),
+    "Izabrani kontejner ne postoji na tom hostu": (None, "The selected container does not exist on that host"),
     # -- patching
     "Patching nije podrzan za ovaj tip servera": ("Patching nije podržan za ovaj tip servera", "Patching is not supported for this server type"),
     "Pokretanje nije pronadjeno": ("Pokretanje nije pronađeno", "Run not found"),

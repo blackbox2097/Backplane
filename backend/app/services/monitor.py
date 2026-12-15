@@ -155,6 +155,10 @@ async def _log_status_transition(srv: dict, old_status: str, new_status: str,
     details = {"name": srv["name"], "from": old_status, "to": new_status}
     if muted:
         details["patching"] = True
+    elif new_status == "offline":   # AUTO_POWER_V1: server je ugasila automatizacija -- mejl da, pravila ne
+        from app.services.automation_power import quiet
+        if quiet(srv["id"]):
+            details["automation"] = True
     if metrics:
         details["cpuPercent"]  = metrics["cpuPercent"]
         details["ramPercent"]  = metrics["ramPercent"]

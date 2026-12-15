@@ -845,6 +845,52 @@ def _fmt_docker_ports(raw: str) -> str:
     return ", ".join(out)
 
 
+async def docker_restart(server: dict, names: list[str]) -> dict[str, str | None]:
+    """AUTO_POWER_V1: docker restart + provera da kontejner posle toga radi. Vraca {ime: greska | None}.
+    Sudo kao list_vms_docker: tek kad korisnik nije u docker grupi (lozinka iz baze ili sudo -n)."""
+    q = [shlex.quote(n) for n in names]
+    script = ("F=0; " + " ".join(f"docker restart {n} >/dev/null || F=1;" for n in q) + " sleep 5; "
+              + " ".join(f"echo {n}'|'$(docker inspect --type container --format "
+                         f"'{{{{.State.Running}}}}|{{{{.State.Restarting}}}}' {n} 2>/dev/null);" for n in q) + " exit $F")
+    base = "sh -c " + shlex.quote(script)
+    limit = 60 + 40 * len(names)
+
+    def _run():
+        client = _connect(server)
+        askpass = None
+        try:
+            out, err, code = _exec(client, base, timeout=limit, deadline=limit)
+            if code != 0 and "permission denied" in (err or "").lower():
+                pw = server.get("_sudo_password")
+                cmd = "sudo -n " + base
+                if pw and server.get("ssh_user", "") != "root":
+                    askpass = f"/tmp/.sm_ask_{''.join(random.choices(string.ascii_lowercase, k=10))}.sh"
+                    _write_remote(client, askpass, f"#!/bin/sh\necho {shlex.quote(pw)}\n")
+                    cmd = f"SUDO_ASKPASS={askpass} sudo -A " + base
+                out, err, code = _exec(client, cmd, timeout=limit, deadline=limit)
+            return out, "\n".join(l for l in (err or "").splitlines() if not l.startswith("[sudo]")).strip(), code
+        finally:
+            if askpass:
+                try:
+                    _exec(client, f"rm -f {askpass}", timeout=10)
+                except Exception:
+                    pass
+            client.close()
+
+    out, err, code = await asyncio.get_running_loop().run_in_executor(None, _run)
+    state = {p[0]: p[1:] for p in (l.strip().split("|") for l in out.splitlines()) if len(p) == 3}
+    res = {}
+    for n in names:
+        mine = [l for l in err.splitlines() if n in l] or err.splitlines()
+        if code != 0 and (n not in state or any(n in l for l in err.splitlines())):
+            res[n] = (mine[0] if mine else f"exit {code}")[:200]
+        elif state.get(n) != ["true", "false"]:
+            res[n] = "kontejner ne radi posle restarta"
+        else:
+            res[n] = None
+    return res
+
+
 async def list_vms_docker(server: dict) -> list[dict]:
     """Lista Docker kontejnera preko SSH (docker ps -a + docker inspect za IP).
     Ako korisnik nije u docker grupi, koristi sudo (askpass sa sudo lozinkom iz

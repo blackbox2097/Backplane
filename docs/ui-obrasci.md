@@ -167,7 +167,10 @@ Svaka lista ima isti raspored:
   pa backend uzima sačuvanu (šifrovanu) vrednost. Tako radi i **Kopiraj** (AUTO_STEPS_V1).
 - **Lista koraka** (pravilo automatizacije): svaki korak je kartica `rounded-lg border
   border-gray-800 bg-gray-900/40 p-3` — redni broj u krugu, `Select` vrste i dugmad gore/dole/ukloni
-  (`btn-ghost`), ispod polja te vrste; „Dodaj korak“ je `btn-secondary` preko cele širine.
+  (`btn-ghost`), ispod polja te vrste; „Dodaj korak“ je `btn-secondary` preko cele širine. Korak sa
+  restartom ili gašenjem nikad nema unapred izabran server (AUTO_POWER_V1).
+- **Opcija koja je u nekom slučaju obavezna** (npr. „Javi mejlom ako ne uspe“ uz restart): checkbox je
+  štikliran i onemogućen, a tekst ispod kaže zašto.
 - **Dugme „Test“** (levo u podnožju, `btn-secondary` sa `FlaskConical`): prikazuje šta bi se
   izvršilo, bez izvršavanja, u okviru `border-brand-700/50 bg-brand-900/30` iznad podnožja. Greška i
   rezultat testa se sami dovode u vidno polje (forma sa više koraka skroluje).

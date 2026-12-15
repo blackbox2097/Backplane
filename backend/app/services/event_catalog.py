@@ -194,12 +194,17 @@ async def _script_busy(tid: str, action: dict, ev: dict) -> str | None:
     return None
 
 
-async def server_busy(sid: str) -> str | None:
-    """Patching ili skripta u toku na serveru (zajednicko za akcije nad serverom)."""
+async def server_busy(sid: str, own: bool = False) -> str | None:
+    """Patching, skripta ili restart/gasenje u toku na serveru (zajednicko za akcije nad serverom).
+    own=True: pita sam restart/gasenje koji je vec rezervisao server (AUTO_POWER_V1) -- gleda se samo
+    stvaran posao, ne rezervacija ni period utisavanja (patch_mute_until)."""
+    from app.services import automation_power
+    if not own and automation_power.active(sid):
+        return "power"
     if await fetchrow(
-            """SELECT 1 FROM servers s WHERE s.id=$1 AND (s.patch_mute_until > NOW() OR EXISTS (
+            """SELECT 1 FROM servers s WHERE s.id=$1 AND ((NOT $2 AND s.patch_mute_until > NOW()) OR EXISTS (
                  SELECT 1 FROM patch_runs r WHERE r.server_id = s.id
-                    AND (r.status IN ('checking', 'running') OR r.reboot_status = 'rebooting')))""", sid):
+                    AND (r.status IN ('checking', 'running') OR r.reboot_status = 'rebooting')))""", sid, own):
         return "patching"
     r = await fetchrow(
         """SELECT e.script_name FROM execution_results er JOIN executions e ON e.id = er.execution_id

@@ -57,6 +57,7 @@ Server list → **Add server**. The form has two columns.
 - **API host** and **Port** (Proxmox 8006, ESXi 443).
 - Proxmox: **Token ID** (`user@realm!name`, e.g. `root@pam!servermanager`) and the token secret. The
   token is created in Proxmox: Datacenter → Permissions → API Tokens.
+  To restart or shut down the host from Automation, the token needs `VM.PowerMgmt` and `Sys.PowerMgmt`.
 - ESXi: user and password.
 
 **Docker host** (Linux) — containers are shown in a separate section (see “VMs and containers”).

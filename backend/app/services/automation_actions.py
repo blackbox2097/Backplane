@@ -240,3 +240,80 @@ async def _run_email(rule: dict, a: dict, ev: dict) -> dict:
 
 
 register_action("email", "Mejl", _run_email, _validate_email, describe=_describe_email)
+
+
+# ── mejl o neuspehu pravila (AUTO_POWER_V1) ───────────────────────────────────
+STEP_LABEL = {   # tip koraka -> (srpski, engleski); nepoznat tip koristi label iz registra
+    "script": ("Skripta", "Script"), "wait": ("Sačekaj", "Wait"), "webhook": ("Webhook", "Webhook"),
+    "email": ("Mejl", "Email"), "server_restart": ("Restart servera", "Server restart"),
+    "server_shutdown": ("Gašenje servera", "Server shutdown"),
+    "docker_restart": ("Restart Docker kontejnera", "Docker container restart"),
+    "patch_check": ("Provera ažuriranja", "Update check"),
+}
+_FAIL_REASON = {
+    "patching": ("Preskočeno: na serveru je predugo trajao patching", "Skipped: patching ran on the server for too long"),
+    "power": ("Preskočeno: na serveru je predugo trajao drugi restart ili gašenje",
+              "Skipped: another restart or shutdown ran on the server for too long"),
+    "interrupted": ("Prekinuto restartom Server Managera -- proveri stanje servera",
+                    "Interrupted by a Server Manager restart -- check the state of the servers"),
+}
+
+
+def _step_label(atype: str, lang: str) -> str:
+    from app.services.events import ACTIONS
+    sr, en = STEP_LABEL.get(atype) or ((ACTIONS.get(atype) or {}).get("label") or atype,) * 2
+    return en if lang == "en" else sr
+
+
+def _failure_lines(actions: list, steps: list, reason: str | None, lang: str) -> list[tuple[str, bool]]:
+    """Redovi izvestaja: (tekst, da li je greska) -- svaki korak, gde i zasto nije uspeo."""
+    from app.services.i18n import translate_text
+    en = lang == "en"
+    out = []
+    if reason:
+        if reason.startswith("script: "):
+            n = translate_text(reason[8:], lang)
+            txt = f"Skipped: the script “{n}” ran on the server for too long" if en else f"Preskočeno: na serveru je predugo trajala skripta „{n}“"
+        else:
+            txt = _FAIL_REASON.get(reason, (reason, reason))[1 if en else 0]
+        out.append((txt, True))
+    for s in steps:
+        head = f"{s['n']}. {_step_label(s.get('type'), lang)}"
+        if s.get("type") == "wait":
+            head += f" {s.get('minutes')} min"
+        if s.get("ok"):
+            out.append((f"{head}: OK", False))
+            continue
+        bad = [(d["name"], d["error"]) for d in s.get("details") or [] if d.get("error")]
+        if bad:
+            out += [(f"{head} -- {n}: {translate_text(e, lang)}", True) for n, e in bad]
+        elif s.get("failed"):
+            out.append((f"{head}: {'failed on' if en else 'nije uspelo na'} {', '.join(s['failed'])}", True))
+        else:
+            out.append((f"{head}: {translate_text(s.get('error') or '', lang) or ('failed' if en else 'nije uspelo')}", True))
+        if s.get("skipped"):
+            out.append((f"{head}: {'not started on' if en else 'nije pokrenuto na'} {', '.join(s['skipped'])}", True))
+    left = [a for a in actions[len(steps):]]
+    if left and reason != "interrupted":
+        names = ", ".join(_step_label(a.get("type"), lang) for a in left)
+        out.append((f"{'Not run' if en else 'Nije izvršeno'}: {names}", True))
+    return out
+
+
+async def send_failure(rule: dict, ev: dict, actions: list, steps: list, reason: str | None = None):
+    """Primaocima alarma tenanta, odmah (mimo digesta), na jeziku primaoca."""
+    from app.services.notify import get_recipients_by_lang, send_email
+    try:
+        for lang, to in (await get_recipients_by_lang(ev["tenant_id"])).items():
+            en = lang == "en"
+            v = await template_vars(rule, ev, lang)
+            subject = f"[Server Manager] [{v['tenant']}] " + ("Automation rule failed: " if en else "Pravilo automatizacije nije uspelo: ") + v["rule"]
+            head = [("Rule" if en else "Pravilo", v["rule"]), ("Event" if en else "Događaj", v["event"]),
+                    ("On" if en else "Na", v["resource"]), ("Time" if en else "Vreme", v["time"])]
+            rows = "".join(f"<div><b>{k}:</b> {html.escape(str(x))}</div>" for k, x in head if x)
+            rows += "".join(f'<div style="margin-top:6px{";color:#b91c1c" if bad else ""}">{html.escape(t)}</div>'
+                            for t, bad in _failure_lines(actions, steps, reason, lang))
+            if not await send_email(to, subject[:250], '<div style="font-family:Segoe UI,Arial,sans-serif;font-size:14px;line-height:1.5">' + rows + "</div>"):
+                logger.warning(f"Automatizacija '{rule.get('name')}': mejl o neuspehu nije poslat")
+    except Exception as e:
+        logger.warning(f"Automatizacija '{rule.get('name')}': mejl o neuspehu nije poslat: {e}")

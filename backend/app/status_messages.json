@@ -500,6 +500,62 @@
   "Telo webhook-a nije ispravan JSON": [
    null,
    "The webhook body is not valid JSON"
+  ],
+  "Server više ne postoji": [
+   null,
+   "The server no longer exists"
+  ],
+  "Server Manager radi na ovom serveru": [
+   null,
+   "Server Manager runs on this server"
+  ],
+  "Server Manager radi kao VM na ovom hipervizoru": [
+   null,
+   "Server Manager runs as a VM on this hypervisor"
+  ],
+  "Server ne odgovara": [
+   null,
+   "The server does not respond"
+  ],
+  "već ugašen (ne odgovara)": [
+   null,
+   "already off (does not respond)"
+  ],
+  "Spisak VM-ova na hostu nije pročitan": [
+   null,
+   "The list of VMs on the host could not be read"
+  ],
+  "Server je zauzet (patching, skripta ili drugi restart/gašenje)": [
+   null,
+   "The server is busy (patching, a script or another restart/shutdown)"
+  ],
+  "ESXi licenca ne dozvoljava upravljanje preko API-ja (besplatna verzija je samo za čitanje)": [
+   null,
+   "The ESXi license does not allow control through the API (the free version is read-only)"
+  ],
+  "kontejner ne radi posle restarta": [
+   null,
+   "the container is not running after the restart"
+  ],
+  "Događaj ne sadrži kontejner": [
+   null,
+   "The event does not contain a container"
+  ],
+  "Server nije Docker host": [
+   null,
+   "The server is not a Docker host"
+  ],
+  "Ažuriranje ili restart čeka odobrenje ili je u toku": [
+   null,
+   "An update or a restart is waiting for approval or in progress"
+  ],
+  "Patching nije podrzan za ovaj tip servera": [
+   "Patching nije podržan za ovaj tip servera",
+   "Patching is not supported for this server type"
+  ],
+  "Za ovaj server vec traje provera ili azuriranje": [
+   "Za ovaj server već traje provera ili ažuriranje",
+   "A check or an update is already running for this server"
   ]
  },
  "words": {
@@ -521,6 +577,61 @@
   ]
  },
  "patterns": [
+  [
+   "Server se nije ugasio za (\\d+) min",
+   "Server se nije ugasio za {0} min",
+   "The server did not shut down within {0} min"
+  ],
+  [
+   "Server se nije vratio za (\\d+) min",
+   "Server se nije vratio za {0} min",
+   "The server did not come back within {0} min"
+  ],
+  [
+   "Server nije prihvatio komandu: (.*)",
+   "Server nije prihvatio komandu: {0}",
+   "The server did not accept the command: {0}"
+  ],
+  [
+   "VM-ovi podešeni na nasilno gašenje uz host \\(Automatic Stop Action: Turn off\\): (.+)",
+   "VM-ovi podešeni na nasilno gašenje uz host (Automatic Stop Action: Turn off): {0}",
+   "VMs set to be turned off forcibly with the host (Automatic Stop Action: Turn off): {0}"
+  ],
+  [
+   "VM-ovi ne mogu uredno da se ugase: (.+)",
+   "VM-ovi ne mogu uredno da se ugase: {0}",
+   "VMs cannot be shut down cleanly: {0}"
+  ],
+  [
+   "VM-ovi se nisu ugasili za (\\d+) min, host je ostao upaljen: (.+)",
+   "VM-ovi se nisu ugasili za {0} min, host je ostao upaljen: {1}",
+   "VMs did not shut down within {0} min, the host was left running: {1}"
+  ],
+  [
+   "VM-ovi još rade: (.+)",
+   "VM-ovi još rade: {0}",
+   "VMs are still running: {0}"
+  ],
+  [
+   "Host se vratio, ali VM-ovi nisu uključeni: (.+)",
+   "Host se vratio, ali VM-ovi nisu uključeni: {0}",
+   "The host is back, but these VMs were not started: {0}"
+  ],
+  [
+   "Proxmox API token nema pravo: (.+)",
+   "Proxmox API token nema pravo: {0}",
+   "The Proxmox API token lacks the privilege: {0}"
+  ],
+  [
+   "ESXi nalog nema pravo: (.+)",
+   "ESXi nalog nema pravo: {0}",
+   "The ESXi account lacks the privilege: {0}"
+  ],
+  [
+   "Proxmox API greška (\\d+): (.*)",
+   "Proxmox API greška {0}: {1}",
+   "Proxmox API error {0}: {1}"
+  ],
   [
    "CPU (\\d+)% \\(prag (\\d+)%\\)",
    "CPU {0}% (prag {1}%)",

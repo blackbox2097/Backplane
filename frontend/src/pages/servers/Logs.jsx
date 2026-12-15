@@ -153,6 +153,9 @@ function detailsSummary(log) {
   if (log.action.startsWith('patch.') && d.name) {
     return <div className="truncate">{t('logs.d.server', { count: 1 })}: {d.name}{d.count != null ? t('logs.d.packages', { count: d.count }) : ''}{d.security ? t('logs.d.security', { count: d.security }) : ''}{d.rebootRequired ? t('logs.d.needReboot') : ''}{d.downtimeSec != null ? t('logs.d.downFor', { sec: d.downtimeSec }) : ''}{d.autoReboot ? t('logs.d.withAutoReboot') : ''}{d.error ? ` — ${msgT(d.error)}` : ''}</div>;
   }
+  if (log.action.startsWith('server.auto_') && d.name) {   // AUTO_POWER_V1
+    return <div className="truncate">{t('logs.d.server', { count: 1 })}: {d.name}{d.rule ? ` — ${t('logs.d.byRule', { rule: d.rule })}` : ''}{d.downtimeSec != null ? t('logs.d.downFor', { sec: d.downtimeSec }) : ''}{d.error ? ` — ${msgT(d.error)}` : ''}</div>;
+  }
   if (log.action === 'server.web_open' && d.name) {
     return <div className="truncate">{t('logs.d.server', { count: 1 })}: {d.name}{d.kind === 'mgmt' ? ' — iLO/iDRAC' : ''}{d.target ? ` (${d.target})` : ''}</div>;
   }

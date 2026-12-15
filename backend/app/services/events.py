@@ -37,6 +37,9 @@
 # "stop" (podrazumevano) ili "continue". Ugradjeni korak "wait" (minutes) pauzira pravilo kroz
 # deljeni scheduler (automation_pending kind='step', progress = sledeci korak + ishodi + koraci).
 # conditions.maxPerHour (podrazumevano 10): pravilo okida najvise toliko puta na sat.
+# conditions.notifyFail (podrazumevano True, AUTO_POWER_V1): mejl primaocima alarma kad pravilo ne uspe,
+# bude prekinuto restartom aplikacije ili se preskoci jer je server predugo zauzet; za pravilo sa
+# destruktivnom akcijom mejl se salje uvek (_report_failure).
 # Brisanje resursa (njegov delete_action u auditu) sklanja ga iz obuhvata pravila; pravilo kome
 # je to bio jedini resurs brise se (kao patching politike, PATCH_MULTI_V1).
 #
@@ -220,7 +223,8 @@ def on_audit(action: str, tenant_id, resource_type, resource_id, details: dict |
                                   [r["type"] for r in deleted], refs))
             return
         ev = EVENTS.get(action)
-        if ev and ev["audit"] and not d.get("patching"):   # PATCHING_V1: utisano tokom patchinga
+        # utisano tokom patchinga (PATCHING_V1) i kad je server ugasila automatizacija (AUTO_POWER_V1)
+        if ev and ev["audit"] and not d.get("patching") and not d.get("automation"):
             emit(action, tenant_id, resource_type, resource_id, d.get("name"), d)
     except Exception as e:
         logger.warning(f"events.on_audit({action}): {e}")
@@ -348,6 +352,16 @@ async def _run_steps(rule: dict, ev: dict, event_id, actions: list, start: int =
             await _set_result(event_id, rid, result="running", steps=steps)
     ok = not stopped and all(s.get("ok") for s in steps)
     await _set_result(event_id, rid, steps=steps, result="fired" if ok else "error")
+    if not ok:
+        _report_failure(rule, ev, actions, steps)
+
+
+def _report_failure(rule: dict, ev: dict, actions: list, steps: list, reason: str | None = None):
+    """AUTO_POWER_V1: mejl o neuspehu pravila (u pozadini; greska slanja ne utice na ishod)."""
+    if not is_destructive(actions) and (_j(rule["conditions"], {}) or {}).get("notifyFail") is False:
+        return
+    from app.services.automation_actions import send_failure
+    create_bg_task(send_failure(rule, ev, actions, steps, reason))
 
 
 async def _set_result(event_id, rule_id: str, **fields):
@@ -377,6 +391,7 @@ async def _fire(rule: dict, ev: dict, event_id, waited_since: datetime | None = 
             await _set_result(event_id, rid, result="waiting", reason=why)
             return
         await _set_result(event_id, rid, result="skipped", reason=why)
+        _report_failure(rule, ev, actions_of(rule), [], why)
         return
     if not await _rate_ok(rid, int(conds.get("maxPerHour") or DEFAULT_MAX_PER_HOUR)):
         await _set_result(event_id, rid, result="skipped", reason="ratelimit")
@@ -472,6 +487,11 @@ async def recover_pending():
     """Posle restarta: cekanja iz baze ponovo u scheduler (istekla -- za nekoliko sekundi).
     Pravila koja su bila usred koraka (ishod "u toku") prekinuta su restartom -- oznacavaju se."""
     try:
+        broken = await fetch(
+            """SELECT tenant_id, event_type, resource_type, resource_id, resource_name, data, results
+                 FROM automation_events
+                WHERE occurred_at > NOW() - interval '2 days' AND occurred_at < $1
+                  AND results @> '[{"result": "running"}]'::jsonb""", STARTED_AT)
         await execute(
             """UPDATE automation_events SET results = (
                  SELECT jsonb_agg(CASE WHEN e->>'result' = 'running'
@@ -480,6 +500,14 @@ async def recover_pending():
                    FROM jsonb_array_elements(results) WITH ORDINALITY AS x(e, n))
                WHERE occurred_at > NOW() - interval '2 days' AND occurred_at < $1
                  AND results @> '[{"result": "running"}]'::jsonb""", STARTED_AT)
+        for b in broken:
+            ev = {"type": b["event_type"], "tenant_id": str(b["tenant_id"]), "resource_type": b["resource_type"],
+                  "resource_id": str(b["resource_id"]) if b["resource_id"] else None,
+                  "resource_name": b["resource_name"], "data": _j(b["data"], {})}
+            for res in _j(b["results"], []):
+                rule = await fetchrow("SELECT * FROM automation_rules WHERE id=$1", res["ruleId"]) if res.get("result") == "running" else None
+                if rule:
+                    _report_failure(dict(rule), ev, actions_of(rule), res.get("steps") or [], "interrupted")
     except Exception as e:
         logger.error(f"Automatizacija: oznacavanje prekinutih pravila: {e}")
     try:
@@ -621,3 +649,4 @@ async def _purge(action, tid, resource_type, rid, name, rtypes: list, refs: list
 
 from app.services import event_catalog  # noqa: E402,F401  -- registracije postojecih modula
 from app.services import automation_actions  # noqa: E402,F401  -- AUTO_STEPS_V1: sacekaj, webhook, mejl
+from app.services import automation_power  # noqa: E402,F401  -- AUTO_POWER_V1: restart, gasenje, Docker, provera patchinga

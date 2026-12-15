@@ -1,7 +1,8 @@
 # 8. Automation
 
 The **Operations → Automation** page contains rules that run steps by themselves when something
-happens in the application. A step is a script, a pause, a webhook or an email. Examples: when the
+happens in the application. A step is a script, a pause, a webhook, an email, a server restart or
+shutdown, a Docker container restart or an update check. Examples: when the
 disk goes over 90 %, run a cleanup; when a server goes offline, post to Teams and send an email;
 when the UPS is on battery for longer than 10 min, run a script on servers, wait 2 min, then run
 another one.
@@ -34,6 +35,9 @@ Automation → **New rule**:
 - **Max per hour** — the rule runs at most this many times per hour (10 by default); above that it
   is skipped. It protects against an avalanche, e.g. when a whole tenant goes down and every server
   triggers the rule.
+- **Send an email if it fails** — the alert recipients immediately get an email when the rule fails,
+  is interrupted by a Server Manager restart, or is skipped because the server was busy for too long:
+  which step, on which server and why. On by default; always on for a rule with a restart or shutdown.
 - **Group** — rules can be grouped (button **New group**). Groups are shown as cards; **Turn group
   off** turns off all rules in it. When a group is deleted, its rules move to “No group”.
 
@@ -62,6 +66,10 @@ run) or **continue with the next step**.
 | **Wait** | A pause of 1 to 1440 min before the next step. The wait survives a Server Manager restart. It cannot be the last step. |
 | **Webhook** | A call to another system (HTTP POST with a JSON body). **Format:** Generic JSON, n8n, Slack, Microsoft Teams or Telegram — the format fills in a suggested URL and body, which can be changed. An empty body = all event fields as JSON (handy for n8n). Optional headers (e.g. `Authorization: Bearer …`). The URL and header values are stored encrypted and are not shown after saving (an empty field when editing = keep the saved one). The call takes at most 10 s, with one retry if the server does not answer or returns a 5xx error. Turn off **Verify the TLS certificate** for a system with its own certificate. |
 | **Email** | An email to the **tenant alert recipients** (each gets the event text in their own language) or to **custom addresses** (with a language choice). Sent immediately, outside the summary. An empty subject or text = the default (rule, event, resource, value, time). |
+| **Server restart** | Restarts the event server or selected servers (at the same time or in order). It succeeds only when the server is back (at most 15 min Linux, 45 min Windows, 30 min Proxmox/ESXi). Alerts and rules for the server are muted during the restart. See “Restart and shutdown”. |
+| **Server shutdown** | A clean shutdown. It succeeds when the server stops responding; a server that is already off counts as done. Server Manager cannot turn a server back on. |
+| **Docker container restart** | The container from the event (e.g. “Container stopped”) or selected containers of one Docker host. It succeeds if the container is running 5 s after the restart. |
+| **Update check** | The same as **Check** on the Patching page; nothing is installed. A request waiting for a superadmin's approval is not cancelled (the step then fails). |
 
 Webhook and email texts can use placeholders: `{{event}}` (event name), `{{resource}}` (server,
 device…), `{{value}}` (e.g. 95% or the container name), `{{time}}`, `{{tenant}}`, `{{rule}}` and
@@ -86,8 +94,35 @@ it is removed from the step; a rule whose step is left without any server is del
 the rule watches is deleted, it is removed from the rule; a rule for which it was the only resource
 is deleted.
 
-**Server restart and shutdown** (in preparation): a rule with such a step can be saved, changed and
-deleted only by a superadmin; an operator sees it with a lock and can only turn it on or off.
+## Restart and shutdown
+
+A rule with a restart or shutdown step can be saved, changed and deleted **only by a superadmin**; an
+operator sees it with a lock and can only turn it on or off.
+
+- **Linux and Windows:** over SSH (Windows also over the WinRM fallback). Linux needs the user `root`
+  or a sudo password in the server form.
+- **Proxmox and ESXi:** through the API. All VMs and containers are shut down cleanly first, at the
+  same time, and only then the host. If a VM does not shut down in time (**VM shutdown timeout**, 5
+  min by default), the host **stays on** and the step fails. Nothing is powered off forcibly. If the
+  order of the VMs matters, add earlier steps that shut down individual servers.
+- On a hypervisor **restart**, VMs that were running and have no automatic start are started again.
+  If the restart is abandoned because of a VM that did not shut down, the others are started again. On
+  a **shutdown**, the VMs that shut down stay off.
+- **Privileges:** the Proxmox token needs `VM.PowerMgmt` and `Sys.PowerMgmt` (a read-only token is not
+  enough). An ESXi VM needs VMware Tools running, and the free ESXi license does not allow control
+  through the API. Privileges are checked before the first VM is shut down.
+- **Hyper-V:** the host itself handles the VMs by their “Automatic Stop Action” (Save or Shut down).
+  If a running VM is set to “Turn off”, the step is not run.
+- **Server Manager cannot restart or shut down the server it runs on, nor the hypervisor that hosts
+  its VM.** Turn such a host off another way (e.g. with the UPS software).
+- The step waits for patching and scripts on the server and on linked VM servers, at most as long as
+  “Longest wait” says.
+- A server shut down by automation sends the usual offline email, but does not trigger other rules.
+- If Server Manager restarts in the middle of a step, the rule is not continued: an email is sent and
+  the state of the servers must be checked manually.
+
+Example: “UPS on battery”, lasts longer than 10 min → shut down servers app-01 and db-01 → shut down
+server pve-01.
 
 ## Behaviour rules
 
@@ -96,7 +131,7 @@ deleted only by a superadmin; an operator sees it with a lock and can only turn 
 - The cooldown is counted per server where the event happened: a rule for “All servers” can fire for
   several servers in a row, even when the script runs on the same selected server.
 - An execution started by automation cannot trigger another rule (no loops).
-- During patching of a server, the rules for that server are not triggered: neither “offline” and
+- During patching of a server or a restart by automation, the rules for that server are not triggered: neither “offline” and
   “recovered” (restart after the update), nor CPU, RAM and disk (higher usage during an update is
   expected).
 - A rule can be temporarily **turned off** and **turned on** again without deleting it.
@@ -108,7 +143,7 @@ rule does and where.
 
 The **Events** tab shows every event of the application (last 30 days) and the outcome per rule:
 **fired**, **error**, **cooldown**, **condition not met** (e.g. the value is below the
-threshold), **waits until HH:MM** (lasts longer than), **waiting (patching in progress)**,
+threshold), **waits until HH:MM** (lasts longer than), **waiting (patching, a script, a restart or shutdown in progress)**,
 **paused until HH:MM** (the “Wait” step), **cancelled** (e.g. recovery), **skipped** (also
 **hourly limit**) or **outside the time window**. Below the outcome there is a line with the steps,
 e.g. “1. Script web1, web2 ✓ · 2. Webhook hooks.slack.com ✗”; hovering shows the error. A rule that

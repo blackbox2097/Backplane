@@ -222,3 +222,121 @@ async def test_connection(server: dict) -> dict:
         return {"ok": True, "hostname": hostname, "durationMs": int((time.time() - start) * 1000)}
     except Exception as e:
         return {"ok": False, "error": str(e), "durationMs": int((time.time() - start) * 1000)}
+
+
+# ── AUTO_POWER_V1 (15.12.2026): restart/gasenje hosta preko API-ja (automatizacija, faza 3b) ──
+# Isti oblik funkcija kao u proxmox.py; redosled (prvo VM-ovi, pa host) vodi automation_power.py.
+# Id gosta = moId. VM bez VMware Tools-a ne moze uredno da se ugasi -- "blocked", ne ubija se.
+_PRIV_HOST = "Host.Config.Maintenance"
+_PRIV_OFF = "VirtualMachine.Interact.PowerOff"
+_PRIV_ON = "VirtualMachine.Interact.PowerOn"
+
+
+def _fault(e: Exception) -> str:
+    """pyVmomi izuzeci kao tekst nose ceo objekat -- dovoljna je kratka poruka."""
+    if type(e).__name__.endswith("RestrictedVersion"):
+        return "ESXi licenca ne dozvoljava upravljanje preko API-ja (besplatna verzija je samo za čitanje)"
+    return (getattr(e, "msg", None) or str(e) or type(e).__name__).strip()[:200]
+
+
+async def _with_host(server: dict, fn):
+    def _run():
+        from pyVim.connect import Disconnect
+        si = _connect(server)
+        try:
+            return fn(si, _get_single_host(si))
+        finally:
+            try:
+                Disconnect(si)
+            except Exception:
+                pass    # host se upravo gasi
+    try:
+        return await asyncio.get_running_loop().run_in_executor(None, _run)
+    except EsxiConnectionError:
+        raise
+    except Exception as e:
+        raise EsxiConnectionError(_fault(e)) from e
+
+
+def _is_on(vm) -> bool:
+    return str(vm.runtime.powerState) == "poweredOn"
+
+
+async def power_info(server: dict) -> dict:
+    def fn(si, host):
+        from pyVmomi import vim
+        on = [vm for vm in host.vm if _is_on(vm)]
+        content = si.RetrieveContent()
+        key = content.sessionManager.currentSession.key
+        am = content.authorizationManager
+        missing = set()
+        if not all(am.HasPrivilegeOnEntity(host, key, [_PRIV_HOST])):
+            missing.add(_PRIV_HOST)
+        for vm in on:
+            for p, ok in zip((_PRIV_OFF, _PRIV_ON), am.HasPrivilegeOnEntity(vm, key, [_PRIV_OFF, _PRIV_ON])):
+                if not ok:
+                    missing.add(p)
+        if missing:
+            raise EsxiConnectionError(f"ESXi nalog nema pravo: {' + '.join(sorted(missing))}")
+        auto = set()
+        try:
+            cfg = host.configManager.autoStartManager.config
+            if cfg.defaults and cfg.defaults.enabled:
+                auto = {p.key._moId for p in cfg.powerInfo or [] if str(p.startAction).lower() == "poweron"}
+        except Exception:
+            pass
+        guests = []
+        for vm in on:
+            tools = str(vm.guest.toolsRunningStatus) if vm.guest else ""
+            guests.append({
+                "id": vm._moId, "name": vm.name, "running": True, "autostart": vm._moId in auto,
+                "blocked": None if tools == "guestToolsRunning" else f"VMware Tools: {tools or 'n/a'}",
+                "macs": [d.macAddress.lower() for d in vm.config.hardware.device
+                         if isinstance(d, vim.vm.device.VirtualEthernetCard) and d.macAddress]})
+        return {"guests": guests, "boot": host.runtime.bootTime.timestamp()}
+    return await _with_host(server, fn)
+
+
+async def running_guests(server: dict) -> dict[str, str]:
+    return await _with_host(server, lambda si, host: {vm._moId: vm.name for vm in host.vm if _is_on(vm)})
+
+
+async def _guest_cmd(server: dict, ids: list[str], call) -> dict[str, str]:
+    def fn(si, host):
+        errs = {}
+        for vm in host.vm:
+            if vm._moId in ids:
+                try:
+                    call(vm)
+                except Exception as e:
+                    errs[vm._moId] = _fault(e)
+        return errs
+    return await _with_host(server, fn)
+
+
+async def guest_shutdown(server: dict, ids: list[str], timeout_sec: int) -> dict[str, str]:
+    return await _guest_cmd(server, ids, lambda vm: vm.ShutdownGuest())
+
+
+async def guest_start(server: dict, ids: list[str]) -> dict[str, str]:
+    from pyVim.task import WaitForTask
+
+    def start(vm):
+        if not _is_on(vm):
+            WaitForTask(vm.PowerOnVM_Task())
+    return await _guest_cmd(server, ids, start)
+
+
+async def host_power(server: dict, restart: bool):
+    """force=True znaci "bez maintenance mode-a" i ugasio bi ukljucene VM-ove na silu -- zato se
+    neposredno pre komande, u istoj sesiji, jos jednom proverava da nijedan ne radi."""
+    def fn(si, host):
+        on = [vm.name for vm in host.vm if _is_on(vm)]
+        if on:
+            raise EsxiConnectionError(f"VM-ovi još rade: {', '.join(on)}")
+        (host.RebootHost_Task if restart else host.ShutdownHost_Task)(force=True)
+    await _with_host(server, fn)
+
+
+async def boot_time(server: dict) -> float:
+    return await _with_host(server, lambda si, host: host.runtime.bootTime.timestamp())

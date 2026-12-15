@@ -5,6 +5,8 @@
 // AUTO_STEPS_V1: koraci pravila (skripta na listi servera, Sacekaj, webhook, mejl; pri neuspehu
 // stani/nastavi), ogranicenje okidanja na sat, dugme "Test", ishod po koraku u tabu Dogadjaji;
 // pravilo sa destruktivnom akcijom (restart/gasenje) menja samo superadmin.
+// AUTO_POWER_V1: koraci restart i gasenje servera, restart Docker kontejnera, provera azuriranja;
+// prekidac "Javi mejlom ako ne uspe" (za restart/gasenje uvek ukljucen).
 // Dogadjaji, tipovi resursa i akcije dolaze sa API-ja (/automation/catalog) -- nov modul se
 // pojavljuje ovde bez izmene forme; naziv: prevod automation.ev.<tip>, inace label iz kataloga.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -84,11 +86,17 @@ const PRESETS = {
   telegram: { url: 'https://api.telegram.org/bot<TOKEN>/sendMessage', body: '{\n  "chat_id": "<CHAT_ID>",\n  "text": "{{message}}"\n}' },
 };
 let stepKey = 0;
-const newStep = (type, onServer, scripts) => {
+const PATCHABLE = ['linux', 'windows', 'hyperv'];   // isto kao backend patching.PATCHABLE_OS
+const isPower = (type) => type === 'server_restart' || type === 'server_shutdown';
+const isContainerEvent = (type) => (type || '').startsWith('container.');
+const newStep = (type, onServer, scripts, eventType) => {
   const base = { _k: ++stepKey, type, onError: 'stop' };
   if (type === 'script') return { ...base, scriptId: scripts[0]?.id || '', targets: onServer ? 'event' : [] };
   if (type === 'wait') return { ...base, minutes: 5 };
   if (type === 'webhook') return { ...base, preset: 'json', url: '', headers: [], body: '', lang: i18n.language === 'sr' ? 'sr' : 'en', verifyTls: true };
+  if (isPower(type)) return { ...base, targets: [], vmTimeoutMin: 5 };   // server se uvek bira svesno
+  if (type === 'docker_restart') return isContainerEvent(eventType) ? { ...base, containers: 'event', targets: 'event' } : { ...base, containers: [], targets: [] };
+  if (type === 'patch_check') return { ...base, targets: onServer ? 'event' : [] };
   if (type === 'email') return { ...base, to: 'tenant', addresses: [], lang: i18n.language === 'sr' ? 'sr' : 'en', subject: '', body: '' };
   return base;
 };
@@ -107,13 +115,15 @@ const stepPayload = (st) => {
 };
 const stepLabel = (type) => i18n.t(`automation.step.type.${type}`, { defaultValue: CAT.actions.find(x => x.type === type)?.label || type });
 const targetsText = (a) => (a.targets === 'event' || a.targets == null ? i18n.t('automation.eventServer') : (a.targetNames || []).join(', '));
+const containersText = (c) => (c === 'event' ? i18n.t('automation.step.containerEvent') : (c || []).join(', '));
 // jedan red opisa koraka (tabela pravila)
 export const stepSummary = (a) => {
   if (a.type === 'wait') return i18n.t('automation.step.waitText', { min: a.minutes });
   if (a.type === 'script') return `${stepLabel('script')}: ${a.scriptName || '?'} → ${targetsText(a)}${a.sequential ? ` (${i18n.t('automation.step.seqShort')})` : ''}`;
   if (a.type === 'webhook') return `${i18n.t(`automation.step.presets.${a.preset || 'json'}`)}: ${a.urlHint || '?'}`;
   if (a.type === 'email') return `${stepLabel('email')}: ${a.to === 'custom' ? (a.addresses || []).join(', ') : i18n.t('automation.step.tenantRecipients')}`;
-  return stepLabel(a.type) + (a.targets ? ` → ${targetsText(a)}` : '');
+  if (a.type === 'docker_restart') return `${stepLabel(a.type)}: ${containersText(a.containers)}${a.containers === 'event' ? '' : ` → ${targetsText(a)}`}`;
+  return stepLabel(a.type) + (a.sequential ? ` (${i18n.t('automation.step.seqShort')})` : '') + (a.targets ? ` → ${targetsText(a)}` : '');
 };
 
 // ORDER_PICK_V1: izabrani serveri se prevlace misem; "redom" = jedan po jedan po tom redosledu
@@ -146,7 +156,62 @@ function TargetPicker({ value, onChange, servers, onServer, sequential, onSequen
   );
 }
 
-function StepFields({ st, upd, scripts, servers, onServer }) {
+// kontejner iz dogadjaja ili izabrani kontejneri jednog Docker hosta (AUTO_POWER_V1)
+function ContainerPicker({ st, upd, servers, eventType, tenantId }) {
+  const { t } = useTranslation();
+  const hosts = servers.filter(s => s.is_docker_host);
+  const host = Array.isArray(st.targets) ? st.targets[0] || '' : '';
+  const mode = st.containers === 'event' ? 'event' : 'selected';
+  const picked = Array.isArray(st.containers) ? st.containers : [];
+  const [list, setList] = useState([]);
+  useEffect(() => {
+    setList([]);
+    if (!host) return undefined;
+    let live = true;
+    api.get(`/tenants/${tenantId}/servers/${host}/vms`, { params: { vm_type: 'container' } })
+      .then(r => { if (live) setList((r.data.vms || []).map(v => v.name)); }).catch(() => {});
+    return () => { live = false; };
+  }, [tenantId, host]);
+  const names = [...list, ...picked.filter(n => !list.includes(n))];
+  const toggle = (n) => upd({ containers: picked.includes(n) ? picked.filter(x => x !== n) : [...picked, n] });
+  return (
+    <>
+      {isContainerEvent(eventType) && (
+        <F label={t('automation.step.container')}>
+          <Select className="input" value={mode}
+            onChange={e => upd(e.target.value === 'event' ? { containers: 'event', targets: 'event' } : { containers: [], targets: [] })}>
+            <option value="event">{t('automation.step.containerEventOpt')}</option>
+            <option value="selected">{t('automation.step.containerSelected')}</option>
+          </Select>
+        </F>
+      )}
+      {mode === 'selected' && (
+        <>
+          <F label={t('automation.step.dockerHost')}>
+            <Select className="input" value={host} onChange={e => upd({ targets: e.target.value ? [e.target.value] : [], containers: [] })}>
+              <option value="">{t('automation.step.chooseHost')}</option>
+              {hosts.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            </Select>
+          </F>
+          {host && (
+            <div className="max-h-48 overflow-y-auto space-y-1 border border-gray-800 rounded-lg p-2">
+              {names.length === 0 && <p className="text-xs text-gray-600 p-2">{t('automation.step.noContainers')}</p>}
+              {names.map(n => (
+                <label key={n} className={clsx('flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer transition-colors',
+                  picked.includes(n) ? 'bg-brand-900/40 border border-brand-700' : 'bg-gray-800/50 border border-transparent hover:bg-gray-800')}>
+                  <input type="checkbox" className="accent-brand-500" checked={picked.includes(n)} onChange={() => toggle(n)} />
+                  <span className="text-sm text-gray-300">{n}</span>
+                </label>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function StepFields({ st, upd, scripts, servers, onServer, eventType, tenantId }) {
   const { t } = useTranslation();
   const ph = <p className="text-xs text-gray-600 mt-1">{t('automation.step.placeholders', { list: PLACEHOLDERS })}</p>;
   if (st.type === 'script') return (
@@ -160,6 +225,32 @@ function StepFields({ st, upd, scripts, servers, onServer }) {
       <TargetPicker value={st.targets} onChange={v => upd({ targets: v })} servers={servers} onServer={onServer}
         sequential={!!st.sequential} onSequential={v => upd({ sequential: v })} />
       {st.targets === 'event' && <p className="text-xs text-gray-600">{t('automation.form.runOnHint')}</p>}
+    </>
+  );
+  if (isPower(st.type)) {
+    const hv = st.targets === 'event' || servers.some(s => (st.targets || []).includes(s.id) && ['proxmox', 'esxi'].includes(s.os_type));
+    return (
+      <>
+        <TargetPicker value={st.targets} onChange={v => upd({ targets: v })} servers={servers} onServer={onServer}
+          sequential={!!st.sequential} onSequential={v => upd({ sequential: v })} />
+        {hv && (
+          <div>
+            <label className="label">{t('automation.step.vmTimeout')}</label>
+            <input className="input w-28" type="number" min="1" max="60" value={st.vmTimeoutMin ?? 5}
+              onChange={e => upd({ vmTimeoutMin: parseInt(e.target.value) || 0 })} />
+            <p className="text-xs text-gray-600 mt-1">{t('automation.step.vmTimeoutHint')}</p>
+          </div>
+        )}
+        <p className="text-xs text-gray-600">{t(`automation.step.${st.type === 'server_restart' ? 'restartHint' : 'shutdownHint'}`)}</p>
+      </>
+    );
+  }
+  if (st.type === 'docker_restart') return <ContainerPicker st={st} upd={upd} servers={servers} eventType={eventType} tenantId={tenantId} />;
+  if (st.type === 'patch_check') return (
+    <>
+      <TargetPicker value={st.targets} onChange={v => upd({ targets: v })} servers={servers.filter(s => PATCHABLE.includes(s.os_type))}
+        onServer={onServer} sequential={!!st.sequential} onSequential={v => upd({ sequential: v })} />
+      <p className="text-xs text-gray-600">{t('automation.step.patchCheckHint')}</p>
     </>
   );
   if (st.type === 'wait') return (
@@ -282,6 +373,8 @@ function TestPlan({ plan, eventType }) {
     if (s.type === 'wait') return t('automation.step.waitText', { min: s.minutes });
     if (s.type === 'email') return `${stepLabel('email')} → ${s.to === 'tenant' ? t('automation.step.tenantRecipientsN', { count: s.count }) : s.detail}`;
     if (s.type === 'webhook') return `${t(`automation.step.presets.${s.preset || 'json'}`)} → ${s.detail}`;
+    if (s.type === 'docker_restart') return `${stepLabel(s.type)}: ${containersText(s.containers)}${s.containers === 'event' ? '' : ` → ${tgt}`}`;
+    if (s.hv) return `${stepLabel(s.type)} → ${tgt}${s.sequential ? ` (${t('automation.step.seqShort')})` : ''} · ${t('automation.test.hv', { vms: s.vms, min: s.vmTimeoutMin })}`;
     return `${stepLabel(s.type)}${s.detail ? ` „${s.detail}“` : ''}${s.targets ? ` → ${tgt}` : ''}${s.sequential ? ` (${t('automation.step.seqShort')})` : ''}`;
   };
   return (
@@ -324,6 +417,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
     maxPerHour: c.maxPerHour ?? CAT.defaultMaxPerHour ?? 10,
     cooldownMinutes: rule?.cooldown_minutes ?? 15,
     enabled: rule?.enabled ?? true,
+    notifyFail: c.notifyFail !== false,
     groupId: rule?.group_id || '',
   }));
   const startOnServer = (evDef(form.eventType)?.resource || 'server') === 'server';
@@ -353,6 +447,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
   const changeEvent = (type) => {
     const nt = evDef(type)?.resource || 'server';
     if (nt !== rtype) setSelected(new Set());
+    if (!isContainerEvent(type)) setSteps(prev => prev.map(s => (s.containers === 'event' ? { ...s, containers: [], targets: [] } : s)));
     if (nt !== 'server') setSteps(prev => prev.map(s => (s.targets === 'event' ? { ...s, targets: [] } : s)));
     set('eventType', type);
   };
@@ -360,7 +455,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
   const toggleDay = (d) => set('days', form.days.includes(d) ? form.days.filter(x => x !== d) : [...form.days, d].sort());
   const ids = [...selected].filter(id => resources.some(r => r.id === id));
   const updStep = (k, patch) => { setPlan(null); setSteps(prev => prev.map(s => (s._k === k ? { ...s, ...patch } : s))); };
-  const changeType = (k, type) => { setPlan(null); setSteps(prev => prev.map(s => (s._k === k ? { ...newStep(type, onServer, scripts), _k: k } : s))); };
+  const changeType = (k, type) => { setPlan(null); setSteps(prev => prev.map(s => (s._k === k ? { ...newStep(type, onServer, scripts, form.eventType), _k: k } : s))); };
   const move = (i, d) => { setPlan(null); setSteps(prev => { const n = [...prev]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n; }); };
   const removeStep = (k) => { setPlan(null); setSteps(prev => prev.filter(s => s._k !== k)); };
   const addStep = () => { setPlan(null); setSteps(prev => [...prev, newStep('webhook', onServer, scripts)]); };
@@ -376,6 +471,8 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
       const n = i + 1;
       if (s.type === 'script' && !s.scriptId) return t('automation.step.err.script', { n });
       if (CAT.actions.find(a => a.type === s.type)?.targets && Array.isArray(s.targets) && !s.targets.length) return t('automation.step.err.targets', { n });
+      if (s.type === 'docker_restart' && s.containers !== 'event' && !s.containers?.length) return t('automation.step.err.containers', { n });
+      if (isPower(s.type) && (!s.vmTimeoutMin || s.vmTimeoutMin < 1 || s.vmTimeoutMin > 60)) return t('automation.step.err.vmTimeout', { n });
       if (s.type === 'webhook' && !s.url?.trim() && !s.secretRef) return t('automation.step.err.url', { n });
       if (s.type === 'email' && s.to === 'custom' && !(s.addresses || []).length) return t('automation.step.err.addresses', { n });
       if (s.type === 'wait' && (!s.minutes || s.minutes < 1 || s.minutes > 1440)) return t('automation.step.err.minutes', { n });
@@ -384,7 +481,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
     return null;
   };
   const payload = () => {
-    const conditions = { maxWaitMinutes: parseInt(form.maxWait, 10) || 30, maxPerHour: parseInt(form.maxPerHour, 10) || 10 };
+    const conditions = { maxWaitMinutes: parseInt(form.maxWait, 10) || 30, maxPerHour: parseInt(form.maxPerHour, 10) || 10, notifyFail: destructive || form.notifyFail };
     if (def?.value) conditions.threshold = form.threshold;
     if (def?.durable && form.forMinutes > 0) conditions.forMinutes = parseInt(form.forMinutes, 10);
     if (form.useWindow) conditions.window = { days: form.days, from: form.from, to: form.to };
@@ -524,6 +621,12 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
               {t('automation.form.active')}
             </label>
           </div>
+          <label className="flex items-center gap-2 text-sm text-gray-300">
+            <input type="checkbox" className="accent-brand-500" checked={destructive || form.notifyFail} disabled={destructive}
+              onChange={e => set('notifyFail', e.target.checked)} />
+            {t('automation.form.notifyFail')}
+          </label>
+          <p className="text-xs text-gray-600 -mt-1">{t(destructive ? 'automation.form.notifyFailAlways' : 'automation.form.notifyFailHint')}</p>
         </div>
         {/* desno: koraci */}
         <div className="space-y-3">
@@ -542,7 +645,8 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
                 <button type="button" className="btn-ghost py-1 px-1.5 text-red-500 hover:text-red-400" disabled={steps.length === 1}
                   onClick={() => removeStep(st._k)} title={t('automation.step.remove')}><Trash2 size={13} /></button>
               </div>
-              <StepFields st={st} upd={patch => updStep(st._k, patch)} scripts={scripts} servers={servers} onServer={onServer} />
+              <StepFields st={st} upd={patch => updStep(st._k, patch)} scripts={scripts} servers={servers} onServer={onServer}
+                eventType={form.eventType} tenantId={tenantId} />
               {st.type !== 'wait' && (
                 <div className="flex items-center gap-2 pt-1">
                   <span className="text-xs text-gray-500">{t('automation.step.onError')}</span>
@@ -631,16 +735,27 @@ const reasonText = (r) => {
   return i18n.t(`automation.evt.reason.${x}`, { defaultValue: msgT(x) });
 };
 const hm = (iso) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
+// server u ishodu koraka uz kratak podatak: broj azuriranja, trajanje restarta, "vec ugasen" (AUTO_POWER_V1)
+const detailShort = (d) => {
+  const x = d.updates != null ? i18n.t('automation.step.updates', { count: d.updates })
+    : d.downtimeSec != null ? i18n.t('automation.step.backAfter', { sec: d.downtimeSec }) : msgT(d.note || '');
+  return x ? `${d.name} (${x})` : d.name;
+};
 // ishod jednog koraka (AUTO_STEPS_V1): "2. Skripta web1, web2 ✗"
 const stepShort = (s) => {
   if (s.type === 'wait') return `${s.n}. ${i18n.t('automation.step.waitText', { min: s.minutes })}`;
   const where = s.type === 'webhook' ? (s.host || '').replace(/^https?:\/\//, '')
     : s.type === 'email' ? (s.sent != null ? `(${s.sent})` : '')
+    : s.containers ? `${s.containers.join(', ')} (${(s.targets || []).join(', ')})`
+    : (s.details || []).some(d => d.updates != null || d.note || d.downtimeSec != null) ? s.details.map(detailShort).join(', ')
     : (s.targets || []).join(', ');
   return `${s.n}. ${stepLabel(s.type)}${where ? ` ${where}` : ''} ${s.ok ? '✓' : '✗'}`;
 };
 const stepError = (s) => {
   if (s.ok) return '';
+  const skip = s.skipped?.length ? `\n${s.n}. ${i18n.t('automation.step.skippedOn', { names: s.skipped.join(', ') })}` : '';
+  const errs = (s.details || []).filter(d => d.error);
+  if (errs.length) return errs.map(d => `${s.n}. ${d.name}: ${msgT(d.error)}`).join('\n') + skip;
   if (s.failed?.length) return `${s.n}. ${i18n.t('automation.step.failedOn', { names: s.failed.join(', ') })}`
     + (s.skipped?.length ? ` · ${i18n.t('automation.step.skippedOn', { names: s.skipped.join(', ') })}` : '');
   return `${s.n}. ${msgT(s.error || s.execStatus || '')}`;
