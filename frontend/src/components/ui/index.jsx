@@ -5,6 +5,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from
 import { createPortal } from 'react-dom';
 import { Loader2, AlertCircle, CheckCircle, Info, XCircle, AlertTriangle, ChevronUp, ChevronDown, ChevronsUpDown, Columns3, GripVertical } from 'lucide-react';
 import clsx from 'clsx';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import i18n from '../../i18n';
 import { netActivity } from '../../services/api';   // CARD_STAGGER_V1
@@ -25,6 +26,33 @@ export function useDismiss(open, onClose, ...refs) {
       document.removeEventListener('keydown', onKey);
     };
   }, [open]);  // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+// ── useRowFocus: skok na red iz adrese (?focus=<id>) ────────────────────────── ROW_FOCUS_V1
+// Lista posle ucitavanja (ready) doskroluje do <tr data-row-id="id"> i red kratko zasvetli.
+// onFound(id) -- npr. razmotavanje reda; tada red ide pri vrhu ('start'), da se vidi i sadrzaj ispod.
+// Parametar se posle toga sklanja iz adrese, da osvezavanje stranice ne skace ponovo.
+export function useRowFocus(ready, onFound) {
+  const [params, setParams] = useSearchParams();
+  const id = params.get('focus');
+  const cb = useRef(onFound);
+  cb.current = onFound;
+  useEffect(() => {
+    if (!id || !ready) return undefined;
+    const find = () => document.querySelector(`tr[data-row-id="${CSS.escape(id)}"]`);
+    if (find()) cb.current?.(id);
+    const timer = setTimeout(() => {   // posle prvog crtanja: sirine kolona i razmotan red
+      const row = find();
+      if (row) {
+        const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        row.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: cb.current ? 'start' : 'center' });
+        row.classList.add('row-focus');
+        setTimeout(() => row.classList.remove('row-focus'), 4000);
+      }
+      setParams(prev => { const n = new URLSearchParams(prev); n.delete('focus'); return n; }, { replace: true });
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [id, ready]);  // eslint-disable-line react-hooks/exhaustive-deps
 }
 
 // ── copyName: naziv kopije koji ne postoji u listi ─────────────────────────── RULE_COPY_V1
@@ -455,7 +483,7 @@ export function Table({ columns: cols, rows, onRowClick, defaultSort, resizeKey,
         </thead>
         <tbody>
           {sortedRows.map((row, i) => (
-            <tr key={row.id || i}
+            <tr key={row.id || i} data-row-id={row.id}
                 className={clsx('border-b border-gray-800/50 transition-colors',
                   onRowClick && 'cursor-pointer hover:bg-gray-800/50')}
                 onClick={() => onRowClick?.(row)}>

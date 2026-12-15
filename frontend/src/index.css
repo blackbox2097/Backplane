@@ -206,6 +206,13 @@
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: none; }
 }
+/* ROW_FOCUS_V1: red na koji se skocilo sa Dashboard-a -- zasvetli pa se ugasi (useRowFocus) */
+@keyframes row-focus {
+  0%, 60% { background-color: rgb(79 70 229 / 0.35); box-shadow: inset 3px 0 0 rgb(129 140 248); }
+  100%    { background-color: rgb(79 70 229 / 0);    box-shadow: inset 3px 0 0 rgb(129 140 248 / 0); }
+}
+.row-focus { animation: row-focus 4s ease-out; }
+tr[data-row-id] { scroll-margin-top: 6rem; }   /* ispod lepljive trake na vrhu stranice */
 /* NAV_ANIM_V1: grupa u sidebaru -- glatko otvaranje/zatvaranje */
 .nav-collapse {
   display: grid;

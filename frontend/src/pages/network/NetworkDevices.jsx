@@ -7,8 +7,7 @@ import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
 import {
   StatusBadge, Modal, ConfirmDialog,
-  Alert, Spinner, Empty, formatNetSpeed, exportToXlsx, Select, useClosing, useColumnWidths, ColumnResizer, ExpandPanel, COL_SPACER, withSpacer
-} from '../../components/ui';
+  Alert, Spinner, Empty, formatNetSpeed, exportToXlsx, Select, useClosing, useColumnWidths, ColumnResizer, ExpandPanel, COL_SPACER, withSpacer, useRowFocus } from '../../components/ui';
 import { getNetworkDeviceColumns, DEVICE_TYPES, deviceTypeLabel } from '../../utils/networkDeviceColumns';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import { openWebProxy } from '../../utils/openWebProxy';
@@ -373,6 +372,12 @@ export default function NetworkDevices() {
     }
   };
 
+  // ROW_FOCUS_V1: dolazak sa Dashboard-a -- red se i razmota, da se vidi port sa problemom
+  useRowFocus(!loading, (id) => {
+    const d = devices.find(x => x.id === id);
+    if (d && !expanded.has(id)) toggleExpand(d);
+  });
+
   const openAdd = () => { editDeviceRef.current = null; setEditName(null); setModalOpen(true); };
   const openEdit = (d) => { editDeviceRef.current = d; setEditName(d.name); setModalOpen(true); };
   const handleSaved = () => { setModalOpen(false); fetchDevices(); };
@@ -559,7 +564,7 @@ export default function NetworkDevices() {
                 const isOpen = expanded.has(d.id);
                 return (
                   <React.Fragment key={d.id}>
-                    <tr className="border-b border-gray-800/50 cursor-pointer hover:bg-gray-800/50 transition-colors"
+                    <tr data-row-id={d.id} className="border-b border-gray-800/50 cursor-pointer hover:bg-gray-800/50 transition-colors"
                         onClick={() => toggleExpand(d)}>
                       {columns.map(col => (
                         col.key === COL_SPACER ? <td key={col.key} /> :

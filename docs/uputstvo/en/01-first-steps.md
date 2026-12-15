@@ -42,7 +42,9 @@ The Dashboard gives an overview of the state across all available tenants.
   number of devices per status (online, warning, offline). Clicking a number opens the list of those
   devices.
 - **Servers with problems** and **Network devices with problems:** only devices that are currently
-  in warning or offline, grouped by tenant. Clicking a row opens that tenant.
+  in warning or offline, grouped by tenant. Clicking a row opens the list in that
+  tenant, right at that device: the row lights up briefly, and a network device also expands with its
+  ports.
 - **Hiding problems:** the hide button removes a device from the list only for you. The device shows
   up again on the next status change.
 - **Recent executions** of scripts and **Recent activity** (from the audit log).

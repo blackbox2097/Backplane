@@ -7,8 +7,7 @@ import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
 import {
   StatusBadge, Badge, MetricCell, DiskCell, Modal, ConfirmDialog,
-  Alert, Spinner, Empty, Table, formatUptime, formatNetSpeed, exportToXlsx, Select
-} from '../../components/ui';
+  Alert, Spinner, Empty, Table, formatUptime, formatNetSpeed, exportToXlsx, Select, useRowFocus } from '../../components/ui';
 import { getServerColumns } from '../../utils/serverColumns';
 import { openWebProxy } from '../../utils/openWebProxy';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -551,6 +550,7 @@ export default function Servers() {
   }, [tenantId]);
 
   useEffect(() => { fetchServers(); }, [fetchServers]);
+  useRowFocus(!loading);   // ROW_FOCUS_V1
   useEffect(() => {
     const unsub = ws.on('metrics', (data) => {
       setServers(prev => prev.map(s => s.id !== data.serverId ? s : {

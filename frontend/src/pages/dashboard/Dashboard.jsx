@@ -133,7 +133,7 @@ export default function Dashboard() {
   const handleOpenProblem = (item, isServerItem) => {
     const tenant = tenants.find(t => t.id === item.tenant_id);
     if (tenant) setActiveTenant(tenant);
-    navigate(isServerItem ? '/servers' : '/network-devices');
+    navigate(`${isServerItem ? '/servers' : '/network-devices'}?focus=${item.id}`);   // ROW_FOCUS_V1
   };
   const navigate = useNavigate();
   const { t } = useTranslation();   // I18N_V1

@@ -100,7 +100,7 @@ export default function StatusOverview() {
   const handleOpen = (item) => {
     const tenant = tenants.find(t => t.id === item.tenant_id);
     if (tenant) setActiveTenant(tenant);
-    navigate(isServers ? '/servers' : '/network-devices');
+    navigate(`${isServers ? '/servers' : '/network-devices'}?focus=${item.id}`);   // ROW_FOCUS_V1
   };
 
   const serverColumns = getServerColumns({});

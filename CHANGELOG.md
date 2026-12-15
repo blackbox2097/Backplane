@@ -146,6 +146,8 @@ napraviti git tag `vX.Y.Z`.
 ### Ispravke
 - Dashboard: upozorenje u listi problematičnih mrežnih uređaja ponovo može da se odbaci (X) —
   upis odbacivanja je padao u bazi, pa se red samo vraćao. <!-- DISMISS_DEV_V1 -->
+- Klik na problematičan server ili mrežni uređaj (Dashboard i pregled po statusu) otvara listu tačno
+  na tom uređaju: red dolazi u vidno polje i kratko zasvetli, a mrežni uređaj se i razmota. <!-- ROW_FOCUS_V1 -->
 
 ## [1.0.0] — 2026-12-04
 

@@ -41,7 +41,8 @@ Dashboard daje pregled stanja kroz sve dostupne tenante.
 - **Semafori:** po jedan red za servere, mrežne uređaje, UPS-ove i NAS-ove, sa brojem uređaja po statusu
   (online, upozorenje, offline). Klik na broj otvara listu tih uređaja.
 - **Problematični serveri** i **Problematični mrežni uređaji:** samo uređaji koji su trenutno u
-  upozorenju ili offline, grupisani po tenantu. Klik na red otvara taj tenant.
+  upozorenju ili offline, grupisani po tenantu. Klik na red otvara listu u tom
+  tenantu, tačno na tom uređaju: red kratko zasvetli, a mrežni uređaj se i razmota sa portovima.
 - **Sakrivanje problema:** dugme za sakrivanje uklanja uređaj sa liste samo za tebe. Uređaj se
   ponovo pojavljuje pri sledećoj promeni statusa.
 - **Poslednja izvršavanja** skripti i **Poslednje aktivnosti** (iz audit loga).
