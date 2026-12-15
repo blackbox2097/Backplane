@@ -404,6 +404,40 @@ export function LogRow({ log, showTenant = false }) {
   );
 }
 
+// DASH_V2: isti zapis u jednom redu (tabela dogadjaja na Dashboard-u); klik otvara detalje.
+// action = opciono dugme na kraju reda
+export function LogLine({ log, action }) {
+  const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
+  const hasDetails = log.details && Object.keys(log.details).length > 0;
+  const day = new Date(log.occurred_at);
+  return (
+    <div className="border-b border-gray-800/50">
+      <div className={clsx('grid grid-cols-[86px_16px_minmax(0,1.1fr)_minmax(0,2fr)_24px] lg:grid-cols-[86px_16px_minmax(0,1.2fr)_minmax(0,0.7fr)_minmax(0,2.4fr)_minmax(0,0.8fr)_24px] items-center gap-3 px-4 py-1.5 text-xs hover:bg-gray-800/30 transition-colors',
+        hasDetails && 'cursor-pointer')} onClick={() => hasDetails && setExpanded(e => !e)}>
+        <span className="text-gray-600 tabular-nums whitespace-nowrap">{day.toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+        <span className={log.success ? 'text-green-500' : 'text-red-500'} title={log.success ? t('logs.success') : t('logs.failure')}>
+          {log.success ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+        </span>
+        <span className="text-sm text-gray-200 truncate">{actionLabel(log.action, log.details)}</span>
+        <span className="text-gray-500 truncate hidden lg:block">{log.tenant_name || '—'}</span>
+        <div className="flex gap-3 min-w-0 text-gray-500 overflow-hidden whitespace-nowrap">
+          {log.action === 'script.execute' && log.details?.scriptName && <span className="text-gray-400 truncate">{msgT(log.details.scriptName)}</span>}
+          {detailsSummary(log)}
+          {log.error_message && <span className="text-red-500 truncate">{msgT(log.error_message)}</span>}
+        </div>
+        <span className="text-gray-600 truncate hidden lg:block">{log.username || t('logs.system')}</span>
+        <span className="flex justify-end">{action}</span>
+      </div>
+      {expanded && (
+        <div className="px-4 pb-3 pl-10">
+          {detailsExpanded(log) || <pre className="text-xs text-gray-500 bg-gray-900 rounded-lg p-2 overflow-x-auto">{JSON.stringify(log.details, null, 2)}</pre>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Logs() {
   const { activeTenant } = useAuthStore();
   const tenantId = activeTenant?.id;

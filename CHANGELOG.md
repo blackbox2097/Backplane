@@ -143,6 +143,15 @@ napraviti git tag `vX.Y.Z`.
 - **Mejl kad pravilo ne uspe** (koji korak, na kom serveru i zašto), odmah i na jeziku primaoca:
   prekidač po pravilu, podrazumevano uključen i za postojeća pravila; za restart i gašenje uvek.
 
+### Dashboard
+- Nov raspored: semafori na levoj polovini, desno **jedna lista problema** za servere, mrežne uređaje,
+  UPS i NAS (razlog, od kada traje, filter po vrsti); ispod **zakazane skripte** i **zakazani
+  patching** iz svih tenanata; na dnu ekrana tabela **događaja**. Kartice se po
+  potrebi šire preko stranice: događaji nagore, problemi i zakazivanja nadole. Sat i
+  opterećenje aplikacije su u redu sa naslovom. <!-- DASH_V2 -->
+- Brojevi u semaforima osvežavaju se uživo (ranije tek pri ponovnom otvaranju stranice).
+- Slanje izveštaja o izvršavanju mejlom je sada uz izvršenu skriptu u tabeli događaja.
+
 ### Ispravke
 - Dashboard: upozorenje u listi problematičnih mrežnih uređaja ponovo može da se odbaci (X) —
   upis odbacivanja je padao u bazi, pa se red samo vraćao. <!-- DISMISS_DEV_V1 -->

@@ -11,7 +11,7 @@ import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
 import { Modal, ConfirmDialog, Alert, Spinner, Empty, MeterBar, Select, useClosing, ExpandPanel,
-  useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER } from '../../components/ui';
+  useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER, useRowFocus } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import msgT from '../../utils/msgText';   // I18N_V1
 
@@ -439,6 +439,7 @@ export default function UpsDevices() {
   }, [tenantId]);
 
   useEffect(() => { fetchItems(); }, [fetchItems]);
+  useRowFocus(!loading, id => setExpanded(id));   // ROW_FOCUS_V1
   useEffect(() => {
     const t = setInterval(fetchItems, 60000);  // metrike se osvezavaju na 60s
     return () => clearInterval(t);
@@ -545,7 +546,7 @@ export default function UpsDevices() {
                 const load = num(u.load_percent);
                 return (
                   <React.Fragment key={u.id}>
-                    <tr className="border-b border-gray-800/50 cursor-pointer hover:bg-gray-800/50 transition-colors"
+                    <tr data-row-id={u.id} className="border-b border-gray-800/50 cursor-pointer hover:bg-gray-800/50 transition-colors"
                         onClick={toggleRow}>
                       <td className="py-2.5 pl-3 text-gray-500 w-6">
                         {isOpen && !isClosing ? <ChevronDown size={14} /> : <ChevronRight size={14} />}

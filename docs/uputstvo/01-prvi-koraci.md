@@ -39,13 +39,23 @@ skripte, rasporedi i primaoci mejlova pripadaju tenantu.
 Dashboard daje pregled stanja kroz sve dostupne tenante.
 
 - **Semafori:** po jedan red za servere, mrežne uređaje, UPS-ove i NAS-ove, sa brojem uređaja po statusu
-  (online, upozorenje, offline). Klik na broj otvara listu tih uređaja.
-- **Problematični serveri** i **Problematični mrežni uređaji:** samo uređaji koji su trenutno u
-  upozorenju ili offline, grupisani po tenantu. Klik na red otvara listu u tom
-  tenantu, tačno na tom uređaju: red kratko zasvetli, a mrežni uređaj se i razmota sa portovima.
-- **Sakrivanje problema:** dugme za sakrivanje uklanja uređaj sa liste samo za tebe. Uređaj se
-  ponovo pojavljuje pri sledećoj promeni statusa.
-- **Poslednja izvršavanja** skripti i **Poslednje aktivnosti** (iz audit loga).
+  (online, upozorenje, offline). Klik na broj otvara listu tih uređaja; ukupan broj stoji uz naziv
+  (klik otvara celu listu, prelaz mišem pokazuje raspodelu po tipu).
+- **Problemi:** jedna lista svih uređaja koji su trenutno u upozorenju ili offline (serveri, mrežni
+  uređaji, UPS, NAS), grupisana po tenantu, najozbiljniji prvi, sa razlogom i vremenom od kada traje.
+  Dugmad iznad liste prikazuju samo jednu vrstu. Klik na red otvara listu u tom tenantu, tačno na tom
+  uređaju: red kratko zasvetli, a mrežni uređaj, UPS i NAS se i razmotaju. Kad problema ima više nego
+  što staje, **Prikaži sve** širi karticu nadole.
+- **Sakrivanje problema:** dugme X uklanja uređaj sa liste samo za tebe. Uređaj se ponovo pojavljuje
+  pri sledećoj promeni statusa.
+- **Zakazano — skripte** i **Zakazani patching:** aktivna zakazivanja iz svih tenanata, po sledećem
+  pokretanju, sa ishodom poslednjeg. Uz patching stoji i broj servera koji imaju ažuriranja, čekaju
+  odobrenje ili restart. Klik na naslov otvara listu zakazivanja, a klik na red to zakazivanje.
+  **Prikaži sve** širi karticu nadole, do dna ekrana (vidi se kad ima više nego što staje).
+- **Događaji:** poslednji zapisi iz Logova, uvek na dnu ekrana. **Izvuci** podiže tabelu preko cele stranice (nazad:
+  **Smanji**, Esc ili klik van nje); klik na red pokazuje detalje. Uz izvršenu skriptu stoji dugme za
+  slanje izveštaja mejlom.
+- Stanja i brojevi se osvežavaju sami čim se nešto promeni.
 - Opterećenje samog Server Manager servera (CPU i RAM).
 
 ## Statusi

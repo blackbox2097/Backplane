@@ -1,20 +1,27 @@
 // src/pages/dashboard/Dashboard.jsx
-import React, { useEffect, useState, useCallback } from 'react';
+// DASH_V2 (15.12.2026): semafori (pola sirine) + jedna lista problema za servere, mrezu, UPS i NAS;
+// ispod zakazane skripte i patching; na dnu niska tabela dogadjaja koja se izvlaci preko stranice.
+// Sve se osvezava uzivo: promena stanja sa WebSocket-a -> ponovno ucitavanje (sa zadrskom), i na 60 s.
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Server, Wifi, WifiOff, AlertTriangle, PlayCircle, CheckCircle2,
-  XCircle, Loader2, Terminal as TerminalIcon, Mail, FileText, X, Router, BatteryCharging, HardDrive
+  Server, Wifi, WifiOff, AlertTriangle, CheckCircle2, Mail, FileText, X, Router, BatteryCharging,
+  HardDrive, CalendarClock, ShieldCheck, ChevronUp, ChevronDown
 } from 'lucide-react';
+import clsx from 'clsx';
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
-import { MeterBar, DiskCell, Spinner, formatUptime, StatusBadge } from '../../components/ui';   // DASH_BADGE_V1
-import { LogRow } from '../servers/Logs';
+import { MeterBar, Spinner, StatusBadge, useDismiss } from '../../components/ui';   // DASH_BADGE_V1
+import { LogLine } from '../servers/Logs';
+import { UpsStatusBadge } from '../ups/UpsDevices';
+import { describeSchedule, fmtWhen, relTime } from '../../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import i18n, { dateLocale, nameLocale } from '../../i18n';
+import { dateLocale, nameLocale } from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
 
-function HostStatusBar() {
+// sat i opterecenje masine na kojoj radi sama aplikacija -- u redu sa naslovom
+function HostStatus() {
   const { t } = useTranslation();
   const [now, setNow] = useState(new Date());
   const [host, setHost] = useState(null);
@@ -27,55 +34,46 @@ function HostStatusBar() {
   useEffect(() => {
     const fetchHost = () => api.get('/dashboard/host-status').then(r => setHost(r.data)).catch(() => {});
     fetchHost();
-    const t = setInterval(fetchHost, 5000);
-    return () => clearInterval(t);
+    const timer = setInterval(fetchHost, 5000);
+    return () => clearInterval(timer);
   }, []);
 
-  const timeStr = now.toLocaleTimeString(dateLocale());
-  const dateStr = now.toLocaleDateString(nameLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-
   return (
-    <div className="card flex items-center justify-between flex-wrap gap-4 py-3">
-      <div>
-        <p className="text-2xl font-semibold text-gray-100 tabular-nums">{timeStr}</p>
-        <p className="text-xs text-gray-500 capitalize">{dateStr}</p>
-      </div>
-      {host && (
-        <div className="flex items-center gap-4">
-          <div className="w-36">
-            <div className="flex justify-between text-xs text-gray-500 mb-1">
-              <span>CPU ({t('dashboard.appServer')})</span><span className="w-7 text-right tabular-nums">{Math.round(host.cpuPercent)}%</span>
-            </div>
-            <MeterBar value={host.cpuPercent} />
+    <div className="flex items-center gap-5 flex-wrap">
+      {host && [['CPU', host.cpuPercent], ['RAM', host.ramPercent]].map(([lbl, v]) => (
+        <div key={lbl} className="w-28" title={`${lbl} (${t('dashboard.appServer')})`}>
+          <div className="flex justify-between text-xs text-gray-500 mb-1">
+            <span>{lbl} <span className="text-gray-600">app</span></span><span className="tabular-nums">{Math.round(v)}%</span>
           </div>
-          <div className="w-36">
-            <div className="flex justify-between text-xs text-gray-500 mb-1">
-              <span>RAM ({t('dashboard.appServer')})</span><span className="w-7 text-right tabular-nums">{Math.round(host.ramPercent)}%</span>
-            </div>
-            <MeterBar value={host.ramPercent} />
-          </div>
+          <MeterBar value={v} />
         </div>
-      )}
+      ))}
+      <div className="text-right">
+        <p className="text-xl leading-tight font-semibold text-gray-100 tabular-nums">{now.toLocaleTimeString(dateLocale())}</p>
+        <p className="text-xs text-gray-500 capitalize">{now.toLocaleDateString(nameLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      </div>
     </div>
   );
 }
 
+// ── semafori ──────────────────────────────────────────────────────────────────
 function StatCard({ icon: Icon, label, value, color = 'text-gray-100', valueColor, mutedWhenZero = false, onClick }) {
   const muted = mutedWhenZero && !value;
   return (
-    <div
-      className={`card !py-2 !px-3 flex items-center gap-2.5${onClick ? ' cursor-pointer hover:bg-gray-800/40 transition-colors' : ''}`}
-      onClick={onClick}
-    >
-      <Icon size={16} className={muted ? 'text-gray-600' : color} />
-      <span className={`text-lg font-semibold tabular-nums ${muted ? 'text-gray-500' : (valueColor || 'text-gray-100')}`}>{value}</span>
-      <span className={`text-xs ${muted ? 'text-gray-600' : 'text-gray-500'}`}>{label}</span>
+    <div className="card !py-1.5 !px-2.5 [@media(max-height:780px)]:lg:!py-0.5 cursor-pointer hover:bg-gray-800/40 transition-colors min-w-0" onClick={onClick}>
+      <div className="flex items-center gap-2">
+        <Icon size={15} className={muted ? 'text-gray-600' : color} />
+        <span className={`text-lg leading-tight font-semibold tabular-nums ${muted ? 'text-gray-500' : (valueColor || 'text-gray-100')}`}>{value}</span>
+      </div>
+      <div className={`text-xs truncate ${muted ? 'text-gray-600' : 'text-gray-500'}`}>{label}</div>
     </div>
   );
 }
 
 const NET_TYPE_ORDER = ['router', 'switch', 'ap', 'other'];
 const NET_TYPE_CHIP_LABELS = { router: 'Router', switch: 'Switch', ap: 'Access Point', other: 'dashboard.other' };   // I18N_V1: other je kljuc
+
+const OS_LABELS = { linux: 'Linux', windows: 'Windows', proxmox: 'Proxmox', hyperv: 'Hyper-V', esxi: 'ESXi' };
 
 const STAT_ACCENTS = {
   sky:    { bar: 'bg-sky-500',    icon: 'text-sky-400' },
@@ -84,556 +82,385 @@ const STAT_ACCENTS = {
   amber:  { bar: 'bg-amber-500',  icon: 'text-amber-400' },   // NAS_V1
 };
 
-function StatRow({ icon: Icon, title, accent = 'sky', footer, children }) {
+// ukupan broj stoji uz naziv (link na celu listu); tip: raspodela po OS-u / tipu, na prelaz misem
+function StatRow({ icon: Icon, title, accent = 'sky', stats, path, statusPath, tip, notes }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
   const a = STAT_ACCENTS[accent] || STAT_ACCENTS.sky;
   return (
-    <div className="card !p-2.5 grid gap-2 lg:grid-cols-[150px_minmax(0,1fr)] lg:items-center">
-      <div className="flex items-center gap-2 text-sm font-medium text-gray-200 pl-1">
-        <span className={`w-1 h-5 rounded-full ${a.bar}`} />
-        <Icon size={16} className={a.icon} />
-        {title}
+    <div className="card !p-2 [@media(max-height:780px)]:lg:!py-1 flex-1 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div className="pl-1 min-w-0">
+        <div className="flex items-center gap-2 text-sm font-medium text-gray-200 cursor-pointer hover:text-white" title={[`${t('dashboard.total')}: ${stats.total}`, tip].filter(Boolean).join('\n')} onClick={() => navigate(path)}>
+          <span className={`w-1 h-5 rounded-full flex-shrink-0 ${a.bar}`} />
+          <Icon size={16} className={`flex-shrink-0 ${a.icon}`} />
+          <span className="truncate">{title}</span>
+          <span className="text-gray-500 font-normal tabular-nums">{stats.total}</span>
+        </div>
+        {notes}
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">{children}</div>
-      {footer && <div className="lg:col-start-2">{footer}</div>}
+      <div className="grid grid-cols-3 sm:grid-cols-[repeat(3,86px)] gap-2">
+        <StatCard icon={Wifi}          label={t('status.online')}   value={stats.online}  color="text-green-400" onClick={() => navigate(statusPath('online'))} />
+        <StatCard icon={AlertTriangle} label={t('status.warning')}  value={stats.warning} color="text-yellow-400" valueColor="text-yellow-400" mutedWhenZero onClick={() => navigate(statusPath('warning'))} />
+        <StatCard icon={WifiOff}       label={t('status.offline')}  value={stats.offline} color="text-red-400" valueColor="text-red-400" mutedWhenZero onClick={() => navigate(statusPath('offline'))} />
+      </div>
     </div>
   );
 }
 
-function ExecStatusBadge({ status }) {
+// ── kartica koja se siri preko ostatka stranice ──────────────────────────────
+// dir="down": od svog vrha nadole, do dna ekrana; dir="up": od svog dna nagore (Dogadjaji).
+// Siri se koliko ima sadrzaja, najvise koliko ima ekrana. Dugme se vidi samo kad ima vise nego sto
+// staje. Omotac (className) drzi mesto u rasporedu, pa se ostale kartice ne pomeraju.
+function Drawer({ dir = 'down', className, style, header, moreLabel, floating, children }) {
   const { t } = useTranslation();
-  const map = {
-    running:   { cls: 'badge-yellow', Icon: Loader2 },
-    done:      { cls: 'badge-green',  Icon: CheckCircle2 },
-    failed:    { cls: 'badge-red',    Icon: XCircle },
-    cancelled: { cls: 'badge-gray',   Icon: XCircle },
-  };
-  const key = map[status] ? status : 'done';
-  const { cls, Icon } = map[key];
-  const label = t(`dashboard.exec.${key}`);
-  return (
-    <span className={cls}>
-      <Icon size={11} className={`inline-block mr-1 ${status === 'running' ? 'animate-spin' : ''}`} />
-      {label}
-    </span>
-  );
-}
-
-function timeAgo(iso) {
-  if (!iso) return '';
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  const ago = (value) => i18n.t('common.ago', { value });   // I18N_V1
-  if (diff < 60)   return ago(`${diff}s`);
-  if (diff < 3600) return ago(`${Math.floor(diff / 60)}m`);
-  if (diff < 86400)return ago(`${Math.floor(diff / 3600)}h`);
-  return ago(`${Math.floor(diff / 86400)}d`);
-}
-
-export default function Dashboard() {
-  const { accessToken, user, hasPerm, tenants, setActiveTenant } = useAuthStore();
-  const handleOpenProblem = (item, isServerItem) => {
-    const tenant = tenants.find(t => t.id === item.tenant_id);
-    if (tenant) setActiveTenant(tenant);
-    navigate(`${isServerItem ? '/servers' : '/network-devices'}?focus=${item.id}`);   // ROW_FOCUS_V1
-  };
-  const navigate = useNavigate();
-  const { t } = useTranslation();   // I18N_V1
-
-  const [stats,       setStats]       = useState({ total: 0, online: 0, warning: 0, offline: 0, envCounts: {}, osCounts: {} });
-  const [problems,    setProblems]    = useState([]);
-  const [networkStats,    setNetworkStats]    = useState({ total: 0, online: 0, warning: 0, offline: 0, typeCounts: {} });
-  const [nasStats, setNasStats] = useState({ total: 0, online: 0, warning: 0, offline: 0, poolProblem: 0 });
-  const [upsStats, setUpsStats] = useState({ total: 0, online: 0, warning: 0, offline: 0, onBattery: 0, replaceBattery: 0 });
-  const [networkProblems, setNetworkProblems] = useState([]);
-  const [executions,  setExecutions]  = useState([]);
-  const [recentLogs,  setRecentLogs]  = useState([]);
-  const [sendingReport, setSendingReport] = useState(null);
-  const [dismissing,  setDismissing]  = useState(null);
-  const [dismissingDevice, setDismissingDevice] = useState(null);
-  const [loading,     setLoading]     = useState(true);
-
-  const canRunScripts = hasPerm('perm_scripts_run');
-
-  const fetchProblems = useCallback(async () => {
-    try {
-      const { data } = await api.get('/dashboard/problems');
-      setProblems(Array.isArray(data) ? data : []);
-    } catch {}
-  }, []);
-
-  const fetchNetworkProblems = useCallback(async () => {
-    try {
-      const { data } = await api.get('/dashboard/network-problems');
-      setNetworkProblems(Array.isArray(data) ? data : []);
-    } catch {}
-  }, []);
-
-  const fetchAll = useCallback(async () => {
-    try {
-      // DASH_NAS_SYNC_V1: i NAS u istom Promise.all -- inace njegov semafor stize posle ostalih kartica i izranja poslednji
-      const [statsRes, probRes, netStatsRes, netProbRes, execRes, logRes, upsRes, nasRes] = await Promise.all([
-        api.get('/dashboard/stats').catch(() => ({ data: null })),
-        api.get('/dashboard/problems').catch(() => ({ data: [] })),
-        api.get('/dashboard/network-stats').catch(() => ({ data: null })),
-        api.get('/dashboard/network-problems').catch(() => ({ data: [] })),
-        api.get('/dashboard/executions?limit=5').catch(() => ({ data: [] })),
-        api.get('/dashboard/logs?limit=6').catch(() => ({ data: [] })),
-        api.get('/dashboard/ups-stats').catch(() => ({ data: null })),
-        api.get('/dashboard/nas-stats').catch(() => ({ data: null })),
-      ]);
-      if (statsRes.data) setStats(statsRes.data);
-      setProblems(Array.isArray(probRes.data) ? probRes.data : []);
-      if (netStatsRes.data) setNetworkStats(netStatsRes.data);
-      setNetworkProblems(Array.isArray(netProbRes.data) ? netProbRes.data : []);
-      setExecutions(Array.isArray(execRes.data) ? execRes.data : []);
-      setRecentLogs(Array.isArray(logRes.data) ? logRes.data : []);
-      if (upsRes.data) setUpsStats(upsRes.data);
-      if (nasRes.data) setNasStats(nasRes.data);   // NAS_V1
-    } catch {}
-    setLoading(false);
-  }, []);
-
-  const handleDismiss = async (serverId) => {
-    setDismissing(serverId);
-    const prevProblems = problems;
-    setProblems(prev => prev.filter(p => p.id !== serverId)); // optimisticno
-    try {
-      await api.post(`/dashboard/dismiss/${serverId}`);
-    } catch {
-      setProblems(prevProblems); // vrati ako je dismiss neuspesan
-    } finally {
-      setDismissing(null);
-    }
-  };
-
-  const handleDismissDevice = async (deviceId) => {
-    setDismissingDevice(deviceId);
-    const prevProblems = networkProblems;
-    setNetworkProblems(prev => prev.filter(p => p.id !== deviceId)); // optimisticno
-    try {
-      await api.post(`/dashboard/dismiss-device/${deviceId}`);
-    } catch {
-      setNetworkProblems(prevProblems);
-    } finally {
-      setDismissingDevice(null);
-    }
-  };
-
-  const handleSendReport = async (execId, tenantId) => {
-    setSendingReport(execId);
-    try {
-      await api.post(`/tenants/${tenantId}/executions/${execId}/send-report`);
-    } catch (err) {
-      alert(err.response?.data?.detail || t('dashboard.sendReportFailed'));
-    } finally {
-      setSendingReport(null);
-    }
-  };
+  const [open, setOpen] = useState(false);
+  const [height, setHeight] = useState(null);      // null = kao omotac
+  const [solid, setSolid] = useState(false);       // puna pozadina dok je (i dok se jos) preko sadrzaja
+  const [overflow, setOverflow] = useState(false);
+  const holder = useRef(null), panel = useRef(null), list = useRef(null), inner = useRef(null);
+  useDismiss(open, () => setOpen(false), panel);
 
   useEffect(() => {
-    fetchAll();
+    const main = holder.current.closest('main');
+    const fit = () => {
+      const box = holder.current.getBoundingClientRect(), m = main.getBoundingClientRect(), cs = getComputedStyle(main);
+      const head = list.current.offsetTop, need = head + inner.current.offsetHeight + 2;
+      setOverflow(need > box.height + 2);
+      if (!open) { setHeight(null); return; }
+      const room = dir === 'up' ? box.bottom - m.top - parseFloat(cs.paddingTop) : m.bottom - parseFloat(cs.paddingBottom) - box.top;
+      setHeight(Math.max(box.height, Math.min(need, room)));
+    };
+    let timer = null;
+    if (open) setSolid(true);
+    else { list.current.scrollTo({ top: 0 }); timer = setTimeout(() => setSolid(false), 350); }   // tek kad se skupi
+    fit();
+    const ro = new ResizeObserver(fit);
+    [main, holder.current, inner.current].forEach(el => ro.observe(el));
+    return () => { clearTimeout(timer); ro.disconnect(); };
+  }, [open, dir]);
 
-    const unsub = ws.on('metrics', (data) => {
-      setProblems(prev => {
-        const list = Array.isArray(prev) ? prev : [];
-        const idx = list.findIndex(p => p.id === data.serverId);
-        if (data.status === 'online') {
-          // oporavak — vise nije problem, ukloni ako je bio prikazan
-          return idx === -1 ? list : list.filter(p => p.id !== data.serverId);
-        }
-        if (data.status === 'warning' || data.status === 'offline') {
-          if (idx === -1) {
-            // nov problem koji lista jos nema (treba nam ime/tenant/itd.) — dovuci ceo spisak
-            fetchProblems();
-            return list;
-          }
-          const next = [...list];
-          next[idx] = {
-            ...next[idx], status: data.status, last_error: data.error || null,
-            cpu_percent: data.metrics?.cpu ?? next[idx].cpu_percent,
-            ram_percent: data.metrics?.ram ?? next[idx].ram_percent,
-            disk_percent: data.metrics?.disk ?? next[idx].disk_percent,
-            disks: data.metrics?.disks ?? next[idx].disks,
-            uptime_seconds: data.metrics?.uptime ?? next[idx].uptime_seconds,
-          };
-          return next;
-        }
-        return list;
-      });
-    });
-
-    const unsubExec = ws.on('exec_finished', () => {
-      api.get('/dashboard/executions?limit=5').then(r => setExecutions(r.data)).catch(() => {});
-    });
-
-    const unsubNet = ws.on('network_status', (data) => {
-      setNetworkProblems(prev => {
-        const list = Array.isArray(prev) ? prev : [];
-        const idx = list.findIndex(p => p.id === data.deviceId);
-        if (data.status === 'online') {
-          return idx === -1 ? list : list.filter(p => p.id !== data.deviceId);
-        }
-        if (data.status === 'warning' || data.status === 'offline') {
-          if (idx === -1) {
-            fetchNetworkProblems();
-            return list;
-          }
-          const next = [...list];
-          next[idx] = { ...next[idx], status: data.status, last_error: data.error || null };
-          return next;
-        }
-        return list;
-      });
-    });
-
-    const unsubUps = ws.on('ups_status', () => {
-      api.get('/dashboard/ups-stats').then(r => setUpsStats(r.data)).catch(() => {});
-    });
-
-    const unsubNas = ws.on('nas_status', () => {
-      api.get('/dashboard/nas-stats').then(r => setNasStats(r.data)).catch(() => {});
-    });
-    return () => { unsub(); unsubExec(); unsubNet(); unsubUps(); unsubNas(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accessToken]);
-
-  if (loading) return (
-    <div className="flex items-center justify-center h-64">
-      <Spinner size={32} className="text-brand-500" />
+  const button = (overflow || open) && (
+    <button className="text-brand-400 hover:text-brand-300 flex items-center gap-1 whitespace-nowrap text-xs" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+      {(dir === 'up') !== open ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+      {open ? t('dashboard.collapse') : moreLabel}
+    </button>
+  );
+  return (
+    <div ref={holder} className={clsx('relative', className, solid && 'z-30')} style={style}>
+      <div ref={panel} className={clsx('card p-0 overflow-hidden flex flex-col', dir === 'up' ? 'drawer-up' : 'drawer-down', (solid || floating) && 'drawer-solid')}
+        style={{ height: height ?? '100%' }}>
+        <div className="px-4 py-2.5 border-b border-gray-800 flex items-center justify-between gap-x-3 gap-y-1 flex-wrap flex-shrink-0">{header(button)}</div>
+        <div ref={list} className="flex-1 min-h-0 overflow-y-auto"><div ref={inner}>{children}</div></div>
+      </div>
     </div>
   );
+}
 
+// ── problemi ──────────────────────────────────────────────────────────────────
+const KINDS = {
+  server:  { icon: Server,          color: 'text-sky-400',    path: '/servers',         label: 'dashboard.servers' },
+  network: { icon: Router,          color: 'text-violet-400', path: '/network-devices', label: 'dashboard.network' },
+  ups:     { icon: BatteryCharging, color: 'text-teal-400',   path: '/ups',             label: 'dashboard.ups' },
+  nas:     { icon: HardDrive,       color: 'text-amber-400',  path: '/nas',             label: 'dashboard.nas' },
+};
+
+function ProblemList({ problems, onOpen, onDismiss }) {
+  const { t } = useTranslation();
+  const [kind, setKind] = useState('');
+  const counts = problems.reduce((m, p) => ({ ...m, [p.kind]: (m[p.kind] || 0) + 1 }), {});
+  const active = counts[kind] ? kind : '';      // poslednji problem te vrste je resen -> sve
+  const groups = [];
+  for (const p of problems) {
+    if (active && p.kind !== active) continue;
+    const g = groups[groups.length - 1];
+    if (g?.id === p.tenant_id) g.items.push(p); else groups.push({ id: p.tenant_id, name: p.tenant_name, items: [p] });
+  }
+  const chip = (k, label, n) => (
+    <button key={k} onClick={() => setKind(k)}
+      className={clsx('px-2 py-0.5 rounded text-xs transition-colors', active === k ? 'bg-brand-600 text-white' : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800')}>
+      {label} {n}
+    </button>
+  );
+  return (
+    // od lg visinu odredjuju semafori levo
+    <Drawer className="h-80 lg:h-auto lg:min-h-[20rem] [@media(max-height:780px)]:lg:min-h-[14rem]" moreLabel={t('dashboard.showAll')} header={button => <>
+      <h2 className="text-sm font-medium text-gray-300">{t('dashboard.problems')}</h2>
+      <div className="flex items-center gap-3">
+        {Object.keys(counts).length > 1 && (
+          <div className="flex gap-1">
+            {chip('', t('common.all'), problems.length)}
+            {Object.keys(KINDS).filter(k => counts[k]).map(k => chip(k, t(KINDS[k].label), counts[k]))}
+          </div>
+        )}
+        {button}
+      </div>
+    </>}>
+      {problems.length === 0 ? (
+        <div className="py-16 text-center text-gray-600 text-sm flex flex-col items-center gap-2">
+          <CheckCircle2 size={24} className="text-green-600" />
+          {t('dashboard.allGood')}
+        </div>
+      ) : (
+        <div>
+          {groups.map(g => (
+            <div key={g.id}>
+              <div className="px-4 py-1 bg-gray-900 text-[11px] font-medium text-gray-500 uppercase tracking-wider sticky top-0 z-10">{g.name}</div>
+              <div className="divide-y divide-gray-800/50">
+                {g.items.map(p => {
+                  const K = KINDS[p.kind];
+                  const reason = msgT(p.last_error) || t('common.unavailable');
+                  return (
+                    <div key={`${p.kind}-${p.id}`} onClick={() => onOpen(p)}
+                      className="flex items-center gap-3 px-4 py-2 hover:bg-gray-800/30 transition-colors cursor-pointer">
+                      <K.icon size={15} className={`flex-shrink-0 ${K.color}`} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-sm font-medium text-gray-200 truncate">{p.name}</span>
+                          <span className="text-xs text-gray-600 truncate">{p.address}</span>
+                        </div>
+                        <div className="text-xs text-gray-500 truncate" title={reason}>{reason}</div>
+                      </div>
+                      {p.kind === 'ups' ? <UpsStatusBadge status={p.status} /> : <StatusBadge status={p.status} />}
+                      <span className="text-xs text-gray-600 w-16 text-right whitespace-nowrap" title={p.since ? t('dashboard.since', { when: fmtWhen(p.since) }) : ''}>
+                        {relTime(p.since) || '—'}
+                      </span>
+                      <button className="btn-ghost py-1 px-1 text-gray-600 hover:text-gray-300 flex-shrink-0"
+                        onClick={e => { e.stopPropagation(); onDismiss(p); }} title={t('dashboard.dismiss')}>
+                        <X size={14} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Drawer>
+  );
+}
+
+// ── zakazano (skripte | patching) ────────────────────────────────────────────
+const LAST_CLS = { done: 'text-green-500', failed: 'text-red-500', running: 'text-yellow-500', cancelled: 'text-gray-500' };
+
+function ScheduleCard({ category, icon: Icon, title, items, chips, onOpen, onTitle }) {
+  const { t } = useTranslation();
+  const sub = (s) => category === 'patch'
+    ? [t(`schedule.action.${s.action}`), s.server_count ? t('dashboard.serverCount', { count: s.server_count }) : t('dashboard.allServers')].join(' · ')
+    : [s.script_name, t('dashboard.serverCount', { count: s.server_count })].filter(Boolean).join(' · ');
+  return (
+    <Drawer className="h-64 lg:h-auto" moreLabel={t('dashboard.showAll')} header={button => <>
+      <h2 className="text-sm font-medium text-gray-300 hover:text-white flex items-center gap-1.5 whitespace-nowrap cursor-pointer" onClick={onTitle}>
+        <Icon size={14} /> {title}
+      </h2>
+      <div className="flex items-center gap-3 text-xs">{chips}{button}</div>
+    </>}>
+      {items.length === 0 ? (
+        <div className="py-8 text-center text-gray-600 text-sm">{t('dashboard.noSchedules')}</div>
+      ) : (
+        <table className="w-full text-xs table-fixed">
+          <thead>
+            <tr className="text-left text-gray-500 uppercase tracking-wider">
+              {[['name', 'w-[38%]'], ['schedule', 'w-[27%]'], ['next', 'w-[17%]'], ['last', 'w-[18%]']].map(([k, w]) => (
+                <th key={k} className={`${w} sticky top-0 z-10 bg-gray-900 font-medium py-2 px-2 first:pl-4`}>{t(`schedule.col.${k}`)}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {items.map(s => (
+              <tr key={s.id} className="border-t border-gray-800/50 cursor-pointer hover:bg-gray-800/30 transition-colors" onClick={() => onOpen(s)}>
+                <td className="py-2 pl-4 pr-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span className="text-sm text-gray-200 truncate" title={s.name}>{s.name}</span>
+                    <span className="badge-gray flex-shrink-0 max-w-[45%]"><span className="truncate">{s.tenant_name}</span></span>
+                  </div>
+                  <div className="text-gray-600 truncate">{sub(s)}</div>
+                </td>
+                <td className="py-2 px-2 text-gray-400 truncate" title={describeSchedule(s.cron_expression, s.run_once_at)}>{describeSchedule(s.cron_expression, s.run_once_at)}</td>
+                <td className="py-2 px-2 text-gray-300 truncate" title={s.next_run_at ? fmtWhen(s.next_run_at) : ''}>{relTime(s.next_run_at) || '—'}</td>
+                <td className="py-2 px-2 truncate" title={s.last_run_at ? fmtWhen(s.last_run_at) : ''}>
+                  {s.last_run_at ? <>
+                    <div className="text-gray-500 truncate">{relTime(s.last_run_at)}</div>
+                    {s.last_status && <div className={LAST_CLS[s.last_status]}>{t(`schedule.last.${s.last_status}`)}</div>}
+                  </> : <span className="text-gray-600">{t('common.never')}</span>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Drawer>
+  );
+}
+
+// ── dogadjaji: niska tabela, uvek na dnu ekrana ──────────────────────────────
+function EventsCard({ logs, onAll, onReport, reporting }) {
+  const { t } = useTranslation();
+  const probe = useRef(null);
+  // nizak ekran: stranica skroluje, a kartica stoji preko sadrzaja -- tada joj treba puna pozadina
+  const [floating, setFloating] = useState(false);
+  useEffect(() => {
+    const main = probe.current.closest('main');
+    const check = () => setFloating(main.scrollHeight > main.clientHeight + 4);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(main); ro.observe(probe.current.parentElement);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <>
+      <span ref={probe} className="hidden" />
+      <Drawer dir="up" className="flex-shrink-0 lg:!sticky lg:bottom-0 z-20" style={{ height: 'clamp(124px, 19vh, 190px)' }} floating={floating}
+        moreLabel={t('dashboard.expand')} header={button => <>
+          <h2 className="text-sm font-medium text-gray-300 flex items-center gap-1.5"><FileText size={14} /> {t('dashboard.events')}</h2>
+          <div className="flex items-center gap-4 text-xs">
+            <button className="text-brand-400 hover:text-brand-300" onClick={onAll}>{t('dashboard.allLogs')}</button>
+            {button}
+          </div>
+        </>}>
+        {logs.length === 0 ? (
+          <div className="py-8 text-center text-gray-600 text-sm">{t('dashboard.noActivity')}</div>
+        ) : logs.map(log => (
+          <LogLine key={log.id} log={log} action={log.action === 'script.execute' && log.resource_id && log.tenant_id && (
+            <button className="btn-ghost py-0.5 px-1" title={t('dashboard.sendReport')} disabled={reporting === log.resource_id}
+              onClick={e => { e.stopPropagation(); onReport(log); }}>
+              {reporting === log.resource_id ? <Spinner size={13} /> : <Mail size={13} />}
+            </button>
+          )} />
+        ))}
+      </Drawer>
+    </>
+  );
+}
+
+const ZERO = { total: 0, online: 0, warning: 0, offline: 0 };
+const REFRESH_DELAY_MS = 1500;   // audit zapis ("od kada") stize odmah posle poruke o stanju
+const REFRESH_EVERY_MS = 60000;
+
+export default function Dashboard() {
+  const { accessToken, user, tenants, setActiveTenant } = useAuthStore();
+  const navigate = useNavigate();
+  const { t } = useTranslation();   // I18N_V1
+  const [d, setD] = useState(null);
+  const [reporting, setReporting] = useState(null);
+  const [hidden, setHidden] = useState(() => new Set());   // sakriveno ovde, dok server ne potvrdi
+
+  const fetchAll = useCallback(async () => {
+    // sve u istom talasu -- kartica koja stigne kasnije izranja posle ostalih (DASH_NAS_SYNC_V1)
+    const get = (u, def) => api.get(`/dashboard/${u}`).then(r => r.data).catch(() => def);
+    const [stats, net, ups, nas, problems, sched, logs] = await Promise.all([
+      get('stats'), get('network-stats'), get('ups-stats'), get('nas-stats'), get('problems'), get('schedules'), get('logs?limit=100'),
+    ]);
+    // neuspeo zahtev ne brise ono sto je vec prikazano
+    setD(prev => ({
+      stats: stats || prev?.stats || ZERO, net: net || prev?.net || ZERO, ups: ups || prev?.ups || ZERO, nas: nas || prev?.nas || ZERO,
+      problems: problems || prev?.problems || [], sched: sched || prev?.sched || { items: [], patch: {} }, logs: logs || prev?.logs || [],
+    }));
+  }, []);
+
+  // poslednje poznato stanje po uredjaju: merenja stizu stalno, ponovo se ucitava samo na promenu
+  const seen = useRef(new Map());
+  const shownRef = useRef(null);
+  shownRef.current = d && new Set(d.problems.map(p => `${p.kind}:${p.id}`));
+  useEffect(() => {
+    let timer = null;
+    const soon = () => { if (!timer) timer = setTimeout(() => { timer = null; fetchAll(); }, REFRESH_DELAY_MS); };
+    fetchAll();
+    const every = setInterval(fetchAll, REFRESH_EVERY_MS);
+    const onStatus = (kind, idKey) => (m) => {
+      const key = `${kind}:${m[idKey]}`, val = `${m.status}|${m.status === 'online' ? '' : m.error || ''}`;
+      const old = seen.current.get(key);
+      seen.current.set(key, val);
+      // prva poruka za uredjaj poredi se sa onim sto je prikazano (pad moze biti bas prva poruka)
+      const shown = shownRef.current;
+      if (old !== undefined ? old !== val : shown && shown.has(key) !== (m.status !== 'online')) soon();
+    };
+    const off = [
+      ws.on('metrics', onStatus('server', 'serverId')), ws.on('network_status', onStatus('network', 'deviceId')),
+      ws.on('ups_status', onStatus('ups', 'upsId')), ws.on('nas_status', onStatus('nas', 'nasId')),
+      ws.on('exec_finished', soon), ws.on('patch_run', soon),
+    ];
+    return () => { clearTimeout(timer); clearInterval(every); off.forEach(f => f()); };
+  }, [accessToken, fetchAll]);
+
+  const open = (item, path) => {
+    const tenant = tenants.find(x => x.id === item.tenant_id);
+    if (tenant) setActiveTenant(tenant);
+    navigate(path);
+  };
+  const dismiss = async (p) => {
+    const key = `${p.kind}-${p.id}`;
+    setHidden(h => new Set(h).add(key));
+    try {
+      await api.post(`/dashboard/dismiss/${p.kind}/${p.id}`);
+      await fetchAll();
+    } catch {}
+    setHidden(h => { const n = new Set(h); n.delete(key); return n; });
+  };
+  const sendReport = async (log) => {
+    setReporting(log.resource_id);
+    try { await api.post(`/tenants/${log.tenant_id}/executions/${log.resource_id}/send-report`); }
+    catch (err) { alert(err.response?.data?.detail || t('dashboard.sendReportFailed')); }
+    finally { setReporting(null); }
+  };
+
+  if (!d) return <div className="flex items-center justify-center h-64"><Spinner size={32} className="text-brand-500" /></div>;
   if (!user) return null;
 
-  // Grupisanje problema po tenantu, ocuvavajuci redosled sa backend-a
-  const groups = [];
-  const groupIndex = new Map();
-  for (const p of problems) {
-    if (!groupIndex.has(p.tenant_id)) {
-      groupIndex.set(p.tenant_id, groups.length);
-      groups.push({ tenantId: p.tenant_id, tenantName: p.tenant_name, items: [] });
-    }
-    groups[groupIndex.get(p.tenant_id)].items.push(p);
-  }
-
-  // Isto grupisanje za mrezne uredjaje
-  const networkGroups = [];
-  const networkGroupIndex = new Map();
-  for (const p of networkProblems) {
-    if (!networkGroupIndex.has(p.tenant_id)) {
-      networkGroupIndex.set(p.tenant_id, networkGroups.length);
-      networkGroups.push({ tenantId: p.tenant_id, tenantName: p.tenant_name, items: [] });
-    }
-    networkGroups[networkGroupIndex.get(p.tenant_id)].items.push(p);
-  }
-
-  const DEVICE_TYPE_LABELS = { router: 'Router', switch: 'Switch', ap: 'Access Point', other: t('dashboard.device') };
+  const { stats, net, ups, nas, sched } = d;
+  const tip = (counts, label) => Object.entries(counts || {}).map(([k, n]) => `${label(k)}: ${n}`).join('\n');
+  const netTypes = Object.fromEntries(Object.entries(net.typeCounts || {})
+    .sort(([a], [b]) => (NET_TYPE_ORDER.indexOf(a) + 99) % 99 - (NET_TYPE_ORDER.indexOf(b) + 99) % 99));
+  const overview = (type) => (st) => `/status-overview/${type}?status=${st}`;
+  const patchChips = [['available', 'text-yellow-400'], ['approval', 'text-orange-300'], ['reboot', 'text-orange-300']]
+    .filter(([k]) => sched.patch?.[k] > 0)
+    .map(([k, cls]) => <span key={k} className={`${cls} whitespace-nowrap`} title={t(`dashboard.patch.${k}Tip`)}>{t(`dashboard.patch.${k}`, { count: sched.patch[k] })}</span>);
+  const openSchedule = (s) => open(s, `/schedules?category=${s.category}&view=list&focus=${s.id}`);
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-lg font-semibold text-gray-100">Dashboard</h1>
-        <p className="text-sm text-gray-500 mt-0.5">{t('dashboard.subtitle')}</p>
+    // od lg stranica je visoka tacno koliko ekran i ne skroluje: zakazivanja uzimaju sve izmedju semafora
+    // i dogadjaja (redovi skroluju u kartici); na niskom ekranu (do 780 px) semafori su zbijeniji po visini
+    <div className="flex flex-col gap-4 lg:min-h-full">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div>
+          <h1 className="text-lg font-semibold text-gray-100">Dashboard</h1>
+          <p className="text-sm text-gray-500 mt-0.5">{t('dashboard.subtitle')}</p>
+        </div>
+        <HostStatus />
       </div>
 
-      <HostStatusBar />
-
-      {/* Semafori — kompaktni redovi: naslov levo, kartice desno */}
-      <div className="space-y-3">
-        <StatRow
-          icon={Server}
-          title={t('dashboard.servers')}
-          accent="sky"
-          footer={stats.total > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {Object.entries(stats.envCounts).map(([env, count]) => (
-                <span key={env} className="badge-gray">
-                  {env === 'production' ? 'Production' : env === 'staging' ? 'Staging' : 'Dev'}: {count}
-                </span>
-              ))}
-              {Object.entries(stats.osCounts).map(([os, count]) => (
-                <span key={os} className="badge-gray">
-                  {os === 'windows' ? '🪟 Windows' : os === 'proxmox' ? '🖥️ Proxmox' : os === 'hyperv' ? '🖥️ Hyper-V' : os === 'esxi' ? '🖥️ ESXi' : '🐧 Linux'}: {count}
-                </span>
-              ))}
-            </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="flex flex-col gap-3 [@media(max-height:780px)]:lg:gap-1.5 min-w-0">
+          <StatRow icon={Server} title={t('dashboard.servers')} accent="sky" stats={stats} path="/servers" statusPath={overview('servers')}
+            tip={tip(stats.osCounts, k => OS_LABELS[k] || k)} />
+          {net.total > 0 && (
+            <StatRow icon={Router} title={t('dashboard.networkDevices')} accent="violet" stats={net} path="/network-devices" statusPath={overview('network-devices')}
+              tip={tip(netTypes, k => t(NET_TYPE_CHIP_LABELS[k] || k))} />
           )}
-        >
-          <StatCard icon={Server}        label={t('dashboard.total')}     value={stats.total}   onClick={() => navigate('/servers')} />
-          <StatCard icon={Wifi}          label={t('status.online')}     value={stats.online}  color="text-green-400" onClick={() => navigate('/status-overview/servers?status=online')} />
-          <StatCard icon={AlertTriangle} label={t('status.warning')} value={stats.warning} color="text-yellow-400" valueColor="text-yellow-400" mutedWhenZero onClick={() => navigate('/status-overview/servers?status=warning')} />
-          <StatCard icon={WifiOff}       label={t('status.offline')}    value={stats.offline} color="text-red-400"    valueColor="text-red-400"    mutedWhenZero onClick={() => navigate('/status-overview/servers?status=offline')} />
-        </StatRow>
-
-        {networkStats.total > 0 && (
-          <StatRow
-            icon={Router}
-            title={t('dashboard.networkDevices')}
-            accent="violet"
-            footer={Object.keys(networkStats.typeCounts || {}).length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {Object.entries(networkStats.typeCounts)
-                  .sort(([a], [b]) => {
-                    const ia = NET_TYPE_ORDER.indexOf(a), ib = NET_TYPE_ORDER.indexOf(b);
-                    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
-                  })
-                  .map(([tp, count]) => (
-                    <span key={tp} className="badge-gray">{t(NET_TYPE_CHIP_LABELS[tp] || tp)}: {count}</span>
-                  ))}
-              </div>
-            )}
-          >
-            <StatCard icon={Router}        label={t('dashboard.total')}     value={networkStats.total}   onClick={() => navigate('/network-devices')} />
-            <StatCard icon={Wifi}          label={t('status.online')}     value={networkStats.online}  color="text-green-400" onClick={() => navigate('/status-overview/network-devices?status=online')} />
-            <StatCard icon={AlertTriangle} label={t('status.warning')} value={networkStats.warning} color="text-yellow-400" valueColor="text-yellow-400" mutedWhenZero onClick={() => navigate('/status-overview/network-devices?status=warning')} />
-            <StatCard icon={WifiOff}       label={t('status.offline')}    value={networkStats.offline} color="text-red-400"    valueColor="text-red-400"    mutedWhenZero onClick={() => navigate('/status-overview/network-devices?status=offline')} />
-          </StatRow>
-        )}
-
-        {upsStats.total > 0 && (
-          <StatRow
-            icon={BatteryCharging}
-            title="UPS"
-            accent="teal"
-            footer={(upsStats.onBattery > 0 || upsStats.replaceBattery > 0) && (
-              <div className="flex flex-wrap gap-1.5">
-                {upsStats.onBattery > 0 && <span className="badge-orange">{t('dashboard.onBattery', { count: upsStats.onBattery })}</span>}
-                {upsStats.replaceBattery > 0 && <span className="badge-orange">{t('dashboard.replaceBattery', { count: upsStats.replaceBattery })}</span>}
-              </div>
-            )}
-          >
-            <StatCard icon={BatteryCharging} label={t('dashboard.total')}     value={upsStats.total}   onClick={() => navigate('/ups')} />
-            <StatCard icon={Wifi}            label={t('status.online')}     value={upsStats.online}  color="text-green-400" onClick={() => navigate('/ups?status=online')} />
-            <StatCard icon={AlertTriangle}   label={t('status.warning')} value={upsStats.warning} color="text-yellow-400" valueColor="text-yellow-400" mutedWhenZero onClick={() => navigate('/ups')} />
-            <StatCard icon={WifiOff}         label={t('status.offline')}    value={upsStats.offline} color="text-red-400"    valueColor="text-red-400"    mutedWhenZero onClick={() => navigate('/ups?status=offline')} />
-          </StatRow>
-        )}
-
-        {nasStats.total > 0 && (
-          <StatRow
-            icon={HardDrive}
-            title="NAS"
-            accent="amber"
-            footer={nasStats.poolProblem > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                <span className="badge-red">{t('dashboard.poolProblem', { count: nasStats.poolProblem })}</span>
-              </div>
-            )}
-          >
-            <StatCard icon={HardDrive}     label={t('dashboard.total')}     value={nasStats.total}   onClick={() => navigate('/nas')} />
-            <StatCard icon={Wifi}          label={t('status.online')}     value={nasStats.online}  color="text-green-400" onClick={() => navigate('/nas?status=online')} />
-            <StatCard icon={AlertTriangle} label={t('status.warning')} value={nasStats.warning} color="text-yellow-400" valueColor="text-yellow-400" mutedWhenZero onClick={() => navigate('/nas?status=warning')} />
-            <StatCard icon={WifiOff}       label={t('status.offline')}    value={nasStats.offline} color="text-red-400"    valueColor="text-red-400"    mutedWhenZero onClick={() => navigate('/nas?status=offline')} />
-          </StatRow>
-        )}
+          {ups.total > 0 && (
+            <StatRow icon={BatteryCharging} title="UPS" accent="teal" stats={ups} path="/ups" statusPath={st => (st === 'warning' ? '/ups' : `/ups?status=${st}`)}
+              notes={<>
+                {ups.onBattery > 0 && <div className="text-xs text-orange-300 mt-0.5 pl-3">{t('dashboard.onBattery', { count: ups.onBattery })}</div>}
+                {ups.replaceBattery > 0 && <div className="text-xs text-orange-300 mt-0.5 pl-3">{t('dashboard.replaceBattery', { count: ups.replaceBattery })}</div>}
+              </>} />
+          )}
+          {nas.total > 0 && (
+            <StatRow icon={HardDrive} title="NAS" accent="amber" stats={nas} path="/nas" statusPath={st => `/nas?status=${st}`}
+              notes={nas.poolProblem > 0 && <div className="text-xs text-red-400 mt-0.5 pl-3">{t('dashboard.poolProblem', { count: nas.poolProblem })}</div>} />
+          )}
+        </div>
+        <ProblemList problems={d.problems.filter(p => !hidden.has(`${p.kind}-${p.id}`))} onDismiss={dismiss}
+          onOpen={p => open(p, `${KINDS[p.kind].path}?focus=${p.id}`)} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* Problematicni serveri + Problematicni mrezni uredjaji — jedna ispod druge,
-            svaka ogranicene visine sa internim skrolom (deljen prostor umesto da
-            server panel raste bez granice) */}
-        <div className="lg:col-span-2 space-y-4">
-        <div className="card p-0 overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-800">
-            <h2 className="text-sm font-medium text-gray-300">{t('dashboard.problemServers')}</h2>
-          </div>
-          {groups.length === 0 ? (
-            <div className="py-8 text-center text-gray-600 text-sm flex flex-col items-center gap-2">
-              <CheckCircle2 size={24} className="text-green-600" />
-              {t('dashboard.allGood')}
-            </div>
-          ) : (
-            <div className="h-72 overflow-y-auto">
-              {groups.map(group => (
-                <div key={group.tenantId}>
-                  <div className="px-4 py-1.5 bg-gray-900/50 text-[11px] font-medium text-gray-500 uppercase tracking-wider sticky top-0">
-                    {group.tenantName}
-                  </div>
-                  <div className="divide-y divide-gray-800/50">
-                    {group.items.map(server => (
-                      <div key={server.id} className="flex items-center gap-4 px-4 py-3 hover:bg-gray-800/30 transition-colors cursor-pointer"
-                        onClick={() => handleOpenProblem(server, true)}>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-200 truncate">{server.name}</span>
-                            <span className="text-xs text-gray-600">{server.ip_address}</span>
-                          </div>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <StatusBadge status={server.status === 'offline' ? 'offline' : 'warning'} />
-                            <span className="text-xs text-gray-600">{server.os_type === 'windows' ? '🪟 Windows' : server.os_type === 'proxmox' ? '🖥️ Proxmox' : server.os_type === 'hyperv' ? '🖥️ Hyper-V' : server.os_type === 'esxi' ? '🖥️ ESXi' : '🐧 Linux'}</span>
-                            {server.uptime_seconds != null && server.status !== 'offline' && (
-                              <span className="text-xs text-gray-600">↑ {formatUptime(server.uptime_seconds)}</span>
-                            )}
-                          </div>
-                        </div>
-                        {server.status !== 'offline' ? (
-                          <div className="hidden sm:flex items-center gap-4">
-                            {[['CPU', server.cpu_percent], ['RAM', server.ram_percent]].map(([lbl, val]) => (
-                              <div key={lbl} className="w-20">
-                                <div className="flex justify-between text-xs text-gray-500 mb-1">
-                                  <span>{lbl}</span><span>{Math.round(val || 0)}%</span>
-                                </div>
-                                <MeterBar value={val} />
-                              </div>
-                            ))}
-                            <div className="w-20">
-                              <DiskCell value={server.disk_percent} disks={server.disks} />
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-xs text-gray-600 max-w-[220px] truncate">
-                            {msgT(server.last_error)?.slice(0, 40) || t('common.unavailable')}
-                          </span>
-                        )}
-                        <button
-                          className="btn-ghost py-1.5 px-1.5 text-gray-600 hover:text-gray-300 flex-shrink-0"
-                          disabled={dismissing === server.id}
-                          onClick={(e) => { e.stopPropagation(); handleDismiss(server.id); }}
-                          title={t('dashboard.dismiss')}>
-                          {dismissing === server.id ? <Spinner size={14} /> : <X size={14} />}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="card p-0 overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-800">
-            <h2 className="text-sm font-medium text-gray-300">{t('dashboard.problemDevices')}</h2>
-          </div>
-          {networkGroups.length === 0 ? (
-            <div className="py-8 text-center text-gray-600 text-sm flex flex-col items-center gap-2">
-              <CheckCircle2 size={24} className="text-green-600" />
-              {t('dashboard.allGood')}
-            </div>
-          ) : (
-            <div className="h-72 overflow-y-auto">
-              {networkGroups.map(group => (
-                <div key={group.tenantId}>
-                  <div className="px-4 py-1.5 bg-gray-900/50 text-[11px] font-medium text-gray-500 uppercase tracking-wider sticky top-0">
-                    {group.tenantName}
-                  </div>
-                  <div className="divide-y divide-gray-800/50">
-                    {group.items.map(device => (
-                      <div key={device.id} className="flex items-center gap-4 px-4 py-3 hover:bg-gray-800/30 transition-colors cursor-pointer"
-                        onClick={() => handleOpenProblem(device, false)}>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium text-gray-200 truncate">{device.name}</span>
-                            <span className="text-xs text-gray-600">{device.ip_address}</span>
-                          </div>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <StatusBadge status={device.status === 'offline' ? 'offline' : 'warning'} />
-                            <span className="text-xs text-gray-600">
-                              <Router size={10} className="inline -mt-0.5 mr-0.5" />
-                              {DEVICE_TYPE_LABELS[device.device_type] || device.device_type}
-                            </span>
-                            {device.location && <span className="text-xs text-gray-600">📍 {device.location}</span>}
-                          </div>
-                        </div>
-                        <span className="text-xs text-gray-600 max-w-[220px] truncate">
-                          {msgT(device.last_error)?.slice(0, 40) || (device.vendor ? `${device.vendor}${device.model ? ' ' + device.model : ''}` : t('common.unavailable'))}
-                        </span>
-                        <button
-                          className="btn-ghost py-1.5 px-1.5 text-gray-600 hover:text-gray-300 flex-shrink-0"
-                          disabled={dismissingDevice === device.id}
-                          onClick={(e) => { e.stopPropagation(); handleDismissDevice(device.id); }}
-                          title={t('dashboard.dismiss')}>
-                          {dismissingDevice === device.id ? <Spinner size={14} /> : <X size={14} />}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        </div>
-
-        {/* Poslednja izvrsavanja + Poslednje aktivnosti — cross-tenant */}
-        <div className="space-y-4">
-        <div className="card p-0 overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
-            <h2 className="text-sm font-medium text-gray-300 flex items-center gap-1.5">
-              <TerminalIcon size={14} /> {t('dashboard.recentExecutions')}
-            </h2>
-            {canRunScripts && (
-              <button className="text-xs text-brand-400 hover:text-brand-300" onClick={() => navigate('/execute')}>
-                {t('dashboard.runScript')}
-              </button>
-            )}
-          </div>
-          {executions.length === 0 ? (
-            <div className="py-10 text-center text-gray-600 text-sm px-4">
-              <PlayCircle size={24} className="mx-auto mb-2 text-gray-700" />
-              {t('dashboard.noExecutions')}
-            </div>
-          ) : (
-            <div className="divide-y divide-gray-800/50">
-              {executions.map(exec => (
-                <div key={exec.id} className="px-4 py-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm text-gray-200 truncate">{msgT(exec.script_name)}</span>
-                    <ExecStatusBadge status={exec.status} />
-                  </div>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="badge-gray text-xs">{exec.tenant_name}</span>
-                  </div>
-                  <div className="flex items-center justify-between mt-1">
-                    <span className="text-xs text-gray-600">
-                      {t('dashboard.serverCount', { count: exec.server_count })}
-                      {exec.status !== 'running' && (
-                        <> · <span className="text-green-500">{t('dashboard.okCount', { count: exec.success_count })}</span>
-                        {exec.error_count > 0 && <> · <span className="text-red-500">{t('dashboard.errorCount', { count: exec.error_count })}</span></>}</>
-                      )}
-                    </span>
-                    <span className="text-xs text-gray-600">{timeAgo(exec.started_at)}</span>
-                  </div>
-                  {exec.started_by_name && (
-                    <p className="text-xs text-gray-700 mt-0.5">{t('dashboard.by', { name: exec.started_by_name })}</p>
-                  )}
-                  {exec.status !== 'running' && (
-                    <button
-                      className="text-xs text-brand-400 hover:text-brand-300 hover:underline mt-1 flex items-center gap-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                      disabled={sendingReport === exec.id}
-                      onClick={() => handleSendReport(exec.id, exec.tenant_id)}>
-                      {sendingReport === exec.id ? <Loader2 size={11} className="animate-spin" /> : <Mail size={11} />}
-                      {t('dashboard.sendReport')}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Poslednje aktivnosti (audit log) — cross-tenant */}
-        <div className="card p-0 overflow-hidden">
-          <div className="px-4 py-3 border-b border-gray-800 flex items-center justify-between">
-            <h2 className="text-sm font-medium text-gray-300 flex items-center gap-1.5">
-              <FileText size={14} /> {t('dashboard.recentActivity')}
-            </h2>
-            <button className="text-xs text-brand-400 hover:text-brand-300" onClick={() => navigate('/logs')}>
-              {t('dashboard.allLogs')}
-            </button>
-          </div>
-          {recentLogs.length === 0 ? (
-            <div className="py-10 text-center text-gray-600 text-sm px-4">
-              <FileText size={24} className="mx-auto mb-2 text-gray-700" />
-              {t('dashboard.noActivity')}
-            </div>
-          ) : (
-            <div>
-              {recentLogs.map(log => <LogRow key={log.id} log={log} showTenant />)}
-            </div>
-          )}
-        </div>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:flex-1 lg:min-h-[3rem]">
+        <ScheduleCard category="script" icon={CalendarClock} title={t('dashboard.scheduled')} items={sched.items.filter(s => s.category === 'script')}
+          onOpen={openSchedule} onTitle={() => navigate('/schedules?category=script&view=list')} />
+        <ScheduleCard category="patch" icon={ShieldCheck} title={t('dashboard.patching')} items={sched.items.filter(s => s.category === 'patch')} chips={patchChips}
+          onOpen={openSchedule} onTitle={() => navigate('/schedules?category=patch&view=list')} />
       </div>
+
+      <EventsCard logs={d.logs} onAll={() => navigate('/logs')} onReport={sendReport} reporting={reporting} />
     </div>
   );
 }

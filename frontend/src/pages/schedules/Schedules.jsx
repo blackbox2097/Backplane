@@ -7,7 +7,7 @@ import { Plus, Trash2, Edit, Copy, Play, CalendarClock, Search, ShieldAlert, Lis
 import clsx from 'clsx';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Modal, ConfirmDialog, Alert, Spinner, Empty, Table, Select, copyName, Switch, OrderedPicker } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
+import { Modal, ConfirmDialog, Alert, Spinner, Empty, Table, Select, copyName, Switch, OrderedPicker, useRowFocus } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
 import ScheduleBuilder from '../../components/ScheduleBuilder';
 import HelpBox from '../../components/HelpBox';
 import ScheduleCalendar from './ScheduleCalendar';
@@ -265,9 +265,12 @@ export default function Schedules() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   // SCHED_CAL_V1: Lista | Kalendar
-  const [mode, setMode] = useState(() => { try { return localStorage.getItem('sm-sched-mode') || 'list'; } catch { return 'list'; } });
+  const [mode, setMode] = useState(() => {
+    if (params.get('view') === 'list') return 'list';   // link sa Dashboard-a; ne menja zapamcen izbor
+    try { return localStorage.getItem('sm-sched-mode') || 'list'; } catch { return 'list'; }
+  });
   const [reloadKey, setReloadKey] = useState(0);
-  useEffect(() => { try { localStorage.setItem('sm-sched-mode', mode); } catch {} }, [mode]);
+  const pickMode = (m) => { setMode(m); try { localStorage.setItem('sm-sched-mode', m); } catch {} };
 
   const load = useCallback(async () => {
     if (!tenantId) return;
@@ -275,6 +278,7 @@ export default function Schedules() {
     setReloadKey(k => k + 1);
   }, [tenantId]);
   useEffect(() => { load(); }, [load]);
+  useRowFocus(!!list);   // ROW_FOCUS_V1
   useEffect(() => {
     if (!tenantId) return;
     api.get(`/tenants/${tenantId}/scripts`).then(r => setScripts(r.data)).catch(() => {});
@@ -323,7 +327,7 @@ export default function Schedules() {
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex rounded-lg border border-gray-800 overflow-hidden text-sm">
             {[['list', t('schedule.list'), List], ['calendar', t('schedule.calendar'), CalendarDays]].map(([k, l, I]) => (
-              <button key={k} onClick={() => setMode(k)}
+              <button key={k} onClick={() => pickMode(k)}
                 className={clsx('px-3 py-1.5 flex items-center gap-1.5', mode === k ? 'bg-gray-800 text-gray-100' : 'text-gray-500 hover:text-gray-300')}>
                 <I size={14} /> {l}
               </button>

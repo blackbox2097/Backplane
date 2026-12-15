@@ -593,12 +593,22 @@ ALTER TABLE tenants ADD COLUMN IF NOT EXISTS alert_network_warning BOOLEAN NOT N
 -- od ta dva mora biti postavljen. Odluka od 11.8.2026.
 ALTER TABLE dashboard_dismissals ALTER COLUMN server_id DROP NOT NULL;
 ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS device_id UUID REFERENCES network_devices(id) ON DELETE CASCADE;
-ALTER TABLE dashboard_dismissals DROP CONSTRAINT IF EXISTS dashboard_dismissals_target_check;
-ALTER TABLE dashboard_dismissals ADD CONSTRAINT dashboard_dismissals_target_check CHECK (
-    (server_id IS NOT NULL AND device_id IS NULL) OR (server_id IS NULL AND device_id IS NOT NULL)
-);
 CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_device_unique
     ON dashboard_dismissals (operator_id, device_id) WHERE device_id IS NOT NULL;
+-- DASH_V2 (15.12.2026): i UPS i NAS u listi problema -- tacno jedan cilj po redu.
+-- Strani kljucevi na ups_devices/nas_devices dodaju se ispod, kad te tabele postoje.
+ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS ups_id UUID;
+ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS nas_id UUID;
+ALTER TABLE dashboard_dismissals DROP CONSTRAINT IF EXISTS dashboard_dismissals_target_check;
+ALTER TABLE dashboard_dismissals ADD CONSTRAINT dashboard_dismissals_target_check CHECK (
+    num_nonnulls(server_id, device_id, ups_id, nas_id) = 1
+);
+CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_ups_unique
+    ON dashboard_dismissals (operator_id, ups_id) WHERE ups_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_nas_unique
+    ON dashboard_dismissals (operator_id, nas_id) WHERE nas_id IS NOT NULL;
+-- "od kada traje" i vracanje sakrivenog problema traze poslednji prelaz resursa
+CREATE INDEX IF NOT EXISTS idx_audit_resource ON audit_log (resource_id, occurred_at DESC) WHERE resource_id IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS network_device_interfaces (
     id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1488,5 +1498,17 @@ BEGIN
         ALTER TABLE alert_recipients ADD COLUMN language TEXT NOT NULL DEFAULT 'en'
             CONSTRAINT alert_recipients_language_check CHECK (language IN ('en', 'sr'));
         UPDATE alert_recipients SET language = 'sr';
+    END IF;
+END $$;
+
+-- ── DASH_V2: sakriveni problemi se brisu sa UPS-om / NAS-om (15.12.2026) ──
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'dashboard_dismissals_ups_fkey') THEN
+        ALTER TABLE dashboard_dismissals ADD CONSTRAINT dashboard_dismissals_ups_fkey
+            FOREIGN KEY (ups_id) REFERENCES ups_devices(id) ON DELETE CASCADE;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'dashboard_dismissals_nas_fkey') THEN
+        ALTER TABLE dashboard_dismissals ADD CONSTRAINT dashboard_dismissals_nas_fkey
+            FOREIGN KEY (nas_id) REFERENCES nas_devices(id) ON DELETE CASCADE;
     END IF;
 END $$;

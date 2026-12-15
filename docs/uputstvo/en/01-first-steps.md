@@ -40,14 +40,24 @@ The Dashboard gives an overview of the state across all available tenants.
 
 - **Status rows:** one row each for servers, network devices, UPS devices and NAS devices, with the
   number of devices per status (online, warning, offline). Clicking a number opens the list of those
-  devices.
-- **Servers with problems** and **Network devices with problems:** only devices that are currently
-  in warning or offline, grouped by tenant. Clicking a row opens the list in that
-  tenant, right at that device: the row lights up briefly, and a network device also expands with its
-  ports.
-- **Hiding problems:** the hide button removes a device from the list only for you. The device shows
-  up again on the next status change.
-- **Recent executions** of scripts and **Recent activity** (from the audit log).
+  devices; the total stands next to the name (a click
+  opens the whole list, hovering shows the breakdown by type).
+- **Problems:** one list of all devices that are currently in warning or offline (servers, network
+  devices, UPS, NAS), grouped by tenant, the most serious first, with the reason and how long it has
+  lasted. The buttons above the list show only one kind. Clicking a row opens the list in that tenant,
+  right at that device: the row lights up briefly, and a network device, UPS or NAS also expands.
+  When there are more problems than fit, **Show all** extends the card downwards.
+- **Hiding problems:** the X button removes a device from the list only for you. The device shows up
+  again on the next status change.
+- **Scheduled scripts** and **Scheduled patching:** active schedules from all tenants, by next run,
+  with the result of the last one. Patching also shows how many servers have updates, wait for approval
+  or need a restart. Clicking the title opens the list of schedules, clicking a row opens that
+  schedule. **Show all** extends the card down to the bottom of the screen (shown when there is more than
+  fits).
+- **Events:** the latest records from the Logs, always at the bottom of the screen. **Expand** raises the table over the whole page (back:
+  **Collapse**, Esc or a click outside it); clicking a row shows the details. An executed script has a
+  button for sending the report by email.
+- States and numbers refresh by themselves as soon as something changes.
 - The load of the Server Manager server itself (CPU and RAM).
 
 ## Statuses

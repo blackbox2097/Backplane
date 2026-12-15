@@ -10,7 +10,7 @@ import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
 import { Modal, ConfirmDialog, Alert, Spinner, Empty, MeterBar, formatUptime, Select, useClosing, ExpandPanel,
-  useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER } from '../../components/ui';
+  useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER, useRowFocus } from '../../components/ui';
 import AreaHistory, { CHART_COLORS, RangePicker } from '../../components/charts/AreaHistory';   // NAS_HIST_V1
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import { dateLocale } from '../../i18n';
@@ -547,6 +547,7 @@ export default function NasDevices() {
   }, [tenantId]);
 
   useEffect(() => { fetchItems(); }, [fetchItems]);
+  useRowFocus(!loading, id => setExpanded(id));   // ROW_FOCUS_V1
   useEffect(() => { const t = setInterval(fetchItems, 60000); return () => clearInterval(t); }, [fetchItems]);
   useEffect(() => ws.on('nas_status', (data) => {
     setItems(prev => prev.map(n => n.id !== data.nasId ? n : { ...n, status: data.status, last_error: data.error || null }));
@@ -632,7 +633,7 @@ export default function NasDevices() {
                 const badDisks = disks.filter(d => diskBad(d) || diskErrors(d)).length;
                 return (
                   <React.Fragment key={n.id}>
-                    <tr className="border-b border-gray-800/50 cursor-pointer hover:bg-gray-800/50 transition-colors" onClick={toggleRow}>
+                    <tr data-row-id={n.id} className="border-b border-gray-800/50 cursor-pointer hover:bg-gray-800/50 transition-colors" onClick={toggleRow}>
                       <td className="py-2.5 pl-3 text-gray-500 w-6">{isOpen && !isClosing ? <ChevronDown size={14} /> : <ChevronRight size={14} />}</td>
                       <td className="py-2.5 px-3">
                         <div className="text-gray-200 font-medium truncate" title={n.name}><span data-cw="name" className="inline-block w-max">{n.name}</span></div>

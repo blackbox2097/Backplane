@@ -54,7 +54,7 @@ get the status “cancelled”.
 
 ## Where earlier executions are shown
 
-- **Dashboard → Recent executions**, with a button for sending the report by email.
+- **Dashboard → Events**, with a button for sending the report by email.
 - **Logs**, filter “Scripts”: who ran a script, when, on which servers, and with what result.
 
 ## Emails

@@ -131,6 +131,12 @@
     animation: none;
   }
   .card.card-solid::before { display: none; }
+  /* DASH_V2: kartica koja se siri preko sadrzaja -- nagore (prikovana za dno) ili nadole (za vrh) */
+  .drawer-up, .drawer-down { position: absolute; left: 0; right: 0;
+                             transition: height 320ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .drawer-up { bottom: 0; }
+  .drawer-down { top: 0; }
+  .drawer-solid { @apply bg-gray-900 border-gray-800; background-image: none; box-shadow: 0 0 40px rgb(0 0 0 / 0.6); }
   .btn {
     @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium
            transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
@@ -222,7 +228,7 @@ tr[data-row-id] { scroll-margin-top: 6rem; }   /* ispod lepljive trake na vrhu s
 }
 .nav-collapse[data-open] { grid-template-rows: 1fr; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .nav-collapse { transition: none; }
+  .nav-collapse, .drawer-up, .drawer-down { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .card, .dropdown-down, .dropdown-up, .dropdown-down > div > *, .dropdown-up > div > *, .badge-dot-blink { animation: none; }

@@ -60,58 +60,95 @@ async def stats(user=Depends(get_current_user)):
     }
 
 
-_PROBLEMS_SELECT = """
-    SELECT s.id, s.name, s.ip_address, s.os_type, s.status, s.last_error,
-           s.last_seen_at, s.tenant_id, t.name AS tenant_name,
-           m.cpu_percent, m.ram_percent, m.disk_percent, m.disks, m.uptime_seconds
-    FROM servers s
-    JOIN tenants t ON t.id = s.tenant_id
-    LEFT JOIN LATERAL (
-        SELECT cpu_percent, ram_percent, disk_percent, disks, uptime_seconds
-        FROM metrics WHERE server_id=s.id ORDER BY collected_at DESC LIMIT 1
-    ) m ON true
-    LEFT JOIN LATERAL (
-        SELECT MAX(occurred_at) AS last_transition FROM audit_log
-        WHERE resource_id = s.id::text AND action IN ('server.status_warning','server.status_offline')
-    ) lt ON true
-    LEFT JOIN dashboard_dismissals d ON d.server_id = s.id AND d.operator_id = $1
-    WHERE s.active=true AND s.status IN ('warning','offline')
-      AND (d.dismissed_at IS NULL OR lt.last_transition IS NULL OR d.dismissed_at < lt.last_transition)
-"""
+# DASH_V2 (15.12.2026): jedna lista problema za sve vrste uredjaja. since = poslednji prelaz u
+# trenutno stanje (audit); sakriven problem (dashboard_dismissals) se vraca pri novom prelazu.
+# vrsta -> (tabela, prefiks audit akcije, stanja koja su problem, kolona u dismissals, adresa, podvrsta)
+_KINDS = {
+    "server":  ("servers", "server", ("warning", "offline"), "server_id", "host(x.ip_address)", "x.os_type"),
+    "network": ("network_devices", "networkdevice", ("warning", "offline"), "device_id", "host(x.ip_address)", "x.device_type"),
+    "ups":     ("ups_devices", "ups", ("warning", "on_battery", "low_battery", "offline"), "ups_id", "x.host", "NULL::text"),
+    "nas":     ("nas_devices", "nas", ("warning", "offline"), "nas_id", "x.host", "NULL::text"),
+}
+_SEVERITY = {"offline": 0, "low_battery": 1, "on_battery": 2, "warning": 3}
 
 
 @router.get("/problems")
 async def problems(user=Depends(get_current_user)):
     tids = await _accessible_tenant_ids(user)
-    if tids is None:
+    out = []
+    for kind, (table, prefix, states, col, addr, sub) in _KINDS.items():
         rows = await fetch(
-            _PROBLEMS_SELECT + " ORDER BY t.name, (s.status = 'offline') DESC, s.name",
-            user["id"])
-    else:
-        rows = await fetch(
-            _PROBLEMS_SELECT + " AND s.tenant_id = ANY($2::uuid[])"
-                                " ORDER BY t.name, (s.status = 'offline') DESC, s.name",
-            user["id"], tids)
-    return [dict(r) for r in rows]
+            f"""SELECT x.id, x.name, {addr} AS address, {sub} AS subtype, x.status, x.last_error,
+                       x.tenant_id, t.name AS tenant_name, lt.since
+                  FROM {table} x
+                  JOIN tenants t ON t.id = x.tenant_id
+                  LEFT JOIN LATERAL (
+                      SELECT MAX(occurred_at) AS since FROM audit_log
+                       WHERE resource_id = x.id::text AND action = ANY($2::text[])
+                  ) lt ON true
+                  LEFT JOIN dashboard_dismissals d ON d.{col} = x.id AND d.operator_id = $1
+                 WHERE x.active AND x.status = ANY($3::text[])
+                   AND (d.dismissed_at IS NULL OR lt.since IS NULL OR d.dismissed_at < lt.since)
+                   AND ($4::uuid[] IS NULL OR x.tenant_id = ANY($4::uuid[]))""",
+            user["id"], [f"{prefix}.status_{st}" for st in states], list(states), tids)
+        out += [{"kind": kind, **dict(r)} for r in rows]
+    out.sort(key=lambda r: (r["tenant_name"].lower(), str(r["tenant_id"]), _SEVERITY.get(r["status"], 9), r["name"].lower()))
+    return out
 
 
-@router.post("/dismiss/{server_id}")
-async def dismiss(server_id: str, user=Depends(get_current_user)):
-    row = await fetchrow("SELECT tenant_id FROM servers WHERE id=$1 AND active=true", server_id)
+@router.post("/dismiss/{kind}/{rid}")
+async def dismiss(kind: str, rid: str, user=Depends(get_current_user)):
+    if kind not in _KINDS:
+        raise HTTPException(404, "Uredjaj nije pronadjen")
+    table, _, _, col, _, _ = _KINDS[kind]
+    row = await fetchrow(f"SELECT tenant_id FROM {table} WHERE id=$1 AND active", rid)
     if not row:
-        raise HTTPException(404, "Server nije pronadjen")
-    if user["role"] != "superadmin":
-        perm = await fetchrow(
-            "SELECT 1 FROM operator_tenants WHERE operator_id=$1 AND tenant_id=$2 AND perm_view=true",
-            user["id"], row["tenant_id"])
-        if not perm:
-            raise HTTPException(403, "Nemate pristup ovom serveru")
+        raise HTTPException(404, "Uredjaj nije pronadjen")
+    tids = await _accessible_tenant_ids(user)
+    if tids is not None and str(row["tenant_id"]) not in tids:
+        raise HTTPException(403, "Nemate pristup ovom uredjaju")
     await execute(
-        """INSERT INTO dashboard_dismissals (operator_id, server_id, dismissed_at)
-           VALUES ($1,$2,NOW())
-           ON CONFLICT (operator_id, server_id) DO UPDATE SET dismissed_at=NOW()""",
-        user["id"], server_id)
+        f"""INSERT INTO dashboard_dismissals (operator_id, {col}, dismissed_at) VALUES ($1, $2, NOW())
+            ON CONFLICT (operator_id, {col}) {"" if col == "server_id" else f"WHERE {col} IS NOT NULL"}
+            DO UPDATE SET dismissed_at=NOW()""",   # DISMISS_DEV_V1: delimican indeks trazi i WHERE
+        user["id"], rid)
     return {"ok": True}
+
+
+@router.get("/schedules")
+async def dashboard_schedules(user=Depends(get_current_user)):
+    """Aktivna zakazivanja iz svih dostupnih tenanata (po sledecem pokretanju) i stanje patchinga
+    (poslednja provera/primena po serveru) -- DASH_V2."""
+    from app.routers.schedules import _out
+    tids = await _accessible_tenant_ids(user)
+    rows = await fetch(
+        """SELECT sc.*, s.name AS script_name, t.name AS tenant_name
+             FROM schedules sc JOIN tenants t ON t.id = sc.tenant_id
+             LEFT JOIN scripts s ON s.id = sc.script_id
+            WHERE sc.active AND ($1::uuid[] IS NULL OR sc.tenant_id = ANY($1::uuid[]))""", tids)
+    last = {str(x["schedule_id"]): x for x in await fetch(
+        """SELECT DISTINCT ON (schedule_id) schedule_id, category, status, summary, execution_id, occurrence
+             FROM schedule_runs WHERE schedule_id = ANY($1::uuid[])
+            ORDER BY schedule_id, occurrence DESC, created_at DESC""", [r["id"] for r in rows])}
+    keep = ("id", "tenant_id", "tenant_name", "category", "name", "script_name", "action", "cron_expression",
+            "run_once_at", "next_run_at", "last_run_at", "last_status")
+    items = []
+    for r in rows:
+        d = _out(r, last.get(str(r["id"])))
+        items.append({**{k: d.get(k) for k in keep}, "server_count": len(r["server_ids"] or [])})
+    far = datetime.max.replace(tzinfo=timezone.utc)
+    items.sort(key=lambda d: datetime.fromisoformat(d["next_run_at"]) if d["next_run_at"] else far)
+    p = await fetchrow(
+        """SELECT count(*) FILTER (WHERE r.status = 'available') AS available,
+                  count(*) FILTER (WHERE r.status = 'pending_approval' OR r.reboot_status = 'pending_approval') AS approval,
+                  count(*) FILTER (WHERE r.reboot_required) AS reboot
+             FROM servers s JOIN LATERAL (
+                  SELECT status, reboot_status, reboot_required FROM patch_runs
+                   WHERE server_id = s.id ORDER BY created_at DESC LIMIT 1) r ON true
+            WHERE s.active AND ($1::uuid[] IS NULL OR s.tenant_id = ANY($1::uuid[]))""", tids)
+    return {"items": items, "patch": dict(p)}
+
+
 @router.get("/network-stats")
 async def network_stats(user=Depends(get_current_user)):
     tids = await _accessible_tenant_ids(user)
@@ -165,81 +202,19 @@ async def ups_stats(user=Depends(get_current_user)):
         if r["replace_battery"]: replace += 1
     return {"total": len(rows), "online": online, "warning": warning, "offline": offline,
             "onBattery": on_battery, "replaceBattery": replace}
-_NETWORK_PROBLEMS_SELECT = """
-    SELECT nd.id, nd.name, nd.ip_address, nd.device_type, nd.vendor, nd.model, nd.location,
-           nd.status, nd.last_error, nd.last_seen_at, nd.tenant_id, t.name AS tenant_name
-    FROM network_devices nd
-    JOIN tenants t ON t.id = nd.tenant_id
-    LEFT JOIN LATERAL (
-        SELECT MAX(occurred_at) AS last_transition FROM audit_log
-        WHERE resource_id = nd.id::text AND action IN ('networkdevice.status_warning','networkdevice.status_offline')
-    ) lt ON true
-    LEFT JOIN dashboard_dismissals d ON d.device_id = nd.id AND d.operator_id = $1
-    WHERE nd.active=true AND nd.status IN ('warning','offline')
-      AND (d.dismissed_at IS NULL OR lt.last_transition IS NULL OR d.dismissed_at < lt.last_transition)
-"""
-@router.get("/network-problems")
-async def network_problems(user=Depends(get_current_user)):
-    tids = await _accessible_tenant_ids(user)
-    if tids is None:
-        rows = await fetch(
-            _NETWORK_PROBLEMS_SELECT + " ORDER BY t.name, (nd.status = 'offline') DESC, nd.name",
-            user["id"])
-    else:
-        rows = await fetch(
-            _NETWORK_PROBLEMS_SELECT + " AND nd.tenant_id = ANY($2::uuid[])"
-                                        " ORDER BY t.name, (nd.status = 'offline') DESC, nd.name",
-            user["id"], tids)
-    return [dict(r) for r in rows]
-@router.post("/dismiss-device/{device_id}")
-async def dismiss_device(device_id: str, user=Depends(get_current_user)):
-    row = await fetchrow("SELECT tenant_id FROM network_devices WHERE id=$1 AND active=true", device_id)
-    if not row:
-        raise HTTPException(404, "Uredjaj nije pronadjen")
-    if user["role"] != "superadmin":
-        perm = await fetchrow(
-            "SELECT 1 FROM operator_tenants WHERE operator_id=$1 AND tenant_id=$2 AND perm_view=true",
-            user["id"], row["tenant_id"])
-        if not perm:
-            raise HTTPException(403, "Nemate pristup ovom uredjaju")
-    await execute(
-        """INSERT INTO dashboard_dismissals (operator_id, device_id, dismissed_at)
-           VALUES ($1,$2,NOW())
-           ON CONFLICT (operator_id, device_id) WHERE device_id IS NOT NULL
-           DO UPDATE SET dismissed_at=NOW()""",   # DISMISS_DEV_V1: indeks je delimican, WHERE mora da se navede
-        user["id"], device_id)
-    return {"ok": True}
-
-
-@router.get("/executions")
-async def dashboard_executions(limit: int = Query(5, ge=1, le=50), user=Depends(get_current_user)):
-    tids = await _accessible_tenant_ids(user)
-    base = """SELECT e.id, e.script_name, e.status, e.server_count, e.success_count,
-                     e.error_count, e.started_at, e.finished_at, e.tenant_id,
-                     t.name AS tenant_name, u.username AS started_by_name
-              FROM executions e
-              JOIN tenants t ON t.id = e.tenant_id
-              LEFT JOIN users u ON u.id = e.started_by"""
-    if tids is None:
-        rows = await fetch(base + " ORDER BY e.started_at DESC LIMIT $1", min(limit, 50))
-    else:
-        rows = await fetch(
-            base + " WHERE e.tenant_id = ANY($1::uuid[]) ORDER BY e.started_at DESC LIMIT $2",
-            tids, min(limit, 50))
-    return [dict(r) for r in rows]
 
 
 @router.get("/logs")
-async def dashboard_logs(limit: int = Query(6, ge=1, le=50), user=Depends(get_current_user)):
+async def dashboard_logs(limit: int = Query(6, ge=1, le=200), user=Depends(get_current_user)):
     tids = await _accessible_tenant_ids(user)
     base = """SELECT a.*, t.name AS tenant_name FROM audit_log a
               LEFT JOIN tenants t ON t.id=a.tenant_id"""
     if tids is None:
-        rows = await fetch(base + " ORDER BY a.occurred_at DESC LIMIT $1", min(limit, 50))
+        rows = await fetch(base + " ORDER BY a.occurred_at DESC LIMIT $1", limit)
     else:
         rows = await fetch(
             base + " WHERE a.tenant_id = ANY($1::uuid[]) ORDER BY a.occurred_at DESC LIMIT $2",
-            tids, min(limit, 50))
+            tids, limit)
     return [dict(r) for r in rows]
 @router.get("/servers-by-status")
 async def servers_by_status(status: str = Query(...), user=Depends(get_current_user)):

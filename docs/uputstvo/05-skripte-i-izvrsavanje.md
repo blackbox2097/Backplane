@@ -55,7 +55,7 @@ serveru, ne samo veza sa njim, pa skripta zaista staje. Prekinuta izvršavanja d
 
 ## Gde se vide ranija izvršavanja
 
-- **Dashboard → Poslednja izvršavanja**, sa dugmetom za slanje izveštaja mejlom.
+- **Dashboard → Događaji**, sa dugmetom za slanje izveštaja mejlom.
 - **Logovi**, filter „Skripte“: ko je, kada i na kojim serverima pokrenuo skriptu, i sa kojim
   ishodom.
 
