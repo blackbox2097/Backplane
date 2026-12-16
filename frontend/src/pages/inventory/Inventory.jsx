@@ -3,6 +3,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, Search, Boxes, Pencil, Trash2, Copy, Download, Upload, ListTree, User, MapPin, FileText, Building2, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
+import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table } from '../../components/ui';
 import HelpBox from '../../components/HelpBox';
@@ -93,16 +94,25 @@ export default function Inventory() {
   const [company, setCompany] = useState(null);
   const [docForm, setDocForm] = useState(null); // null | { kind, device? }
 
-  const load = useCallback(async () => {
+  // silent = osvezavanje uzivo: ne brise poruku koju korisnik upravo cita
+  const load = useCallback(async (silent) => {
     if (!tenantId) return;
     try {
       const [d, r, dc, co] = await Promise.all(['devices', 'refs', 'documents', 'company'].map(x => api.get(`${base}/${x}`)));
       if (useAuthStore.getState().activeTenant?.id !== tenantId) return;   // tenant promenjen u medjuvremenu
-      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setError('');
-    } catch (e) { setError(e.response?.data?.detail || t('inventory.loadError')); }
+      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); if (silent !== true) setError('');
+    } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
   useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setLocation(''); load(); }, [load]);
+
+  // INVENTORY_LIVE_V1: izmena drugog korisnika (ili drugog taba) osvezava listu; i posle prekida veze
+  useEffect(() => {
+    let timer = null;
+    const soon = () => { clearTimeout(timer); timer = setTimeout(() => load(true), 300); };
+    const off = [ws.on('inventory', d => { if (d.tenantId === tenantId) soon(); }), ws.on('connected', soon)];
+    return () => { clearTimeout(timer); off.forEach(f => f()); };
+  }, [load, tenantId]);
 
   const rows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -141,8 +151,12 @@ export default function Inventory() {
   const remove = async () => {
     const d = delConfirm;
     setDelConfirm(null);
-    try { await api.delete(`${base}/devices/${d.id}`); } catch (e) { setError(e.response?.data?.detail || t('inventory.saveError')); }
-    load();
+    let err = '';
+    try { await api.delete(`${base}/devices/${d.id}`, { params: { baseRev: d.rev } }); } catch (e) {
+      err = e.response?.status === 409 ? t('inventory.conflict.deleteChanged') : e.response?.data?.detail || t('inventory.saveError');
+    }
+    await load();   // load() brise staru poruku
+    if (err) setError(err);
   };
   const done = () => { setForm(null); load(); };
 
@@ -239,7 +253,7 @@ export default function Inventory() {
 
       <Modal open={!!form} onClose={() => setForm(null)} size="xl"
         title={t(form?.device && !form.copy ? 'inventory.editTitle' : form?.copy ? 'inventory.copyTitle' : 'inventory.addTitle')}>
-        {form && <DeviceForm base={base} device={form.device} copy={form.copy} refs={refs} onSave={done} onClose={() => setForm(null)} />}
+        {form && <DeviceForm base={base} device={form.device} copy={form.copy} live={devices.find(d => d.id === form.device?.id)} refs={refs} onSave={done} onClose={() => setForm(null)} />}
       </Modal>
       <Modal open={!!docForm} onClose={() => setDocForm(null)} size="xl" title={docForm ? t(docForm.kind === 'issue' ? 'inventory.doc.newIssue' : 'inventory.doc.newReturn') : ''}>
         {docForm && <DocumentForm base={base} kind={docForm.kind} device={docForm.device} devices={devices} refs={refs} company={company} onDone={load} onClose={() => setDocForm(null)} />}

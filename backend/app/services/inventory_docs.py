@@ -90,8 +90,7 @@ def _item(d: dict) -> dict:
 
 
 async def _next_number(conn, tid: str, day: date) -> str:
-    """Zajednicki niz za oba dokumenta; ponisten broj se ne koristi ponovo. Zakljucava niz do kraja transakcije."""
-    await conn.execute("SELECT pg_advisory_xact_lock(hashtext('inv_documents:' || $1))", tid)
+    """Zajednicki niz za oba dokumenta; ponisten broj se ne koristi ponovo. Niz stiti inventory.lock()."""
     pre = f"{day:%y%m%d}-"
     n = await conn.fetchval(
         "SELECT MAX(substr(number, 8)::int) FROM inv_documents WHERE tenant_id=$1 AND number LIKE $2", tid, pre + "%")
@@ -176,10 +175,10 @@ async def void(conn, tid: str, doc_id: str, username: str | None) -> dict:
                 await conn.execute("UPDATE inv_assignments SET issue_doc_id=NULL, updated_at=NOW() WHERE id=$1", a["id"])
                 await inv.save(conn, tid, {**prev}, did)
                 continue
-            await conn.execute("DELETE FROM inv_assignments WHERE id=$1", a["id"])
+            await conn.execute("UPDATE inv_assignments SET open=false, deleted_at=NOW(), updated_at=NOW() WHERE id=$1", a["id"])   # zaduzenje se nije ni desilo
             await inv.save(conn, tid, {**prev, "holder": None}, did)
         else:
-            old = await conn.fetchrow("SELECT id FROM inv_assignments WHERE device_id=$1 AND return_doc_id=$2 AND NOT open", did, doc["id"])
+            old = await conn.fetchrow("SELECT id FROM inv_assignments WHERE device_id=$1 AND return_doc_id=$2 AND NOT open AND deleted_at IS NULL", did, doc["id"])
             if not d or a or not old or d["status"] != it["after"]:
                 raise moved
             await conn.execute("UPDATE inv_assignments SET open=true, to_on=NULL, return_doc_id=NULL, updated_at=NOW() WHERE id=$1", old["id"])

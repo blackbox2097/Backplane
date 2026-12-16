@@ -1,5 +1,5 @@
 // src/pages/inventory/DeviceForm.jsx -- INVENTORY_V1: dodavanje, izmena i kopiranje uredjaja
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Select, Spinner } from '../../components/ui';
@@ -9,18 +9,28 @@ const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(
 const EMPTY = { assetId: '', kind: 'LT', status: 'free', holder: '', holderKind: 'person', location: '', department: '', manufacturer: '',
   model: '', serialNumber: '', cpu: '', ram: '', disk: '', os: '', enteredOn: '', notes: '' };
 
-export default function DeviceForm({ base, device, copy, refs, onSave, onClose }) {
+const fromDevice = (d) => {
+  const f = Object.fromEntries(Object.keys(EMPTY).map(k => [k, d[k] ?? EMPTY[k]]));
+  return { ...f, enteredOn: f.enteredOn ? String(f.enteredOn).slice(0, 10) : '' };
+};
+
+export default function DeviceForm({ base, device, copy, live, refs, onSave, onClose }) {
   const { t } = useTranslation();
   const isEdit = !!device && !copy;
   const [f, setF] = useState(() => {
-    const d = device ? Object.fromEntries(Object.keys(EMPTY).map(k => [k, device[k] ?? EMPTY[k]])) : { ...EMPTY };
-    if (d.enteredOn) d.enteredOn = String(d.enteredOn).slice(0, 10);
+    const d = device ? fromDevice(device) : { ...EMPTY };
     // kopija: ista konfiguracija, nov ID, bez serijskog broja i korisnika
     return isEdit ? d : { ...d, assetId: '', serialNumber: '', holder: '', holderKind: 'person', status: 'free', enteredOn: today() };
   });
   const [autoId, setAutoId] = useState(!isEdit);   // predlozen ID prati vrstu i datum dok ga korisnik ne promeni
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [orig, setOrig] = useState(device);          // INVENTORY_REV_V1: stanje od kog je izmena krenula
+  const [conflict, setConflict] = useState(null);    // [{ field, old, now, both }]
+  const latest = useRef(null);
+  latest.current = { f, orig };
+  const top = useRef(null);   // na nizem ekranu je poruka iznad vidljivog dela forme
+  useEffect(() => { if (error || conflict) top.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [error, conflict]);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -39,12 +49,37 @@ export default function DeviceForm({ base, device, copy, refs, onSave, onClose }
   const setStatus = (v) => setF(p => ({ ...p, status: v, ...(v === 'free' || v === 'retired' ? { holder: '' } : {}) }));
   const known = (k) => refs.some(r => (k === 'holder' ? r.kind === f.holderKind : r.kind === k) && r.name.toLowerCase() === f[k].trim().toLowerCase());
 
+  // Neko drugi je snimio isti uredjaj: ucitaj novo stanje, a zadrzi polja koja je menjao ovaj korisnik.
+  const merge = async () => {
+    let now;
+    try { now = (await api.get(`${base}/devices/${device.id}`)).data; } catch { setError(t('inventory.conflict.gone')); return; }
+    const { f, orig } = latest.current;   // posle await-a: korisnik je mozda kucao u medjuvremenu
+    if (now.rev === orig.rev) return;      // vec ucitano
+    const a = fromDevice(orig), b = fromDevice(now);
+    const keys = Object.keys(EMPTY).filter(k => a[k] !== b[k]);
+    const mine = Object.keys(EMPTY).filter(k => f[k] !== a[k]);
+    // korisnik, vrsta korisnika i status idu zajedno
+    const group = ['holder', 'holderKind', 'status'];
+    const keep = mine.some(k => group.includes(k)) ? [...new Set([...mine, ...group])] : mine;
+    setF({ ...b, ...Object.fromEntries(keep.map(k => [k, f[k]])) });
+    setConflict(keys.map(k => ({ field: k, old: a[k], now: b[k], both: keep.includes(k) && f[k] !== b[k] })));
+    setOrig(now);
+  };
+  // INVENTORY_LIVE_V1: upozorenje stize i bez snimanja, cim drugi korisnik sacuva isti uredjaj
+  useEffect(() => { if (isEdit && live && live.rev > orig.rev && !saving) merge(); }, [live?.rev, saving]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const show = (k, v) => (v === '' ? '—' : ['status', 'kind', 'holderKind'].includes(k) ? t(`inventory.${k}.${v}`) : v);
+
   const save = async () => {
-    setSaving(true); setError('');
+    setSaving(true); setError(''); setConflict(null);
     try {
-      if (isEdit) await api.put(`${base}/devices/${device.id}`, f); else await api.post(`${base}/devices`, f);
+      if (isEdit) await api.put(`${base}/devices/${device.id}`, { ...f, baseRev: orig.rev }); else await api.post(`${base}/devices`, f);
       onSave();
-    } catch (e) { setError(e.response?.data?.detail || t('inventory.saveError')); setSaving(false); }
+    } catch (e) {
+      // 409 je i zauzet ID; istovremena izmena je samo ako se rev zaista promenio
+      const now = isEdit && e.response?.status === 409 ? await api.get(`${base}/devices/${device.id}`).then(r => r.data, () => ({})) : null;
+      if (now && now.rev !== orig.rev) await merge(); else setError(e.response?.data?.detail || t('inventory.saveError'));
+      setSaving(false);
+    }
   };
 
   const input = (k, props = {}) => (
@@ -63,7 +98,16 @@ export default function DeviceForm({ base, device, copy, refs, onSave, onClose }
 
   return (
     <div className="space-y-4">
+      <div ref={top} className="space-y-4 empty:hidden">
       {error && <Alert type="error" message={error} />}
+      {conflict && <Alert type="warning" message={<>
+        {conflict.length > 0 && <><div>{t('inventory.conflict.changed')}</div>
+          <ul className="list-disc ml-5 my-1">{conflict.map(c => (
+            <li key={c.field}>{t(`inventory.f.${c.field}`)}: {show(c.field, c.old)} → <b>{show(c.field, c.now)}</b>{c.both && ` (${t('inventory.conflict.both')})`}</li>
+          ))}</ul></>}
+        <div>{t('inventory.conflict.kept')}</div>
+      </>} />}
+      </div>
       <div className="grid gap-x-6 gap-y-3 lg:grid-cols-2">
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">

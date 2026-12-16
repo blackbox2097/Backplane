@@ -32,6 +32,10 @@ Kad uređaj postane slobodan ili otpisan, zaduženje se zatvara i ostaje u istor
 - **Kopiraj** otvara nov uređaj sa istom konfiguracijom, bez korisnika i serijskog broja.
 - **Obriši** je za pogrešan unos. Uređaj koji više nije u upotrebi označi kao Otpisan.
 
+- Lista i dokumenti se sami osvežavaju kad neko drugi nešto promeni.
+- **Ako neko drugi snimi isti uređaj dok ti je forma otvorena**, forma to odmah javi, prikaže šta je promenjeno i učita nove
+  vrednosti, a tvoje izmene zadrži. Proveri i sačuvaj ponovo.
+
 ## Spiskovi
 
 Dugme pored pretrage otvara spiskove osoba, mesta, lokacija i odeljenja. Osobe su samo spisak i nisu nalozi

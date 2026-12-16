@@ -32,6 +32,10 @@ When a device becomes free or retired, the assignment is closed and stays in the
 - **Copy** opens a new device with the same configuration, without a user and serial number.
 - **Delete** is for wrong entries. Mark a device no longer in use as Retired.
 
+- The list and the documents refresh by themselves when someone else changes something.
+- **If someone else saves the same device while your form is open**, the form tells you right away, shows what changed and loads the new
+  values, while keeping your changes. Check them and save again.
+
 ## Lists
 
 The button next to the search opens the lists of people, places, locations and departments. People are only a

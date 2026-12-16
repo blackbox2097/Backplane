@@ -42,9 +42,10 @@ export default function ImportModal({ base, onDone, onClose }) {
   const picked = (res?.rows || []).filter(r => (r.action === 'new' || r.action === 'update') && !skip.has(r.row));
   const apply = async () => {
     const want = new Set(picked.map(r => r.row));
+    const revs = Object.fromEntries(picked.map(r => [r.row, r.rev]));   // INVENTORY_REV_V1: stanje iz pregleda
     setBusy(true); setError('');
     try {
-      const { data } = await api.post(`${base}/import`, { rows: file.rows.filter(r => want.has(r.row)), apply: true });
+      const { data } = await api.post(`${base}/import`, { rows: file.rows.filter(r => want.has(r.row)).map(r => ({ ...r, baseRev: revs[r.row] ?? null })), apply: true });
       setDone(data.counts); onDone();
     } catch (err) { setError(err.response?.data?.detail || t('inventory.saveError')); }
     setBusy(false);

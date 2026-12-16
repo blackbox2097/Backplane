@@ -1630,3 +1630,32 @@ CREATE TABLE IF NOT EXISTS inv_documents (
 ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS issue_doc_id  UUID REFERENCES inv_documents(id) ON DELETE SET NULL;
 ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS return_doc_id UUID REFERENCES inv_documents(id) ON DELETE SET NULL;
 GRANT SELECT, INSERT, UPDATE, DELETE ON inv_company, inv_documents TO servermanager;
+
+-- ── INVENTORY_REV_V1 (16.12.2026): priprema za sinhronizaciju i zastita od istovremene izmene ──
+-- rev = redni broj izmene, zajednicki za sve inv_ tabele; dodeljuje ga okidac. Upisi u inventar jednog tenanta
+-- idu jedan po jedan (advisory lock do kraja transakcije), pa ko vidi rev N vidi i sve manje od N.
+CREATE SEQUENCE IF NOT EXISTS inv_change_seq;
+GRANT USAGE, SELECT ON SEQUENCE inv_change_seq TO servermanager;
+
+CREATE OR REPLACE FUNCTION inv_set_rev() RETURNS trigger AS $$
+BEGIN
+    PERFORM pg_advisory_xact_lock(hashtext('inventory:' || NEW.tenant_id::text));
+    NEW.rev := nextval('inv_change_seq');
+    RETURN NEW;
+END $$ LANGUAGE plpgsql;
+
+-- ponisten revers: red istorije se oznacava, ne brise (druga strana mora da sazna za brisanje)
+ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
+
+DO $$
+DECLARE t TEXT;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['inv_refs', 'inv_devices', 'inv_assignments', 'inv_documents', 'inv_company'] LOOP
+        EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS rev BIGINT', t);
+        EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_rev ON %I', t, t);
+        EXECUTE format('CREATE TRIGGER trg_%s_rev BEFORE INSERT OR UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION inv_set_rev()', t, t);
+        EXECUTE format('UPDATE %I SET rev = 0 WHERE rev IS NULL', t);   -- okidac upisuje pravi broj
+        EXECUTE format('ALTER TABLE %I ALTER COLUMN rev SET NOT NULL', t);
+        EXECUTE format('CREATE INDEX IF NOT EXISTS idx_%s_rev ON %I (tenant_id, rev)', t, t);
+    END LOOP;
+END $$;

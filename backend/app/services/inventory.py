@@ -23,7 +23,7 @@ SELECT = """
     SELECT d.id, d.asset_id AS "assetId", d.kind, d.status, h.name AS holder, h.kind AS "holderKind",
            l.name AS location, p.name AS department, d.manufacturer, d.model,
            d.serial_number AS "serialNumber", d.cpu, d.ram, d.disk, d.os,
-           d.entered_on AS "enteredOn", d.notes, d.created_at AS "createdAt", d.updated_at AS "updatedAt"
+           d.entered_on AS "enteredOn", d.notes, d.created_at AS "createdAt", d.updated_at AS "updatedAt", d.rev
     FROM inv_devices d
     LEFT JOIN inv_refs h ON h.id = d.holder_id
     LEFT JOIN inv_refs l ON l.id = d.location_id
@@ -33,6 +33,15 @@ SELECT = """
 
 class InvError(ValueError):
     """Poruka za korisnika (srpski, prevodi je i18n)."""
+
+
+class Conflict(InvError):
+    """Zapis je promenjen posle ucitavanja (INVENTORY_REV_V1)."""
+
+
+async def lock(conn, tid: str):
+    """Prvi korak svakog upisa: isti kljuc kao u okidacu inv_set_rev(). Uzima se pre zakljucavanja redova, da nema deadlock-a."""
+    await conn.execute("SELECT pg_advisory_xact_lock(hashtext('inventory:' || $1))", str(tid).lower())
 
 
 def clean(v):
@@ -130,12 +139,15 @@ def diff(old: dict | None, new: dict) -> list[dict]:
 
 
 async def save(conn, tid: str, data: dict, did: str | None = None, *, imported=False, former: str | None = None,
-               former_kind: str = "person", on: date | None = None) -> tuple[str, list[dict]]:
+               former_kind: str = "person", on: date | None = None, base_rev: int | None = None) -> tuple[str, list[dict]]:
     """Dodaje (did=None) ili menja uredjaj i vodi istoriju. Poziva se u transakciji. Vraca (id, izmene).
-    on = dan od kog vazi promena zaduzenja (dokument; podrazumevano danas)."""
+    on = dan od kog vazi promena zaduzenja (dokument; podrazumevano danas).
+    base_rev = rev koji je korisnik video; ako je zapis u medjuvremenu promenjen -> Conflict."""
     old = await get(conn, tid, did, lock=True) if did else None
     if did and not old:
         raise InvError("Uredjaj nije pronadjen")
+    if old and base_rev is not None and old["rev"] != base_rev:
+        raise Conflict("Uredjaj je u medjuvremenu promenjen")
     new = resolve(old, normalize(data))
     changes = diff(old, new)
     if did and not changes:
@@ -185,7 +197,7 @@ def _key(d: dict) -> tuple:
 
 
 async def run_import(conn, tid: str, rows: list[dict], apply: bool) -> list[dict]:
-    """Uvoz: red = {row, uid?, former?, formerKind?, warnings?, ...FIELDS}. Trazi se po uid (kolona Oznaka iz
+    """Uvoz: red = {row, uid?, baseRev? (rev iz pregleda), former?, formerKind?, warnings?, ...FIELDS}. Trazi se po uid (kolona Oznaka iz
     izvoza), pa po ID-u; uredjaj bez ID-a po korisniku, modelu i procesoru. Ne brise nista. apply=False samo proverava."""
     have = [dict(r) for r in await conn.fetch(SELECT, tid)]
     by_uid = {str(d["id"]): d for d in have}
@@ -193,10 +205,11 @@ async def run_import(conn, tid: str, rows: list[dict], apply: bool) -> list[dict
     by_key = {_key(d): d for d in have if not d["assetId"]}
     seen_dev, seen_asset, out = set(), {}, []
     for raw in rows:
-        res = {"row": raw.get("row"), "warnings": list(raw.get("warnings") or []), "changes": [], "error": None}
+        res = {"row": raw.get("row"), "warnings": list(raw.get("warnings") or []), "changes": [], "error": None, "rev": None}
         out.append(res)
         try:
             data = normalize(raw)
+            base = raw.get("baseRev")
             asset = data.get("assetId")
             old = by_uid.get(str(raw.get("uid") or "")) or (by_asset.get(asset.lower()) if asset else by_key.get(_key(data)))
             if asset:
@@ -206,7 +219,10 @@ async def run_import(conn, tid: str, rows: list[dict], apply: bool) -> list[dict
                 other = by_asset.get(asset.lower())
                 if other and old and other["id"] != old["id"]:
                     raise InvError("ID vec ima drugi uredjaj")
+            if "baseRev" in raw and base != (old["rev"] if old else None):
+                raise InvError("Uredjaj je promenjen posle pregleda")
             if old:
+                res["rev"] = old["rev"]
                 if old["id"] in seen_dev:
                     raise InvError("Isti uredjaj postoji vise puta u fajlu")
                 seen_dev.add(old["id"])

@@ -2497,6 +2497,13 @@
       "removeLogo": "Ukloni logo",
       "language": "Jezik dokumenata",
       "hint": "Važi za nove dokumente. Već izdati ostaju kakvi jesu."
+    },
+    "conflict": {
+      "changed": "Uređaj je promenjen dok je forma bila otvorena:",
+      "kept": "Nove vrednosti su učitane, a tvoje izmene zadržane. Proveri i sačuvaj ponovo.",
+      "both": "menjao si i ti, ostaje tvoja vrednost",
+      "gone": "Uređaj je u međuvremenu obrisan.",
+      "deleteChanged": "Uređaj je u međuvremenu promenjen i nije obrisan. Lista je osvežena, proveri pa ponovi."
     }
   }
 }

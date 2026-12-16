@@ -123,6 +123,8 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Fajl nema redova za uvoz": (None, "The file has no rows to import"),
     "Fajl ima previse redova": ("Fajl ima previše redova", "The file has too many rows"),
     "Uvoz nije uradjen: neki redovi imaju gresku. Ponovo otvori fajl": ("Uvoz nije urađen: neki redovi imaju grešku. Ponovo otvori fajl", "Nothing was imported: some rows have an error. Open the file again"),
+    "Uredjaj je u medjuvremenu promenjen": ("Uređaj je u međuvremenu promenjen", "The device has been changed in the meantime"),
+    "Uredjaj je promenjen posle pregleda": ("Uređaj je promenjen posle pregleda", "The device was changed after the preview"),
     # -- revers i razduzenje (INVENTORY_DOCS_V1)
     "Dokument nije pronadjen": ("Dokument nije pronađen", "Document not found"),
     "Dokument je vec ponisten": ("Dokument je već poništen", "The document is already void"),

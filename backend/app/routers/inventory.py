@@ -10,7 +10,9 @@ from app.database import get_pool, fetch
 from app.services import inventory as inv, inventory_docs as docs
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user
+from app.services.bgtasks import create_bg_task
 from app.services.i18n import lang_of, translate
+from app.services.ws_manager import ws_manager
 
 router = APIRouter(prefix="/api/tenants/{tid}/inventory", tags=["inventory"])
 PERM = "perm_inventory_manage"
@@ -35,15 +37,23 @@ async def _log(action, tid, req, user, rid=None, **details):
     await log_event(action, user_id=user["id"], username=user.get("username"), tenant_id=tid,
                     ip_address=req.client.host if req.client else None, resource_type="inventory",
                     resource_id=rid, details=details)
+    # INVENTORY_LIVE_V1: posle svakog upisa (transakcija je vec potvrdjena) otvorene stranice osvezavaju listu
+    create_bg_task(ws_manager.broadcast("inventory", {"tenantId": tid}, tenant_id=tid))
 
 
 class _tx:
-    """Transakcija; InvError -> 400, dupli ID -> 409, neispravan UUID -> 404."""
+    """Transakcija; InvError -> 400, dupli ID i istovremena izmena -> 409, neispravan UUID -> 404.
+    _tx(tid) = upis: prvo zakljucava inventar tenanta (INVENTORY_REV_V1); _tx() = citanje."""
+    def __init__(self, tid: str | None = None):
+        self.tid = tid
+
     async def __aenter__(self):
         self.pool = await get_pool()
         self.conn = await self.pool.acquire()
         self.tx = self.conn.transaction()
         await self.tx.start()
+        if self.tid:
+            await inv.lock(self.conn, self.tid)
         return self.conn
 
     async def __aexit__(self, typ, e, tb):
@@ -51,6 +61,8 @@ class _tx:
             await (self.tx.rollback() if typ else self.tx.commit())
         finally:
             await self.pool.release(self.conn)
+        if isinstance(e, inv.Conflict):
+            raise HTTPException(409, str(e))
         if isinstance(e, inv.InvError):
             raise HTTPException(404 if "nije pronadjen" in str(e) else 400, str(e))
         if isinstance(e, asyncpg.UniqueViolationError):
@@ -77,6 +89,16 @@ async def next_id(tid: str, kind: str = "LT", day: date | None = None, user=Depe
         return {"assetId": await inv.next_asset_id(c, tid, kind, day or date.today())}
 
 
+@router.get("/devices/{did}")
+async def get_device(tid: str, did: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    async with _tx() as c:
+        d = await inv.get(c, tid, did)
+        if not d:
+            raise inv.InvError("Uredjaj nije pronadjen")
+    return d
+
+
 @router.get("/devices/{did}/history")
 async def history(tid: str, did: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)
@@ -88,7 +110,7 @@ async def history(tid: str, did: str, user=Depends(get_current_user)):
                FROM inv_assignments a JOIN inv_refs h ON h.id = a.holder_id
                LEFT JOIN inv_refs l ON l.id = a.location_id LEFT JOIN inv_refs p ON p.id = a.department_id
                LEFT JOIN inv_documents di ON di.id = a.issue_doc_id LEFT JOIN inv_documents dr ON dr.id = a.return_doc_id
-               WHERE a.tenant_id=$1 AND a.device_id=$2
+               WHERE a.tenant_id=$1 AND a.device_id=$2 AND a.deleted_at IS NULL
                ORDER BY a.open DESC, a.to_on DESC NULLS LAST, a.created_at DESC""", tid, did)
     except asyncpg.DataError:
         raise HTTPException(404, "Uredjaj nije pronadjen")
@@ -98,7 +120,7 @@ async def history(tid: str, did: str, user=Depends(get_current_user)):
 @router.post("/devices", status_code=201)
 async def create_device(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, PERM)
-    async with _tx() as c:
+    async with _tx(tid) as c:
         did, _ = await inv.save(c, tid, body)
         d = await inv.get(c, tid, did)
     await _log("inventory.create", tid, req, user, did, name=_title(d), holder=d["holder"])
@@ -108,8 +130,8 @@ async def create_device(tid: str, body: dict, req: Request, user=Depends(get_cur
 @router.put("/devices/{did}")
 async def update_device(tid: str, did: str, body: dict, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, PERM)
-    async with _tx() as c:
-        _, changes = await inv.save(c, tid, body, did)
+    async with _tx(tid) as c:
+        _, changes = await inv.save(c, tid, body, did, base_rev=body.get("baseRev"))
         d = await inv.get(c, tid, did)
     if changes:
         await _log("inventory.update", tid, req, user, did, name=_title(d), changes=changes)
@@ -117,13 +139,15 @@ async def update_device(tid: str, did: str, body: dict, req: Request, user=Depen
 
 
 @router.delete("/devices/{did}")
-async def delete_device(tid: str, did: str, req: Request, user=Depends(get_current_user)):
+async def delete_device(tid: str, did: str, req: Request, baseRev: int | None = None, user=Depends(get_current_user)):
     """Za pogresan unos; uredjaj koji vise nije u upotrebi dobija status Otpisan."""
     await check_tenant_perm(tid, user, PERM)
-    async with _tx() as c:
+    async with _tx(tid) as c:
         d = await inv.get(c, tid, did, lock=True)
         if not d:
             raise inv.InvError("Uredjaj nije pronadjen")
+        if baseRev is not None and d["rev"] != baseRev:
+            raise inv.Conflict("Uredjaj je u medjuvremenu promenjen")
         await c.execute("UPDATE inv_devices SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", did)
         await c.execute("UPDATE inv_assignments SET open=false, to_on=CURRENT_DATE, updated_at=NOW() WHERE device_id=$1 AND open", did)
     await _log("inventory.delete", tid, req, user, did, name=_title(d), holder=d["holder"])
@@ -136,7 +160,7 @@ async def import_devices(tid: str, body: ImportIn, req: Request, user=Depends(ge
     await check_tenant_perm(tid, user, PERM)
     if not body.rows or len(body.rows) > inv.MAX_ROWS:
         raise HTTPException(400, "Fajl nema redova za uvoz" if not body.rows else "Fajl ima previse redova")
-    async with _tx() as c:
+    async with _tx(tid) as c:
         res = await inv.run_import(c, tid, body.rows, body.apply)
         if body.apply and any(r["error"] for r in res):
             raise inv.InvError("Uvoz nije uradjen: neki redovi imaju gresku. Ponovo otvori fajl")
@@ -155,7 +179,7 @@ async def list_refs(tid: str, user=Depends(get_current_user)):
     return [dict(r) for r in await fetch(
         """SELECT r.id, r.kind, r.name,
                   (SELECT COUNT(*) FROM inv_devices d WHERE d.deleted_at IS NULL AND r.id IN (d.holder_id, d.location_id, d.department_id)) AS used,
-                  EXISTS (SELECT 1 FROM inv_assignments a WHERE r.id IN (a.holder_id, a.location_id, a.department_id)) AS "inHistory"
+                  EXISTS (SELECT 1 FROM inv_assignments a WHERE a.deleted_at IS NULL AND r.id IN (a.holder_id, a.location_id, a.department_id)) AS "inHistory"
            FROM inv_refs r WHERE r.tenant_id=$1 AND r.deleted_at IS NULL ORDER BY r.name""", tid)]
 
 
@@ -163,7 +187,7 @@ async def list_refs(tid: str, user=Depends(get_current_user)):
 async def create_ref(tid: str, body: RefIn, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, PERM)
     name = inv.clean(body.name)
-    async with _tx() as c:
+    async with _tx(tid) as c:
         if body.kind not in inv.REF_KINDS or not name or len(name) > 200:
             raise inv.InvError("Naziv je obavezan")
         r = await c.fetchrow("INSERT INTO inv_refs (tenant_id, kind, name) VALUES ($1,$2,$3) RETURNING id, kind, name", tid, body.kind, name)
@@ -176,7 +200,7 @@ async def update_ref(tid: str, rid: str, body: RefEdit, req: Request, user=Depen
     """Promena naziva, ili spajanje (mergeInto): sve sa ove stavke prelazi na drugu istog spiska."""
     await check_tenant_perm(tid, user, PERM)
     q = "SELECT id, kind, name FROM inv_refs WHERE tenant_id=$1 AND id=$2 AND deleted_at IS NULL FOR UPDATE"
-    async with _tx() as c:
+    async with _tx(tid) as c:
         old = await c.fetchrow(q, tid, rid)
         if not old:
             raise inv.InvError("Stavka nije pronadjena")
@@ -203,7 +227,7 @@ async def update_ref(tid: str, rid: str, body: RefEdit, req: Request, user=Depen
 @router.delete("/refs/{rid}")
 async def delete_ref(tid: str, rid: str, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, PERM)
-    async with _tx() as c:
+    async with _tx(tid) as c:
         r = await c.fetchrow("SELECT id, name, kind FROM inv_refs WHERE tenant_id=$1 AND id=$2 AND deleted_at IS NULL FOR UPDATE", tid, rid)
         if not r:
             raise inv.InvError("Stavka nije pronadjena")
@@ -233,7 +257,7 @@ async def get_company(tid: str, user=Depends(get_current_user)):
 @router.put("/company")
 async def put_company(tid: str, body: CompanyIn, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, PERM)
-    async with _tx() as c:
+    async with _tx(tid) as c:
         await docs.save_company(c, tid, body.name, body.address, body.language, body.logo, body.keepLogo and not body.logo)
         out = await docs.company(c, tid)
     await _log("inventory.company", tid, req, user, None, name=out["name"])
@@ -254,7 +278,7 @@ async def list_documents(tid: str, user=Depends(get_current_user)):
 @router.post("/documents", status_code=201)
 async def create_document(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, PERM)
-    async with _tx() as c:
+    async with _tx(tid) as c:
         d = await docs.create(c, tid, body, user.get("username"))
     await _log("inventory.doc_" + d["kind"], tid, req, user, d["id"], name=d["number"], holder=d["holder"], count=d["count"])
     return d
@@ -275,7 +299,7 @@ async def document_pdf(tid: str, doc_id: str, user=Depends(get_current_user)):
 @router.post("/documents/{doc_id}/void")
 async def void_document(tid: str, doc_id: str, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, PERM)
-    async with _tx() as c:
+    async with _tx(tid) as c:
         d = await docs.void(c, tid, doc_id, user.get("username"))
     await _log("inventory.doc_void", tid, req, user, doc_id, name=d["number"], holder=d["holder"])
     return {"ok": True}

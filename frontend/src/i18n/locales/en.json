@@ -2448,6 +2448,13 @@
       "removeLogo": "Remove logo",
       "language": "Document language",
       "hint": "Applies to new documents. Issued ones stay as they are."
+    },
+    "conflict": {
+      "changed": "The device was changed while the form was open:",
+      "kept": "The new values have been loaded and your changes kept. Check them and save again.",
+      "both": "you changed it too, your value is kept",
+      "gone": "The device has been deleted in the meantime.",
+      "deleteChanged": "The device has been changed in the meantime and was not deleted. The list has been refreshed; check it and try again."
     }
   }
 }

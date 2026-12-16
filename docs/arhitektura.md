@@ -378,7 +378,7 @@ kao `snmp.py`).
   izlazu (`exec_output_chunk` dopisuje).
 - `ws_manager.broadcast(event, data, tenant_id)` šalje događaj samo korisnicima koji imaju pristup
   tom tenantu (superadmin dobija sve).
-- Događaji: `metrics`, `network_status`, `ups_status`, `nas_status`, `exec_created`, `exec_server_start`,
+- Događaji: `metrics`, `network_status`, `ups_status`, `nas_status`, `inventory` (samo `tenantId`; stranica ponovo učitava listu), `exec_created`, `exec_server_start`,
   `exec_output_chunk`, `exec_server_done`, `exec_finished`, `patch_run`, `patch_output`.
 - `/ws/terminal/{tenant}/{server}` — interaktivni SSH terminal (Paramiko shell ↔ WebSocket).
 - Keepalive: uvicorn šalje ping na 20 s, a Nginx `/ws` ima `proxy_read_timeout 3600s`.
@@ -585,6 +585,12 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
 - API prima **nazive** osobe/mesta, lokacije i odeljenja; `ref_id()` ih nalazi bez razlike malih i velikih slova
   ili dodaje. Forma i uvoz zato idu kroz isti `save()`, koji usklađuje status i korisnika i vodi `inv_assignments`
   (najviše jedno otvoreno zaduženje po uređaju, indeks `inv_assignments_one_open`).
+- **Redni broj izmene (INVENTORY_REV_V1):** kolona `rev` u svim `inv_*` tabelama, iz zajedničke sekvence, upisuje je
+  okidač `inv_set_rev()`. Upis u inventar tenanta počinje sa `inventory.lock()` (u ruteru `_tx(tid)`), pa je redosled
+  `rev` isti kao redosled commit-a: buduća sinhronizacija traži „sve posle N" bez preskakanja. Isti `rev` forma šalje
+  kao `baseRev`; ako je zapis promenjen, API vraća 409, a forma učitava novo stanje i zadržava polja koja je korisnik
+  menjao. Uvoz šalje `rev` iz pregleda.
+- **Ništa se ne briše iz baze**, samo se označava (`deleted_at`), osim kad se briše ceo tenant.
 - **Excel** se čita i pravi u pregledaču (`utils/inventoryXlsx.js`, stari popis `inventoryLegacy.js`), a server
   dobija redove. `POST …/inventory/import` sa `apply: false` samo proverava; sa `apply: true` upisuje sve u
   jednoj transakciji ili ništa.
