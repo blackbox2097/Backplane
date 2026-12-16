@@ -1,0 +1,27 @@
+{
+  "name": "itventar-frontend",
+  "version": "0.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5.3.1",
+    "axios": "^1.7.2",
+    "clsx": "^2.1.1",
+    "exceljs": "^4.4.0",
+    "i18next": "^27.2.11",
+    "lucide-react": "^0.383.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-i18next": "^18.0.3",
+    "react-router-dom": "^6.23.1",
+    "zustand": "^4.5.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.0",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.4",
+    "vite": "^5.3.1"
+  }
+}

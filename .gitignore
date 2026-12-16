@@ -28,3 +28,6 @@ logs/
 *.swp
 *.bak
 *.bak.*
+
+# ITventar: sklopljena izdanja
+itventar/release/

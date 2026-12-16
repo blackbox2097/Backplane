@@ -1,0 +1,115 @@
+{
+  "nav": {
+    "inventory": "Inventory",
+    "admin": "Administration",
+    "firms": "Companies",
+    "users": "Users",
+    "log": "Activity log",
+    "backup": "Backup",
+    "language": "Language",
+    "logout": "Log out"
+  },
+  "role": {
+    "admin": "Administrator",
+    "user": "User"
+  },
+  "login": {
+    "subtitle": "Computer inventory and assignments",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Log in"
+  },
+  "password": {
+    "title": "Change password",
+    "current": "Current password",
+    "new": "New password (at least 10 characters)",
+    "confirm": "Repeat the new password",
+    "mismatch": "The new password and the repeated one do not match",
+    "changed": "The password has been changed. You will need to log in again on other devices."
+  },
+  "common": {
+    "selectTenant": "Choose a company.",
+    "error": "The action failed. Try again."
+  },
+  "firms": {
+    "label": "Company:",
+    "name": "Name",
+    "status": "Status",
+    "devices": "Devices",
+    "users": "Users",
+    "on": "On",
+    "off": "Off",
+    "add": "Add company",
+    "edit": "Edit company",
+    "active": "The company is on",
+    "offHint": "A company that is off is hidden from the inventory, and its data is kept.",
+    "subtitle": "Each company has its own inventory, lists and documents",
+    "deleteQ": "Delete the company “{{name}}”? Only a company without an inventory can be deleted.",
+    "noneAdmin": "There are no companies yet. Add the first one on the Companies page.",
+    "noneUser": "No company has been assigned to you. Contact your administrator."
+  },
+  "users": {
+    "subtitle": "An administrator sees and changes everything; a user only the assigned companies",
+    "add": "Add user",
+    "edit": "Edit user",
+    "fullName": "Full name",
+    "role": "Role",
+    "newPassword": "New password",
+    "passwordKeep": "Empty = the password stays the same. A new password logs the user out everywhere.",
+    "passwordMin": "At least 10 characters.",
+    "adminHint": "An administrator sees and changes all companies and manages users and backups.",
+    "access": "Access to companies",
+    "none": "No access",
+    "view": "View",
+    "change": "Edit",
+    "active": "The account is on",
+    "off": "Off",
+    "allFirms": "all companies",
+    "lastLogin": "Last login",
+    "deleteQ": "Delete the user “{{name}}”? Their log entries are kept."
+  },
+  "log": {
+    "subtitle": "Who did what, over the last year",
+    "empty": "No entries",
+    "more": "Show older",
+    "import": "added {{added}}, updated {{updated}}"
+  },
+  "backup": {
+    "subtitle": "Automatic every night, the last 14 are kept",
+    "create": "Create backup",
+    "hint": "The backup is stored on the same machine. Download it from time to time and keep it elsewhere. It contains the whole inventory and all users. Restore it with the sudo itventar-restore command on the server.",
+    "empty": "No backups yet",
+    "time": "Time",
+    "kind": "Type",
+    "auto": "Automatic",
+    "manual": "Manual",
+    "size": "Size",
+    "download": "Download",
+    "deleteQ": "Delete {{name}}?"
+  },
+  "logs": {
+    "action": {
+      "auth": {
+        "login": "Login",
+        "login_failed": "Failed login",
+        "password_change": "Password changed"
+      },
+      "firm": {
+        "create": "Company added",
+        "update": "Company changed",
+        "delete": "Company deleted"
+      },
+      "user": {
+        "create": "User added",
+        "update": "User changed",
+        "delete": "User deleted"
+      },
+      "backup": {
+        "auto": "Automatic backup",
+        "create": "Manual backup",
+        "download": "Backup downloaded",
+        "delete": "Backup deleted"
+      }
+    }
+  }
+}

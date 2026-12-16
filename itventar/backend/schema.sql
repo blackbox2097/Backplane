@@ -1,0 +1,61 @@
+-- ITventar: sema baze (bez inventara -- njega build.sh dodaje iz backend/schema.sql Server Managera).
+-- Moze da se pokrene vise puta. Pokrece je vlasnik baze (uloga itventar).
+-- "tenants" = firme; naziv tabele je isti kao u Server Manageru jer se inventar oslanja na njega.
+CREATE TABLE IF NOT EXISTS tenants (
+    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    name        TEXT        NOT NULL,
+    color       TEXT        NOT NULL DEFAULT '#6366f1',
+    active      BOOLEAN     NOT NULL DEFAULT TRUE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS tenants_name_unique ON tenants (lower(name));
+
+CREATE TABLE IF NOT EXISTS users (
+    id             UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    username       TEXT        NOT NULL,
+    password_hash  TEXT        NOT NULL,
+    full_name      TEXT,
+    role           TEXT        NOT NULL DEFAULT 'user',
+    language       TEXT        NOT NULL DEFAULT 'sr',
+    active         BOOLEAN     NOT NULL DEFAULT TRUE,
+    last_login_at  TIMESTAMPTZ,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT users_role_check     CHECK (role IN ('admin', 'user')),
+    CONSTRAINT users_language_check CHECK (language IN ('en', 'sr'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (lower(username));
+
+-- Koje firme korisnik vidi i da li sme da menja inventar (administrator vidi i menja sve).
+CREATE TABLE IF NOT EXISTS user_tenants (
+    user_id    UUID    NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    tenant_id  UUID    NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    can_edit   BOOLEAN NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (user_id, tenant_id)
+);
+
+-- Cuva se samo otisak refresh tokena.
+CREATE TABLE IF NOT EXISTS user_sessions (
+    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id     UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    token_hash  TEXT        NOT NULL UNIQUE,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    expires_at  TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS audit_log (
+    id             BIGSERIAL   PRIMARY KEY,
+    occurred_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    user_id        UUID        REFERENCES users(id) ON DELETE SET NULL,
+    username       TEXT,
+    tenant_id      UUID        REFERENCES tenants(id) ON DELETE SET NULL,
+    ip_address     TEXT,
+    action         TEXT        NOT NULL,
+    resource_type  TEXT,
+    resource_id    TEXT,
+    details        JSONB,
+    success        BOOLEAN     NOT NULL DEFAULT TRUE,
+    error_message  TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_audit_time ON audit_log (occurred_at DESC);
+CREATE INDEX IF NOT EXISTS idx_audit_login ON audit_log (username, occurred_at) WHERE action = 'auth.login_failed';

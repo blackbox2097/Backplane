@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Vracanje ITventar baze iz backup-a: sudo itventar-restore <fajl.dump> [--yes]
+# Backup se prvo ucita u novu bazu, pa se baze zamene. Ako fajl nije ispravan, postojeci podaci ostaju.
+set -euo pipefail
+die() { echo "GRESKA: $*" >&2; exit 1; }
+[ "$(id -u)" = 0 ] || die "pokreni sa sudo"
+F=${1:-}; ENVF=/etc/itventar/itventar.env
+[ -n "$F" ] || { echo "Upotreba: sudo itventar-restore <fajl.dump>"; ls -1t /var/backups/itventar/*.dump 2>/dev/null || true; exit 1; }
+[ -f "$F" ] || F=/var/backups/itventar/$F
+[ -f "$F" ] || die "nema fajla $1"
+val() { sed -n "s/^$1=//p" "$ENVF"; }
+export PGPASSWORD; PGPASSWORD=$(val DB_PASS)
+DB=(-h "$(val DB_HOST)" -p "$(val DB_PORT)" -U itventar)
+pg() { (cd / && runuser -u postgres -- psql -X -v ON_ERROR_STOP=1 -q "$@"); }
+if [ "${2:-}" != --yes ]; then
+  read -r -p "Svi sadasnji podaci (inventar, korisnici, dokumenti) bice zamenjeni sadrzajem backup-a. Upisi DA: " A
+  [ "$A" = DA ] || die "prekinuto, nista nije menjano"
+fi
+echo "Ucitavanje backup-a..."
+pg -c "DROP DATABASE IF EXISTS itventar_novi" 2>/dev/null
+pg -c "CREATE DATABASE itventar_novi OWNER itventar ENCODING 'UTF8' TEMPLATE template0"
+bad() { pg -c "DROP DATABASE IF EXISTS itventar_novi"; die "$*; sadasnji podaci nisu dirani"; }
+pg_restore --no-owner --no-privileges --exit-on-error --single-transaction "${DB[@]}" -d itventar_novi "$F" || bad "backup nije ispravan"
+# backup moze biti iz starije verzije
+psql -X -q -v ON_ERROR_STOP=1 -1 "${DB[@]}" -d itventar_novi -f /opt/itventar/current/backend/schema.sql >/dev/null 2>&1 || bad "sema iz backup-a ne odgovara ovoj verziji"
+[ "$(psql -XqAt "${DB[@]}" -d itventar_novi -c "SELECT COUNT(*) > 0 FROM users WHERE role='admin' AND active")" = t ] || bad "u backup-u nema administratora"
+systemctl stop itventar
+trap 'systemctl start itventar' EXIT
+NOW=$(date +%Y%m%d_%H%M%S); SAFE=/var/backups/itventar/pre-vracanja_$NOW.dump
+(umask 027; pg_dump -Fc --no-owner --no-privileges "${DB[@]}" -d itventar -f "$SAFE"); chown itventar:itventar "$SAFE"
+pg -c "ALTER DATABASE itventar RENAME TO itventar_stari"
+pg -c "ALTER DATABASE itventar_novi RENAME TO itventar" || { pg -c "ALTER DATABASE itventar_stari RENAME TO itventar"; die "zamena baze nije uspela, vraceni su stari podaci"; }
+pg -c "REVOKE ALL ON DATABASE itventar FROM PUBLIC" -c "DROP DATABASE itventar_stari"
+trap - EXIT; systemctl start itventar
+for _ in $(seq 30); do curl -fsS -m 3 http://127.0.0.1:3100/health >/dev/null 2>&1 && { echo "Vraceno iz: $F"; echo "Podaci pre vracanja: $SAFE"; echo "RESTORE OK"; exit 0; }; sleep 1; done
+die "podaci su vraceni, ali se ITventar ne javlja: journalctl -u itventar -n 50"

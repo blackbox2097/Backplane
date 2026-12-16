@@ -1,0 +1,22 @@
+# Fajlovi iz Server Managera koje ITventar koristi bez izmene (build.sh ih kopira u izdanje).
+# Pravilo: ovi fajlovi ne smeju da uvoze nista iz nadzora -- samo jedni druge i module koje ITventar
+# ima pod istim imenom (config, services/auth, services/audit, services/i18n, store/authStore).
+backend/app/database.py
+backend/app/assets/fonts
+backend/app/services/bgtasks.py
+backend/app/services/ws_manager.py
+backend/app/services/inventory.py
+backend/app/services/inventory_docs.py
+backend/app/services/inventory_messages.py
+backend/app/routers/inventory.py
+frontend/postcss.config.js
+frontend/tailwind.config.js
+frontend/src/index.css
+frontend/src/i18n/index.js
+frontend/src/services/api.js
+frontend/src/services/ws.js
+frontend/src/components/HelpBox.jsx
+frontend/src/components/ui
+frontend/src/pages/inventory
+frontend/src/utils/inventoryXlsx.js
+frontend/src/utils/inventoryLegacy.js

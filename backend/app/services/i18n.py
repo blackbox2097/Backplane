@@ -108,34 +108,6 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "UPS nije pronadjen": ("UPS nije pronađen", "UPS not found"),
     "Izvor mora biti nut, viewpower ili snmp": (None, "The source must be nut, viewpower or snmp"),
     "NAS nije pronadjen": ("NAS nije pronađen", "NAS not found"),
-    # -- inventar (INVENTORY_V1)
-    "Nepoznata vrsta uredjaja": ("Nepoznata vrsta uređaja", "Unknown device type"),
-    "Nepoznat status uredjaja": ("Nepoznat status uređaja", "Unknown device status"),
-    "Neispravan datum": (None, "Invalid date"),
-    "Zaduzen uredjaj mora da ima osobu ili mesto": ("Zadužen uređaj mora da ima osobu ili mesto", "An assigned device must have a person or a place"),
-    "Isti ID postoji vise puta u fajlu": ("Isti ID postoji više puta u fajlu", "The same ID appears more than once in the file"),
-    "Isti uredjaj postoji vise puta u fajlu": ("Isti uređaj postoji više puta u fajlu", "The same device appears more than once in the file"),
-    "ID vec ima drugi uredjaj": ("ID već ima drugi uređaj", "Another device already has this ID"),
-    "Naziv vec postoji u spisku": ("Naziv već postoji u spisku", "The name already exists in the list"),
-    "Stavka nije pronadjena": ("Stavka nije pronađena", "Item not found"),
-    "Stavka se koristi na uredjajima -- spoji je sa drugom": ("Stavka se koristi na uređajima — spoji je sa drugom", "The item is used by devices — merge it with another one"),
-    "Stavka moze da se spoji samo sa drugom stavkom istog spiska": ("Stavka može da se spoji samo sa drugom stavkom istog spiska", "An item can only be merged with another item of the same list"),
-    "Fajl nema redova za uvoz": (None, "The file has no rows to import"),
-    "Fajl ima previse redova": ("Fajl ima previše redova", "The file has too many rows"),
-    "Uvoz nije uradjen: neki redovi imaju gresku. Ponovo otvori fajl": ("Uvoz nije urađen: neki redovi imaju grešku. Ponovo otvori fajl", "Nothing was imported: some rows have an error. Open the file again"),
-    "Uredjaj je u medjuvremenu promenjen": ("Uređaj je u međuvremenu promenjen", "The device has been changed in the meantime"),
-    "Uredjaj je promenjen posle pregleda": ("Uređaj je promenjen posle pregleda", "The device was changed after the preview"),
-    # -- revers i razduzenje (INVENTORY_DOCS_V1)
-    "Dokument nije pronadjen": ("Dokument nije pronađen", "Document not found"),
-    "Dokument je vec ponisten": ("Dokument je već poništen", "The document is already void"),
-    "Nepoznata vrsta dokumenta": (None, "Unknown document type"),
-    "Izaberi osobu ili mesto": (None, "Choose a person or a place"),
-    "Datum ne moze biti u buducnosti": ("Datum ne može biti u budućnosti", "The date cannot be in the future"),
-    "Izaberi bar jedan uredjaj": ("Izaberi bar jedan uređaj", "Choose at least one device"),
-    "Previse uredjaja na jednom dokumentu": ("Previše uređaja na jednom dokumentu", "Too many devices on one document"),
-    "Logo je prevelik (najvise 2 MB)": ("Logo je prevelik (najviše 2 MB)", "The logo is too large (2 MB at most)"),
-    "Logo mora biti PNG ili JPEG slika": (None, "The logo must be a PNG or JPEG image"),
-    "Adresa moze imati najvise tri reda": ("Adresa može imati najviše tri reda", "The address can have at most three lines"),
     "API ključ je obavezan": (None, "The API key is required"),
     "snmpVersion mora biti v2c ili v3": (None, "snmpVersion must be v2c or v3"),
     "Polje je obavezno": (None, "The field is required"),
@@ -350,13 +322,13 @@ _P = [
     (r"Uredjaj ne odgovara na web \((.+)\) -- podesi web port u formi uredjaja",
      "Uređaj ne odgovara na web ({0}) -- podesi web port u formi uređaja",
      "The device does not respond on the web ({0}) -- set the web port in the device form"),
-    # INVENTORY_DOCS_V1
-    (r"Uredjaj (.+) je otpisan", "Uređaj {0} je otpisan", "Device {0} is retired"),
-    (r"Uredjaj (.+) je zaduzen na drugog korisnika -- prvo ga razduzi", "Uređaj {0} je zadužen na drugog korisnika — prvo ga razduži", "Device {0} is assigned to another user — return it first"),
-    (r"Uredjaj (.+) nije zaduzen na ovog korisnika", "Uređaj {0} nije zadužen na ovog korisnika", "Device {0} is not assigned to this user"),
-    (r"Uredjaj (.+) je zaduzen posle datuma razduzenja", "Uređaj {0} je zadužen posle datuma razduženja", "Device {0} was assigned after the return date"),
-    (r"Uredjaj (.+) je menjan posle ovog dokumenta -- prvo ponisti noviji dokument ili vrati uredjaj", "Uređaj {0} je menjan posle ovog dokumenta — prvo poništi noviji dokument ili vrati uređaj", "Device {0} was changed after this document — void the newer document first or restore the device"),
 ]
+# poruke inventara su zajednicke sa ITventar-om
+from app.services.inventory_messages import EXACT as _INV_EXACT, PATTERNS as _INV_PATTERNS
+for _k, _v in _INV_EXACT.items():
+    EXACT.setdefault(_k, _v)
+_P += _INV_PATTERNS
+
 PATTERNS = [(re.compile(rx, re.S), sr, en) for rx, sr, en in _P]
 
 

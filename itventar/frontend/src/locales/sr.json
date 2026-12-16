@@ -1,0 +1,115 @@
+{
+  "nav": {
+    "inventory": "Inventar",
+    "admin": "Administracija",
+    "firms": "Firme",
+    "users": "Korisnici",
+    "log": "Dnevnik",
+    "backup": "Backup",
+    "language": "Jezik",
+    "logout": "Odjava"
+  },
+  "role": {
+    "admin": "Administrator",
+    "user": "Korisnik"
+  },
+  "login": {
+    "subtitle": "Inventar računara i zaduženja",
+    "username": "Korisničko ime",
+    "password": "Lozinka",
+    "submit": "Prijavi se"
+  },
+  "password": {
+    "title": "Promena lozinke",
+    "current": "Trenutna lozinka",
+    "new": "Nova lozinka (najmanje 10 karaktera)",
+    "confirm": "Ponovi novu lozinku",
+    "mismatch": "Nova lozinka i ponovljena lozinka nisu iste",
+    "changed": "Lozinka je promenjena. Na drugim uređajima treba ponovo da se prijaviš."
+  },
+  "common": {
+    "selectTenant": "Izaberi firmu.",
+    "error": "Radnja nije uspela. Pokušaj ponovo."
+  },
+  "firms": {
+    "label": "Firma:",
+    "name": "Naziv",
+    "status": "Status",
+    "devices": "Uređaji",
+    "users": "Korisnici",
+    "on": "Uključena",
+    "off": "Isključena",
+    "add": "Dodaj firmu",
+    "edit": "Izmena firme",
+    "active": "Firma je uključena",
+    "offHint": "Isključena firma se ne vidi u inventaru, a podaci ostaju sačuvani.",
+    "subtitle": "Svaka firma ima svoj inventar, spiskove i dokumente",
+    "deleteQ": "Obrisati firmu „{{name}}“? Može da se obriše samo firma bez inventara.",
+    "noneAdmin": "Još nema firmi. Dodaj prvu na strani Firme.",
+    "noneUser": "Nije ti dodeljena nijedna firma. Obrati se administratoru."
+  },
+  "users": {
+    "subtitle": "Administrator vidi i menja sve; korisnik samo firme koje su mu dodeljene",
+    "add": "Dodaj korisnika",
+    "edit": "Izmena korisnika",
+    "fullName": "Ime i prezime",
+    "role": "Uloga",
+    "newPassword": "Nova lozinka",
+    "passwordKeep": "Prazno = lozinka ostaje ista. Nova lozinka odjavljuje korisnika svuda.",
+    "passwordMin": "Najmanje 10 karaktera.",
+    "adminHint": "Administrator vidi i menja sve firme i upravlja korisnicima i backup-om.",
+    "access": "Pristup firmama",
+    "none": "Bez pristupa",
+    "view": "Pregled",
+    "change": "Izmena",
+    "active": "Nalog je uključen",
+    "off": "Isključen",
+    "allFirms": "sve firme",
+    "lastLogin": "Poslednja prijava",
+    "deleteQ": "Obrisati korisnika „{{name}}“? Njegovi zapisi u dnevniku ostaju."
+  },
+  "log": {
+    "subtitle": "Ko je šta radio, poslednjih godinu dana",
+    "empty": "Nema zapisa",
+    "more": "Prikaži starije",
+    "import": "dodato {{added}}, izmenjeno {{updated}}"
+  },
+  "backup": {
+    "subtitle": "Automatski svake noći, čuva se poslednjih 14",
+    "create": "Napravi backup",
+    "hint": "Backup stoji na istoj mašini. Povremeno ga preuzmi i sačuvaj na drugom mestu. Sadrži ceo inventar i sve korisnike. Vraća se komandom sudo itventar-restore na serveru.",
+    "empty": "Još nema backup-a",
+    "time": "Vreme",
+    "kind": "Vrsta",
+    "auto": "Automatski",
+    "manual": "Ručni",
+    "size": "Veličina",
+    "download": "Preuzmi",
+    "deleteQ": "Obrisati {{name}}?"
+  },
+  "logs": {
+    "action": {
+      "auth": {
+        "login": "Prijava",
+        "login_failed": "Neuspela prijava",
+        "password_change": "Promena lozinke"
+      },
+      "firm": {
+        "create": "Firma dodata",
+        "update": "Firma izmenjena",
+        "delete": "Firma obrisana"
+      },
+      "user": {
+        "create": "Korisnik dodat",
+        "update": "Korisnik izmenjen",
+        "delete": "Korisnik obrisan"
+      },
+      "backup": {
+        "auto": "Automatski backup",
+        "create": "Ručni backup",
+        "download": "Backup preuzet",
+        "delete": "Backup obrisan"
+      }
+    }
+  }
+}

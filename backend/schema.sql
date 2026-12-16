@@ -1532,6 +1532,10 @@ DO $$ BEGIN
     END IF;
 END $$;
 
+-- Dozvola za upravljanje inventarom.
+ALTER TABLE operator_tenants ADD COLUMN IF NOT EXISTS perm_inventory_manage BOOLEAN NOT NULL DEFAULT FALSE;
+
+-- >>> INVENTAR: deo izmedju oznaka koristi i ITventar (itventar/build.sh) -- samo inv_ tabele i tenants
 -- ── INVENTORY_V1 (16.12.2026): inventar racunara, po tenantu ──
 -- Samostalan modul: od ostatka koristi samo tenants i dozvole, da kasnije moze da se izdvoji u posebnu
 -- aplikaciju sa sinhronizacijom. Zato: UUID kljucevi, updated_at i deleted_at umesto pravog brisanja.
@@ -1594,7 +1598,6 @@ CREATE TABLE IF NOT EXISTS inv_assignments (
 CREATE INDEX IF NOT EXISTS idx_inv_assignments_device ON inv_assignments (device_id);
 CREATE UNIQUE INDEX IF NOT EXISTS inv_assignments_one_open ON inv_assignments (device_id) WHERE open;
 
-ALTER TABLE operator_tenants ADD COLUMN IF NOT EXISTS perm_inventory_manage BOOLEAN NOT NULL DEFAULT FALSE;
 GRANT SELECT, INSERT, UPDATE, DELETE ON inv_refs, inv_devices, inv_assignments TO servermanager;
 
 -- ── INVENTORY_DOCS_V1 (16.12.2026): revers i razduzenje ──
@@ -1659,3 +1662,4 @@ BEGIN
         EXECUTE format('CREATE INDEX IF NOT EXISTS idx_%s_rev ON %I (tenant_id, rev)', t, t);
     END LOOP;
 END $$;
+-- <<< INVENTAR

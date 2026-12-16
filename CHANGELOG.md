@@ -24,6 +24,10 @@ napraviti git tag `vX.Y.Z`.
 - **Operateri:** forma za izmenu je dozvole za skripte, servere, SSH ključeve i mrežne uređaje prikazivala kao
   isključene, pa ih je čuvanje brisalo (greška od prevoda, i u 1.0.5). <!-- PERM_FORM_FIX -->
 
+### ITventar
+- Nov folder `itventar/`: inventar kao samostalna aplikacija za klijente (vidi `itventar/README.md`). Poruke i tabele
+  inventara su zato izdvojene; u Server Manageru se ništa ne menja u radu.
+
 ## [1.0.5] — 2026-12-16
 
 Interfejs na engleskom i srpskom, nova kategorija NAS, automatizacija na događaje cele aplikacije,

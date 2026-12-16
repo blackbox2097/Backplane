@@ -600,6 +600,16 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   `_next_number()` uz advisory lock po tenantu. PDF se pravi pri otvaranju (`render_pdf`, biblioteka `fpdf2`, font
   Liberation Sans (isto kao Arial) iz `app/assets/fonts`, licenca OFL).
 
+### ITventar (samostalna aplikacija)
+
+`itventar/` je zasebna aplikacija za klijente, koja koristi isti kod inventara. `itventar/shared.txt` navodi zajedničke
+fajlove, a `itventar/build.py` od njih i od `itventar/` pravi paket za instalaciju. Posledice za rad na Server Manageru:
+- Zajednički fajlovi ne uvoze ništa iz nadzora. Smeju samo jedni druge i module koje ITventar ima pod istim imenom
+  (`config`, `services/auth`, `services/audit`, `services/i18n`, `store/authStore`).
+- Poruke inventara idu u `services/inventory_messages.py`, a ne u `services/i18n.py`.
+- Tabele inventara su u `schema.sql` između oznaka `>>> INVENTAR` i `<<< INVENTAR`, i vezuju se samo za `tenants(id)`.
+- Posle izmene inventara pokrenuti `python3 itventar/build.py`; staje sa greškom ako je neko od ovih pravila prekršeno.
+
 ## 16. Pravila za izmene
 
 Ova pravila proizlaze iz problema koji su se već desili:
