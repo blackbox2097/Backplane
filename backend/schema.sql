@@ -1283,6 +1283,14 @@ CREATE INDEX IF NOT EXISTS idx_patch_runs_tenant ON patch_runs (tenant_id, creat
 -- najvise jedna provera ili primena u toku po serveru
 CREATE UNIQUE INDEX IF NOT EXISTS patch_runs_one_active ON patch_runs (server_id) WHERE status IN ('checking', 'running');
 GRANT SELECT, INSERT, UPDATE, DELETE ON patch_runs TO servermanager;
+-- AUTO_EVENTS_V5 (16.12.2026): sta je vec javljeno dogadjajima "Ima novih azuriranja" i "Potreban
+-- restart servera" (services/patch_events.py) -- da se jave jednom, ne pri svakoj proveri
+CREATE TABLE IF NOT EXISTS patch_notices (
+    server_id  UUID        PRIMARY KEY REFERENCES servers(id) ON DELETE CASCADE,
+    updates    JSONB,                   -- poznata azuriranja iz poslednje provere
+    reboot_at  TIMESTAMPTZ              -- kad je javljeno da treba restart (NULL = ne treba)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON patch_notices TO servermanager;
 
 -- ── PATCHING_REBOOT_V1: restart posle primene (2.12.2026) ──
 -- restart postoji samo posle primene; gde primenu odobrava superadmin, odobrava i restart

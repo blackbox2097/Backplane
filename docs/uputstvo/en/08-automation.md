@@ -50,9 +50,20 @@ Automation → **New rule**:
 | Scheduled execution failed | A scheduled script failed on the server |
 
 Besides these, the list contains the events of other parts of the application: Docker container
-stopped / running again, patching completed or failed, network device offline / warning /
-recovered, UPS on battery / battery low / short power outage, NAS unreachable / pool problem. For
-events that are not on a server, the server the script runs on is always chosen.
+stopped / running again, patching completed or failed, new updates available, server restart
+needed, network device offline / warning /
+recovered, UPS on battery / battery low / short power outage, NAS unreachable / pool problem /
+disk failed. For events that are not on a server, the server the script runs on is always chosen.
+
+Some events are reported **once**, not at every check:
+- **New updates available** — a check (manual, scheduled or from a rule) found at least one update that was
+  not in the previous one. If scheduled patching installs the updates right away, there is no event.
+- **Server restart needed** — determined by a check and after installing updates, not continuously. It is
+  reported again only if a restart is needed after the next restart too. There is none when the server
+  restarts by itself after the installation.
+- **Disk failed** (NAS) — once per disk: dropped out of the pool (TrueNAS), Crashed / Failing (Synology) or
+  a SMART error (QNAP). A mere disk warning (e.g. bad sectors or temperature) is not a failure. “Pool
+  problem” is also reported for the same disk, so a rule for one of these two events is enough.
 
 ## Steps
 
@@ -72,7 +83,7 @@ run) or **continue with the next step**.
 | **Update check** | The same as **Check** on the Patching page; nothing is installed. A request waiting for a superadmin's approval is not cancelled (the step then fails). |
 
 Webhook and email texts can use placeholders: `{{event}}` (event name), `{{resource}}` (server,
-device…), `{{value}}` (e.g. 95% or the container name), `{{time}}`, `{{tenant}}`, `{{rule}}` and
+device…), `{{value}}` (e.g. 95%, the container name, the number of updates or a description of the failure), `{{time}}`, `{{tenant}}`, `{{rule}}` and
 `{{message}}` (all in one line, e.g. “[Company] Server went offline: web-01”).
 
 Example — Telegram: format **Telegram**, put the bot token in the URL

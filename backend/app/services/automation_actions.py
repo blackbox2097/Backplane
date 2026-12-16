@@ -44,6 +44,7 @@ def event_label(etype: str, lang: str) -> str:
 
 async def template_vars(rule: dict, ev: dict, lang: str) -> dict:
     from app.services import schedules as core
+    from app.services.i18n import translate_text
     t = await fetchrow("SELECT name FROM tenants WHERE id=$1", ev["tenant_id"])
     d = ev.get("data") or {}
     # AUTO_CHAIN_V1: pravilo u lancu nasledjuje podatke (npr. CPU 95%) dogadjaja koji je pokrenuo lanac
@@ -54,6 +55,12 @@ async def template_vars(rule: dict, ev: dict, lang: str) -> dict:
         val = f"{round(v) if isinstance(v, float) else v}{unit}"
     elif d.get("container"):
         val = str(d["container"])
+    elif d.get("updates") is not None:      # AUTO_EVENTS_V5
+        val = f"{'updates' if lang == 'en' else 'ažuriranja'}: {d['updates']}"
+        if d.get("security"):
+            val += f", {'security' if lang == 'en' else 'bezbednosnih'}: {d['security']}"
+    elif d.get("eventText"):
+        val = translate_text(str(d["eventText"]), lang)
     res = ev.get("resource_name") or ""
     evl = event_label(ev["type"], lang)
     if d.get("rootEvent") and d.get("ruleName"):

@@ -146,6 +146,8 @@ napraviti git tag `vX.Y.Z`.
   oba), na istom serveru ili uređaju. Zaštita od petlje, najviše 5 pravila u lancu, bedž „posle: …“ u
   listi, ceo lanac u tabu Događaji. Pri brisanju se bira samo to pravilo ili ceo lanac iza njega.
   <!-- AUTO_CHAIN_V1 -->
+- Novi događaji: **Ima novih ažuriranja**, **Potreban restart servera** (oba jednom, ne pri svakoj
+  proveri) i **Disk u kvaru** na NAS-u. <!-- AUTO_EVENTS_V5 -->
 - Napomena: restart i gašenje Proxmox, ESXi i Hyper-V hostova iz pravila nisu provereni na pravoj opremi;
   za nestanak struje hipervizori treba sami da prate UPS (npr. NUT).
 

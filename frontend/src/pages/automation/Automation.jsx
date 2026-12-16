@@ -891,6 +891,8 @@ function EventsTab({ tenantId, eventFilter, hasText }) {
                 </div>
               )}
               {e.data?.value != null && <div className="text-xs text-gray-600">{t('automation.evt.value', { v: Math.round(e.data.value) })}</div>}
+              {e.data?.updates != null && <div className="text-xs text-gray-600">{t('automation.evt.updates', { n: e.data.updates, sec: e.data.security || 0 })}</div>}
+              {e.data?.eventText && <div className="text-xs text-gray-600">{msgT(e.data.eventText)}</div>}
               {e.data?.container && <div className="text-xs text-gray-600">{e.data.container}</div>}
             </div>
           )},

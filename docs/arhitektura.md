@@ -340,6 +340,11 @@ kao `snmp.py`).
     - Rezervacija (`_active`, u memoriji) obuhvata host i povezane VM servere; `server_busy` je vidi kao
       `power`. Restart utišava preko `patch_mute_until`; gašenje preko `quiet()` — `monitor.py` tada u
       audit upisuje `details.automation`, pa događaj ne okida pravila, a mejl ide.
+  - **Događaji koji se javljaju jednom** (AUTO_EVENTS_V5): `patch.updates_available` i
+    `patch.reboot_needed` prijavljuje `patch_events.announce(run_id)` na kraju posla (`run_check`,
+    `run_apply`; zakazani patching tek posle primene i restarta, pa njih zove sa `announce=False`). Već
+    javljeno je u `patch_notices`; restart servera mimo patchinga prepoznaje se po uptime-u iz merenja.
+    `nas.disk_failed` šalje `nas_poller` za nov disk u `pool_problems`. `data.eventText` = kratak opis.
   - **Ulančavanje** (AUTO_CHAIN_V1, `automation_chain.py`): događaj `automation.rule_done`, pravilo ima
     `conditions.afterRuleId` i `afterResult` (`any|ok|fail`). `notify_done` ga prijavljuje na kraju
     `_run_steps` (i za „prekinuto restartom“ = neuspešno), samo ako neko pravilo čeka na to; preskočeno i

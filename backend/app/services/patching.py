@@ -306,7 +306,8 @@ class _Out:
 
 
 # ── provera ───────────────────────────────────────────────────────────────────
-async def run_check(rid: str):
+async def run_check(rid: str, announce: bool = True):
+    """announce=False: zakazani patching sam prijavljuje dogadjaje kad zavrsi (AUTO_EVENTS_V5)."""
     run = dict(await fetchrow("SELECT * FROM patch_runs WHERE id=$1", rid))
     rem = None
     srv_name = "?"
@@ -356,6 +357,9 @@ async def run_check(rid: str):
     finally:
         if rem:
             await _io(rem.close)
+    if announce:
+        from app.services.patch_events import announce as _announce
+        await _announce(rid)
 
 
 # ── primena ───────────────────────────────────────────────────────────────────
@@ -439,7 +443,7 @@ async def _set_mute(server_id: str, minutes: int):
                   server_id, minutes)
 
 
-async def run_apply(rid: str, resume: bool = False):
+async def run_apply(rid: str, resume: bool = False, announce: bool = True):
     if rid in _following:
         return
     _following.add(rid)
@@ -550,6 +554,9 @@ async def run_apply(rid: str, resume: bool = False):
             await execute("UPDATE patch_runs SET reboot_approved_by_name=approved_by_name, "
                           "reboot_requested_by_name=COALESCE(requested_by_name, approved_by_name) WHERE id=$1", rid)
             create_bg_task(run_reboot(rid))
+        elif announce:      # AUTO_EVENTS_V5: "Potreban restart servera"
+            from app.services.patch_events import announce as _announce
+            await _announce(rid)
 
 
 def _now():

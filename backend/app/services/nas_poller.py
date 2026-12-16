@@ -157,6 +157,11 @@ def evaluate(nas: dict, r: dict, active: set) -> tuple[str, list[str], list[str]
     return status, pool_problems, warns, new_active
 
 
+def _disk_key(problem: str) -> str | None:
+    """'disk ada0 (tank): FAULTED' -> 'disk ada0 (tank)'; None ako problem nije na disku."""
+    return problem.split(": ", 1)[0] if problem.startswith("disk ") else None
+
+
 def _confirm_status(nas_id: str, old_status: str | None, raw_status: str) -> str | None:
     """Kao ups_poller: ne-offline statusi odmah, offline kroz debounce."""
     uid = str(nas_id)
@@ -276,6 +281,12 @@ async def _poll_and_save(nas: dict):
         txt = "; ".join(new_problems)
         await _audit(nas, "nas.pool_problem", {"reason": txt}, success=False, err=txt)
         create_bg_task(notify_nas_pool(nas, True, txt))
+        # AUTO_EVENTS_V5: disk u kvaru i kao zaseban dogadjaj automatizacije (jednom po disku)
+        seen = {_disk_key(x) for x in prev_keys}
+        bad = [x for x in new_problems if _disk_key(x) and _disk_key(x) not in seen]
+        if bad:
+            from app.services.events import emit
+            emit("nas.disk_failed", nas["tenant_id"], "nas", uid, nas["name"], {"eventText": "; ".join(bad)})
     elif had_pool and not has_pool:
         txt = "Pool-ovi i diskovi ponovo ispravni"
         await _audit(nas, "nas.pool_ok", {"reason": txt})

@@ -885,7 +885,9 @@
         "completed": "Patching završen",
         "failed": "Patching neuspešan",
         "reboot_done": "Restart posle patchinga završen",
-        "reboot_failed": "Restart posle patchinga neuspešan"
+        "reboot_failed": "Restart posle patchinga neuspešan",
+        "updates_available": "Ima novih ažuriranja",
+        "reboot_needed": "Potreban restart servera"
       },
       "networkdevice": {
         "status_offline": "Uređaj otišao offline",
@@ -906,7 +908,8 @@
         "recovery": "NAS ponovo u redu",
         "pool_problem": "Problem sa pool-om/volumenom",
         "pool_ok": "Pool/volumen ponovo u redu",
-        "alert": "Upozorenje sa NAS-a"
+        "alert": "Upozorenje sa NAS-a",
+        "disk_failed": "Disk u kvaru"
       },
       "automation": {
         "rule_done": "Pravilo završeno"
@@ -958,7 +961,8 @@
         "chain": "petlja ili predugačak lanac",
         "after_ok": "prethodno pravilo je uspelo",
         "after_fail": "prethodno pravilo nije uspelo"
-      }
+      },
+      "updates": "ažuriranja: {{n}}, bezbednosnih: {{sec}}"
     },
     "days": [
       "Pon",

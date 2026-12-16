@@ -865,7 +865,9 @@
         "completed": "Patching completed",
         "failed": "Patching failed",
         "reboot_done": "Restart after patching done",
-        "reboot_failed": "Restart after patching failed"
+        "reboot_failed": "Restart after patching failed",
+        "updates_available": "New updates available",
+        "reboot_needed": "Server restart needed"
       },
       "networkdevice": {
         "status_offline": "Device went offline",
@@ -886,7 +888,8 @@
         "recovery": "NAS OK again",
         "pool_problem": "Pool/volume problem",
         "pool_ok": "Pool/volume OK again",
-        "alert": "Alert from NAS"
+        "alert": "Alert from NAS",
+        "disk_failed": "Disk failed"
       },
       "automation": {
         "rule_done": "Rule finished"
@@ -938,7 +941,8 @@
         "chain": "loop or chain too long",
         "after_ok": "the previous rule succeeded",
         "after_fail": "the previous rule failed"
-      }
+      },
+      "updates": "updates: {{n}}, security: {{sec}}"
     },
     "days": [
       "Mon",

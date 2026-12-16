@@ -58,6 +58,7 @@ register_event("nas.status_offline", "nas", "NAS nedostupan", cancel_by=["nas.re
 register_event("nas.status_warning", "nas", "NAS u upozorenju", cancel_by=["nas.recovery"], state=("status", ["warning", "offline"]))
 register_event("nas.recovery", "nas", "NAS ponovo u redu")
 register_event("nas.pool_problem", "nas", "Problem sa pool-om/volumenom", cancel_by=["nas.pool_ok"])
+register_event("nas.disk_failed", "nas", "Disk u kvaru", audit=False, cancel_by=["nas.pool_ok"])   # AUTO_EVENTS_V5
 register_event("nas.pool_ok", "nas", "Pool/volumen ponovo u redu")
 register_event("nas.alert", "nas", "Upozorenje sa NAS-a")
 
@@ -94,6 +95,9 @@ LABEL_EN = {
     "nas.status_warning": "NAS in warning",
     "nas.recovery": "NAS OK again",
     "nas.pool_problem": "Pool/volume problem",
+    "nas.disk_failed": "Disk failed",
+    "patch.updates_available": "New updates available",
+    "patch.reboot_needed": "Server restart needed",
     "nas.pool_ok": "Pool/volume OK again",
     "nas.alert": "Alert from NAS",
     "automation.rule_done": "Rule finished",

@@ -49,9 +49,18 @@ Automatizacija → **Novo pravilo**:
 | Zakazano izvršavanje neuspešno | Zakazana skripta nije uspela na serveru |
 
 Pored ovih, u spisku su i događaji ostalih delova aplikacije: Docker kontejner stao / ponovo radi,
-patching završen ili neuspešan, mrežni uređaj offline / upozorenje / oporavak, UPS na bateriji /
-prazna baterija / kratak prekid napajanja, NAS nedostupan / problem sa pool-om. Za događaje koji
-nisu na serveru, server na kome se skripta izvršava se uvek bira.
+patching završen ili neuspešan, ima novih ažuriranja, potreban restart servera, mrežni uređaj offline / upozorenje / oporavak, UPS na bateriji /
+prazna baterija / kratak prekid napajanja, NAS nedostupan / problem sa pool-om / disk u kvaru. Za
+događaje koji nisu na serveru, server na kome se skripta izvršava se uvek bira.
+
+Neki događaji se javljaju **jednom**, a ne pri svakoj proveri:
+- **Ima novih ažuriranja** — provera (ručna, zakazana ili iz pravila) našla je bar jedno ažuriranje
+  kojeg nije bilo u prethodnoj. Ako zakazani patching ažuriranja odmah i primeni, događaja nema.
+- **Potreban restart servera** — utvrđuje se pri proveri i posle primene ažuriranja, ne stalno. Ponovo se
+  javlja tek ako restart zatreba i posle narednog restarta. Nema ga kad se server restartuje sam posle primene.
+- **Disk u kvaru** (NAS) — jednom po disku: ispao iz pool-a (TrueNAS), Crashed / Failing (Synology) ili
+  SMART greška (QNAP). Samo upozorenje na disku (npr. loši sektori ili temperatura) nije kvar. Za isti
+  disk nastaje i „Problem sa pool-om“, pa je dovoljno pravilo za jedan od ta dva događaja.
 
 ## Koraci
 
@@ -71,7 +80,7 @@ pomeranje, kanta za uklanjanje). Za svaki korak se bira šta se radi **pri neusp
 | **Provera ažuriranja** | Isto što i **Proveri** na stranici Patching; ništa se ne instalira. Zahtev koji čeka odobrenje superadmina se ne poništava (korak je tada neuspešan). |
 
 U tekstu webhook-a i mejla mogu se koristiti zamene: `{{event}}` (naziv događaja), `{{resource}}`
-(server, uređaj…), `{{value}}` (npr. 95% ili ime kontejnera), `{{time}}`, `{{tenant}}`, `{{rule}}`
+(server, uređaj…), `{{value}}` (npr. 95%, ime kontejnera, broj ažuriranja ili opis kvara), `{{time}}`, `{{tenant}}`, `{{rule}}`
 i `{{message}}` (sve u jednom redu, npr. „[Firma] Server otišao offline: web-01“).
 
 Primer — Telegram: oblik **Telegram**, u URL upiši token bota

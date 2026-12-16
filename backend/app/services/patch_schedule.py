@@ -203,6 +203,14 @@ def _add(res: dict, text: str):
 
 
 async def _one_server(sr: dict, sched: dict, srv: dict, label: str) -> dict:
+    res = await _one_server_run(sr, sched, srv, label)
+    if res.get("runId"):     # AUTO_EVENTS_V5: tek posle primene i restarta -- javlja se samo ono sto je ostalo
+        from app.services.patch_events import announce
+        await announce(res["runId"])
+    return res
+
+
+async def _one_server_run(sr: dict, sched: dict, srv: dict, label: str) -> dict:
     sid, tid = str(srv["id"]), str(sr["tenant_id"])
     res = {"server": srv["name"], "serverId": sid, "result": "skipped", "note": None, "runId": None}
     ends = sr["ends_at"]
@@ -220,7 +228,7 @@ async def _one_server(sr: dict, sched: dict, srv: dict, label: str) -> dict:
         res["note"] = "na serveru je već trajala provera, ažuriranje ili restart"
         return res
     res["runId"] = rid
-    await svc.run_check(rid)
+    await svc.run_check(rid, announce=False)
     run = dict(await fetchrow("SELECT * FROM patch_runs WHERE id=$1", rid))
     if run["status"] == "check_failed":
         res.update(result="failed", note=f"provera nije uspela: {run['error'] or ''}"[:300])
@@ -258,7 +266,7 @@ async def _one_server(sr: dict, sched: dict, srv: dict, label: str) -> dict:
             res["note"] = "stanje se promenilo pre primene"
             return res
         await svc._update(rid)
-        await svc.run_apply(rid)
+        await svc.run_apply(rid, announce=False)
         run = dict(await fetchrow("SELECT * FROM patch_runs WHERE id=$1", rid))
         n = len(selected) if selected is not None else len(pkgs)
         if run["status"] != "completed":

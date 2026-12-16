@@ -48,6 +48,7 @@
 # CEKANJA (AUTO_EVENTS_V2): "traje N min" i cekanje na zauzet server su redovi automation_pending
 # + jednokratni posao u DELJENOM APScheduler-u (services/schedules.py: run_at/cancel_job), isti
 # koji koriste zakazane skripte i patching. Posle restarta: recover_pending() (iz load_all).
+# data.eventText (AUTO_EVENTS_V5): kratak opis dogadjaja -- {{value}} u mejlu/webhook-u i tab Dogadjaji.
 # Registracije postojecih modula su u event_catalog.py; nov modul moze da registruje i u svom
 # fajlu (dovoljno je da se fajl ucitava pri startu).
 import asyncio
@@ -660,6 +661,7 @@ async def _purge(action, tid, resource_type, rid, name, rtypes: list, refs: list
 
 
 from app.services import event_catalog  # noqa: E402,F401  -- registracije postojecih modula
+from app.services import patch_events  # noqa: E402,F401  -- AUTO_EVENTS_V5: ima azuriranja, potreban restart
 from app.services import automation_chain  # noqa: E402  -- AUTO_CHAIN_V1: dogadjaj "Pravilo zavrseno"
 from app.services import automation_actions  # noqa: E402,F401  -- AUTO_STEPS_V1: sacekaj, webhook, mejl
 from app.services import automation_power  # noqa: E402,F401  -- AUTO_POWER_V1: restart, gasenje, Docker, provera patchinga
