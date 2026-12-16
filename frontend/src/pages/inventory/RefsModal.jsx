@@ -1,0 +1,85 @@
+// src/pages/inventory/RefsModal.jsx -- INVENTORY_V1: spiskovi (osobe, mesta, lokacije, odeljenja)
+import React, { useState } from 'react';
+import { Check, GitMerge, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import api from '../../services/api';
+import { Alert, Modal, Select } from '../../components/ui';
+
+const KINDS = ['person', 'place', 'location', 'department'];
+
+export default function RefsModal({ base, refs, canManage, reload, onClose }) {
+  const { t } = useTranslation();
+  const [kind, setKind] = useState('person');
+  const [query, setQuery] = useState('');
+  const [name, setName] = useState('');
+  const [act, setAct] = useState(null);   // { id, mode: 'edit' | 'merge' | 'delete', value }
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const list = refs.filter(r => r.kind === kind && r.name.toLowerCase().includes(query.trim().toLowerCase()));
+  // osoba i mesto mogu medjusobno da se spoje (pogresno prepoznata vrsta pri uvozu)
+  const targets = (r) => refs.filter(x => x.id !== r.id && (x.kind === r.kind || (['person', 'place'].includes(r.kind) && ['person', 'place'].includes(x.kind))));
+
+  const run = async (fn) => {
+    setBusy(true); setError('');
+    try { await fn(); setAct(null); await reload(); return true; } catch (e) { setError(e.response?.data?.detail || t('inventory.saveError')); return false; } finally { setBusy(false); }
+  };
+  const add = async () => { if (name.trim() && await run(() => api.post(`${base}/refs`, { kind, name }))) setName(''); };
+  const confirm = (r) => run(() => (act.mode === 'delete' ? api.delete(`${base}/refs/${r.id}`)
+    : api.put(`${base}/refs/${r.id}`, act.mode === 'merge' ? { mergeInto: act.value } : { name: act.value })));
+
+  return (
+    <Modal open onClose={onClose} title={t('inventory.refs.title')}>
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-1.5">
+          {KINDS.map(k => (
+            <button key={k} onClick={() => { setKind(k); setAct(null); setError(''); }}
+              className={k === kind ? 'btn-primary py-1 px-2.5 text-xs' : 'btn-secondary py-1 px-2.5 text-xs'}>
+              {t(`inventory.refs.${k}`)} ({refs.filter(r => r.kind === k).length})
+            </button>
+          ))}
+        </div>
+        {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+            <input className="input pl-8 py-1.5 text-sm" placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
+          </div>
+          {canManage && <>
+            <input className="input py-1.5 text-sm flex-1" placeholder={t('inventory.refs.newPh')} value={name} maxLength={200}
+              onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && add()} />
+            <button className="btn-primary py-1.5" title={t('common.add')} onClick={add} disabled={busy || !name.trim()}><Plus size={15} /></button>
+          </>}
+        </div>
+        <div className="max-h-[50vh] overflow-y-auto divide-y divide-gray-800/60">
+          {list.length === 0 && <p className="text-sm text-gray-600 py-3">{t('inventory.refs.empty')}</p>}
+          {list.map(r => (
+            <div key={r.id} className="flex items-center gap-2 py-1.5 text-sm">
+              {act?.id === r.id ? <>
+                {act.mode === 'edit' && <input autoFocus className="input py-1 text-sm flex-1" value={act.value} maxLength={200}
+                  onChange={e => setAct({ ...act, value: e.target.value })} onKeyDown={e => e.key === 'Enter' && confirm(r)} />}
+                {act.mode === 'merge' && <>
+                  <span className="text-gray-300">{r.name} →</span>
+                  <Select className="input py-1 text-sm flex-1" value={act.value} onChange={e => setAct({ ...act, value: e.target.value })}>
+                    <option value="">{t('inventory.refs.mergePick')}</option>
+                    {targets(r).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </Select>
+                </>}
+                {act.mode === 'delete' && <span className="flex-1 text-gray-300">{t('inventory.refs.deleteQ', { name: r.name })}</span>}
+                <button className="btn-ghost py-1 px-2 text-green-400" title={t('common.confirm')} disabled={busy || (act.mode !== 'delete' && !act.value.trim())} onClick={() => confirm(r)}><Check size={14} /></button>
+                <button className="btn-ghost py-1 px-2" title={t('common.cancel')} onClick={() => setAct(null)}><X size={14} /></button>
+              </> : <>
+                <span className="flex-1 text-gray-200">{r.name}</span>
+                <span className="text-xs text-gray-500">{t('inventory.refs.used', { count: r.used })}</span>
+                {canManage && <>
+                  <button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setAct({ id: r.id, mode: 'edit', value: r.name })}><Pencil size={13} /></button>
+                  <button className="btn-ghost py-1 px-2" title={t('inventory.refs.merge')} onClick={() => setAct({ id: r.id, mode: 'merge', value: '' })}><GitMerge size={13} /></button>
+                  {r.used === 0 && <button className="btn-ghost py-1 px-2 text-red-500 hover:text-red-400" title={t('common.delete')} onClick={() => setAct({ id: r.id, mode: 'delete', value: '' })}><Trash2 size={13} /></button>}
+                </>}
+              </>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  );
+}

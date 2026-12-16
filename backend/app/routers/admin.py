@@ -36,7 +36,7 @@ LANGUAGES = ("en", "sr")   # I18N_V1
 class Assignment(BaseModel):
     tenantId: str; permScriptsRun: bool = False; permScriptsManage: bool = False
     permServersManage: bool = False; permKeysManage: bool = False; permNetworkManage: bool = False; permUpsManage: bool = False
-    permNasManage: bool = False
+    permNasManage: bool = False; permInventoryManage: bool = False
 
 class AssignReq(BaseModel):
     assignments: list[Assignment]
@@ -109,7 +109,8 @@ async def list_users(user=Depends(require_superadmin)):
                       'permKeysManage', ot.perm_keys_manage,
                       'permNetworkManage', ot.perm_network_manage,
                       'permUpsManage', ot.perm_ups_manage,
-                      'permNasManage', ot.perm_nas_manage
+                      'permNasManage', ot.perm_nas_manage,
+                      'permInventoryManage', ot.perm_inventory_manage
                   )) FILTER (WHERE t.id IS NOT NULL), '[]') AS tenants
            FROM users u
            LEFT JOIN operator_tenants ot ON ot.operator_id=u.id
@@ -189,11 +190,11 @@ async def assign_tenants(uid: str, body: AssignReq, req: Request, user=Depends(r
                     """INSERT INTO operator_tenants
                          (operator_id, tenant_id, perm_view, perm_scripts_run, perm_scripts_manage,
                           perm_servers_manage, perm_keys_manage, perm_network_manage, perm_ups_manage,
-                          perm_nas_manage, assigned_by)
-                       VALUES ($1,$2,true,$3,$4,$5,$6,$7,$8,$9,$10)""",
+                          perm_nas_manage, perm_inventory_manage, assigned_by)
+                       VALUES ($1,$2,true,$3,$4,$5,$6,$7,$8,$9,$10,$11)""",
                     uid, a.tenantId, a.permScriptsRun, a.permScriptsManage,
                     a.permServersManage, a.permKeysManage, a.permNetworkManage, a.permUpsManage,
-                    a.permNasManage, user["id"])
+                    a.permNasManage, a.permInventoryManage, user["id"])
     await log_event("user.tenant_assign", user_id=user["id"], username=user.get("username"),
                     ip_address=_ip(req), resource_type="user", resource_id=uid,
                     details={"tenantCount": len(body.assignments)})

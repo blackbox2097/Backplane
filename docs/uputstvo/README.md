@@ -18,6 +18,7 @@ korenu projekta. Uputstvo na engleskom je u `docs/uputstvo/en/`.
 10. [Lokacije i rackovi](10-lokacije-i-rackovi.md) — lokacije, prostorije, rackovi, pečovanje
 11. [Administracija](11-administracija.md) — tenanti, operateri, SMTP, backup i restore, modeli uređaja (superadmin)
 12. [NAS](12-nas.md) — TrueNAS Core (API ključ) i Synology (SNMP), pool-ovi i volumeni, diskovi, hitna obaveštenja
+13. [Inventar](13-inventar.md) — računari, zaduženja i istorija, spiskovi, uvoz i izvoz Excela
 
 ## Ko šta vidi
 
@@ -38,6 +39,7 @@ ostale dozvole se uključuju po potrebi:
 | Upravljanje mrežnim uređajima | Mrežni uređaji i njihov web interfejs |
 | Upravljanje UPS uređajima | UPS uređaji |
 | Upravljanje NAS uređajima | NAS uređaji |
+| **Upravljanje inventarom** | dodavanje, izmena, brisanje i uvoz uređaja u inventaru |
 
 ## Pomoć u aplikaciji
 

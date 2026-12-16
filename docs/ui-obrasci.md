@@ -193,7 +193,7 @@ Svaka lista ima isti raspored:
 - Provera u UI-ju je samo za prikaz. Svaki endpoint mora sam da proveri dozvolu
   (`check_tenant_perm`, `require_superadmin`).
 - Nova vrsta resursa sa sopstvenim upravljanjem dobija novu dozvolu (kao `perm_network_manage`,
-  `perm_ups_manage`, `perm_nas_manage`). Dozvola se dodaje u `operator_tenants` (`schema.sql`), u
+  `perm_ups_manage`, `perm_nas_manage`, `perm_inventory_manage`). Dozvola se dodaje u `operator_tenants` (`schema.sql`), u
   `check_tenant_perm`, u formu dodele dozvola (`pages/admin/Users.jsx`) i u `hasPerm`.
 
 ## 8. Tenant i podaci uživo

@@ -14,6 +14,7 @@ const CATEGORIES = [
   { label: 'network',   prefix: 'networkdevice.' },
   { label: 'ups',       prefix: 'ups.'           },
   { label: 'nas',       prefix: 'nas.'           },
+  { label: 'inventory', prefix: 'inventory.'     },
   { label: 'patching',  prefix: 'patch.'         },
   { label: 'scripts',   prefix: 'script.'        },
   { label: 'schedules', prefix: 'schedule.'      },

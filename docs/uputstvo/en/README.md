@@ -18,6 +18,7 @@ project root. The Serbian version of this manual is in `docs/uputstvo/`.
 10. [Sites and racks](10-sites-and-racks.md) — sites, rooms, racks, patching (cabling)
 11. [Administration](11-administration.md) — tenants, operators, SMTP, backup and restore, device models (superadmin)
 12. [NAS](12-nas.md) — TrueNAS Core (API key) and Synology (SNMP), pools and volumes, disks, urgent notifications
+13. [Inventory](13-inventory.md) — computers, assignments and history, lists, Excel import and export
 
 ## Who sees what
 
@@ -38,6 +39,7 @@ and the other permissions are turned on as needed:
 | Managing network devices | Network devices and their web interface |
 | Managing UPS devices | UPS devices |
 | Managing NAS devices | NAS devices |
+| **Managing the inventory** | adding, editing, deleting and importing inventory devices |
 
 ## Help in the application
 

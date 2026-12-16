@@ -25,6 +25,7 @@ const CATEGORIES = [
   { label: 'network',   prefix: 'networkdevice.' },
   { label: 'ups',       prefix: 'ups.'           },
   { label: 'nas',       prefix: 'nas.'           },
+  { label: 'inventory', prefix: 'inventory.'     },
   { label: 'patching',  prefix: 'patch.'         },
   { label: 'scripts',   prefix: 'script.'        },
   { label: 'schedules', prefix: 'schedule.'      },
@@ -35,6 +36,7 @@ const CATEGORIES = [
 ];
 
 // I18N_V1: nazivi akcija su u logs.action.<oblast>.<akcija> (isti oblik kao kod akcije u bazi)
+const invVal = (t, f, v) => (v == null || v === '' ? '—' : ['status', 'kind', 'holderKind'].includes(f) ? t(`inventory.${f}.${v}`) : v);
 export function actionLabel(action, details) {
   if (action === 'script.execute' && ['cancelled', 'failed', 'timeout'].includes(details?.status)) {
     return i18n.t(`logs.scriptStatus.${details.status}`);
@@ -118,6 +120,11 @@ function detailsSummary(log) {
         {d.name && <div className="truncate">{t('logs.d.device')}: {d.name}{t('logs.d.wasIn', { state: wasState(d.from) })}</div>}
       </>
     );
+  }
+  if (log.action === 'inventory.import') return <div className="truncate">{t('logs.d.invImport', { added: d.added, updated: d.updated })}</div>;   // INVENTORY_V1
+  if (log.action.startsWith('inventory.') && d.name) {
+    const ch = (d.changes || []).filter(c => c.field !== 'notes').map(c => `${t(`inventory.f.${c.field}`)}: ${invVal(t, c.field, c.old)} → ${invVal(t, c.field, c.new)}`).join(', ');
+    return <div className="truncate" title={ch}>{d.from && d.from !== d.name ? `${d.from} → ` : ''}{d.name}{ch ? ` — ${ch}` : d.holder ? ` — ${d.holder}` : ''}</div>;
   }
   if (log.action.startsWith('nas.') && d.name) {   // NAS_V1
     const txt = d.text || msgT(d.reason) || (d.host ? `(${d.host})` : '');

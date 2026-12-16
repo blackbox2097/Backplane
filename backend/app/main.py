@@ -149,6 +149,8 @@ from app.routers import ups as ups_router
 app.include_router(ups_router.router)
 from app.routers import nas as nas_router   # NAS_V1
 app.include_router(nas_router.router)
+from app.routers import inventory as inventory_router   # INVENTORY_V1
+app.include_router(inventory_router.router)
 from app.routers import device_models as device_models_router
 app.include_router(device_models_router.router)
 from app.routers import infra as infra_router

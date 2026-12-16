@@ -1,0 +1,211 @@
+# app/routers/inventory.py -- INVENTORY_V1 (16.12.2026): inventar racunara (pravila su u services/inventory.py)
+from datetime import date
+
+import asyncpg
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel
+
+from app.database import get_pool, fetch
+from app.services import inventory as inv
+from app.services.audit import log_event
+from app.services.auth import check_tenant_perm, get_current_user
+from app.services.i18n import lang_of, translate
+
+router = APIRouter(prefix="/api/tenants/{tid}/inventory", tags=["inventory"])
+PERM = "perm_inventory_manage"
+
+
+class RefIn(BaseModel):
+    kind: str
+    name: str
+
+
+class RefEdit(BaseModel):
+    name: str | None = None
+    mergeInto: str | None = None
+
+
+class ImportIn(BaseModel):
+    rows: list[dict]
+    apply: bool = False
+
+
+async def _log(action, tid, req, user, rid=None, **details):
+    await log_event(action, user_id=user["id"], username=user.get("username"), tenant_id=tid,
+                    ip_address=req.client.host if req.client else None, resource_type="inventory",
+                    resource_id=rid, details=details)
+
+
+class _tx:
+    """Transakcija; InvError -> 400, dupli ID -> 409, neispravan UUID -> 404."""
+    async def __aenter__(self):
+        self.pool = await get_pool()
+        self.conn = await self.pool.acquire()
+        self.tx = self.conn.transaction()
+        await self.tx.start()
+        return self.conn
+
+    async def __aexit__(self, typ, e, tb):
+        try:
+            await (self.tx.rollback() if typ else self.tx.commit())
+        finally:
+            await self.pool.release(self.conn)
+        if isinstance(e, inv.InvError):
+            raise HTTPException(404 if "nije pronadjen" in str(e) else 400, str(e))
+        if isinstance(e, asyncpg.UniqueViolationError):
+            raise HTTPException(409, "ID vec ima drugi uredjaj" if "asset" in (e.constraint_name or "") else "Naziv vec postoji u spisku")
+        if isinstance(e, asyncpg.DataError):
+            raise HTTPException(404, "Uredjaj nije pronadjen")
+
+
+def _title(d: dict) -> str:
+    return d.get("assetId") or " ".join(x for x in (d.get("manufacturer"), d.get("model")) if x) or "—"
+
+
+# ── uredjaji ─────────────────────────────────────────────────────────────────
+@router.get("/devices")
+async def list_devices(tid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    return [dict(r) for r in await fetch(inv.SELECT + " ORDER BY h.name NULLS LAST, d.asset_id", tid)]
+
+
+@router.get("/next-id")
+async def next_id(tid: str, kind: str = "LT", day: date | None = None, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    async with _tx() as c:
+        return {"assetId": await inv.next_asset_id(c, tid, kind, day or date.today())}
+
+
+@router.get("/devices/{did}/history")
+async def history(tid: str, did: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    try:
+        rows = await fetch(
+            """SELECT a.id, h.name AS holder, h.kind AS "holderKind", l.name AS location, p.name AS department,
+                      a.from_on AS "fromOn", a.to_on AS "toOn", a.open
+               FROM inv_assignments a JOIN inv_refs h ON h.id = a.holder_id
+               LEFT JOIN inv_refs l ON l.id = a.location_id LEFT JOIN inv_refs p ON p.id = a.department_id
+               WHERE a.tenant_id=$1 AND a.device_id=$2
+               ORDER BY a.open DESC, a.to_on DESC NULLS LAST, a.created_at DESC""", tid, did)
+    except asyncpg.DataError:
+        raise HTTPException(404, "Uredjaj nije pronadjen")
+    return [dict(r) for r in rows]
+
+
+@router.post("/devices", status_code=201)
+async def create_device(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx() as c:
+        did, _ = await inv.save(c, tid, body)
+        d = await inv.get(c, tid, did)
+    await _log("inventory.create", tid, req, user, did, name=_title(d), holder=d["holder"])
+    return d
+
+
+@router.put("/devices/{did}")
+async def update_device(tid: str, did: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx() as c:
+        _, changes = await inv.save(c, tid, body, did)
+        d = await inv.get(c, tid, did)
+    if changes:
+        await _log("inventory.update", tid, req, user, did, name=_title(d), changes=changes)
+    return d
+
+
+@router.delete("/devices/{did}")
+async def delete_device(tid: str, did: str, req: Request, user=Depends(get_current_user)):
+    """Za pogresan unos; uredjaj koji vise nije u upotrebi dobija status Otpisan."""
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx() as c:
+        d = await inv.get(c, tid, did, lock=True)
+        if not d:
+            raise inv.InvError("Uredjaj nije pronadjen")
+        await c.execute("UPDATE inv_devices SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", did)
+        await c.execute("UPDATE inv_assignments SET open=false, to_on=CURRENT_DATE, updated_at=NOW() WHERE device_id=$1 AND open", did)
+    await _log("inventory.delete", tid, req, user, did, name=_title(d), holder=d["holder"])
+    return {"ok": True}
+
+
+@router.post("/import")
+async def import_devices(tid: str, body: ImportIn, req: Request, user=Depends(get_current_user)):
+    """apply=false: samo pregled (nista se ne upisuje). apply=true: sve ili nista; red sa greskom prekida uvoz."""
+    await check_tenant_perm(tid, user, PERM)
+    if not body.rows or len(body.rows) > inv.MAX_ROWS:
+        raise HTTPException(400, "Fajl nema redova za uvoz" if not body.rows else "Fajl ima previse redova")
+    async with _tx() as c:
+        res = await inv.run_import(c, tid, body.rows, body.apply)
+        if body.apply and any(r["error"] for r in res):
+            raise inv.InvError("Uvoz nije uradjen: neki redovi imaju gresku. Ponovo otvori fajl")
+    for r in res:
+        r["error"] = translate(r["error"], lang_of(req))
+    n = {a: sum(r["action"] == a for r in res) for a in ("new", "update", "same", "error")}
+    if body.apply and n["new"] + n["update"]:
+        await _log("inventory.import", tid, req, user, None, added=n["new"], updated=n["update"])
+    return {"rows": res, "counts": n}
+
+
+# ── spiskovi ─────────────────────────────────────────────────────────────────
+@router.get("/refs")
+async def list_refs(tid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    return [dict(r) for r in await fetch(
+        """SELECT r.id, r.kind, r.name,
+                  (SELECT COUNT(*) FROM inv_devices d WHERE d.deleted_at IS NULL AND r.id IN (d.holder_id, d.location_id, d.department_id)) AS used,
+                  EXISTS (SELECT 1 FROM inv_assignments a WHERE r.id IN (a.holder_id, a.location_id, a.department_id)) AS "inHistory"
+           FROM inv_refs r WHERE r.tenant_id=$1 AND r.deleted_at IS NULL ORDER BY r.name""", tid)]
+
+
+@router.post("/refs", status_code=201)
+async def create_ref(tid: str, body: RefIn, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    name = inv.clean(body.name)
+    async with _tx() as c:
+        if body.kind not in inv.REF_KINDS or not name or len(name) > 200:
+            raise inv.InvError("Naziv je obavezan")
+        r = await c.fetchrow("INSERT INTO inv_refs (tenant_id, kind, name) VALUES ($1,$2,$3) RETURNING id, kind, name", tid, body.kind, name)
+    await _log("inventory.ref_create", tid, req, user, str(r["id"]), name=name, kind=body.kind)
+    return dict(r)
+
+
+@router.put("/refs/{rid}")
+async def update_ref(tid: str, rid: str, body: RefEdit, req: Request, user=Depends(get_current_user)):
+    """Promena naziva, ili spajanje (mergeInto): sve sa ove stavke prelazi na drugu istog spiska."""
+    await check_tenant_perm(tid, user, PERM)
+    q = "SELECT id, kind, name FROM inv_refs WHERE tenant_id=$1 AND id=$2 AND deleted_at IS NULL FOR UPDATE"
+    async with _tx() as c:
+        old = await c.fetchrow(q, tid, rid)
+        if not old:
+            raise inv.InvError("Stavka nije pronadjena")
+        if body.mergeInto:
+            to = await c.fetchrow(q, tid, body.mergeInto)
+            group = ("person", "place") if old["kind"] in ("person", "place") else (old["kind"],)
+            if not to or to["id"] == old["id"] or to["kind"] not in group:
+                raise inv.InvError("Stavka moze da se spoji samo sa drugom stavkom istog spiska")
+            for col in ("holder_id", "location_id", "department_id"):
+                await c.execute(f"UPDATE inv_devices SET {col}=$2, updated_at=NOW() WHERE {col}=$1", old["id"], to["id"])
+                await c.execute(f"UPDATE inv_assignments SET {col}=$2, updated_at=NOW() WHERE {col}=$1", old["id"], to["id"])
+            await c.execute("UPDATE inv_refs SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", old["id"])
+            name = to["name"]
+        else:
+            name = inv.clean(body.name)
+            if not name or len(name) > 200:
+                raise inv.InvError("Naziv je obavezan")
+            await c.execute("UPDATE inv_refs SET name=$2, updated_at=NOW() WHERE id=$1", old["id"], name)
+    await _log("inventory.ref_merge" if body.mergeInto else "inventory.ref_update", tid, req, user, rid,
+               **{"name": name, "from": old["name"], "kind": old["kind"]})
+    return {"ok": True}
+
+
+@router.delete("/refs/{rid}")
+async def delete_ref(tid: str, rid: str, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx() as c:
+        r = await c.fetchrow("SELECT id, name, kind FROM inv_refs WHERE tenant_id=$1 AND id=$2 AND deleted_at IS NULL FOR UPDATE", tid, rid)
+        if not r:
+            raise inv.InvError("Stavka nije pronadjena")
+        if await c.fetchval("SELECT EXISTS (SELECT 1 FROM inv_devices WHERE deleted_at IS NULL AND $1 IN (holder_id, location_id, department_id))", r["id"]):
+            raise inv.InvError("Stavka se koristi na uredjajima -- spoji je sa drugom")
+        await c.execute("UPDATE inv_refs SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", r["id"])   # istorija i dalje pokazuje naziv
+    await _log("inventory.ref_delete", tid, req, user, rid, name=r["name"], kind=r["kind"])
+    return {"ok": True}

@@ -1531,3 +1531,68 @@ DO $$ BEGIN
             FOREIGN KEY (nas_id) REFERENCES nas_devices(id) ON DELETE CASCADE;
     END IF;
 END $$;
+
+-- ── INVENTORY_V1 (16.12.2026): inventar racunara, po tenantu ──
+-- Samostalan modul: od ostatka koristi samo tenants i dozvole, da kasnije moze da se izdvoji u posebnu
+-- aplikaciju sa sinhronizacijom. Zato: UUID kljucevi, updated_at i deleted_at umesto pravog brisanja.
+-- inv_refs = spiskovi (osobe, mesta, lokacije, odeljenja); osobe nisu nalozi aplikacije.
+CREATE TABLE IF NOT EXISTS inv_refs (
+    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id   UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    kind        TEXT        NOT NULL,
+    name        TEXT        NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at  TIMESTAMPTZ,
+    CONSTRAINT inv_refs_kind_check CHECK (kind IN ('person', 'place', 'location', 'department'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS inv_refs_name_unique ON inv_refs (tenant_id, kind, lower(name)) WHERE deleted_at IS NULL;
+
+CREATE TABLE IF NOT EXISTS inv_devices (
+    id             UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id      UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    asset_id       TEXT,                          -- nalepnica: GGMMDD + LT|DT|SR + -NNN
+    kind           TEXT        NOT NULL DEFAULT 'DT',
+    status         TEXT        NOT NULL DEFAULT 'free',
+    holder_id      UUID        REFERENCES inv_refs(id) ON DELETE SET NULL,   -- osoba ili mesto
+    location_id    UUID        REFERENCES inv_refs(id) ON DELETE SET NULL,
+    department_id  UUID        REFERENCES inv_refs(id) ON DELETE SET NULL,
+    manufacturer   TEXT,
+    model          TEXT,
+    serial_number  TEXT,
+    cpu            TEXT,
+    ram            TEXT,
+    disk           TEXT,
+    os             TEXT,
+    entered_on     DATE,
+    notes          TEXT,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at     TIMESTAMPTZ,
+    CONSTRAINT inv_devices_kind_check   CHECK (kind IN ('LT', 'DT', 'SR')),
+    CONSTRAINT inv_devices_status_check CHECK (status IN ('assigned', 'free', 'service', 'retired'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS inv_devices_asset_unique ON inv_devices (tenant_id, lower(asset_id))
+    WHERE deleted_at IS NULL AND asset_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_inv_devices_tenant ON inv_devices (tenant_id) WHERE deleted_at IS NULL;
+ALTER TABLE inv_devices DROP COLUMN IF EXISTS backup;   -- izbaceno 16.12.2026 (nije deo inventara)
+
+-- Istorija zaduzenja: trajna (audit log se brise posle 30 dana). from_on NULL = pocetak nepoznat (uvoz).
+CREATE TABLE IF NOT EXISTS inv_assignments (
+    id             UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id      UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    device_id      UUID        NOT NULL REFERENCES inv_devices(id) ON DELETE CASCADE,
+    holder_id      UUID        NOT NULL REFERENCES inv_refs(id) ON DELETE CASCADE,
+    location_id    UUID        REFERENCES inv_refs(id) ON DELETE SET NULL,
+    department_id  UUID        REFERENCES inv_refs(id) ON DELETE SET NULL,
+    from_on        DATE,
+    to_on          DATE,
+    open           BOOLEAN     NOT NULL DEFAULT TRUE,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_inv_assignments_device ON inv_assignments (device_id);
+CREATE UNIQUE INDEX IF NOT EXISTS inv_assignments_one_open ON inv_assignments (device_id) WHERE open;
+
+ALTER TABLE operator_tenants ADD COLUMN IF NOT EXISTS perm_inventory_manage BOOLEAN NOT NULL DEFAULT FALSE;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_refs, inv_devices, inv_assignments TO servermanager;

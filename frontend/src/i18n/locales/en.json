@@ -45,7 +45,8 @@
     "loadError": "Error while loading",
     "loading": "Loading…",
     "saveFailed": "Saving failed",
-    "deleteFailed": "Deleting failed"
+    "deleteFailed": "Deleting failed",
+    "add": "Add"
   },
   "status": {
     "online": "Online",
@@ -82,7 +83,8 @@
     "smtp": "SMTP",
     "logsAll": "Logs (all tenants)",
     "backup": "Backup",
-    "version": "Application version"
+    "version": "Application version",
+    "inventory": "Inventory"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1478,7 +1480,8 @@
       "terminal": "Terminal",
       "sshkeys": "SSH keys",
       "tenants": "Tenant/Users",
-      "backup": "Backup"
+      "backup": "Backup",
+      "inventory": "Inventory"
     },
     "scriptStatus": {
       "cancelled": "Script cancelled",
@@ -1536,7 +1539,8 @@
       "needReboot": " — needs a restart",
       "downFor": " — unavailable {{sec}} s",
       "withAutoReboot": " — with automatic restart",
-      "byRule": "rule “{{rule}}”"
+      "byRule": "rule “{{rule}}”",
+      "invImport": "added {{added}}, updated {{updated}}"
     },
     "action": {
       "auth": {
@@ -1679,6 +1683,16 @@
         "rule_create": "Automation rule added",
         "rule_update": "Automation rule changed",
         "rule_delete": "Automation rule deleted"
+      },
+      "inventory": {
+        "create": "Device added to inventory",
+        "update": "Inventory device changed",
+        "delete": "Device deleted from inventory",
+        "import": "Inventory import",
+        "ref_create": "List item added",
+        "ref_update": "List item changed",
+        "ref_merge": "List items merged",
+        "ref_delete": "List item deleted"
       }
     }
   },
@@ -2163,7 +2177,8 @@
         "permKeysManage": "SSH keys",
         "permNetworkManage": "Managing network devices",
         "permUpsManage": "Managing UPS devices",
-        "permNasManage": "Managing NAS devices"
+        "permNasManage": "Managing NAS devices",
+        "permInventoryManage": "Managing the inventory"
       }
     },
     "smtp": {
@@ -2267,5 +2282,120 @@
       "failedText": "The database was returned to the state before the attempt (safety copy), and the application was restarted.",
       "close": "Close"
     }
+  },
+  "inventory": {
+    "title": "Inventory",
+    "fileName": "Inventory",
+    "add": "Add device",
+    "import": "Import",
+    "copy": "Copy (same configuration, new ID)",
+    "addTitle": "New device",
+    "editTitle": "Edit device",
+    "copyTitle": "New device — copy",
+    "deleteTitle": "Delete device",
+    "deleteMsg": "Delete “{{name}}” from the inventory? Deleting is for wrong entries; mark a device no longer in use as “Retired”.",
+    "loadError": "The inventory could not be loaded",
+    "saveError": "Saving failed",
+    "countFiltered": "{{shown}} of {{total}}",
+    "searchTitle": "ID, person, place, location, model, serial number, configuration, notes",
+    "exportTitle": "Export the listed devices to Excel (can be edited and imported back)",
+    "template": "Download an empty Excel table to fill in",
+    "emptyTitle": "The inventory is empty",
+    "emptySubtitle": "Add a device or import an Excel file. The export button now gives an empty table to fill in.",
+    "noMatch": "No devices match the filters",
+    "history": "Assignment history",
+    "noHistory": "The device has not been assigned yet",
+    "now": "now",
+    "unknownDate": "unknown",
+    "willAdd": "Will be added to the list",
+    "noHolderHint": "A device with this status has no user; earlier assignments stay in the history.",
+    "filter": {
+      "active": "All except retired",
+      "allStatuses": "All statuses",
+      "allKinds": "All types",
+      "allLocations": "All locations"
+    },
+    "status": {
+      "assigned": "Assigned",
+      "free": "Free",
+      "service": "In service",
+      "retired": "Retired"
+    },
+    "kind": {
+      "LT": "Laptop",
+      "DT": "Desktop",
+      "SR": "Server"
+    },
+    "holderKind": {
+      "person": "Person",
+      "place": "Place"
+    },
+    "f": {
+      "assetId": "ID",
+      "kind": "Type",
+      "status": "Status",
+      "holder": "Assigned to",
+      "holderKind": "Person / Place",
+      "location": "Location",
+      "department": "Department",
+      "manufacturer": "Manufacturer",
+      "model": "Model",
+      "serialNumber": "Serial number",
+      "cpu": "CPU",
+      "ram": "RAM",
+      "disk": "Disk",
+      "os": "OS",
+      "enteredOn": "Entry date",
+      "notes": "Notes"
+    },
+    "refs": {
+      "title": "Lists: people, places, locations, departments",
+      "person": "People",
+      "place": "Places",
+      "location": "Locations",
+      "department": "Departments",
+      "newPh": "New item",
+      "empty": "No items",
+      "merge": "Merge with another item",
+      "mergePick": "Choose the item to keep",
+      "deleteQ": "Delete “{{name}}”?",
+      "used_one": "{{count}} device",
+      "used_other": "{{count}} devices"
+    },
+    "imp": {
+      "title": "Import from Excel",
+      "intro": "Choose an .xlsx file: an export from this application, a filled-in empty table or the old computer list. A preview is shown first; nothing is saved until you confirm. Devices missing from the file stay as they are.",
+      "choose": "Choose a file",
+      "notXlsx": "The file could not be read. An Excel file (.xlsx) is required.",
+      "unknownFormat": "The columns were not recognized. Download the table with the export button and fill it in.",
+      "legacy": "The old list was recognized. Name and “slobodan”, location and department, model and comment were split automatically, and red rows are retired. Check the rows with a warning.",
+      "done": "Import finished. Added: {{added}}, updated: {{updated}}.",
+      "new": "New",
+      "update": "Change",
+      "same": "Unchanged",
+      "error": "Error",
+      "row": "Row",
+      "what": "What happens",
+      "showAll": "All rows ({{n}})",
+      "showCheck": "To check ({{n}})",
+      "showUpdate": "Changes only ({{n}})",
+      "apply_one": "Import {{count}} device",
+      "apply_other": "Import {{count}} devices"
+    },
+    "warn": {
+      "noAssetId": "No ID",
+      "oddAssetId": "Unusual ID (expected YYMMDDLT-001)",
+      "unsureHolder": "Not certain who uses the device",
+      "unsureLocation": "The location is not certain",
+      "noLocation": "No location",
+      "guessedKind": "The type is a guess"
+    },
+    "count_one": "{{count}} device",
+    "count_other": "{{count}} devices",
+    "countFree_one": "{{count}} free",
+    "countFree_other": "{{count}} free",
+    "countRetired_one": "{{count}} retired",
+    "countRetired_other": "{{count}} retired",
+    "config": "Configuration"
   }
 }

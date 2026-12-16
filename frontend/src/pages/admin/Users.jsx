@@ -10,7 +10,7 @@ import { LANGUAGES } from '../../i18n';
 const PERMS = [
   // I18N_V1: naziv dozvole u admin.users.perm.<key>
   { key: 'permScriptsRun' }, { key: 'permScriptsManage' }, { key: 'permServersManage' }, { key: 'permKeysManage' },
-  { key: 'permNetworkManage' }, { key: 'permUpsManage' }, { key: 'permNasManage' },
+  { key: 'permNetworkManage' }, { key: 'permUpsManage' }, { key: 'permNasManage' }, { key: 'permInventoryManage' },
 ];
 
 // ── Forma za kreiranje/editovanje operatera ───────────────────────────────────
@@ -31,13 +31,14 @@ function UserForm({ operator, tenants, onSave, onClose }) {
   const [assignments, setAssignments] = useState(
     operator?.tenants?.map(x => ({
       tenantId:           x.tenantId,
-      permScriptsRun:     t.permScriptsRun     || false,
-      permScriptsManage:  t.permScriptsManage  || false,
-      permServersManage:  t.permServersManage  || false,
-      permKeysManage:     t.permKeysManage     || false,
-      permNetworkManage:  t.permNetworkManage  || false,
+      permScriptsRun:     x.permScriptsRun     || false,
+      permScriptsManage:  x.permScriptsManage  || false,
+      permServersManage:  x.permServersManage  || false,
+      permKeysManage:     x.permKeysManage     || false,
+      permNetworkManage:  x.permNetworkManage  || false,
       permUpsManage:      x.permUpsManage      || false,
       permNasManage:      x.permNasManage      || false,
+      permInventoryManage: x.permInventoryManage || false,
     })) || []
   );
   const [saving, setSaving] = useState(false);
@@ -50,7 +51,7 @@ function UserForm({ operator, tenants, onSave, onClose }) {
     setAssignments(prev =>
       hasTenant(tenantId)
         ? prev.filter(a => a.tenantId !== tenantId)
-        : [...prev, { tenantId, permScriptsRun: false, permScriptsManage: false, permServersManage: false, permKeysManage: false, permNetworkManage: false, permUpsManage: false, permNasManage: false }]
+        : [...prev, { tenantId, permScriptsRun: false, permScriptsManage: false, permServersManage: false, permKeysManage: false, permNetworkManage: false, permUpsManage: false, permNasManage: false, permInventoryManage: false }]
     );
   };
 

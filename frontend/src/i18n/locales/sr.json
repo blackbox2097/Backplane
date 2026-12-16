@@ -45,7 +45,8 @@
     "loadError": "Greška pri učitavanju",
     "loading": "Učitavam…",
     "saveFailed": "Čuvanje nije uspelo",
-    "deleteFailed": "Brisanje nije uspelo"
+    "deleteFailed": "Brisanje nije uspelo",
+    "add": "Dodaj"
   },
   "status": {
     "online": "Online",
@@ -82,7 +83,8 @@
     "smtp": "SMTP",
     "logsAll": "Logovi (svi tenanti)",
     "backup": "Backup",
-    "version": "Verzija aplikacije"
+    "version": "Verzija aplikacije",
+    "inventory": "Inventar"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1510,7 +1512,8 @@
       "terminal": "Terminal",
       "sshkeys": "SSH ključevi",
       "tenants": "Tenant/Korisnici",
-      "backup": "Backup"
+      "backup": "Backup",
+      "inventory": "Inventar"
     },
     "scriptStatus": {
       "cancelled": "Skripta otkazana",
@@ -1569,7 +1572,8 @@
       "needReboot": " — treba restart",
       "downFor": " — nedostupan {{sec}} s",
       "withAutoReboot": " — uz automatski restart",
-      "byRule": "pravilo „{{rule}}“"
+      "byRule": "pravilo „{{rule}}“",
+      "invImport": "dodato {{added}}, izmenjeno {{updated}}"
     },
     "action": {
       "auth": {
@@ -1712,6 +1716,16 @@
         "rule_create": "Pravilo automatizacije dodato",
         "rule_update": "Pravilo automatizacije izmenjeno",
         "rule_delete": "Pravilo automatizacije obrisano"
+      },
+      "inventory": {
+        "create": "Uređaj dodat u inventar",
+        "update": "Uređaj u inventaru izmenjen",
+        "delete": "Uređaj obrisan iz inventara",
+        "import": "Uvoz inventara",
+        "ref_create": "Stavka spiska dodata",
+        "ref_update": "Stavka spiska izmenjena",
+        "ref_merge": "Stavke spiska spojene",
+        "ref_delete": "Stavka spiska obrisana"
       }
     }
   },
@@ -2207,7 +2221,8 @@
         "permKeysManage": "SSH ključevi",
         "permNetworkManage": "Upravljanje mrežnim uređajima",
         "permUpsManage": "Upravljanje UPS uređajima",
-        "permNasManage": "Upravljanje NAS uređajima"
+        "permNasManage": "Upravljanje NAS uređajima",
+        "permInventoryManage": "Upravljanje inventarom"
       }
     },
     "smtp": {
@@ -2311,5 +2326,125 @@
       "failedText": "Baza je vraćena na stanje pre pokušaja (sigurnosna kopija), i aplikacija je ponovo pokrenuta.",
       "close": "Zatvori"
     }
+  },
+  "inventory": {
+    "title": "Inventar",
+    "fileName": "Inventar",
+    "add": "Dodaj uređaj",
+    "import": "Uvezi",
+    "copy": "Kopiraj (ista konfiguracija, nov ID)",
+    "addTitle": "Nov uređaj",
+    "editTitle": "Izmena uređaja",
+    "copyTitle": "Nov uređaj — kopija",
+    "deleteTitle": "Brisanje uređaja",
+    "deleteMsg": "Obrisati „{{name}}“ iz inventara? Brisanje je za pogrešan unos; uređaj koji više nije u upotrebi označi kao „Otpisan“.",
+    "loadError": "Inventar ne može da se učita",
+    "saveError": "Čuvanje nije uspelo",
+    "countFiltered": "{{shown}} od {{total}}",
+    "searchTitle": "ID, osoba, mesto, lokacija, model, serijski broj, konfiguracija, napomena",
+    "exportTitle": "Izvezi prikazane uređaje u Excel (može da se izmeni i uveze nazad)",
+    "template": "Preuzmi praznu Excel tabelu za popunjavanje",
+    "emptyTitle": "Inventar je prazan",
+    "emptySubtitle": "Dodaj uređaj ili uvezi Excel. Dugme za izvoz sada daje praznu tabelu za popunjavanje.",
+    "noMatch": "Nema uređaja za izabrane filtere",
+    "history": "Istorija zaduženja",
+    "noHistory": "Uređaj još nije zaduživan",
+    "now": "sada",
+    "unknownDate": "nepoznato",
+    "willAdd": "Biće dodato u spisak",
+    "noHolderHint": "Uređaj sa ovim statusom nema korisnika; ranija zaduženja ostaju u istoriji.",
+    "filter": {
+      "active": "Svi osim otpisanih",
+      "allStatuses": "Svi statusi",
+      "allKinds": "Sve vrste",
+      "allLocations": "Sve lokacije"
+    },
+    "status": {
+      "assigned": "Zadužen",
+      "free": "Slobodan",
+      "service": "Na servisu",
+      "retired": "Otpisan"
+    },
+    "kind": {
+      "LT": "Laptop",
+      "DT": "Desktop",
+      "SR": "Server"
+    },
+    "holderKind": {
+      "person": "Osoba",
+      "place": "Mesto"
+    },
+    "f": {
+      "assetId": "ID",
+      "kind": "Vrsta",
+      "status": "Status",
+      "holder": "Zadužen",
+      "holderKind": "Osoba / Mesto",
+      "location": "Lokacija",
+      "department": "Odeljenje",
+      "manufacturer": "Proizvođač",
+      "model": "Model",
+      "serialNumber": "Serijski broj",
+      "cpu": "CPU",
+      "ram": "RAM",
+      "disk": "Disk",
+      "os": "OS",
+      "enteredOn": "Datum unosa",
+      "notes": "Napomena"
+    },
+    "refs": {
+      "title": "Spiskovi: osobe, mesta, lokacije, odeljenja",
+      "person": "Osobe",
+      "place": "Mesta",
+      "location": "Lokacije",
+      "department": "Odeljenja",
+      "newPh": "Nova stavka",
+      "empty": "Nema stavki",
+      "merge": "Spoji sa drugom stavkom",
+      "mergePick": "Izaberi stavku koja ostaje",
+      "deleteQ": "Obrisati „{{name}}“?",
+      "used_one": "{{count}} uređaj",
+      "used_few": "{{count}} uređaja",
+      "used_other": "{{count}} uređaja"
+    },
+    "imp": {
+      "title": "Uvoz iz Excela",
+      "intro": "Izaberi .xlsx fajl: izvoz iz ove aplikacije, popunjenu praznu tabelu ili stari popis računara. Prvo se prikazuje pregled; ništa se ne upisuje dok ne potvrdiš. Uređaji kojih nema u fajlu ostaju kako jesu.",
+      "choose": "Izaberi fajl",
+      "notXlsx": "Fajl ne može da se pročita. Potreban je Excel fajl (.xlsx).",
+      "unknownFormat": "Kolone nisu prepoznate. Preuzmi tabelu dugmetom za izvoz i popuni je.",
+      "legacy": "Prepoznat je stari popis. Ime i „slobodan“, lokacija i odeljenje, model i komentar razdvojeni su automatski, a crveni redovi su otpisani. Proveri redove sa upozorenjem.",
+      "done": "Uvoz je završen. Dodato: {{added}}, izmenjeno: {{updated}}.",
+      "new": "Novo",
+      "update": "Izmena",
+      "same": "Bez izmene",
+      "error": "Greška",
+      "row": "Red",
+      "what": "Šta se dešava",
+      "showAll": "Svi redovi ({{n}})",
+      "showCheck": "Za proveru ({{n}})",
+      "showUpdate": "Samo izmene ({{n}})",
+      "apply_one": "Uvezi {{count}} uređaj",
+      "apply_few": "Uvezi {{count}} uređaja",
+      "apply_other": "Uvezi {{count}} uređaja"
+    },
+    "warn": {
+      "noAssetId": "Nema ID",
+      "oddAssetId": "Neuobičajen ID (očekivano GGMMDDLT-001)",
+      "unsureHolder": "Nije sigurno ko koristi uređaj",
+      "unsureLocation": "Lokacija nije sigurna",
+      "noLocation": "Nema lokacije",
+      "guessedKind": "Vrsta je pretpostavljena"
+    },
+    "count_one": "{{count}} uređaj",
+    "count_few": "{{count}} uređaja",
+    "count_other": "{{count}} uređaja",
+    "countFree_one": "{{count}} slobodan",
+    "countFree_few": "{{count}} slobodna",
+    "countFree_other": "{{count}} slobodnih",
+    "countRetired_one": "{{count}} otpisan",
+    "countRetired_few": "{{count}} otpisana",
+    "countRetired_other": "{{count}} otpisanih",
+    "config": "Konfiguracija"
   }
 }

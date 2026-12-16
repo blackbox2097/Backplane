@@ -26,6 +26,7 @@ import Automation from './pages/automation/Automation';
 import NetworkDevices from './pages/network/NetworkDevices';
 import UpsDevices from './pages/ups/UpsDevices';
 import NasDevices from './pages/nas/NasDevices';   // NAS_V1
+import Inventory from './pages/inventory/Inventory';   // INVENTORY_V1
 import DeviceModels from './pages/rack/DeviceModels';
 import Sites from './pages/infra/Sites';
 import Site from './pages/infra/Site';
@@ -80,6 +81,7 @@ export default function App() {
       <Route path="/network-devices" element={<Page component={NetworkDevices} />} />
       <Route path="/ups" element={<Page component={UpsDevices} />} />
       <Route path="/nas" element={<Page component={NasDevices} />} />
+      <Route path="/inventory" element={<Page component={Inventory} />} />
       <Route path="/patching" element={<Page component={Patching} />} />
       <Route path="/device-models" element={<Page component={DeviceModels} superadminOnly />} />
       <Route path="/admin/device-models" element={<Navigate to="/device-models" replace />} />

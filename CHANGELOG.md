@@ -9,6 +9,17 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+### Inventar (nov modul)
+- **Infrastruktura → Inventar**: računari po tenantu, sa korisnikom (osoba ili mesto), lokacijom, odeljenjem,
+  konfiguracijom i statusom (Zadužen, Slobodan, Na servisu, Otpisan). ID se predlaže sam, a istorija zaduženja se
+  čuva trajno. Nova dozvola **Upravljanje inventarom**. <!-- INVENTORY_V1 -->
+- **Excel**: izvoz sa padajućim listama koji može da se izmeni i uveze nazad, prazna tabela za popunjavanje i
+  uvoz starog popisa. Uvoz prvo prikazuje pregled izmena i spornih redova.
+
+### Ispravke
+- **Operateri:** forma za izmenu je dozvole za skripte, servere, SSH ključeve i mrežne uređaje prikazivala kao
+  isključene, pa ih je čuvanje brisalo (greška od prevoda, i u 1.0.5). <!-- PERM_FORM_FIX -->
+
 ## [1.0.5] — 2026-12-16
 
 Interfejs na engleskom i srpskom, nova kategorija NAS, automatizacija na događaje cele aplikacije,

@@ -470,6 +470,7 @@ Grupe tabela:
 | Zakazivanje i patching | `schedules`, `schedule_runs`, `patch_runs` |
 | Obaveštenja i automatizacija | `alert_recipients`, `smtp_settings`, `pending_notifications`, `automation_rules`, `automation_groups`, `automation_events`, `automation_pending`, `automation_last_run`, `automation_fires` |
 | Infrastruktura (rack) | `infra_sites`, `infra_rooms`, `infra_racks`, `infra_devices`, `infra_port_info`, `infra_cables`, `infra_cable_ends`, `infra_device_nics` |
+| Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja) |
 | Ostalo | `audit_log`, `dashboard_dismissals`, `web_proxy_sessions`, `backup_settings`, `schema_versions` |
 
 **Čuvanje metrika (`retention.py`).** Sirove metrike se čuvaju `raw_retention_hours` (podešava se
@@ -494,7 +495,7 @@ korisnici se brišu meko (soft delete).
 - **Uloge:** `superadmin` (sve, uključujući admin deo) i `operator`. Operater ima pristup samo
   dodeljenim tenantima, sa dozvolama po tenantu u `operator_tenants`: `perm_view`,
   `perm_scripts_run`, `perm_scripts_manage`, `perm_servers_manage`, `perm_keys_manage`,
-  `perm_network_manage`, `perm_ups_manage`, `perm_nas_manage`. Provera ide kroz `check_tenant_perm()`.
+  `perm_network_manage`, `perm_ups_manage`, `perm_nas_manage`, `perm_inventory_manage`. Provera ide kroz `check_tenant_perm()`.
 - **Tajne u bazi** (lozinke, SSH ključevi, API tokeni) su šifrovane AES-256-GCM ključem
   `ENCRYPTION_KEY` iz `.env` (`crypto.py`). Bez tog ključa baza iz backupa je neupotrebljiva, pa ga
   `.smbak` nosi zaštićenog backup lozinkom (poglavlje 14). Promena formata u `crypto.py` traži
@@ -575,6 +576,18 @@ React + Vite + Tailwind; build se kopira u `/opt/servermanager/frontend/dist`.
   `utils/networkDeviceColumns.jsx`) i dele ih sve stranice koje prikazuju te liste.
 
 Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
+
+### Inventar (INVENTORY_V1)
+- Pravila su u `services/inventory.py`, API u `routers/inventory.py`, stranica u `pages/inventory/`. Modul
+  **ne uvozi ništa iz nadzora** (koristi samo tenante, dozvole i audit), jer je plan da postane i zasebna
+  aplikacija kod klijenta sa jednosmernom sinhronizacijom. Zato sve tabele imaju UUID, `updated_at` i, gde se briše,
+  `deleted_at` umesto pravog brisanja.
+- API prima **nazive** osobe/mesta, lokacije i odeljenja; `ref_id()` ih nalazi bez razlike malih i velikih slova
+  ili dodaje. Forma i uvoz zato idu kroz isti `save()`, koji usklađuje status i korisnika i vodi `inv_assignments`
+  (najviše jedno otvoreno zaduženje po uređaju, indeks `inv_assignments_one_open`).
+- **Excel** se čita i pravi u pregledaču (`utils/inventoryXlsx.js`, stari popis `inventoryLegacy.js`), a server
+  dobija redove. `POST …/inventory/import` sa `apply: false` samo proverava; sa `apply: true` upisuje sve u
+  jednoj transakciji ili ništa.
 
 ## 16. Pravila za izmene
 

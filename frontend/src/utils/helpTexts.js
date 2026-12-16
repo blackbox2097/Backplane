@@ -34,4 +34,14 @@ export const HELP = {
       'Primena ne počinje ako do kraja trajanja ostaje manje od 30 minuta, a restart se ne radi posle isteka trajanja.',
     ],
   },
+  inventory: {   // INVENTORY_V1
+    title: 'Kako radi inventar?',
+    items: [
+      '**Zadužen** uređaj ima osobu ili mesto (vaga, portir, laboratorija…). **Slobodan** i **Otpisan** nemaju korisnika, a ranija zaduženja ostaju u istoriji — klik na red.',
+      '**ID** se predlaže sam: datum unosa, vrsta (LT, DT, SR) i sledeći broj tog dana. Možeš da upišeš i drugi.',
+      'Otpisani uređaji su sakriveni dok ih ne izabereš u filteru. **Brisanje** je samo za pogrešan unos.',
+      '**Excel:** izvezeni fajl možeš da izmeniš i uvezeš nazad. Uvoz prvo pokaže šta je novo, a šta se menja. Prazna ćelija briše taj podatak, kolona koje nema ga ne dira, a uređaj kog nema u fajlu ostaje kakav jeste.',
+      'Osobe su samo spisak i nisu nalozi aplikacije. Dupla ili pogrešno napisana imena spoji u **Spiskovima**.',
+    ],
+  },
 };
