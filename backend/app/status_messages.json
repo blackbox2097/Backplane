@@ -556,6 +556,30 @@
   "Za ovaj server vec traje provera ili azuriranje": [
    "Za ovaj server već traje provera ili ažuriranje",
    "A check or an update is already running for this server"
+  ],
+  "Nepotpun odgovor servera": [
+   null,
+   "Incomplete response from the server"
+  ],
+  "Server nije odgovorio na vreme": [
+   null,
+   "The server did not respond in time"
+  ],
+  "Pool-ovi i RAID ponovo ispravni": [
+   null,
+   "Pools and RAID are OK again"
+  ],
+  "diskpart nije vratio podatke": [
+   "diskpart nije vratio podatke (nalog mora biti administrator, a servis Virtual Disk dostupan)",
+   "diskpart returned no data (the account must be an administrator and the Virtual Disk service available)"
+  ],
+  "jezik Windows-a nije engleski": [
+   "server ima dinamičke diskove, a izlaz diskpart-a nije na engleskom",
+   "the server has dynamic disks, but the diskpart output is not in English"
+  ],
+  "neocekivan izlaz diskpart-a": [
+   "neočekivan izlaz diskpart-a",
+   "unexpected diskpart output"
   ]
  },
  "words": {
@@ -971,6 +995,26 @@
    "\\[Automatizacija\\] (.+)",
    "[Automatizacija] {0}",
    "[Automation] {0}"
+  ],
+  [
+   "volumen (.+): (.+)",
+   "volumen {0}: {1}",
+   "volume {0}: {1}"
+  ],
+  [
+   "pool (.+): ([A-Z]{3,}.*)",
+   "pool {0}: {1}",
+   "pool {0}: {1}"
+  ],
+  [
+   "Storage Spaces (.+): (.+)",
+   "Storage Spaces {0}: {1}",
+   "Storage Spaces {0}: {1}"
+  ],
+  [
+   "disk (.+): (Warning|Unhealthy)",
+   "disk {0}: {1}",
+   "disk {0}: {1}"
   ]
  ]
 }

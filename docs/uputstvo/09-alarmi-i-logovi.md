@@ -18,7 +18,7 @@ listi; isti sažetak se šalje svakom primaocu na njegovom jeziku.
 
 | Grupa | Prekidači |
 |---|---|
-| Serveri | Server ode offline · Server se oporavi · Upozorenje (prekoračen prag CPU/RAM/disk) |
+| Serveri | Server ode offline · Server se oporavi · Upozorenje (prekoračen prag CPU/RAM/disk, greške na disku) · Problem sa pool-om/RAID-om i oporavak (odmah, jednom) |
 | Mrežni uređaji | Uređaj ode offline · Uređaj se oporavi · Upozorenje (greške na portu) |
 | UPS | Na bateriji / prazna baterija (odmah) · Oporavak i povratak struje (odmah) · Nedostupan · Upozorenje (zameni bateriju, preopterećenje, bypass) |
 | NAS | Problem sa pool-om i oporavak (odmah, jednom) · Upozorenje · Novi događaj sa NAS-a · Nedostupan · Oporavak |
@@ -41,7 +41,7 @@ Zato mejl za pad uređaja stiže sa kašnjenjem do 5 minuta, plus vreme potrebno
 (vidi „Statusi“ u poglavlju 1).
 
 **Izuzeci koji se šalju odmah:** UPS na bateriji, prazna baterija, povratak struje i kratak prekid
-napajanja (poglavlje 4), kao i problem sa pool-om na NAS-u i njegov oporavak (poglavlje 12).
+napajanja (poglavlje 4), kao i problem sa pool-om na NAS-u (poglavlje 12) ili pool-om/RAID-om servera (poglavlje 2) i njegov oporavak.
 
 Za vreme patchinga server ne šalje mejlove o promeni statusa (poglavlje 6). Zakazani rasporedi
 imaju sopstveno podešavanje mejla (poglavlje 7), ali koriste iste primaoce i isti glavni prekidač.

@@ -291,6 +291,39 @@
       "patchApprovalHint": "Anyone with the server permission can start a check; applying waits for approval.",
       "required": "Name and IP address are required",
       "saveError": "Error while saving"
+    },
+    "sys": {
+      "os": "OS",
+      "kernel": "Kernel",
+      "arch": "Architecture",
+      "cpu": "Processor",
+      "coresLabel": "Cores",
+      "sockets_one": "{{count}} processor",
+      "sockets_other": "{{count}} processors",
+      "cores_one": "{{count}} core",
+      "cores_other": "{{count}} cores",
+      "threads_one": "{{count}} thread",
+      "threads_other": "{{count}} threads",
+      "disks": "Disks",
+      "disk": "Disk",
+      "type": "Type",
+      "size": "Size",
+      "virtualDisk": "virtual",
+      "volumes": "Partitions",
+      "volume": "Partition",
+      "fs": "File system",
+      "used": "Used",
+      "reading": "Reading data from the server…",
+      "failed": "The data could not be read: {{msg}}",
+      "stale": "The last reading failed, showing earlier data: {{msg}}",
+      "readAt": "read {{when}}",
+      "storage": "Storage",
+      "name": "Name",
+      "pool": "Pool",
+      "errors": "errors R/W/C: {{rwc}}",
+      "raid": "RAID",
+      "status": "Status",
+      "raidUnread": "RAID was not checked: {{msg}}"
     }
   },
   "statusOverview": {
@@ -850,7 +883,9 @@
         "conn_restored": "SSH works again",
         "cpu": "CPU high",
         "ram": "RAM high",
-        "disk": "Disk high"
+        "disk": "Disk high",
+        "pool_problem": "Pool/RAID problem",
+        "pool_ok": "Pool/RAID OK again"
       },
       "container": {
         "status_offline": "Container stopped",
@@ -1530,7 +1565,9 @@
         "auto_restart": "Restart started (automation)",
         "auto_restart_done": "Restart finished (automation)",
         "auto_shutdown": "Shutdown started (automation)",
-        "auto_shutdown_done": "Shutdown finished (automation)"
+        "auto_shutdown_done": "Shutdown finished (automation)",
+        "pool_problem": "Server — pool/RAID problem",
+        "pool_ok": "Server — pool/RAID OK again"
       },
       "container": {
         "status_offline": "Container unavailable",
@@ -1680,7 +1717,8 @@
       "alertUpsOffline": "UPS unavailable (data source does not respond)",
       "alertUpsWarning": "Warning on the UPS (replace battery, overload, bypass)",
       "alertOnExecutionFailure": "Failed script execution",
-      "alertOnExecutionReport": "Report after EVERY script execution"
+      "alertOnExecutionReport": "Report after EVERY script execution",
+      "alertServerPool": "Server pool or RAID problem (Proxmox, Windows) and its recovery — sent immediately, once"
     },
     "emailPh": "operator@company.com",
     "mailLang": "Email language",

@@ -77,6 +77,31 @@ Passwords and secrets are not shown when editing. An empty field means the old v
 Columns: Server (name and labels), Status, CPU, RAM, Disk, Uptime, Network, Processes, Connection,
 actions.
 
+- **Clicking a row** opens the server's hardware and system: the exact OS and version, kernel, processor,
+  number of cores, RAM, disks and partitions with their usage. Several servers can be open at once.
+  - The data is read once a day and after a server restart; the time of reading is shown on the right and
+    the button next to it reads it right away. If the server is not reachable, the last known data stays.
+  - For a VM, the number of vCPUs and the virtual disks are shown. An LXC container has no disk list.
+  - **Proxmox:** storage usage is refreshed when the row is opened. For
+    ZFS, each disk shows its **Pool** and **RAID** level and each storage the pool state; yellow means
+    the pool works but a disk has recorded errors (R/W/C = read/write/checksum). The **Disk** column and the chart on
+    Monitoring show only the system partition of the host. If disks or storage are missing, the API token lacks read permission (role `PVEAuditor`).
+  - **Windows and Hyper-V:** for dynamic disks (Mirror, RAID-5, Stripe, Spanned) each disk shows the volume it
+    belongs to and the RAID level, and the volume shows the RAID state. Storage Spaces are shown too. Dynamic disks are
+    recognized only on English Windows. If the RAID cannot be read, “RAID was not checked” is shown with the
+    reason, and there are no RAID warnings for that server either. Hardware RAID (a controller) is not visible: the server reports it as
+    a single disk.
+  - **RAID level:** RAID0 (stripe, Simple), RAID1 (mirror), RAID10 (several mirrors in one pool), RAID5 (RAID-5,
+    Parity), RAID6 (Parity with two redundancies), RAID-Z1 / Z2 / Z3 (ZFS), JBOD (Spanned). ZFS log, cache and
+    spare disks are shown as `log`, `cache`, `spare`. Hovering over the level shows the ZFS group (e.g.
+    `mirror-1`). “—” means the disk is not in a RAID.
+- **Pool and disk warnings:** servers with a pool or RAID and every Proxmox are checked every 10 minutes.
+  - **A pool or RAID is not healthy** (e.g. DEGRADED, Failed Redundancy): the server changes to warning and one
+    email is sent **immediately**, and one more when everything is fixed. While the RAID rebuilds, the problem
+    is considered open.
+  - **Disk errors** (ZFS R/W/C or SMART predicts a failure), a RAID rebuild and **Proxmox storage** above the disk
+    threshold: a regular warning. Network storage (NFS, CIFS, PBS) is not checked.
+  - ZFS remembers errors until they are cleared on the host (`zpool clear`), so the warning lasts until then.
 - **Labels next to the name:** hypervisor type (Proxmox, Hyper-V, ESXi), Docker, the virtualization
   the server runs on and, if the server is linked, the name of the hypervisor.
 - **Disk** shows the system disk (`/` or `C:`). When the pointer rests on the disk, all partitions

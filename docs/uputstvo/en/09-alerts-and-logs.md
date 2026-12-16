@@ -18,7 +18,7 @@ that existed before the translation receive Serbian; new ones get English by def
 
 | Group | Switches |
 |---|---|
-| Servers | Server goes offline · Server recovers · Warning (CPU/RAM/disk threshold exceeded) |
+| Servers | Server goes offline · Server recovers · Warning (CPU/RAM/disk threshold exceeded) · Pool/RAID problem and recovery (immediately, once) |
 | Network devices | Device goes offline · Device recovers · Warning (port errors) |
 | UPS | On battery / battery low (immediately) · Recovery and power restoration (immediately) · Unavailable · Warning (replace battery, overload, bypass) |
 | NAS | Pool problem and recovery (immediately, once) · Warning · New event from the NAS · Unavailable · Recovery |

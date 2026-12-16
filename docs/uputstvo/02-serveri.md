@@ -76,6 +76,31 @@ Lozinke i tajni podaci se ne prikazuju pri izmeni. Prazno polje znači da ostaje
 
 Kolone: Server (naziv i oznake), Status, CPU, RAM, Disk, Uptime, Mreža, Procesi, Konekcija, akcije.
 
+- **Klik na red** otvara hardver i sistem servera: tačan OS i verzija, kernel, procesor, broj jezgara,
+  RAM, diskovi i particije sa popunjenošću. Može biti otvoreno više servera odjednom.
+  - Podaci se čitaju jednom dnevno i posle restarta servera; vreme čitanja piše desno, a dugme pored
+    njega ih čita odmah. Ako server nije dostupan, ostaju poslednji poznati podaci.
+  - Za VM se prikazuje broj vCPU-a i virtuelni diskovi. LXC kontejner nema spisak diskova.
+  - **Proxmox:** zauzeće storage-a se osvežava pri otvaranju reda. Za ZFS se uz
+    disk vide **Pool** i **RAID** nivo, a uz storage stanje pool-a; žuto znači da pool radi, ali
+    neki disk ima zabeležene greške (R/W/C = čitanje/upis/kontrolni zbir). Kolona **Disk** i grafikon na
+    Monitoringu pokazuju samo sistemsku particiju hosta. Ako diskova ili storage-a nema, API tokenu fali pravo čitanja (uloga `PVEAuditor`).
+  - **Windows i Hyper-V:** za dinamičke diskove (Mirror, RAID-5, Stripe, Spanned) uz disk piše kom
+    volumenu pripada i RAID nivo, a uz volumen stanje RAID-a. Prikazuju se i Storage Spaces. Dinamički diskovi se
+    prepoznaju samo na Windows-u na engleskom jeziku. Ako RAID ne može da se pročita, piše „RAID nije
+    proveren“ sa razlogom, i za taj server nema ni upozorenja o RAID-u. Hardverski RAID (kontroler) se ne vidi: server ga
+    prijavljuje kao jedan disk.
+  - **RAID nivo:** RAID0 (stripe, Simple), RAID1 (mirror), RAID10 (više mirror-a u istom pool-u), RAID5
+    (RAID-5, Parity), RAID6 (Parity sa dve rezerve), RAID-Z1 / Z2 / Z3 (ZFS), JBOD (Spanned). ZFS log, cache i
+    rezervni diskovi pišu kao `log`, `cache`, `spare`. Prelaz mišem preko nivoa pokazuje ZFS grupu (npr.
+    `mirror-1`). „—“ znači da disk nije u RAID-u.
+- **Upozorenja za pool-ove i diskove:** server sa pool-om ili RAID-om i svaki Proxmox proveravaju se na 10
+  minuta.
+  - **Pool ili RAID nije ispravan** (npr. DEGRADED, Failed Redundancy): server prelazi u upozorenje i **odmah**
+    stiže jedan mejl, i još jedan kad se sve popravi. Dok se RAID obnavlja, problem se smatra otvorenim.
+  - **Greške na disku** (ZFS R/W/C ili SMART predviđa kvar), obnavljanje RAID-a i **Proxmox storage** iznad
+    praga za disk: obično upozorenje. Mrežni storage (NFS, CIFS, PBS) se ne proverava.
+  - ZFS pamti greške dok se ne obrišu na hostu (`zpool clear`), pa do tada traje i upozorenje.
 - **Oznake uz naziv:** tip hipervizora (Proxmox, Hyper-V, ESXi), Docker, virtualizacija na kojoj
   server radi i, ako je server povezan, naziv hipervizora.
 - **Disk** prikazuje sistemski disk (`/` ili `C:`). Kada pokazivač stoji na disku, vide se sve

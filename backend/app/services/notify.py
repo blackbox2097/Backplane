@@ -375,6 +375,25 @@ async def notify_server_status(server: dict, old_status: str, new_status: str, m
     return
 
 
+async def notify_server_pool(server: dict, problem: bool, text: str):
+    """SYSINFO_RAID_V1: pool/RAID servera neispravan ili ponovo ispravan -- jedan TRENUTNI mejl (kao
+    notify_nas_pool), prekidac alert_server_pool."""
+    tenant = await fetchrow("SELECT alerts_enabled, alert_server_pool FROM tenants WHERE id=$1", server["tenant_id"])
+    if not tenant or not tenant["alerts_enabled"] or not tenant["alert_server_pool"]:
+        return
+    await execute(
+        """INSERT INTO pending_notifications
+             (tenant_id, resource_type, resource_id, resource_name, old_status, new_status, error_message)
+           VALUES ($1,'server_pool',$2,$3,$4,$5,$6)""",
+        server["tenant_id"], server["id"], server["name"],
+        "online" if problem else "nas_pool_problem",
+        "nas_pool_problem" if problem else "nas_pool_ok", text[:300])
+    try:
+        await send_digest_emails(tenant_id=str(server["tenant_id"]))
+    except Exception:
+        logger.exception("Server: trenutno slanje (pool) neuspesno -- ostaje za periodicni digest")
+
+
 async def notify_container_changes(server: dict, changes: list[dict]):
     """Poziva se iz monitor.sync_vms za PRACENE Docker kontejnere. Isti tenant
     prekidaci kao za servere (alerts_enabled, alert_on_offline/recovery/warning)

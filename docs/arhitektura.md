@@ -140,6 +140,17 @@ Pojedinosti:
   preskaču.
 - **Watchdog.** Svaki poll ima tvrdi limit (`poll_watchdog_sec` 120 s za servere, 30 s za SNMP).
   Istek se tretira kao pad i ide kroz isti put (audit, mejl, automatizacija).
+- **Hardver i OS servera** (`sysinfo.py`, SYSINFO_V1) ne idu uz svako merenje: `_poll` posle uspešnog
+  merenja zove `maybe_refresh()`, koji u pozadini čita prvi put, na 24 h i posle restarta servera (po
+  uptime-u); posle neuspeha pokušava tek za sat. Ručno: `POST …/servers/{id}/sysinfo`. Oblik je isti za
+  sve vrste servera (tabela `server_sysinfo`). Windows skripta ide kroz `execute_script`, pa mora da
+  stane u WinRM ograničenje (~3000 znakova). Softverski RAID na Windows-u čita `win_raid.py` (`diskpart`
+  kroz stdin, Storage Spaces), a ZFS `_attach_zfs` (Proxmox API `disks/zfs`).
+- **Upozorenja za pool/RAID** (SYSINFO_RAID_V1): serveri sa pool-om i svaki Proxmox čitaju se na `POOL_SEC`
+  (10 min). `_check_storage` šalje `server.pool_problem` / `server.pool_ok` (audit, automatizacija, hitan
+  mejl, prekidač `alert_server_pool`), a već javljeno pamti u `server_sysinfo.alarm_keys`. `storage_state()`
+  dodaje razloge statusu u `_poll`; prelaz izazvan samo pool-om ne šalje drugi mejl (`_pool_only`).
+  Promena oblika podataka traži novi `INFO_V`.
 - **Debounce.** Status se menja tek kad se isti sirovi status ponovi `status_debounce_polls` puta.
   Metrike se upisuju u svakom pollu, bez obzira na debounce.
 - **Statusi:** `online`, `warning`, `offline`. `warning` za servere znači da je prekoračen prag
@@ -451,7 +462,7 @@ Grupe tabela:
 | Oblast | Tabele |
 |---|---|
 | Korisnici i pristup | `tenants`, `users`, `operator_tenants`, `user_sessions`, `ldap_configs` |
-| Serveri (`/monitoring/{id}/history?minutes=` = raw + rollup za period, svedeno na ~300 tačaka u SQL-u; stari `?limit=` = poslednjih N merenja) | `servers`, `ssh_keys`, `metrics`, `metrics_rollup`, `virtual_machines`, `docker_stack_monitoring`, `server_nics` |
+| Serveri (`/monitoring/{id}/history?minutes=` = raw + rollup za period, svedeno na ~300 tačaka u SQL-u; stari `?limit=` = poslednjih N merenja) | `servers`, `ssh_keys`, `metrics`, `metrics_rollup`, `virtual_machines`, `docker_stack_monitoring`, `server_nics`, `server_sysinfo` |
 | Mrežni uređaji | `network_devices`, `network_device_interfaces`, `network_device_interface_metrics`, `…_rollup` |
 | UPS | `ups_devices`, `ups_metrics`, `ups_metrics_rollup` |
 | NAS | `nas_devices`, `nas_metrics`, `nas_pool_metrics`, `nas_metrics_rollup`, `nas_pool_metrics_rollup` |

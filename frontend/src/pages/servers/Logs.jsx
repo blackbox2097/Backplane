@@ -124,6 +124,9 @@ function detailsSummary(log) {
     const trans = d.from ? ` (${st(d.from)} → ${st(d.to)})` : '';
     return <div className="truncate">NAS: {d.name}{trans}{txt && log.action !== 'nas.recovery' ? ` — ${txt}` : ''}</div>;
   }
+  if (log.action.startsWith('server.pool_') && d.name) {   // SYSINFO_RAID_V1
+    return <div className="truncate">{t('logs.d.server', { count: 1 })}: {d.name} — {msgT(d.reason)}</div>;
+  }
   if (log.action === 'ups.power_blip' && d.name) {
     return <div className="truncate">UPS: {d.name} — {t('logs.d.outageShort', { start: d.start, end: d.end })}{d.duration != null ? ` (${d.duration} s)` : ''}</div>;
   }
@@ -182,6 +185,14 @@ function detailsExpanded(log) {
   const d = log.details;
   if (!d) return null;
 
+  if (log.action.startsWith('server.pool_') && d.name) {   // SYSINFO_RAID_V1
+    return (
+      <div className="text-xs text-gray-400 bg-gray-900 rounded-lg p-3 space-y-1">
+        <div>{t('logs.d.server', { count: 1 })}: <span className="text-gray-300">{d.name}</span></div>
+        {d.reason && <div>{t('logs.d.reason')}: <span className="text-gray-300">{msgT(d.reason)}</span></div>}
+      </div>
+    );
+  }
   if (log.action === 'server.status_warning' || log.action === 'server.status_offline') {
     return (
       <div className="text-xs text-gray-400 bg-gray-900 rounded-lg p-3 space-y-1">

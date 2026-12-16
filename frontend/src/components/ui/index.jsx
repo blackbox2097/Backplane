@@ -3,7 +3,7 @@
 
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2, AlertCircle, CheckCircle, Info, XCircle, AlertTriangle, ChevronUp, ChevronDown, ChevronsUpDown, Columns3, GripVertical } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle, Info, XCircle, AlertTriangle, ChevronUp, ChevronDown, ChevronRight, ChevronsUpDown, Columns3, GripVertical } from 'lucide-react';
 import clsx from 'clsx';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -400,7 +400,26 @@ export function Empty({ icon: Icon, title, subtitle, action }) {
 // naziva (akcije) -- svaka ivica pomera tacno svoju kolonu. Kolone bez naziva su
 // fiksne po sadrzaju; col.stretch = sadrzaj se siri sa kolonom (V4); resizeWrap = kolone ciji se sadrzaj prelama (dugacak opis):
 // granicu odredjuje samo naslov, podrazumevano 280px.
-export function Table({ columns: cols, rows, onRowClick, defaultSort, resizeKey, resizeWrap = [] }) {
+// SYSINFO_V1: renderExpanded(row) (opciono) -- klik na red ga razmotava (strelica levo, ExpandPanel);
+// klik na dugme, link ili polje u redu i oznacavanje teksta ne otvaraju red.
+export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resizeKey, resizeWrap = [], renderExpanded }) {
+  const [open, setOpen] = useState(() => new Set());
+  const [closing, closeRow] = useClosing();
+  const cols = renderExpanded ? [{
+    key: 'expand', label: '', sortable: false, width: 34,
+    render: r => (open.has(r.id) && !closing.has(r.id)
+      ? <ChevronDown size={14} className="text-gray-500" /> : <ChevronRight size={14} className="text-gray-500" />),
+  }, ...baseCols] : baseCols;
+  const toggleRow = (id) => {
+    if (closing.has(id)) return;
+    const drop = () => setOpen(s => { const n = new Set(s); n.delete(id); return n; });
+    if (open.has(id)) closeRow(id, drop); else setOpen(s => new Set(s).add(id));
+  };
+  const rowClick = (row, e) => {
+    if (!renderExpanded) { onRowClick?.(row); return; }
+    if (e.target.closest('button, a, input, select, label') || window.getSelection?.().toString()) return;
+    toggleRow(row.id);
+  };
   const rz = !!resizeKey;
   const columns = rz ? withSpacer(cols) : cols;
   const fixedKeys = cols.filter(c => !c.label || c.resizable === false).map(c => c.key);
@@ -483,10 +502,11 @@ export function Table({ columns: cols, rows, onRowClick, defaultSort, resizeKey,
         </thead>
         <tbody>
           {sortedRows.map((row, i) => (
-            <tr key={row.id || i} data-row-id={row.id}
+            <React.Fragment key={row.id || i}>
+            <tr data-row-id={row.id}
                 className={clsx('border-b border-gray-800/50 transition-colors',
-                  onRowClick && 'cursor-pointer hover:bg-gray-800/50')}
-                onClick={() => onRowClick?.(row)}>
+                  (onRowClick || renderExpanded) && 'cursor-pointer hover:bg-gray-800/50')}
+                onClick={e => rowClick(row, e)}>
               {columns.map(col => (
                 col.key === COL_SPACER ? <td key={col.key} /> :
                 <td key={col.key} className="py-2.5 px-3 text-gray-300">
@@ -498,6 +518,15 @@ export function Table({ columns: cols, rows, onRowClick, defaultSort, resizeKey,
                 </td>
               ))}
             </tr>
+            {renderExpanded && open.has(row.id) && (
+              <tr className="border-b border-gray-800/50 bg-gray-900/40">
+                <td />
+                <td colSpan={columns.length - 1} className="px-3">
+                  <ExpandPanel closing={closing.has(row.id)} className="py-3">{renderExpanded(row)}</ExpandPanel>
+                </td>
+              </tr>
+            )}
+            </React.Fragment>
           ))}
         </tbody>
       </table>

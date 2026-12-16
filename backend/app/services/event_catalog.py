@@ -30,6 +30,8 @@ register_event("server.conn_restored", "server", "SSH ponovo radi")
 register_event("server.cpu", "server", "CPU visok", value=PCT, audit=False, persist=False)
 register_event("server.ram", "server", "RAM visok", value=PCT, audit=False, persist=False)
 register_event("server.disk", "server", "Disk visok", value=PCT, audit=False, persist=False)
+register_event("server.pool_problem", "server", "Problem sa pool-om/RAID-om", cancel_by=["server.pool_ok"])   # SYSINFO_RAID_V1
+register_event("server.pool_ok", "server", "Pool/RAID ponovo u redu")
 # ── Docker kontejneri (monitor.py, resurs = Docker host) ─────────────────────
 register_event("container.status_offline", "server", "Kontejner stao")
 register_event("container.status_warning", "server", "Kontejner u upozorenju")
@@ -71,6 +73,8 @@ LABEL_EN = {
     "server.conn_fallback": "Switched to WinRM fallback",
     "server.conn_restored": "SSH works again",
     "server.cpu": "CPU high",
+    "server.pool_problem": "Pool/RAID problem",
+    "server.pool_ok": "Pool/RAID OK again",
     "server.ram": "RAM high",
     "server.disk": "Disk high",
     "container.status_offline": "Container stopped",

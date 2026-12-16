@@ -11,6 +11,7 @@ const TRIGGERS = [
   { key: 'alertOnOffline',          dbKey: 'alert_on_offline',           label: 'alerts.t.alertOnOffline' },
   { key: 'alertOnRecovery',         dbKey: 'alert_on_recovery',          label: 'alerts.t.alertOnRecovery' },
   { key: 'alertOnWarning',          dbKey: 'alert_on_warning',           label: 'alerts.t.alertOnWarning' },
+  { key: 'alertServerPool',         dbKey: 'alert_server_pool',          label: 'alerts.t.alertServerPool' },   // SYSINFO_RAID_V1
 ];
 
 const NETWORK_TRIGGERS = [

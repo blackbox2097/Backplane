@@ -297,6 +297,42 @@
       "patchApprovalHint": "Proveru može da pokrene svako sa dozvolom za servere; primena čeka odobrenje.",
       "required": "Naziv i IP adresa su obavezni",
       "saveError": "Greška pri čuvanju"
+    },
+    "sys": {
+      "os": "OS",
+      "kernel": "Kernel",
+      "arch": "Arhitektura",
+      "cpu": "Procesor",
+      "coresLabel": "Jezgra",
+      "sockets_one": "{{count}} procesor",
+      "sockets_few": "{{count}} procesora",
+      "sockets_other": "{{count}} procesora",
+      "cores_one": "{{count}} jezgro",
+      "cores_few": "{{count}} jezgra",
+      "cores_other": "{{count}} jezgara",
+      "threads_one": "{{count}} nit",
+      "threads_few": "{{count}} niti",
+      "threads_other": "{{count}} niti",
+      "disks": "Diskovi",
+      "disk": "Disk",
+      "type": "Tip",
+      "size": "Veličina",
+      "virtualDisk": "virtuelni",
+      "volumes": "Particije",
+      "volume": "Particija",
+      "fs": "Sistem datoteka",
+      "used": "Zauzeto",
+      "reading": "Čitam podatke sa servera…",
+      "failed": "Podaci nisu pročitani: {{msg}}",
+      "stale": "Poslednje čitanje nije uspelo, prikazani su raniji podaci: {{msg}}",
+      "readAt": "očitano {{when}}",
+      "storage": "Storage",
+      "name": "Naziv",
+      "pool": "Pool",
+      "errors": "greške R/W/C: {{rwc}}",
+      "raid": "RAID",
+      "status": "Status",
+      "raidUnread": "RAID nije proveren: {{msg}}"
     }
   },
   "statusOverview": {
@@ -870,7 +906,9 @@
         "conn_restored": "SSH ponovo radi",
         "cpu": "CPU visok",
         "ram": "RAM visok",
-        "disk": "Disk visok"
+        "disk": "Disk visok",
+        "pool_problem": "Problem sa pool-om/RAID-om",
+        "pool_ok": "Pool/RAID ponovo u redu"
       },
       "container": {
         "status_offline": "Kontejner stao",
@@ -1560,7 +1598,9 @@
         "auto_restart": "Restart pokrenut (automatizacija)",
         "auto_restart_done": "Restart završen (automatizacija)",
         "auto_shutdown": "Gašenje pokrenuto (automatizacija)",
-        "auto_shutdown_done": "Gašenje završeno (automatizacija)"
+        "auto_shutdown_done": "Gašenje završeno (automatizacija)",
+        "pool_problem": "Server — problem sa pool-om/RAID-om",
+        "pool_ok": "Server — pool/RAID ponovo ispravan"
       },
       "container": {
         "status_offline": "Kontejner nedostupan",
@@ -1710,7 +1750,8 @@
       "alertUpsOffline": "UPS nedostupan (izvor podataka ne odgovara)",
       "alertUpsWarning": "Upozorenje na UPS-u (zameni bateriju, preopterećenje, bypass)",
       "alertOnExecutionFailure": "Neuspešno izvršavanje skripte",
-      "alertOnExecutionReport": "Izveštaj posle SVAKOG izvršavanja skripte"
+      "alertOnExecutionReport": "Izveštaj posle SVAKOG izvršavanja skripte",
+      "alertServerPool": "Problem sa pool-om ili RAID-om servera (Proxmox, Windows) i njegov oporavak — šalje se odmah, jednom"
     },
     "emailPh": "operater@firma.com",
     "mailLang": "Jezik mejlova",

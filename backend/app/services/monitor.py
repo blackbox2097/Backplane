@@ -30,6 +30,9 @@ _status_pending: dict[str, dict] = {}
 # NSRV_WARN_V1: broj uzastopnih poll-ova sa CPU iznad praga (server_id -> n)
 _cpu_streak: dict[str, int] = {}
 
+# SYSINFO_RAID_V1: serveri u upozorenju samo zbog pool-a/RAID-a (mejl o tome je vec poslat odmah)
+_pool_only: set[str] = set()
+
 
 def _eval_thresholds(srv: dict, m: dict) -> tuple[bool, str | None]:
     """NSRV_WARN_V1 (20.11.2026): pragovi po serveru (warn_*_pct; NULL = globalni
@@ -135,7 +138,7 @@ def _confirm_status(server_id, old_status: str | None, raw_status: str) -> str |
 
 
 async def _log_status_transition(srv: dict, old_status: str, new_status: str,
-                                  metrics: dict | None = None, error: str | None = None):
+                                  metrics: dict | None = None, error: str | None = None, notify: bool = True):
     """Upisuje potvrdjenu promenu statusa u audit log i salje email notifikaciju.
     Jasno razlikuje POCETAK problema (status_warning/status_offline) od
     KRAJA problema (recovery), ukljucujuci trajanje incidenta kad je poznato."""
@@ -181,7 +184,7 @@ async def _log_status_transition(srv: dict, old_status: str, new_status: str,
         details=details, success=(new_status != "offline"), error_message=error
     ))
 
-    if muted:
+    if muted or not notify:
         return
     notify_srv = dict(srv)
     if error:
@@ -248,6 +251,13 @@ async def _poll(server: dict):
         await _track_conn_via(srv)  # WINRM_FB_V1
         # NSRV_WARN_V1: pragovi po serveru umesto fiksnih 90%
         high, warn_reason = _eval_thresholds(srv, m)
+        # SYSINFO_RAID_V1: pool/RAID, greske na diskovima, popunjen storage (iz poslednjeg citanja)
+        from app.services import sysinfo
+        pool_probs, disk_warns = await sysinfo.storage_state(srv)
+        only_pool = bool(pool_probs) and not high and not disk_warns
+        if pool_probs or disk_warns:
+            high = True
+            warn_reason = ", ".join(([warn_reason] if warn_reason else []) + pool_probs + disk_warns)[:1000]
         raw_status = "warning" if high else "online"
         # AUTOMATION_MUTE_V1 (4.12.2026): za vreme patchinga (patch_mute_until) se ne okidaju ni
         # pravila za CPU/RAM/disk -- povisena potrosnja tokom azuriranja je ocekivana
@@ -280,6 +290,8 @@ async def _poll(server: dict):
             except Exception:
                 logger.exception(f"NIC-ovi nisu sacuvani za {srv.get('name')}")
 
+        await sysinfo.maybe_refresh(srv, m.get("uptimeSeconds"))   # SYSINFO_V1: hardver/OS
+
         confirmed = _confirm_status(srv["id"], old_status, raw_status)
         display_status = confirmed or old_status or raw_status
         if display_status == "warning":
@@ -309,7 +321,15 @@ async def _poll(server: dict):
         }, tenant_id=str(srv["tenant_id"]))
 
         if confirmed and old_status and old_status != confirmed:
-            await _log_status_transition(srv, old_status, confirmed, metrics=m, error=warn_text)
+            # prelaz izazvan samo pool-om vec ima hitan mejl (sysinfo._check_storage) -- bez drugog
+            sid, quiet = str(srv["id"]), False
+            if confirmed == "warning":
+                quiet = only_pool and old_status == "online"
+                _pool_only.add(sid) if quiet else _pool_only.discard(sid)
+            elif confirmed == "online":
+                quiet = old_status == "warning" and sid in _pool_only
+                _pool_only.discard(sid)
+            await _log_status_transition(srv, old_status, confirmed, metrics=m, error=warn_text, notify=not quiet)
     except Exception as e:
         err = str(e)[:500]
         confirmed = _confirm_status(srv["id"], old_status, "offline")

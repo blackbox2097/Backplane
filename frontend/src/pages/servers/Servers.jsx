@@ -13,6 +13,7 @@ import { openWebProxy } from '../../utils/openWebProxy';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 
 import ProcessListModal from '../../components/ProcessListModal';
+import ServerSysInfo from './ServerSysInfo';   // SYSINFO_V1
 
 // ── ServerForm je na nivou modula — nikad se ne re-kreira
 // F mora biti VAN ServerForm — inače se re-kreira na svakom render-u
@@ -684,6 +685,9 @@ export default function Servers() {
     webOpening, handleWeb: canManage ? handleWeb : undefined,
   });
 
+  // SYSINFO_V1: klik na red -- hardver i sistem servera
+  const sysInfo = s => <ServerSysInfo tenantId={tenantId} serverId={s.id} osType={s.os_type} usage={s.disks} />;
+
   const hypervisorColumns = columns.filter(c => c.key !== 'procs');
   const regularColumns = columns.filter(c => c.key !== 'vms');
 
@@ -747,7 +751,7 @@ export default function Servers() {
             <div>
               <p className="section-title mb-2">{t('servers.hypervisors')}</p>
               <div className="card p-0 overflow-hidden">
-                <Table resizeKey="servers-hv" columns={hypervisorColumns} rows={filteredHypervisors} />
+                <Table resizeKey="servers-hv" columns={hypervisorColumns} rows={filteredHypervisors} renderExpanded={sysInfo} />
               </div>
             </div>
           )}
@@ -755,7 +759,7 @@ export default function Servers() {
             <div>
               <p className="section-title mb-2">{t('servers.dockerHosts')}</p>
               <div className="card p-0 overflow-hidden">
-                <Table resizeKey="servers-docker" columns={columns} rows={filteredDockerHosts} />
+                <Table resizeKey="servers-docker" columns={columns} rows={filteredDockerHosts} renderExpanded={sysInfo} />
               </div>
             </div>
           )}
@@ -765,7 +769,7 @@ export default function Servers() {
                 <p className="section-title mb-2">{t('servers.title')}</p>
               )}
               <div className="card p-0 overflow-hidden">
-                <Table resizeKey="servers" columns={regularColumns} rows={filteredRegularServers} />
+                <Table resizeKey="servers" columns={regularColumns} rows={filteredRegularServers} renderExpanded={sysInfo} />
               </div>
             </div>
           )}

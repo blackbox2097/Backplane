@@ -519,6 +519,38 @@ async def generate_ssh_key(tid: str, sid: str, req: Request, user=Depends(get_cu
             "message": "Kljuc generisan, instaliran i verifikovan -- server je prebacen na key autentifikaciju, lozinka je obrisana"}
 
 
+async def _server_with_secrets(tid: str, sid: str) -> dict:
+    row = await fetchrow(
+        """SELECT s.*, sk.private_key_enc, sk.key_file_path
+           FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
+           WHERE s.id=$1 AND s.tenant_id=$2 AND s.active=true""", sid, tid)
+    if not row: raise HTTPException(404, "Server nije pronadjen")
+    srv = dict(row)
+    for src, dst in (("private_key_enc", "_private_key"), ("ssh_password", "_ssh_password"),
+                     ("sudo_password", "_sudo_password"), ("winrm_password", "_winrm_password"),
+                     ("hv_secret_enc", "_hv_secret")):
+        if srv.get(src): srv[dst] = decrypt(srv[src])
+    return srv
+
+
+# SYSINFO_V1: hardver i sistem servera (otvoreni red u listi)
+@router.get("/{tid}/servers/{sid}/sysinfo")
+async def get_sysinfo(tid: str, sid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    if not await fetchrow("SELECT 1 FROM servers WHERE id=$1 AND tenant_id=$2 AND active=true", sid, tid):
+        raise HTTPException(404, "Server nije pronadjen")
+    from app.services import sysinfo
+    return await sysinfo.get(sid)
+
+
+@router.post("/{tid}/servers/{sid}/sysinfo")
+async def refresh_sysinfo(tid: str, sid: str, user=Depends(get_current_user)):
+    """Cita odmah sa servera; neuspeh se vraca u polju error uz poslednje poznate podatke."""
+    await check_tenant_perm(tid, user)
+    from app.services import sysinfo
+    return await sysinfo.collect(await _server_with_secrets(tid, sid))
+
+
 @router.post("/{tid}/servers/{sid}/test")
 async def test_server(tid: str, sid: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)

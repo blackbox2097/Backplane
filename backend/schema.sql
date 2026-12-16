@@ -1291,6 +1291,17 @@ CREATE TABLE IF NOT EXISTS patch_notices (
     reboot_at  TIMESTAMPTZ              -- kad je javljeno da treba restart (NULL = ne treba)
 );
 GRANT SELECT, INSERT, UPDATE, DELETE ON patch_notices TO servermanager;
+-- SYSINFO_V1 (16.12.2026): hardver i sistem servera (services/sysinfo.py) -- otvoreni red u listi servera
+CREATE TABLE IF NOT EXISTS server_sysinfo (
+    server_id     UUID        PRIMARY KEY REFERENCES servers(id) ON DELETE CASCADE,
+    info          JSONB,                  -- os, cpu, ramBytes, virtual, disks, volumes (NULL = jos nije procitano)
+    collected_at  TIMESTAMPTZ,            -- poslednje uspesno citanje
+    error         TEXT                    -- razlog ako poslednje citanje nije uspelo
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON server_sysinfo TO servermanager;
+-- SYSINFO_RAID_V1 (16.12.2026): problemi pool-a/RAID-a koji su vec javljeni mejlom + prekidac po tenantu
+ALTER TABLE server_sysinfo ADD COLUMN IF NOT EXISTS alarm_keys JSONB;
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS alert_server_pool BOOLEAN NOT NULL DEFAULT true;
 
 -- ── PATCHING_REBOOT_V1: restart posle primene (2.12.2026) ──
 -- restart postoji samo posle primene; gde primenu odobrava superadmin, odobrava i restart

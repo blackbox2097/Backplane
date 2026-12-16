@@ -14,6 +14,7 @@ import { Modal, ConfirmDialog, Alert, Spinner, Empty, MeterBar, formatUptime, Se
 import AreaHistory, { CHART_COLORS, RangePicker } from '../../components/charts/AreaHistory';   // NAS_HIST_V1
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import { dateLocale } from '../../i18n';
+import fmtBytes from '../../utils/fmtBytes';
 import msgT from '../../utils/msgText';   // I18N_V1
 
 // I18N_V1: label je kljuc prevoda (status.*)
@@ -50,14 +51,6 @@ function F({ label, hint, children }) {
   return <div><label className="label">{label}</label>{children}{hint && <p className="text-xs text-gray-500 mt-1">{hint}</p>}</div>;
 }
 
-// NAS_IEC_V1: binarne jedinice (1024) kao u TrueNAS/Synology/QNAP GUI-ju
-function fmtBytes(b) {
-  const n = Number(b);
-  if (!n) return '—';
-  const u = ['B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB'];
-  const i = Math.max(0, Math.min(u.length - 1, Math.floor(Math.log2(n) / 10)));
-  return `${(n / 1024 ** i).toFixed(i >= 3 ? (i >= 4 ? 2 : 1) : 0)} ${u[i]}`;
-}
 const diskErrors = d => (d.read_errors || 0) + (d.write_errors || 0) + (d.checksum_errors || 0) + (d.bad_sectors || 0);
 const diskBad = d => d.health ? d.health !== 'ok' : (d.pool && d.status && d.status !== 'ONLINE');
 
