@@ -123,6 +123,17 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Fajl nema redova za uvoz": (None, "The file has no rows to import"),
     "Fajl ima previse redova": ("Fajl ima previše redova", "The file has too many rows"),
     "Uvoz nije uradjen: neki redovi imaju gresku. Ponovo otvori fajl": ("Uvoz nije urađen: neki redovi imaju grešku. Ponovo otvori fajl", "Nothing was imported: some rows have an error. Open the file again"),
+    # -- revers i razduzenje (INVENTORY_DOCS_V1)
+    "Dokument nije pronadjen": ("Dokument nije pronađen", "Document not found"),
+    "Dokument je vec ponisten": ("Dokument je već poništen", "The document is already void"),
+    "Nepoznata vrsta dokumenta": (None, "Unknown document type"),
+    "Izaberi osobu ili mesto": (None, "Choose a person or a place"),
+    "Datum ne moze biti u buducnosti": ("Datum ne može biti u budućnosti", "The date cannot be in the future"),
+    "Izaberi bar jedan uredjaj": ("Izaberi bar jedan uređaj", "Choose at least one device"),
+    "Previse uredjaja na jednom dokumentu": ("Previše uređaja na jednom dokumentu", "Too many devices on one document"),
+    "Logo je prevelik (najvise 2 MB)": ("Logo je prevelik (najviše 2 MB)", "The logo is too large (2 MB at most)"),
+    "Logo mora biti PNG ili JPEG slika": (None, "The logo must be a PNG or JPEG image"),
+    "Adresa moze imati najvise tri reda": ("Adresa može imati najviše tri reda", "The address can have at most three lines"),
     "API ključ je obavezan": (None, "The API key is required"),
     "snmpVersion mora biti v2c ili v3": (None, "snmpVersion must be v2c or v3"),
     "Polje je obavezno": (None, "The field is required"),
@@ -337,6 +348,12 @@ _P = [
     (r"Uredjaj ne odgovara na web \((.+)\) -- podesi web port u formi uredjaja",
      "Uređaj ne odgovara na web ({0}) -- podesi web port u formi uređaja",
      "The device does not respond on the web ({0}) -- set the web port in the device form"),
+    # INVENTORY_DOCS_V1
+    (r"Uredjaj (.+) je otpisan", "Uređaj {0} je otpisan", "Device {0} is retired"),
+    (r"Uredjaj (.+) je zaduzen na drugog korisnika -- prvo ga razduzi", "Uređaj {0} je zadužen na drugog korisnika — prvo ga razduži", "Device {0} is assigned to another user — return it first"),
+    (r"Uredjaj (.+) nije zaduzen na ovog korisnika", "Uređaj {0} nije zadužen na ovog korisnika", "Device {0} is not assigned to this user"),
+    (r"Uredjaj (.+) je zaduzen posle datuma razduzenja", "Uređaj {0} je zadužen posle datuma razduženja", "Device {0} was assigned after the return date"),
+    (r"Uredjaj (.+) je menjan posle ovog dokumenta -- prvo ponisti noviji dokument ili vrati uredjaj", "Uređaj {0} je menjan posle ovog dokumenta — prvo poništi noviji dokument ili vrati uređaj", "Device {0} was changed after this document — void the newer document first or restore the device"),
 ]
 PATTERNS = [(re.compile(rx, re.S), sr, en) for rx, sr, en in _P]
 

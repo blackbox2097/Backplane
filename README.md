@@ -41,7 +41,7 @@ Verzija: **1.0.5**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 **Ostalo**
 - Web interfejs uređaja i servera kroz Server Manager (korisniku nije potreban pristup mreži
   uređaja).
-- Inventar računara: zaduženja po osobi ili mestu, istorija, uvoz i izvoz Excela.
+- Inventar računara: zaduženja po osobi ili mestu, istorija, revers i razduženje u PDF-u, uvoz i izvoz Excela.
 - Lokacije i rackovi: raspored opreme, biblioteka modela uređaja, pečovanje kablova, stanje portova
   iz SNMP-a.
 - Zbirni mejl obaveštenja po tenantu, audit log svih akcija, backup i restore (uključujući ključ za

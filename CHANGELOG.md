@@ -13,6 +13,8 @@ napraviti git tag `vX.Y.Z`.
 - **Infrastruktura → Inventar**: računari po tenantu, sa korisnikom (osoba ili mesto), lokacijom, odeljenjem,
   konfiguracijom i statusom (Zadužen, Slobodan, Na servisu, Otpisan). ID se predlaže sam, a istorija zaduženja se
   čuva trajno. Nova dozvola **Upravljanje inventarom**. <!-- INVENTORY_V1 -->
+- **Revers i razduženje** u PDF-u, sa logom i adresom firme, za jedan ili više uređaja. Izdavanje samo menja
+  zaduženje; dokument može da se poništi. <!-- INVENTORY_DOCS_V1 -->
 - **Excel**: izvoz sa padajućim listama koji može da se izmeni i uveze nazad, prazna tabela za popunjavanje i
   uvoz starog popisa. Uvoz prvo prikazuje pregled izmena i spornih redova.
 

@@ -1,12 +1,13 @@
 # app/routers/inventory.py -- INVENTORY_V1 (16.12.2026): inventar racunara (pravila su u services/inventory.py)
+import asyncio
 from datetime import date
 
 import asyncpg
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from app.database import get_pool, fetch
-from app.services import inventory as inv
+from app.services import inventory as inv, inventory_docs as docs
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user
 from app.services.i18n import lang_of, translate
@@ -82,9 +83,11 @@ async def history(tid: str, did: str, user=Depends(get_current_user)):
     try:
         rows = await fetch(
             """SELECT a.id, h.name AS holder, h.kind AS "holderKind", l.name AS location, p.name AS department,
-                      a.from_on AS "fromOn", a.to_on AS "toOn", a.open
+                      a.from_on AS "fromOn", a.to_on AS "toOn", a.open,
+                      a.issue_doc_id AS "issueDocId", di.number AS "issueDoc", a.return_doc_id AS "returnDocId", dr.number AS "returnDoc"
                FROM inv_assignments a JOIN inv_refs h ON h.id = a.holder_id
                LEFT JOIN inv_refs l ON l.id = a.location_id LEFT JOIN inv_refs p ON p.id = a.department_id
+               LEFT JOIN inv_documents di ON di.id = a.issue_doc_id LEFT JOIN inv_documents dr ON dr.id = a.return_doc_id
                WHERE a.tenant_id=$1 AND a.device_id=$2
                ORDER BY a.open DESC, a.to_on DESC NULLS LAST, a.created_at DESC""", tid, did)
     except asyncpg.DataError:
@@ -208,4 +211,71 @@ async def delete_ref(tid: str, rid: str, req: Request, user=Depends(get_current_
             raise inv.InvError("Stavka se koristi na uredjajima -- spoji je sa drugom")
         await c.execute("UPDATE inv_refs SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", r["id"])   # istorija i dalje pokazuje naziv
     await _log("inventory.ref_delete", tid, req, user, rid, name=r["name"], kind=r["kind"])
+    return {"ok": True}
+
+
+# ── revers i razduzenje (INVENTORY_DOCS_V1, pravila u services/inventory_docs.py) ──
+class CompanyIn(BaseModel):
+    name: str
+    address: str | None = None
+    language: str = "sr"
+    logo: str | None = None     # data URL ili base64; None uz keepLogo=true ostavlja postojeci
+    keepLogo: bool = True
+
+
+@router.get("/company")
+async def get_company(tid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    async with _tx() as c:
+        return await docs.company(c, tid)
+
+
+@router.put("/company")
+async def put_company(tid: str, body: CompanyIn, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx() as c:
+        await docs.save_company(c, tid, body.name, body.address, body.language, body.logo, body.keepLogo and not body.logo)
+        out = await docs.company(c, tid)
+    await _log("inventory.company", tid, req, user, None, name=out["name"])
+    return out
+
+
+@router.get("/documents")
+async def list_documents(tid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    return [dict(r) for r in await fetch(
+        """SELECT d.id, d.kind, d.number, d.doc_date AS "docDate", d.content->>'holder' AS holder, d.content->>'holderKind' AS "holderKind",
+                  (SELECT jsonb_agg(jsonb_build_object('assetId', i->>'assetId', 'manufacturer', i->>'manufacturer', 'model', i->>'model') ORDER BY n)
+                   FROM jsonb_array_elements(d.content->'items') WITH ORDINALITY x(i, n)) AS items,
+                  d.created_by AS "createdBy", d.created_at AS "createdAt", d.voided_at AS "voidedAt", d.voided_by AS "voidedBy"
+           FROM inv_documents d WHERE d.tenant_id=$1 ORDER BY d.doc_date DESC, d.created_at DESC""", tid)]
+
+
+@router.post("/documents", status_code=201)
+async def create_document(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx() as c:
+        d = await docs.create(c, tid, body, user.get("username"))
+    await _log("inventory.doc_" + d["kind"], tid, req, user, d["id"], name=d["number"], holder=d["holder"], count=d["count"])
+    return d
+
+
+@router.get("/documents/{doc_id}/pdf")
+async def document_pdf(tid: str, doc_id: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    async with _tx() as c:
+        d = await c.fetchrow("SELECT * FROM inv_documents WHERE tenant_id=$1 AND id=$2", tid, doc_id)
+        if not d:
+            raise inv.InvError("Dokument nije pronadjen")
+    pdf = await asyncio.to_thread(docs.render_pdf, dict(d))
+    name = ("Revers" if d["kind"] == "issue" else "Razduzenje") + f"_{d['number']}.pdf"
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'inline; filename="{name}"'})
+
+
+@router.post("/documents/{doc_id}/void")
+async def void_document(tid: str, doc_id: str, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx() as c:
+        d = await docs.void(c, tid, doc_id, user.get("username"))
+    await _log("inventory.doc_void", tid, req, user, doc_id, name=d["number"], holder=d["holder"])
     return {"ok": True}

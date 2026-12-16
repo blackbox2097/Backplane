@@ -1,6 +1,6 @@
 // src/pages/inventory/Inventory.jsx -- INVENTORY_V1 (16.12.2026): inventar racunara po tenantu
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Plus, Search, Boxes, Pencil, Trash2, Copy, Download, Upload, ListTree, User, MapPin } from 'lucide-react';
+import { Plus, Search, Boxes, Pencil, Trash2, Copy, Download, Upload, ListTree, User, MapPin, FileText, Building2, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
@@ -9,6 +9,10 @@ import HelpBox from '../../components/HelpBox';
 import DeviceForm from './DeviceForm';
 import RefsModal from './RefsModal';
 import ImportModal from './ImportModal';
+import DocumentForm from './DocumentForm';   // INVENTORY_DOCS_V1
+import Documents from './Documents';
+import CompanyModal from './CompanyModal';
+import { openPdf } from './documents';
 import { buildWorkbook, KINDS, STATUSES } from '../../utils/inventoryXlsx';
 
 export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow', retired: 'gray' };
@@ -22,7 +26,7 @@ export function Holder({ name, kind }) {
   return <span className="inline-flex items-center gap-1.5"><Icon size={13} className="text-gray-500 flex-shrink-0" />{name}</span>;
 }
 
-function Details({ base, device }) {
+function Details({ base, device, canManage, onDoc, onError }) {
   const { t } = useTranslation();
   const [hist, setHist] = useState(null);
   useEffect(() => {
@@ -37,6 +41,12 @@ function Details({ base, device }) {
         <div>{t('inventory.f.serialNumber')}: {device.serialNumber ? <span className="text-gray-200">{device.serialNumber}</span> : DASH}</div>
         <div>{t('inventory.f.enteredOn')}: {device.enteredOn ? <span className="text-gray-200">{fmtDay(device.enteredOn)}</span> : DASH}</div>
         <div>{t('inventory.f.notes')}: {device.notes ? <span className="text-gray-200 whitespace-pre-line">{device.notes}</span> : DASH}</div>
+        {canManage && device.status !== 'retired' && (
+          <div className="flex gap-2 pt-1.5">
+            <button className="btn-secondary py-1 px-2.5 text-xs" onClick={() => onDoc('issue', device)}><FileText size={13} /> {t('inventory.doc.issueThis')}</button>
+            {device.holder && <button className="btn-secondary py-1 px-2.5 text-xs" onClick={() => onDoc('return', device)}><Undo2 size={13} /> {t('inventory.doc.returnThis')}</button>}
+          </div>
+        )}
       </div>
       <div>
         <div className="text-gray-400 mb-1">{t('inventory.history')}</div>
@@ -46,6 +56,10 @@ function Details({ base, device }) {
               <li key={h.id} className="flex flex-wrap gap-x-3 text-gray-300">
                 <Holder name={h.holder} kind={h.holderKind} />
                 <span className="text-gray-500">{period(h)}</span>
+                {[[h.issueDocId, h.issueDoc, 'issue'], [h.returnDocId, h.returnDoc, 'return']].filter(x => x[0]).map(([id, n, k]) => (
+                  <button key={id} className="text-brand-400 hover:text-brand-300" title={t('inventory.doc.open')}
+                    onClick={() => openPdf(base, id).catch(() => onError(t('inventory.doc.pdfError')))}>{t(`inventory.doc.${k}`)} {n}</button>
+                ))}
                 {(h.location || h.department) && <span className="text-gray-600">{[h.location, h.department].filter(Boolean).join(' · ')}</span>}
               </li>
             ))}
@@ -74,17 +88,21 @@ export default function Inventory() {
   const [form, setForm] = useState(null);       // null | { device?, copy? }
   const [modal, setModal] = useState(null);     // null | 'refs' | 'import'
   const [delConfirm, setDelConfirm] = useState(null);
+  const [tab, setTab] = useState('devices');    // 'devices' | 'docs'
+  const [docs, setDocs] = useState([]);
+  const [company, setCompany] = useState(null);
+  const [docForm, setDocForm] = useState(null); // null | { kind, device? }
 
   const load = useCallback(async () => {
     if (!tenantId) return;
     try {
-      const [d, r] = await Promise.all([api.get(`${base}/devices`), api.get(`${base}/refs`)]);
+      const [d, r, dc, co] = await Promise.all(['devices', 'refs', 'documents', 'company'].map(x => api.get(`${base}/${x}`)));
       if (useAuthStore.getState().activeTenant?.id !== tenantId) return;   // tenant promenjen u medjuvremenu
-      setDevices(d.data); setRefs(r.data); setError('');
+      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setError('');
     } catch (e) { setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
-  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setLocation(''); load(); }, [load]);
+  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setLocation(''); load(); }, [load]);
 
   const rows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -97,6 +115,13 @@ export default function Inventory() {
       return words.every(w => text.includes(w));
     });
   }, [devices, status, kind, location, query]);
+  const docRows = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return docs.filter(d => {
+      const text = [d.number, d.holder, d.createdBy, ...d.items.flatMap(i => [i.assetId, i.manufacturer, i.model])].filter(Boolean).join(' ').toLowerCase();
+      return words.every(w => text.includes(w));
+    });
+  }, [docs, query]);
   const counts = useMemo(() => Object.fromEntries(STATUSES.map(s => [s, devices.filter(d => d.status === s).length])), [devices]);
   const filtered = !!(query.trim() || kind || location || status !== 'active');
 
@@ -157,6 +182,7 @@ export default function Inventory() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {tab === 'devices' && <>
           <Select className="input py-1.5 text-sm w-40 glass" value={status} onChange={e => setStatus(e.target.value)}>
             <option value="active">{t('inventory.filter.active')}</option>
             {STATUSES.map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
@@ -170,28 +196,44 @@ export default function Inventory() {
             <option value="">{t('inventory.filter.allLocations')}</option>
             {refs.filter(r => r.kind === 'location').map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
           </Select>
+          </>}
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
             <input className="input pl-8 py-1.5 text-sm w-48 glass" placeholder={t('common.search')} title={t('inventory.searchTitle')}
               value={query} onChange={e => setQuery(e.target.value)} />
           </div>
+          {tab === 'devices' ? <>
           <button className="btn-secondary" title={t('inventory.refs.title')} onClick={() => setModal('refs')}><ListTree size={15} /></button>
           <button className="btn-secondary" title={t(devices.length ? 'inventory.exportTitle' : 'inventory.template')} onClick={exportXlsx}><Download size={15} /></button>
           {canManage && <>{importButton}{addButton}</>}
+          </> : canManage && <>
+            <button className="btn-secondary" title={t('inventory.company.title')} onClick={() => setModal('company')}><Building2 size={15} /></button>
+            <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
+            <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
+          </>}
         </div>
       </div>
 
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+      <div className="flex gap-1.5">
+        {['devices', 'docs'].map(k => (
+          <button key={k} onClick={() => setTab(k)} className={k === tab ? 'btn-primary py-1 px-3 text-sm' : 'btn-secondary py-1 px-3 text-sm'}>
+            {t(`inventory.tab.${k}`)}{k === 'docs' && docs.length > 0 ? ` (${docs.length})` : ''}
+          </button>
+        ))}
+      </div>
       <HelpBox topic="inventory" />
 
-      {devices.length === 0 ? (
+      {tab === 'docs' ? (
+        <Documents base={base} rows={docRows} all={docs.length} canManage={canManage} reload={load} fmtDay={fmtDay} Holder={Holder} />
+      ) : devices.length === 0 ? (
         <Empty icon={Boxes} title={t('inventory.emptyTitle')} subtitle={t('inventory.emptySubtitle')}
           action={canManage && <div className="flex gap-2">{importButton}{addButton}</div>} />
       ) : rows.length === 0 ? (
         <Empty icon={Search} title={t('inventory.noMatch')} />
       ) : (
         <div className="card p-0 overflow-hidden">
-          <Table resizeKey="inventory" resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} />} />
+          <Table resizeKey="inventory" resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} />} />
         </div>
       )}
 
@@ -199,6 +241,10 @@ export default function Inventory() {
         title={t(form?.device && !form.copy ? 'inventory.editTitle' : form?.copy ? 'inventory.copyTitle' : 'inventory.addTitle')}>
         {form && <DeviceForm base={base} device={form.device} copy={form.copy} refs={refs} onSave={done} onClose={() => setForm(null)} />}
       </Modal>
+      <Modal open={!!docForm} onClose={() => setDocForm(null)} size="xl" title={docForm ? t(docForm.kind === 'issue' ? 'inventory.doc.newIssue' : 'inventory.doc.newReturn') : ''}>
+        {docForm && <DocumentForm base={base} kind={docForm.kind} device={docForm.device} devices={devices} refs={refs} company={company} onDone={load} onClose={() => setDocForm(null)} />}
+      </Modal>
+      {modal === 'company' && <CompanyModal base={base} company={company} onSaved={setCompany} onClose={() => setModal(null)} />}
       {modal === 'refs' && <RefsModal base={base} refs={refs} canManage={canManage} reload={load} onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal base={base} onDone={load} onClose={() => setModal(null)} />}
       <ConfirmDialog open={!!delConfirm} danger title={t('inventory.deleteTitle')}

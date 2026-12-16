@@ -1596,3 +1596,37 @@ CREATE UNIQUE INDEX IF NOT EXISTS inv_assignments_one_open ON inv_assignments (d
 
 ALTER TABLE operator_tenants ADD COLUMN IF NOT EXISTS perm_inventory_manage BOOLEAN NOT NULL DEFAULT FALSE;
 GRANT SELECT, INSERT, UPDATE, DELETE ON inv_refs, inv_devices, inv_assignments TO servermanager;
+
+-- ── INVENTORY_DOCS_V1 (16.12.2026): revers i razduzenje ──
+-- Podaci firme za zaglavlje dokumenata, po tenantu. logo = PNG/JPEG (sredjen u aplikaciji).
+CREATE TABLE IF NOT EXISTS inv_company (
+    tenant_id   UUID        PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    name        TEXT,
+    address     TEXT,                   -- do tri reda
+    logo        BYTEA,
+    language    TEXT        NOT NULL DEFAULT 'sr',
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT inv_company_language_check CHECK (language IN ('en', 'sr'))
+);
+
+-- content = sve sto pise na dokumentu u trenutku izdavanja (firma, logo, osoba, stavke), da ponovljena
+-- stampa bude ista; stavke nose i stanje uredjaja pre dokumenta (za ponistavanje). Broj: GGMMDD-N, zajednicki niz.
+CREATE TABLE IF NOT EXISTS inv_documents (
+    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id   UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    kind        TEXT        NOT NULL,
+    number      TEXT        NOT NULL,
+    doc_date    DATE        NOT NULL,
+    holder_id   UUID        REFERENCES inv_refs(id) ON DELETE SET NULL,
+    content     JSONB       NOT NULL,
+    created_by  TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    voided_at   TIMESTAMPTZ,
+    voided_by   TEXT,
+    CONSTRAINT inv_documents_kind_check CHECK (kind IN ('issue', 'return')),
+    CONSTRAINT inv_documents_number_unique UNIQUE (tenant_id, number)
+);
+ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS issue_doc_id  UUID REFERENCES inv_documents(id) ON DELETE SET NULL;
+ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS return_doc_id UUID REFERENCES inv_documents(id) ON DELETE SET NULL;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_company, inv_documents TO servermanager;

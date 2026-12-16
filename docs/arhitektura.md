@@ -470,7 +470,7 @@ Grupe tabela:
 | Zakazivanje i patching | `schedules`, `schedule_runs`, `patch_runs` |
 | Obaveštenja i automatizacija | `alert_recipients`, `smtp_settings`, `pending_notifications`, `automation_rules`, `automation_groups`, `automation_events`, `automation_pending`, `automation_last_run`, `automation_fires` |
 | Infrastruktura (rack) | `infra_sites`, `infra_rooms`, `infra_racks`, `infra_devices`, `infra_port_info`, `infra_cables`, `infra_cable_ends`, `infra_device_nics` |
-| Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja) |
+| Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja), `inv_documents` (reversi i razduženja), `inv_company` (zaglavlje dokumenata) |
 | Ostalo | `audit_log`, `dashboard_dismissals`, `web_proxy_sessions`, `backup_settings`, `schema_versions` |
 
 **Čuvanje metrika (`retention.py`).** Sirove metrike se čuvaju `raw_retention_hours` (podešava se
@@ -588,6 +588,11 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
 - **Excel** se čita i pravi u pregledaču (`utils/inventoryXlsx.js`, stari popis `inventoryLegacy.js`), a server
   dobija redove. `POST …/inventory/import` sa `apply: false` samo proverava; sa `apply: true` upisuje sve u
   jednoj transakciji ili ništa.
+
+- **Dokumenti (INVENTORY_DOCS_V1)**, `services/inventory_docs.py`: `create()` menja zaduženja kroz `inventory.save()` i
+  snima ceo sadržaj u `inv_documents.content`; `void()` vraća uređaje iz `items[].prev`. Broj dodeljuje
+  `_next_number()` uz advisory lock po tenantu. PDF se pravi pri otvaranju (`render_pdf`, biblioteka `fpdf2`, font
+  Liberation Sans (isto kao Arial) iz `app/assets/fonts`, licenca OFL).
 
 ## 16. Pravila za izmene
 

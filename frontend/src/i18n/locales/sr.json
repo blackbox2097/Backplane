@@ -1725,7 +1725,11 @@
         "ref_create": "Stavka spiska dodata",
         "ref_update": "Stavka spiska izmenjena",
         "ref_merge": "Stavke spiska spojene",
-        "ref_delete": "Stavka spiska obrisana"
+        "ref_delete": "Stavka spiska obrisana",
+        "doc_issue": "Izdat revers",
+        "doc_return": "Izdato razduženje",
+        "doc_void": "Poništen dokument inventara",
+        "company": "Podaci firme za dokumente izmenjeni"
       }
     }
   },
@@ -2445,6 +2449,54 @@
     "countRetired_one": "{{count}} otpisan",
     "countRetired_few": "{{count}} otpisana",
     "countRetired_other": "{{count}} otpisanih",
-    "config": "Konfiguracija"
+    "config": "Konfiguracija",
+    "tab": {
+      "devices": "Uređaji",
+      "docs": "Dokumenti"
+    },
+    "doc": {
+      "issue": "Revers",
+      "return": "Razduženje",
+      "newIssue": "Novi revers",
+      "newReturn": "Novo razduženje",
+      "issueThis": "Izdaj revers",
+      "returnThis": "Razduži",
+      "number": "Broj",
+      "date": "Datum",
+      "kind": "Vrsta",
+      "devices": "Uređaji",
+      "createdBy": "Izdao",
+      "user": "Korisnik",
+      "issueHint": "Uređaji sa spiska postaju zaduženi na izabranu osobu ili mesto.",
+      "returnHint": "Izabrani uređaji se skidaju sa korisnika, a zaduženje ostaje u istoriji.",
+      "keepLoc": "Prazno = ostaje kako je na uređaju",
+      "pickUser": "Izaberi korisnika",
+      "after": "Status posle razduženja",
+      "selected": "Izabrano: {{count}}",
+      "all": "Izaberi sve",
+      "noFree": "Nema uređaja za izbor",
+      "already": "već zadužen",
+      "create": "Izdaj dokument",
+      "created": "{{kind}} {{number}} je izdat.",
+      "open": "Otvori PDF",
+      "pdfError": "PDF ne može da se otvori",
+      "empty": "Još nema izdatih dokumenata",
+      "emptySub": "Revers i razduženje izdaješ dugmadima iznad.",
+      "voided": "Poništen",
+      "void": "Poništi",
+      "voidTitle": "Poništavanje dokumenta",
+      "voidMsg": "Poništiti {{number}}? Uređaji se vraćaju u stanje pre dokumenta. Dokument ostaje u spisku kao poništen, a broj se ne koristi ponovo.",
+      "noCompany": "Podaci firme nisu uneti, pa na dokumentu neće biti adrese i logoa."
+    },
+    "company": {
+      "title": "Podaci firme za dokumente",
+      "name": "Naziv firme",
+      "address": "Adresa (do tri reda)",
+      "logo": "Logo (PNG ili JPEG)",
+      "pick": "Izaberi sliku",
+      "removeLogo": "Ukloni logo",
+      "language": "Jezik dokumenata",
+      "hint": "Važi za nove dokumente. Već izdati ostaju kakvi jesu."
+    }
   }
 }

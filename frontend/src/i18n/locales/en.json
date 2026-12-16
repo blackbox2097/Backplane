@@ -1692,7 +1692,11 @@
         "ref_create": "List item added",
         "ref_update": "List item changed",
         "ref_merge": "List items merged",
-        "ref_delete": "List item deleted"
+        "ref_delete": "List item deleted",
+        "doc_issue": "Handover issued",
+        "doc_return": "Return issued",
+        "doc_void": "Inventory document voided",
+        "company": "Company details for documents changed"
       }
     }
   },
@@ -2396,6 +2400,54 @@
     "countFree_other": "{{count}} free",
     "countRetired_one": "{{count}} retired",
     "countRetired_other": "{{count}} retired",
-    "config": "Configuration"
+    "config": "Configuration",
+    "tab": {
+      "devices": "Devices",
+      "docs": "Documents"
+    },
+    "doc": {
+      "issue": "Handover",
+      "return": "Return",
+      "newIssue": "New handover",
+      "newReturn": "New return",
+      "issueThis": "Issue handover",
+      "returnThis": "Return",
+      "number": "Number",
+      "date": "Date",
+      "kind": "Type",
+      "devices": "Devices",
+      "createdBy": "Issued by",
+      "user": "User",
+      "issueHint": "The selected devices become assigned to the chosen person or place.",
+      "returnHint": "The selected devices are removed from the user and the assignment stays in the history.",
+      "keepLoc": "Empty = stays as set on the device",
+      "pickUser": "Choose a user",
+      "after": "Status after the return",
+      "selected": "Selected: {{count}}",
+      "all": "Select all",
+      "noFree": "No devices to choose from",
+      "already": "already assigned",
+      "create": "Issue document",
+      "created": "{{kind}} {{number}} has been issued.",
+      "open": "Open PDF",
+      "pdfError": "The PDF could not be opened",
+      "empty": "No documents issued yet",
+      "emptySub": "Issue handovers and returns with the buttons above.",
+      "voided": "Void",
+      "void": "Void",
+      "voidTitle": "Void document",
+      "voidMsg": "Void {{number}}? The devices return to their state before the document. The document stays listed as void and its number is not used again.",
+      "noCompany": "The company details are not set, so the document will have no address or logo."
+    },
+    "company": {
+      "title": "Company details for documents",
+      "name": "Company name",
+      "address": "Address (up to three lines)",
+      "logo": "Logo (PNG or JPEG)",
+      "pick": "Choose an image",
+      "removeLogo": "Remove logo",
+      "language": "Document language",
+      "hint": "Applies to new documents. Issued ones stay as they are."
+    }
   }
 }

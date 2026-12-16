@@ -40,6 +40,7 @@ export const HELP_EN = {
       'An **assigned** device has a person or a place (weighbridge, gatehouse, laboratory…). **Free** and **Retired** devices have no user, and earlier assignments stay in the history — click the row.',
       'The **ID** is suggested automatically: entry date, type (LT, DT, SR) and the next number for that day. You can enter another one.',
       'Retired devices are hidden until you choose them in the filter. **Deleting** is only for wrong entries.',
+      '**Handovers and returns** are issued in the Documents tab or from an open device row. The document changes the assignment by itself, and the PDF stays the same even if the device is edited later.',
       '**Excel:** you can edit an exported file and import it back. The import first shows what is new and what changes. An empty cell clears the value, a missing column leaves it alone, and a device missing from the file stays as it is.',
       'People are only a list and are not application accounts. Merge duplicate or misspelled names in the **Lists**.',
     ],

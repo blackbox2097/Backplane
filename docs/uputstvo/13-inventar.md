@@ -38,6 +38,23 @@ Dugme pored pretrage otvara spiskove osoba, mesta, lokacija i odeljenja. Osobe s
 aplikacije. **Spoji** prebacuje sve uređaje i istoriju na drugu stavku, npr. kad je isto ime upisano na dva
 načina. Osoba može da se spoji i sa mestom. Stavka koja se koristi ne može da se obriše.
 
+## Revers i razduženje
+
+Tab **Dokumenti** pokazuje sve izdate dokumente. Dugme sa zgradom otvara **podatke firme** (naziv, adresa, logo i
+jezik dokumenata); unose se jednom po tenantu i važe za nove dokumente.
+
+- **Novi revers:** izaberi osobu ili mesto, datum i jedan ili više uređaja. Nude se uređaji bez korisnika i oni koji
+  su već zaduženi na tu osobu (npr. iz uvoza), pa revers može da se izda i naknadno. Uređaji postaju Zadužen.
+  Lokacija i odeljenje su neobavezni; prazno polje ostavlja ono što je na uređaju.
+- **Novo razduženje:** izaberi korisnika, pa uređaje koje vraća. Posle razduženja su Slobodan ili Na servisu.
+- Isto može i iz liste uređaja: klik na red, pa **Izdaj revers** ili **Razduži**.
+- Uređaj koji je kod druge osobe prvo mora da se razduži.
+- **Broj** je datum dokumenta i redni broj tog dana (`261216-1`), u zajedničkom nizu za reverse i razduženja.
+- **PDF** se otvara iz spiska ili iz istorije uređaja. Sadržaj ostaje kakav je bio pri izdavanju, i kad se uređaj ili
+  podaci firme kasnije promene.
+- **Poništi** (crvena ikonica) vraća uređaje u stanje pre dokumenta. Dokument ostaje u spisku kao poništen, a broj se
+  ne koristi ponovo. Ako je uređaj posle toga menjan, prvo se poništava noviji dokument.
+
 ## Excel
 
 **Izvoz** snima prikazane uređaje (prema filterima). Dok je inventar prazan, isto dugme daje praznu tabelu za

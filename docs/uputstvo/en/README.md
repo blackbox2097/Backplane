@@ -18,7 +18,7 @@ project root. The Serbian version of this manual is in `docs/uputstvo/`.
 10. [Sites and racks](10-sites-and-racks.md) — sites, rooms, racks, patching (cabling)
 11. [Administration](11-administration.md) — tenants, operators, SMTP, backup and restore, device models (superadmin)
 12. [NAS](12-nas.md) — TrueNAS Core (API key) and Synology (SNMP), pools and volumes, disks, urgent notifications
-13. [Inventory](13-inventory.md) — computers, assignments and history, lists, Excel import and export
+13. [Inventory](13-inventory.md) — computers, assignments and history, handover and return, lists, Excel import and export
 
 ## Who sees what
 

@@ -38,6 +38,23 @@ The button next to the search opens the lists of people, places, locations and d
 list and are not application accounts. **Merge** moves all devices and history to another item, e.g. when the same
 name was entered in two ways. A person can also be merged with a place. An item in use cannot be deleted.
 
+## Handover and return
+
+The **Documents** tab shows all issued documents. The building button opens the **company details** (name, address,
+logo and document language); they are entered once per tenant and apply to new documents.
+
+- **New handover:** choose a person or a place, the date and one or more devices. Devices without a user are offered,
+  as well as those already assigned to that person (e.g. from an import), so a handover can also be issued later. The
+  devices become Assigned. Location and department are optional; an empty field keeps what is set on the device.
+- **New return:** choose the user, then the devices being returned. After the return they are Free or In service.
+- The same is available from the device list: click a row, then **Issue handover** or **Return**.
+- A device held by another person must be returned first.
+- The **number** is the document date and the sequence number for that day (`261216-1`), shared by handovers and returns.
+- The **PDF** opens from the list or from the device history. Its content stays as it was when issued, even if the
+  device or the company details change later.
+- **Void** (the red icon) returns the devices to their state before the document. The document stays listed as void and
+  its number is not used again. If a device was changed afterwards, the newer document has to be voided first.
+
 ## Excel
 
 **Export** saves the listed devices (according to the filters). While the inventory is empty, the same button gives

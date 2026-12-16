@@ -130,8 +130,9 @@ def diff(old: dict | None, new: dict) -> list[dict]:
 
 
 async def save(conn, tid: str, data: dict, did: str | None = None, *, imported=False, former: str | None = None,
-               former_kind: str = "person") -> tuple[str, list[dict]]:
-    """Dodaje (did=None) ili menja uredjaj i vodi istoriju. Poziva se u transakciji. Vraca (id, izmene)."""
+               former_kind: str = "person", on: date | None = None) -> tuple[str, list[dict]]:
+    """Dodaje (did=None) ili menja uredjaj i vodi istoriju. Poziva se u transakciji. Vraca (id, izmene).
+    on = dan od kog vazi promena zaduzenja (dokument; podrazumevano danas)."""
     old = await get(conn, tid, did, lock=True) if did else None
     if did and not old:
         raise InvError("Uredjaj nije pronadjen")
@@ -151,14 +152,14 @@ async def save(conn, tid: str, data: dict, did: str | None = None, *, imported=F
         marks = ", ".join(f"${i}" for i in range(2, len(cols) + 2))
         did = str(await conn.fetchval(
             f"INSERT INTO inv_devices (tenant_id, {', '.join(cols)}) VALUES ($1, {marks}) RETURNING id", tid, *vals))
-    today = None if imported and not old else date.today()   # kod prvog uvoza se ne zna od kada je zaduzen
+    today = None if imported and not old else (on or date.today())   # kod prvog uvoza se ne zna od kada je zaduzen
     if former and not holder:
         await conn.execute(
             """INSERT INTO inv_assignments (tenant_id, device_id, holder_id, location_id, department_id, open)
                VALUES ($1,$2,$3,$4,$5,false)""", tid, did, await ref_id(conn, tid, former_kind, clean(former)), loc, dep)
     cur = await conn.fetchrow("SELECT id, holder_id FROM inv_assignments WHERE device_id=$1 AND open", did)
     if cur and cur["holder_id"] != holder:
-        await conn.execute("UPDATE inv_assignments SET open=false, to_on=$2, updated_at=NOW() WHERE id=$1", cur["id"], date.today())
+        await conn.execute("UPDATE inv_assignments SET open=false, to_on=$2, updated_at=NOW() WHERE id=$1", cur["id"], on or date.today())
         cur = None
     if cur:
         await conn.execute("UPDATE inv_assignments SET location_id=$2, department_id=$3, updated_at=NOW() WHERE id=$1",

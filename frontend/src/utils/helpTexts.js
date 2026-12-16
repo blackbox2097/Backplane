@@ -40,6 +40,7 @@ export const HELP = {
       '**Zadužen** uređaj ima osobu ili mesto (vaga, portir, laboratorija…). **Slobodan** i **Otpisan** nemaju korisnika, a ranija zaduženja ostaju u istoriji — klik na red.',
       '**ID** se predlaže sam: datum unosa, vrsta (LT, DT, SR) i sledeći broj tog dana. Možeš da upišeš i drugi.',
       'Otpisani uređaji su sakriveni dok ih ne izabereš u filteru. **Brisanje** je samo za pogrešan unos.',
+      '**Revers i razduženje** se izdaju u tabu Dokumenti ili iz otvorenog reda uređaja. Dokument sam menja zaduženje, a PDF ostaje isti i kad se uređaj kasnije izmeni.',
       '**Excel:** izvezeni fajl možeš da izmeniš i uvezeš nazad. Uvoz prvo pokaže šta je novo, a šta se menja. Prazna ćelija briše taj podatak, kolona koje nema ga ne dira, a uređaj kog nema u fajlu ostaje kakav jeste.',
       'Osobe su samo spisak i nisu nalozi aplikacije. Dupla ili pogrešno napisana imena spoji u **Spiskovima**.',
     ],
