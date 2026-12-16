@@ -1,10 +1,10 @@
 # Server Manager
 
-Interna web aplikacija za nadzor i upravljanje serverima, mrežnom opremom i UPS-ovima u
-intranetu ili preko VPN-a. Namenjena je za 50–200 servera raspoređenih po tenantima (klijentima),
+Interna web aplikacija za nadzor i upravljanje serverima, mrežnom opremom, UPS i NAS
+uređajima u intranetu ili preko VPN-a. Namenjena je za 50–200 servera raspoređenih po tenantima (klijentima),
 sa dozvolama po operateru i tenantu.
 
-Verzija: **1.0.0**.
+Verzija: **1.0.5**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 
 ## Mogućnosti
 
@@ -17,13 +17,17 @@ Verzija: **1.0.0**.
   kontejneru.
 - Nadzor uživo (WebSocket): CPU, RAM, diskovi, uptime, mreža, procesi; pragovi upozorenja globalno
   i po serveru.
+- Hardver i sistem servera, pripadnost diskova ZFS pool-u ili Windows RAID-u i upozorenje kad pool ili
+  RAID nije ispravan.
 - Interaktivni web terminal, lista procesa, SSH ključevi po tenantu.
 
-**Mrežni uređaji i UPS**
+**Mrežni uređaji, UPS i NAS**
 - SNMP (v2c/v3): dostupnost, interfejsi (stanje, brzina, MAC, greške i discardi) i upozorenja
   po portu.
-- UPS preko NUT-a i ViewPower-a: stanje, baterija, opterećenje, kratki prekidi napajanja; hitni
+- UPS preko NUT-a, ViewPower-a i SNMP-a: stanje, baterija, opterećenje, kratki prekidi napajanja; hitni
   mejlovi za rad na bateriji.
+- NAS: TrueNAS (REST API), Synology i QNAP (SNMP): pool-ovi, diskovi, temperature, istorija i hitan
+  mejl za problem sa pool-om.
 
 **Operacije**
 - Biblioteka skripti, paralelno izvršavanje sa živim izlazom, otkazivanje (ubija proces na
@@ -31,8 +35,8 @@ Verzija: **1.0.0**.
 - Patching (Debian/Ubuntu, Windows): provera, izbor paketa, primena, restart, odobrenje
   superadmina po serveru, politike po tenantu i serveru.
 - Objedinjeno zakazivanje (skripte i patching) sa kalendarom, bez pisanja cron izraza.
-- Automatizacija: pokretanje skripti na događaje (offline, oporavak, prag metrike, neuspela
-  skripta).
+- Automatizacija: pravila na događaje cele aplikacije, sa koracima (skripta, čekanje, webhook, mejl,
+  restart i gašenje servera, restart kontejnera, provera ažuriranja), grupama i ulančavanjem.
 
 **Ostalo**
 - Web interfejs uređaja i servera kroz Server Manager (korisniku nije potreban pristup mreži

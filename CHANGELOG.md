@@ -9,6 +9,12 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+## [1.0.5] — 2026-12-16
+
+Interfejs na engleskom i srpskom, nova kategorija NAS, automatizacija na događaje cele aplikacije,
+nov izgled i Dashboard, hardver i stanje RAID-a servera. Nadogradnja sa 1.0.0: `git pull`, pa
+`sudo bash install.sh` (baza se dopunjuje sama).
+
 ### Jezik
 - Interfejs na **engleskom** (podrazumevano) i srpskom; izbor jezika u korisničkom meniju i na
   prijavi. Jezik se pamti po korisniku (važi na svakom računaru); nalozi koji su postojali pre
@@ -119,14 +125,21 @@ napraviti git tag `vX.Y.Z`.
 
 ### Serveri
 - Klik na server u listi otvara **hardver i sistem**: tačan OS i verzija, kernel, procesor, jezgra, RAM,
-  diskovi i particije (Linux, Windows, Hyper-V, Proxmox, ESXi). Čita se jednom dnevno (sa pool-om ili RAID-om na 10 min), posle restarta
-  servera i na dugme. <!-- SYSINFO_V1 -->
+  diskovi i particije (Linux, Windows, Hyper-V, Proxmox, ESXi). Čita se jednom dnevno
+  (sa pool-om ili RAID-om na 10 min), posle restarta servera i na dugme. <!-- SYSINFO_V1 -->
 - U istom prikazu: kom **ZFS pool-u** (Proxmox) ili **RAID volumenu** (Windows/Hyper-V dinamički diskovi,
   Storage Spaces) pripada svaki disk, stanje pool-a/RAID-a (Online / Upozorenje / Offline, isto za sve
   sisteme) i zauzeće Proxmox storage-a. <!-- POOL_BADGE_V1 -->
 - **Upozorenja za pool-ove i diskove** (Proxmox, Windows, Hyper-V): neispravan pool ili RAID — hitan mejl,
   jednom; greške na disku i pun Proxmox storage — upozorenje. Novi događaji za automatizaciju i prekidač
   na strani Alarmi. <!-- SYSINFO_RAID_V1 -->
+
+### Patching i zakazivanje
+- Jedno patching pravilo može da važi za sve servere tenanta ili samo za izabrane; obrisan server se
+  sam uklanja iz pravila. <!-- PATCH_MULTI_V1 -->
+- Dugme **Kopiraj** kod patching pravila i pravila automatizacije otvara novo pravilo sa istim
+  podešavanjima. <!-- RULE_COPY_V1 -->
+- Uključivanje i isključivanje u listama je vizuelni prekidač.
 
 ### Automatizacija
 - Pravila reaguju na **događaje cele aplikacije** (serveri, Docker kontejneri, patching, mrežni
@@ -176,6 +189,14 @@ napraviti git tag `vX.Y.Z`.
   upis odbacivanja je padao u bazi, pa se red samo vraćao. <!-- DISMISS_DEV_V1 -->
 - Klik na problematičan server ili mrežni uređaj (Dashboard i pregled po statusu) otvara listu tačno
   na tom uređaju: red dolazi u vidno polje i kratko zasvetli, a mrežni uređaj se i razmota. <!-- ROW_FOCUS_V1 -->
+
+### Poznata ograničenja
+- Patching za RHEL i Alpine je pripremljen, ali nije testiran.
+- Proxmox i ESXi su podržani kao pojedinačan host (bez klastera i vCenter-a sa više hostova).
+- TrueNAS SCALE od verzije 25.04 nije podržan (nema više REST API).
+- Dinamički diskovi se prepoznaju samo na Windows-u na engleskom jeziku; hardverski RAID se ne vidi.
+- Upozorenja za RAID i Storage Spaces u kvaru proverena su na simuliranim podacima.
+- Prijava preko LDAP-a / Active Directory-ja nije podržana.
 
 ## [1.0.0] — 2026-12-04
 
