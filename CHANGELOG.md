@@ -119,10 +119,11 @@ napraviti git tag `vX.Y.Z`.
 
 ### Serveri
 - Klik na server u listi otvara **hardver i sistem**: tačan OS i verzija, kernel, procesor, jezgra, RAM,
-  diskovi i particije (Linux, Windows, Hyper-V, Proxmox, ESXi). Čita se jednom dnevno, posle restarta
+  diskovi i particije (Linux, Windows, Hyper-V, Proxmox, ESXi). Čita se jednom dnevno (sa pool-om ili RAID-om na 10 min), posle restarta
   servera i na dugme. <!-- SYSINFO_V1 -->
 - U istom prikazu: kom **ZFS pool-u** (Proxmox) ili **RAID volumenu** (Windows/Hyper-V dinamički diskovi,
-  Storage Spaces) pripada svaki disk, stanje pool-a/RAID-a i zauzeće Proxmox storage-a.
+  Storage Spaces) pripada svaki disk, stanje pool-a/RAID-a (Online / Upozorenje / Offline, isto za sve
+  sisteme) i zauzeće Proxmox storage-a. <!-- POOL_BADGE_V1 -->
 - **Upozorenja za pool-ove i diskove** (Proxmox, Windows, Hyper-V): neispravan pool ili RAID — hitan mejl,
   jednom; greške na disku i pun Proxmox storage — upozorenje. Novi događaji za automatizaciju i prekidač
   na strani Alarmi. <!-- SYSINFO_RAID_V1 -->

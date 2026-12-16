@@ -206,7 +206,8 @@ export function Spinner({ size = 16, className }) {
 
 // ── Status badge za server ────────────────────────────────────────────────────
 // IFACE_UPDOWN_V1: label (opciono) menja samo tekst, izgled ostaje isti (npr. Up/Down za interfejse)
-export function StatusBadge({ status, label: labelOverride }) {
+// POOL_BADGE_V1: severe -- ozbiljno upozorenje (npr. pool bez rezerve): tekst "Upozorenje", crvena boja; title = opis
+export function StatusBadge({ status, label: labelOverride, severe = false, title }) {
   const { t } = useTranslation();   // I18N_V1
   const map = {
     online:  { cls: 'badge-green',  label: t('status.online')  },
@@ -216,7 +217,7 @@ export function StatusBadge({ status, label: labelOverride }) {
   };
   const { cls, label } = map[status] || map.unknown;
   return (
-    <span className={cls}>
+    <span className={severe && status === 'warning' ? 'badge-red' : cls} title={title}>
       <span className={clsx('w-1.5 h-1.5 rounded-full bg-current inline-block mr-1 badge-dot', status === 'offline' && 'badge-dot-blink')} />
       {labelOverride ?? label}
     </span>

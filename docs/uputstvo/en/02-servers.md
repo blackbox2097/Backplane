@@ -79,12 +79,12 @@ actions.
 
 - **Clicking a row** opens the server's hardware and system: the exact OS and version, kernel, processor,
   number of cores, RAM, disks and partitions with their usage. Several servers can be open at once.
-  - The data is read once a day and after a server restart; the time of reading is shown on the right and
-    the button next to it reads it right away. If the server is not reachable, the last known data stays.
+  - The data is read once a day and after a server restart, and every 10 minutes for Proxmox and servers
+    with a pool or RAID. The time of reading is shown on the right and the button next to it reads it right away. If the server is not reachable, the last known data stays.
   - For a VM, the number of vCPUs and the virtual disks are shown. An LXC container has no disk list.
   - **Proxmox:** storage usage is refreshed when the row is opened. For
-    ZFS, each disk shows its **Pool** and **RAID** level and each storage the pool state; yellow means
-    the pool works but a disk has recorded errors (R/W/C = read/write/checksum). The **Disk** column and the chart on
+    ZFS, each disk shows its **Pool** and **RAID** level and each storage the pool state.
+    Disk errors are shown as R/W/C (read/write/checksum). The **Disk** column and the chart on
     Monitoring show only the system partition of the host. If disks or storage are missing, the API token lacks read permission (role `PVEAuditor`).
   - **Windows and Hyper-V:** for dynamic disks (Mirror, RAID-5, Stripe, Spanned) each disk shows the volume it
     belongs to and the RAID level, and the volume shows the RAID state. Storage Spaces are shown too. Dynamic disks are
@@ -95,6 +95,10 @@ actions.
     Parity), RAID6 (Parity with two redundancies), RAID-Z1 / Z2 / Z3 (ZFS), JBOD (Spanned). ZFS log, cache and
     spare disks are shown as `log`, `cache`, `spare`. Hovering over the level shows the ZFS group (e.g.
     `mirror-1`). “—” means the disk is not in a RAID.
+  - **The status of a pool, RAID and disk** is the same on Proxmox and Windows: **Online**; **Warning** in yellow
+    (works, but a disk has errors or the RAID is rebuilding) or in red (works, but without redundancy, e.g.
+    DEGRADED or Failed Redundancy); **Offline** (does not work, or the disk is missing). Hovering shows the
+    original name of the state.
 - **Pool and disk warnings:** servers with a pool or RAID and every Proxmox are checked every 10 minutes.
   - **A pool or RAID is not healthy** (e.g. DEGRADED, Failed Redundancy): the server changes to warning and one
     email is sent **immediately**, and one more when everything is fixed. While the RAID rebuilds, the problem

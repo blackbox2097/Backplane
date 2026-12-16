@@ -78,12 +78,12 @@ Kolone: Server (naziv i oznake), Status, CPU, RAM, Disk, Uptime, Mreža, Procesi
 
 - **Klik na red** otvara hardver i sistem servera: tačan OS i verzija, kernel, procesor, broj jezgara,
   RAM, diskovi i particije sa popunjenošću. Može biti otvoreno više servera odjednom.
-  - Podaci se čitaju jednom dnevno i posle restarta servera; vreme čitanja piše desno, a dugme pored
-    njega ih čita odmah. Ako server nije dostupan, ostaju poslednji poznati podaci.
+  - Podaci se čitaju jednom dnevno i posle restarta servera, a kod Proxmox-a i servera sa pool-om ili
+    RAID-om na 10 minuta. Vreme čitanja piše desno, a dugme pored njega ih čita odmah. Ako server nije dostupan, ostaju poslednji poznati podaci.
   - Za VM se prikazuje broj vCPU-a i virtuelni diskovi. LXC kontejner nema spisak diskova.
   - **Proxmox:** zauzeće storage-a se osvežava pri otvaranju reda. Za ZFS se uz
-    disk vide **Pool** i **RAID** nivo, a uz storage stanje pool-a; žuto znači da pool radi, ali
-    neki disk ima zabeležene greške (R/W/C = čitanje/upis/kontrolni zbir). Kolona **Disk** i grafikon na
+    disk vide **Pool** i **RAID** nivo, a uz storage stanje pool-a.
+    Greške na disku pišu kao R/W/C (čitanje/upis/kontrolni zbir). Kolona **Disk** i grafikon na
     Monitoringu pokazuju samo sistemsku particiju hosta. Ako diskova ili storage-a nema, API tokenu fali pravo čitanja (uloga `PVEAuditor`).
   - **Windows i Hyper-V:** za dinamičke diskove (Mirror, RAID-5, Stripe, Spanned) uz disk piše kom
     volumenu pripada i RAID nivo, a uz volumen stanje RAID-a. Prikazuju se i Storage Spaces. Dinamički diskovi se
@@ -94,6 +94,9 @@ Kolone: Server (naziv i oznake), Status, CPU, RAM, Disk, Uptime, Mreža, Procesi
     (RAID-5, Parity), RAID6 (Parity sa dve rezerve), RAID-Z1 / Z2 / Z3 (ZFS), JBOD (Spanned). ZFS log, cache i
     rezervni diskovi pišu kao `log`, `cache`, `spare`. Prelaz mišem preko nivoa pokazuje ZFS grupu (npr.
     `mirror-1`). „—“ znači da disk nije u RAID-u.
+  - **Status pool-a, RAID-a i diska** je isti na Proxmox-u i Windows-u: **Online**; **Upozorenje** žuto (radi, ali
+    disk ima greške ili se RAID obnavlja) ili crveno (radi, ali nema rezerve, npr. DEGRADED ili Failed
+    Redundancy); **Offline** (ne radi ili disk nedostaje). Prelaz mišem pokazuje izvorni naziv stanja.
 - **Upozorenja za pool-ove i diskove:** server sa pool-om ili RAID-om i svaki Proxmox proveravaju se na 10
   minuta.
   - **Pool ili RAID nije ispravan** (npr. DEGRADED, Failed Redundancy): server prelazi u upozorenje i **odmah**

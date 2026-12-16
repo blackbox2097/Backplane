@@ -55,7 +55,7 @@ Kod frontenda je u `frontend/src/`. Stanje: verzija 1.0.0, decembar 2026.
 | Komponenta | Upotreba |
 |---|---|
 | `Spinner` | Učitavanje. Za celu stranicu: centriran, `size={28}`, `text-brand-500` |
-| `StatusBadge` | Status `online` / `warning` / `offline` / `unknown` sa tačkom (Online, Upozorenje, Offline, Nepoznato). Opcioni `label` menja samo tekst — interfejsi mrežnih uređaja: `Up` / `Down` (IFACE_UPDOWN_V1) |
+| `StatusBadge` | Status `online` / `warning` / `offline` / `unknown` sa tačkom (Online, Upozorenje, Offline, Nepoznato). Opcioni `label` menja samo tekst — interfejsi mrežnih uređaja: `Up` / `Down` (IFACE_UPDOWN_V1). `severe` (samo uz `warning`) = crveno upozorenje: radi, ali bez rezerve; `title` = izvorni naziv stanja (POOL_BADGE_V1) |
 | `Badge` | Svaki drugi bedž: tip uređaja, način veze, stanje opcije |
 | `MeterBar`, `MetricCell`, `DiskCell` | CPU/RAM/disk. Boje: < 75 % zeleno, 75–89 % žuto, ≥ 90 % crveno (gradijent u boji stanja sa blagim sjajem; iste nijanse kao `green-400`/`yellow-400`/`red-400` u ostatku aplikacije). `status="ok|warn|bad"` za drugačije pragove (baterija UPS-a: < 50 % žuto, < 20 % crveno). `DiskCell` prikazuje sistemski disk i upozorava kad je neki drugi disk kritičan |
 | `Alert` | Poruka u stranici ili formi: `info`, `success`, `warning`, `error` |
