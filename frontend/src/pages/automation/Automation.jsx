@@ -7,10 +7,12 @@
 // pravilo sa destruktivnom akcijom (restart/gasenje) menja samo superadmin.
 // AUTO_POWER_V1: koraci restart i gasenje servera, restart Docker kontejnera, provera azuriranja;
 // prekidac "Javi mejlom ako ne uspe" (za restart/gasenje uvek ukljucen).
+// AUTO_CHAIN_V1: ulancavanje -- pravilo se pokrece kad se zavrsi drugo pravilo (izbor pravila i
+// ishoda u formi, bedz "posle: ..." u listi); brisanje samo jednog pravila ili i celog lanca iza njega.
 // Dogadjaji, tipovi resursa i akcije dolaze sa API-ja (/automation/catalog) -- nov modul se
 // pojavljuje ovde bez izmene forme; naziv: prevod automation.ev.<tip>, inace label iz kataloga.
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus, Edit, Copy, Trash2, Zap, History, Search, Activity, FolderPlus, ArrowUp, ArrowDown, X, FlaskConical, Lock } from 'lucide-react';
+import { Plus, Edit, Copy, Trash2, Zap, History, Search, Activity, FolderPlus, ArrowUp, ArrowDown, X, FlaskConical, Lock, Link2, Unlink } from 'lucide-react';
 import clsx from 'clsx';
 import { Table, Modal, Alert, Spinner, Empty, ConfirmDialog, Select, copyName, Switch, OrderedPicker } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
 import useAuthStore from '../../store/authStore';
@@ -86,6 +88,18 @@ const PRESETS = {
   telegram: { url: 'https://api.telegram.org/bot<TOKEN>/sendMessage', body: '{\n  "chat_id": "<CHAT_ID>",\n  "text": "{{message}}"\n}' },
 };
 let stepKey = 0;
+// AUTO_CHAIN_V1
+const CHAIN = 'automation.rule_done';
+const AFTER_CLS = { any: 'badge-blue', ok: 'badge-green', fail: 'badge-yellow' };
+// sva pravila iza datog, po nivoima (isto kao backend automation_chain.followers)
+const followersOf = (rules, id) => {
+  const out = [];
+  let level = [id];
+  while (level.length) {
+    level = rules.filter(r => level.includes(r.after?.id) && r.id !== id && !out.includes(r)).map(r => { out.push(r); return r.id; });
+  }
+  return out;
+};
 const PATCHABLE = ['linux', 'windows', 'hyperv'];   // isto kao backend patching.PATCHABLE_OS
 const isPower = (type) => type === 'server_restart' || type === 'server_shutdown';
 const isContainerEvent = (type) => (type || '').startsWith('container.');
@@ -362,7 +376,7 @@ function StepFields({ st, upd, scripts, servers, onServer, eventType, tenantId }
 }
 
 // rezultat dugmeta "Test" -- plan bez izvrsavanja
-function TestPlan({ plan, eventType }) {
+function TestPlan({ plan, eventText }) {
   const { t } = useTranslation();
   const scope = plan.allResources
     ? t('automation.test.all', { what: resLabel(plan.resourceType), count: plan.scope.length })
@@ -380,7 +394,7 @@ function TestPlan({ plan, eventType }) {
   return (
     <div className="rounded-lg border border-brand-700/50 bg-brand-900/30 p-3 text-sm space-y-1.5">
       <div className="text-xs font-medium text-brand-300">{t('automation.test.title')}</div>
-      <div className="text-gray-300">{t('automation.test.when', { event: evLabel(eventType), scope })}</div>
+      <div className="text-gray-300">{t('automation.test.when', { event: eventText, scope })}</div>
       <div className="text-xs text-gray-500">
         {[c.threshold != null && t('automation.threshold', { v: c.threshold }),
           c.forMinutes > 0 && t('automation.lasts', { min: c.forMinutes }),
@@ -399,13 +413,15 @@ function TestPlan({ plan, eventType }) {
   );
 }
 
-const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers, groups, isSuper, onSave, onClose }) {
+const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers, groups, rules, isSuper, onSave, onClose }) {
   const isEdit = !!rule?.id;
   const { t } = useTranslation();   // I18N_V1
   const c = rule?.conditions || {};
   const [form, setForm] = useState(() => ({
     name: rule?.name || '',
     eventType: rule?.event_type || 'server.status_offline',
+    afterRuleId: rule?.after?.id || '',
+    afterResult: rule?.after?.result || 'ok',
     scope: rule?.resource_ids?.length ? 'selected' : 'all',
     threshold: c.threshold ?? 90,
     forMinutes: c.forMinutes ?? 0,
@@ -420,7 +436,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
     notifyFail: c.notifyFail !== false,
     groupId: rule?.group_id || '',
   }));
-  const startOnServer = (evDef(form.eventType)?.resource || 'server') === 'server';
+  const startOnServer = (rule?.resource_type || 'server') === 'server';
   const [steps, setSteps] = useState(() => (rule?.actions?.length
     ? rule.actions.map(stepFromAction)
     : [newStep(scripts.length ? 'script' : 'email', startOnServer, scripts)]));
@@ -436,7 +452,13 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
   useEffect(() => { if (plan) planRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [plan]);
   const set = (k, v) => { setPlan(null); setForm(f => ({ ...f, [k]: v })); };
   const def = evDef(form.eventType);
-  const rtype = def?.resource || 'server';
+  // AUTO_CHAIN_V1: pravilo u lancu nasledjuje resurs dogadjaja koji je pokrenuo prethodno pravilo
+  const isChain = form.eventType === CHAIN;
+  const behind = isEdit ? followersOf(rules, rule.id) : [];
+  const afterOptions = rules.filter(r => r.id !== rule?.id && !behind.includes(r));
+  const afterRule = rules.find(r => r.id === form.afterRuleId);
+  const rtype = isChain ? (afterRule?.resource_type || rule?.resource_type || 'server') : (def?.resource || 'server');
+  const rootEvent = isChain ? (afterRule?.root_event || CHAIN) : form.eventType;
   const onServer = rtype === 'server';
   const stepTypes = CAT.actions.filter(a => isSuper || !a.destructive || steps.some(s => s.type === a.type));
 
@@ -444,18 +466,21 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
     api.get(`/tenants/${tenantId}/automation/resources/${rtype}`).then(r => setResources(r.data)).catch(() => setResources([]));
   }, [tenantId, rtype]);
 
-  const changeEvent = (type) => {
-    const nt = evDef(type)?.resource || 'server';
+  const changeEvent = (type, afterId = form.afterRuleId) => {
+    const prev = rules.find(r => r.id === afterId);
+    const nt = type === CHAIN ? (prev?.resource_type || rtype) : (evDef(type)?.resource || 'server');
+    const root = type === CHAIN ? prev?.root_event : type;
     if (nt !== rtype) setSelected(new Set());
-    if (!isContainerEvent(type)) setSteps(prev => prev.map(s => (s.containers === 'event' ? { ...s, containers: [], targets: [] } : s)));
+    if (!isContainerEvent(root)) setSteps(prev => prev.map(s => (s.containers === 'event' ? { ...s, containers: [], targets: [] } : s)));
     if (nt !== 'server') setSteps(prev => prev.map(s => (s.targets === 'event' ? { ...s, targets: [] } : s)));
-    set('eventType', type);
+    setPlan(null);
+    setForm(f => ({ ...f, eventType: type, afterRuleId: afterId }));
   };
   const toggle = (id) => { setPlan(null); setSelected(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; }); };
   const toggleDay = (d) => set('days', form.days.includes(d) ? form.days.filter(x => x !== d) : [...form.days, d].sort());
   const ids = [...selected].filter(id => resources.some(r => r.id === id));
   const updStep = (k, patch) => { setPlan(null); setSteps(prev => prev.map(s => (s._k === k ? { ...s, ...patch } : s))); };
-  const changeType = (k, type) => { setPlan(null); setSteps(prev => prev.map(s => (s._k === k ? { ...newStep(type, onServer, scripts, form.eventType), _k: k } : s))); };
+  const changeType = (k, type) => { setPlan(null); setSteps(prev => prev.map(s => (s._k === k ? { ...newStep(type, onServer, scripts, rootEvent), _k: k } : s))); };
   const move = (i, d) => { setPlan(null); setSteps(prev => { const n = [...prev]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n; }); };
   const removeStep = (k) => { setPlan(null); setSteps(prev => prev.filter(s => s._k !== k)); };
   const addStep = () => { setPlan(null); setSteps(prev => [...prev, newStep('webhook', onServer, scripts)]); };
@@ -463,6 +488,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
 
   const check = () => {
     if (!form.name) return t('automation.form.nameRequired');
+    if (isChain && !afterRule) return t('automation.form.afterRequired');
     if (def?.value && (!form.threshold || form.threshold < 1 || form.threshold > 100)) return t('automation.form.thresholdRange');
     if (form.scope === 'selected' && !ids.length) return t('automation.form.chooseRes');
     if (form.useWindow && !form.days.length) return t('automation.form.chooseDays');
@@ -483,6 +509,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
   const payload = () => {
     const conditions = { maxWaitMinutes: parseInt(form.maxWait, 10) || 30, maxPerHour: parseInt(form.maxPerHour, 10) || 10, notifyFail: destructive || form.notifyFail };
     if (def?.value) conditions.threshold = form.threshold;
+    if (isChain) { conditions.afterRuleId = form.afterRuleId; conditions.afterResult = form.afterResult; }
     if (def?.durable && form.forMinutes > 0) conditions.forMinutes = parseInt(form.forMinutes, 10);
     if (form.useWindow) conditions.window = { days: form.days, from: form.from, to: form.to };
     return {
@@ -513,7 +540,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
     if (err) { setError(err); return; }
     setTesting(true); setError(''); setPlan(null);
     try {
-      const r = await api.post(`/tenants/${tenantId}/automation-rules/test`, payload());
+      const r = await api.post(`/tenants/${tenantId}/automation-rules/test`, { ...payload(), ruleId: rule?.id || null });
       setPlan(r.data);
     } catch (err) {
       setError(err.response?.data?.detail || t('common.error'));
@@ -536,6 +563,26 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
               {eventOptions()}
             </Select>
           </F>
+          {isChain && (
+            <div className="rounded-lg border border-gray-800 bg-gray-900/40 p-3 space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <F label={t('automation.form.after')}>
+                  <Select className="input" value={afterRule ? form.afterRuleId : ''} onChange={e => changeEvent(CHAIN, e.target.value)}>
+                    <option value="">{t('automation.form.chooseRule')}</option>
+                    {afterOptions.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+                  </Select>
+                </F>
+                <F label={t('automation.form.afterResult')}>
+                  <Select className="input" value={form.afterResult} onChange={e => set('afterResult', e.target.value)}>
+                    {['ok', 'fail', 'any'].map(x => <option key={x} value={x}>{t(`automation.after.${x}`)}</option>)}
+                  </Select>
+                </F>
+              </div>
+              {rule?.after?.missing && !afterRule && <p className="text-xs text-red-400">{t('automation.after.missingHint', { name: rule.after.name || '?' })}</p>}
+              {!afterOptions.length && <p className="text-xs text-amber-500/90">{t('automation.form.noOtherRules')}</p>}
+              <p className="text-xs text-gray-600">{t('automation.form.afterHint')}</p>
+            </div>
+          )}
           <F label={t('automation.form.eventOnRes', { what: resLabel(rtype) })}>
             <Select className="input" value={form.scope} onChange={e => set('scope', e.target.value)}>
               <option value="all">{t('automation.form.allRes')}</option>
@@ -646,7 +693,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
                   onClick={() => removeStep(st._k)} title={t('automation.step.remove')}><Trash2 size={13} /></button>
               </div>
               <StepFields st={st} upd={patch => updStep(st._k, patch)} scripts={scripts} servers={servers} onServer={onServer}
-                eventType={form.eventType} tenantId={tenantId} />
+                eventType={rootEvent} tenantId={tenantId} />
               {st.type !== 'wait' && (
                 <div className="flex items-center gap-2 pt-1">
                   <span className="text-xs text-gray-500">{t('automation.step.onError')}</span>
@@ -668,7 +715,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
           {destructive && <p className="text-xs text-amber-500/90">{t('automation.destructiveNote')}</p>}
         </div>
       </div>
-      <div ref={planRef}>{plan && <TestPlan plan={plan} eventType={form.eventType} />}</div>
+      <div ref={planRef}>{plan && <TestPlan plan={plan} eventText={isChain && afterRule ? `${evLabel(CHAIN)}: ${afterRule.name} (${t(`automation.after.${form.afterResult}`)})` : evLabel(form.eventType)} />}</div>
       <div className="flex justify-between gap-2 pt-2 border-t border-gray-800">
         <button className="btn-secondary" onClick={handleTest} disabled={testing} title={t('automation.test.hint')}>
           {testing ? <Spinner size={14} /> : <FlaskConical size={14} />} {t('automation.test.button')}
@@ -718,6 +765,57 @@ function GroupForm({ tenantId, group, onSave, onClose }) {
         <button className="btn-primary" onClick={save} disabled={saving}>{saving ? <Spinner size={14} /> : t('common.save')}</button>
       </div>
     </div>
+  );
+}
+
+// AUTO_CHAIN_V1: brisanje pravila iza kog ima jos pravila -- samo ono ili i ceo lanac
+function DeleteRuleDialog({ rule, rules, onDelete, onCancel }) {
+  const { t } = useTranslation();
+  const [chain, setChain] = useState(false);
+  const behind = followersOf(rules, rule.id);
+  if (!behind.length) return (
+    <ConfirmDialog open title={t('automation.deleteTitle')} message={t('automation.deleteMsg', { name: rule.name })}
+      onConfirm={() => onDelete(rule, false)} onCancel={onCancel} danger />
+  );
+  const direct = behind.filter(r => r.after?.id === rule.id).map(r => r.name).join(', ');
+  const opt = (v, title, hint) => (
+    <label className={clsx('flex items-start gap-2.5 p-3 rounded-lg border cursor-pointer transition-colors',
+      chain === v ? 'bg-brand-900/40 border-brand-700' : 'bg-gray-800/50 border-transparent hover:bg-gray-800')}>
+      <input type="radio" className="accent-brand-500 mt-1" checked={chain === v} onChange={() => setChain(v)} />
+      <span className="text-sm text-gray-200">{title}<span className="block text-xs text-gray-500 mt-0.5">{hint}</span></span>
+    </label>
+  );
+  return (
+    <Modal open onClose={onCancel} title={t('automation.deleteTitle')}
+      footer={<>
+        <button className="btn-secondary" onClick={onCancel}>{t('common.cancel')}</button>
+        <button className="btn-danger" onClick={() => onDelete(rule, chain)}>
+          {chain ? t('automation.after.deleteN', { count: behind.length + 1 }) : t('common.delete')}
+        </button>
+      </>}>
+      <div className="space-y-3">
+        <p className="text-sm text-gray-300">{t('automation.after.deleteMsg', { name: rule.name })}</p>
+        {opt(false, t('automation.after.deleteOne'), t('automation.after.deleteOneHint', { names: direct }))}
+        {opt(true, t('automation.after.deleteChain'), t('automation.after.deleteChainHint', { names: [rule, ...behind].map(r => r.name).join(', ') }))}
+      </div>
+    </Modal>
+  );
+}
+
+// bedz "posle: <pravilo>" u listi
+function AfterBadge({ after }) {
+  const { t } = useTranslation();
+  if (!after) return null;
+  if (after.missing) return (
+    <span className="badge-red inline-flex items-center gap-1" title={t('automation.after.missingHint', { name: after.name || '?' })}>
+      <Unlink size={11} /> {t('automation.after.missing')}
+    </span>
+  );
+  return (
+    <span className={clsx(after.enabled ? AFTER_CLS[after.result] : 'badge-gray', 'inline-flex items-center gap-1')}
+      title={`${t(`automation.after.${after.result}`)}${after.enabled ? '' : ` · ${t('automation.after.prevOff')}`}`}>
+      <Link2 size={11} /> {t('automation.after.badge', { name: after.name })}
+    </span>
   );
 }
 
@@ -772,7 +870,7 @@ function EventsTab({ tenantId, eventFilter, hasText }) {
   if (!rows) return <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>;
   if (rows.length === 0) return <Empty icon={Activity} title={t('automation.evt.emptyTitle')} subtitle={t('automation.evt.emptySubtitle')} />;
   const shown = rows.filter(e => (!eventFilter || e.event_type === eventFilter) &&
-    hasText([evLabel(e.event_type), e.resource_name, ...(e.results || []).map(r => r.ruleName)]));
+    hasText([evLabel(e.event_type), e.resource_name, e.data?.ruleName, ...(e.results || []).map(r => r.ruleName)]));
   if (shown.length === 0) return <div className="text-center text-sm text-gray-500 py-8">{t('automation.noMatch')}</div>;
   return (
     <div className="card p-0 overflow-hidden">
@@ -787,6 +885,11 @@ function EventsTab({ tenantId, eventFilter, hasText }) {
           { key: 'event', label: t('automation.evt.col.event'), sortValue: e => evLabel(e.event_type), render: e => (
             <div>
               <div className="text-gray-200">{evLabel(e.event_type)}</div>
+              {e.event_type === CHAIN && (
+                <div className={clsx('text-xs', e.data?.ruleOk ? 'text-green-500' : 'text-red-400')}>
+                  {(e.data?.chain || []).map(x => x.name).join(' → ')} · {t(`automation.after.${e.data?.ruleOk ? 'ok' : 'fail'}`)}
+                </div>
+              )}
               {e.data?.value != null && <div className="text-xs text-gray-600">{t('automation.evt.value', { v: Math.round(e.data.value) })}</div>}
               {e.data?.container && <div className="text-xs text-gray-600">{e.data.container}</div>}
             </div>
@@ -835,7 +938,7 @@ export default function Automation() {
   const tenantId  = activeTenant?.id;
   const canManage = hasPerm('perm_scripts_manage');
   const isSuper   = user?.role === 'superadmin';
-  const canEdit   = (r) => canManage && (isSuper || !r.destructive);   // AUTO_STEPS_V1
+  const canEdit   = (r) => canManage && (isSuper || !(r.destructive || r.chain_destructive));   // AUTO_STEPS_V1
   const { t } = useTranslation();   // I18N_V1
 
   const [tab,        setTab]        = useState('rules'); // 'rules' | 'events' | 'history'
@@ -904,11 +1007,11 @@ export default function Automation() {
     setGroupDel(null); fetchAll();
   };
 
-  const handleDelete = async (r) => {
+  const handleDelete = async (r, chain) => {
     try {
-      await api.delete(`/tenants/${tenantId}/automation-rules/${r.id}`);
-      setRules(prev => prev.filter(x => x.id !== r.id));
+      await api.delete(`/tenants/${tenantId}/automation-rules/${r.id}`, { params: chain ? { chain: true } : {} });
       setDelConfirm(null);
+      fetchAll();      // pravila iza obrisanog su iskljucena ili obrisana
     } catch (err) {
       setDelConfirm(null);
       alert(err.response?.data?.detail || t('common.deleteError'));
@@ -921,7 +1024,7 @@ export default function Automation() {
   const q = searchQuery.trim().toLowerCase();
   const hasText = (vals) => !q || vals.filter(Boolean).some(v => String(v).toLowerCase().includes(q));
   const filteredRules = rules.filter(r => (!eventFilter || r.event_type === eventFilter) &&
-    hasText([r.name, ...stepsText(r), scopeText(r), evLabel(r.event_type)]));
+    hasText([r.name, r.after?.name, ...stepsText(r), scopeText(r), evLabel(r.event_type)]));
   const filteredHistory = history.filter(h => (!eventFilter || h.event_type === eventFilter) &&
     hasText([h.rule_name, h.script_name, h.status, h.event_type && evLabel(h.event_type)]));
 
@@ -1011,14 +1114,18 @@ export default function Automation() {
                       resizeKey="automation-rules"
                       columns={[
                   { key: 'name', label: t('automation.col.name'), render: r => (
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-medium text-gray-200">{r.name}</span>
-                      {r.destructive && <span title={t('automation.destructive')}><Lock size={12} className="text-amber-500" /></span>}
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-medium text-gray-200">{r.name}</span>
+                        {(r.destructive || r.chain_destructive) && <span title={t(r.destructive ? 'automation.destructive' : 'automation.after.destructive')}><Lock size={12} className="text-amber-500" /></span>}
+                      </div>
+                      {r.after && <div className="mt-1"><AfterBadge after={r.after} /></div>}
                     </div>
                   )},
                   { key: 'trigger', label: t('automation.col.trigger'), sortValue: r => evLabel(r.event_type), render: r => (
                     <div className="text-xs">
                       <div className="text-gray-300">{evLabel(r.event_type)}</div>
+                      {r.after && !r.after.missing && <div className="text-gray-600">{t(`automation.after.${r.after.result}`)}</div>}
                       {r.conditions?.threshold != null && <div className="text-gray-600">{t('automation.threshold', { v: r.conditions.threshold })}</div>}
                       {r.conditions?.forMinutes > 0 && <div className="text-gray-600">{t('automation.lasts', { min: r.conditions.forMinutes })}</div>}
                       {r.conditions?.window && <div className="text-gray-600">{windowText(r.conditions.window)}</div>}
@@ -1122,6 +1229,7 @@ export default function Automation() {
             scripts={scripts}
             servers={servers}
             groups={groups}
+            rules={rules}
             isSuper={isSuper}
             onSave={() => { setModal(null); fetchAll(); }}
             onClose={() => setModal(null)}
@@ -1146,14 +1254,7 @@ export default function Automation() {
         danger
       />
 
-      <ConfirmDialog
-        open={!!delConfirm}
-        title={t('automation.deleteTitle')}
-        message={t('automation.deleteMsg', { name: delConfirm?.name })}
-        onConfirm={() => handleDelete(delConfirm)}
-        onCancel={() => setDelConfirm(null)}
-        danger
-      />
+      {delConfirm && <DeleteRuleDialog rule={delConfirm} rules={rules} onDelete={handleDelete} onCancel={() => setDelConfirm(null)} />}
     </div>
   );
 }

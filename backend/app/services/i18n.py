@@ -153,6 +153,10 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Izaberi bar jedan server za korak": (None, "Choose at least one server for the step"),
     "Jedan ili vise izabranih servera ne postoji": ("Jedan ili više izabranih servera ne postoji", "One or more selected servers do not exist"),
     "Ogranicenje mora biti od 1 do 1000 okidanja na sat": ("Ograničenje mora biti od 1 do 1000 okidanja na sat", "The limit must be from 1 to 1000 runs per hour"),
+    "Izaberi pravilo posle kojeg se ovo pravilo pokrece": ("Izaberi pravilo posle kojeg se ovo pravilo pokreće", "Choose the rule this rule runs after"),
+    "Pravilo pokrece pravilo sa restartom ili gasenjem -- moze da ga menja samo superadmin": ("Pravilo pokreće pravilo sa restartom ili gašenjem — može da ga menja samo superadmin", "The rule triggers a rule with a restart or shutdown — only a superadmin can change it"),
+    "Nepoznat ishod pravila": (None, "Unknown rule outcome"),
+    "Pravilu fali okidac -- izaberi pravilo posle kojeg se pokrece": ("Pravilu fali okidač — izaberi pravilo posle kojeg se pokreće", "The rule has no trigger — choose the rule it runs after"),
     "Previse koraka u pravilu": ("Previše koraka u pravilu", "Too many steps in the rule"),
     "Korak 'Sacekaj' ne moze biti poslednji": ("Korak „Sačekaj“ ne može biti poslednji", "The 'Wait' step cannot be the last one"),
     "Pravilo sa restartom ili gasenjem moze da menja samo superadmin": ("Pravilo sa restartom ili gašenjem može da menja samo superadmin", "Only a superadmin can change a rule with a restart or shutdown"),
@@ -267,6 +271,9 @@ WORDS: dict[str, tuple[str | None, str]] = {
 # poruke sa promenljivim delom: regex nad srpskom porukom -> (srpski sablon, engleski sablon)
 # {0}, {1}... su grupe iz regexa; {w0} je grupa 0 prevedena preko WORDS
 _P = [
+    (r"Lanac bi napravio petlju: (.+)", "Lanac bi napravio petlju: {0}", "The chain would form a loop: {0}"),
+    (r"Lanac moze imati najvise (\d+) pravila", "Lanac može imati najviše {0} pravila", "A chain can have at most {0} rules"),
+    (r"Pravila iza ovog u lancu koriste resurs dogadjaja, prvo izmeni njih: (.+)", "Pravila iza ovog u lancu koriste resurs događaja, prvo izmeni njih: {0}", "Rules after this one in the chain use the event resource, change them first: {0}"),
     (r"(.+) nije pronadjen u ovom tenantu", "{w0} nije pronađen u ovom tenantu", "{w0} not found in this tenant"),
     (r"Nemate dozvolu: (.+)", "Nemate dozvolu: {0}", "Missing permission: {0}"),
     (r"(.+) nije u istoj prostoriji", "{0} nije u istoj prostoriji", "{0} is not in the same room"),

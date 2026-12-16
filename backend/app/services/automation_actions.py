@@ -46,7 +46,8 @@ async def template_vars(rule: dict, ev: dict, lang: str) -> dict:
     from app.services import schedules as core
     t = await fetchrow("SELECT name FROM tenants WHERE id=$1", ev["tenant_id"])
     d = ev.get("data") or {}
-    unit = ((EVENTS.get(ev["type"]) or {}).get("value") or {}).get("unit", "")
+    # AUTO_CHAIN_V1: pravilo u lancu nasledjuje podatke (npr. CPU 95%) dogadjaja koji je pokrenuo lanac
+    unit = ((EVENTS.get(d.get("rootEvent") or ev["type"]) or {}).get("value") or {}).get("unit", "")
     val = ""
     if d.get("value") is not None:
         v = d["value"]
@@ -55,6 +56,9 @@ async def template_vars(rule: dict, ev: dict, lang: str) -> dict:
         val = str(d["container"])
     res = ev.get("resource_name") or ""
     evl = event_label(ev["type"], lang)
+    if d.get("rootEvent") and d.get("ruleName"):
+        ok = ("successful", "failed") if lang == "en" else ("uspešno", "neuspešno")
+        evl += f" – {d['ruleName']} ({ok[0 if d.get('ruleOk') else 1]})"
     tname = t["name"] if t else ""
     now = core.now_local()
     msg = f"[{tname}] {evl}" + (f": {res}" if res else "") + (f" ({val})" if val else "")

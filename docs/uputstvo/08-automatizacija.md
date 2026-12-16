@@ -92,6 +92,30 @@ Ako se obriše skripta pravila, pravilo se briše. Ako se obriše server koji je
 se iz koraka; pravilo čiji korak ostane bez ijednog servera se briše. Ako se obriše resurs koji
 pravilo prati, uklanja se iz pravila; pravilo kome je to bio jedini resurs se briše.
 
+## Ulančavanje pravila
+
+Pravilo može da se pokrene **kad se završi drugo pravilo**. U formi izaberi događaj **Pravilo
+završeno** (grupa „Automatizacija“), pa **Posle pravila** i ishod: **uspešno**, **neuspešno** ili
+**uspešno ili neuspešno**. Primer: „Restart kontejnera“ ne uspe → pravilo „Javi dežurnom“ šalje
+poruku i pokreće skriptu na istom serveru.
+
+- Pravilo u lancu radi na **resursu koji je pokrenuo prethodno pravilo**: „server događaja“ je isti
+  server, a prenose se i vrednost (npr. CPU 95%) i kontejner. Ceo lanac prati istu vrstu resursa, pa
+  se događaj prvog pravila ne može promeniti na drugu vrstu dok pravila iza njega koriste „server
+  događaja“.
+- Neuspešno je pravilo kome bar jedan korak nije uspeo ili koje je prekinuto restartom Server
+  Managera. **Preskočeno ili otkazano pravilo ne pokreće sledeće** (cooldown, ograničenje na sat,
+  vremenski prozor, predugo zauzet server, oporavak pre isteka).
+- Lanac može imati najviše **5 pravila** i ne može da napravi petlju; forma to odbija i ispisuje
+  pravila koja bi je napravila. Cooldown i ograničenje na sat važe za svako pravilo posebno.
+- U listi pravilo u lancu ima bedž **„posle: …“** (zelen = uspešno, žut = neuspešno, plav = oba, siv =
+  prethodno pravilo je isključeno). Tab **Događaji** pokazuje ceo lanac koji je doveo do pravila.
+- **Brisanje** pravila iza kog ima drugih nudi izbor: **samo ovo pravilo** (sledeća ostaju, ali se
+  isključuju i dobijaju oznaku **„fali okidač“** dok im se ne izabere novi) ili **ceo lanac** od tog
+  pravila nadalje. Isto „fali okidač“ nastaje kad se prethodno pravilo obriše zajedno sa skriptom ili
+  serverom.
+- Pravilo iza kog je pravilo sa restartom ili gašenjem menja i briše samo superadmin.
+
 ## Restart i gašenje
 
 Pravilo sa korakom restart ili gašenje može da sačuva, menja i briše **samo superadmin**; operater
@@ -109,6 +133,10 @@ ga vidi sa katancem i može samo da ga uključi ili isključi.
 - **Prava:** Proxmox token mora imati `VM.PowerMgmt` i `Sys.PowerMgmt` (token samo za čitanje nije
   dovoljan). ESXi VM mora imati pokrenut VMware Tools, a besplatna ESXi licenca ne dozvoljava
   upravljanje preko API-ja. Prava se proveravaju pre gašenja prvog VM-a.
+- **Nestanak struje:** za hipervizore je pouzdanije da sami prate UPS (npr. NUT) i sami se gase, jer to
+  radi i kad Server Manager ne radi. Takvom hipervizoru ne pravi i pravilo za gašenje. Gašenje i
+  restart Proxmox, ESXi i Hyper-V hostova iz pravila još nisu provereni na pravoj opremi — prvo
+  isprobaj na hostu koji nije bitan.
 - **Hyper-V:** VM-ove sprema sam host po njihovom „Automatic Stop Action“ (Save ili Shut down). Ako
   je neki uključen VM podešen na „Turn off“, korak se ne izvršava.
 - **Server Manager ne može da restartuje ni ugasi server na kome radi, ni hipervizor na kome je
@@ -129,7 +157,8 @@ pve-01.
   Dok je vrednost iznad praga, pravilo se ponavlja najviše jednom u toku cooldown-a.
 - Cooldown se računa po serveru na kome se desio događaj: pravilo za „Svi serveri“ može da se
   pokrene za više servera zaredom, i kada se skripta izvršava na istom izabranom serveru.
-- Izvršavanje koje je pokrenula automatizacija ne može da pokrene drugo pravilo (nema petlji).
+- Skripta koju je pokrenula automatizacija ne okida pravila „izvršavanje neuspešno“. Jedno pravilo
+  pokreće drugo samo kroz događaj „Pravilo završeno“ (vidi „Ulančavanje pravila“).
 - Za vreme patchinga i restarta iz automatizacije pravila za taj server se ne pokreću: ni „offline“ i „oporavio se“
   (restart posle ažuriranja), ni CPU, RAM i disk (povišena potrošnja tokom ažuriranja je
   očekivana).

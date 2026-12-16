@@ -40,6 +40,8 @@
 # conditions.notifyFail (podrazumevano True, AUTO_POWER_V1): mejl primaocima alarma kad pravilo ne uspe,
 # bude prekinuto restartom aplikacije ili se preskoci jer je server predugo zauzet; za pravilo sa
 # destruktivnom akcijom mejl se salje uvek (_report_failure).
+# conditions.afterRuleId/afterResult (AUTO_CHAIN_V1): pravilo se pokrece kad se zavrsi drugo pravilo
+# (dogadjaj automation.rule_done, services/automation_chain.py).
 # Brisanje resursa (njegov delete_action u auditu) sklanja ga iz obuhvata pravila; pravilo kome
 # je to bio jedini resurs brise se (kao patching politike, PATCH_MULTI_V1).
 #
@@ -354,6 +356,7 @@ async def _run_steps(rule: dict, ev: dict, event_id, actions: list, start: int =
     await _set_result(event_id, rid, steps=steps, result="fired" if ok else "error")
     if not ok:
         _report_failure(rule, ev, actions, steps)
+    await automation_chain.notify_done(rule, ev, ok)     # AUTO_CHAIN_V1
 
 
 def _report_failure(rule: dict, ev: dict, actions: list, steps: list, reason: str | None = None):
@@ -508,6 +511,7 @@ async def recover_pending():
                 rule = await fetchrow("SELECT * FROM automation_rules WHERE id=$1", res["ruleId"]) if res.get("result") == "running" else None
                 if rule:
                     _report_failure(dict(rule), ev, actions_of(rule), res.get("steps") or [], "interrupted")
+                    await automation_chain.notify_done(dict(rule), ev, False)
     except Exception as e:
         logger.error(f"Automatizacija: oznacavanje prekinutih pravila: {e}")
     try:
@@ -532,13 +536,20 @@ async def _process(ev: dict):
             """SELECT r.* FROM automation_rules r LEFT JOIN automation_groups g ON g.id = r.group_id
                 WHERE r.tenant_id=$1 AND r.event_type=$2 AND r.enabled AND (g.id IS NULL OR g.enabled)
                   AND (cardinality(r.resource_ids) = 0 OR $3::uuid = ANY(r.resource_ids))
-                ORDER BY r.name""", ev["tenant_id"], ev["type"], ev["resource_id"])
+                  AND ($4::text IS NULL OR r.conditions->>'afterRuleId' = $4)
+                ORDER BY r.name""", ev["tenant_id"], ev["type"], ev["resource_id"],
+            ev["data"].get("ruleId") if ev["type"] == automation_chain.CHAIN_EVENT else None)
         results, now_fire, delayed, cancel_rows = [], [], [], []
         for r in rules:
             r = dict(r)
             rid = str(r["id"])
             base = {"ruleId": rid, "ruleName": r["name"]}
             conds = _j(r["conditions"], {})
+            if ev["type"] == automation_chain.CHAIN_EVENT:      # AUTO_CHAIN_V1: ishod prethodnog, petlja, duzina
+                no = automation_chain.miss(rid, conds, ev["data"])
+                if no:
+                    results.append({**base, "result": no[0], "reason": no[1]})
+                    continue
             miss = _value_miss(ev_def, conds, ev["data"])
             pend = await fetchrow("SELECT id, event_id, rule_id, kind FROM automation_pending WHERE rule_id=$1 AND resource_key=$2",
                                   rid, ev["resource_id"] or "")
@@ -639,6 +650,7 @@ async def _purge(action, tid, resource_type, rid, name, rtypes: list, refs: list
         logger.warning(f"Ciscenje pravila posle {action}: {e}")
         return
     seen = set()
+    await automation_chain.orphan(tid, dropped)      # AUTO_CHAIN_V1: pravila iza obrisanih
     for d in dropped:
         if d["id"] in seen:
             continue
@@ -648,5 +660,6 @@ async def _purge(action, tid, resource_type, rid, name, rtypes: list, refs: list
 
 
 from app.services import event_catalog  # noqa: E402,F401  -- registracije postojecih modula
+from app.services import automation_chain  # noqa: E402  -- AUTO_CHAIN_V1: dogadjaj "Pravilo zavrseno"
 from app.services import automation_actions  # noqa: E402,F401  -- AUTO_STEPS_V1: sacekaj, webhook, mejl
 from app.services import automation_power  # noqa: E402,F401  -- AUTO_POWER_V1: restart, gasenje, Docker, provera patchinga

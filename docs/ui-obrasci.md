@@ -170,6 +170,11 @@ Svaka lista ima isti raspored:
   border-gray-800 bg-gray-900/40 p-3` — redni broj u krugu, `Select` vrste i dugmad gore/dole/ukloni
   (`btn-ghost`), ispod polja te vrste; „Dodaj korak“ je `btn-secondary` preko cele širine. Korak sa
   restartom ili gašenjem nikad nema unapred izabran server (AUTO_POWER_V1).
+- **Brisanje stavke od koje zavise druge** (pravilo u lancu): `Modal` sa dva radio izbora kao kartice (samo
+  ona / i sve iza nje), uz imena stavki na koje utiče; podrazumevano manje brisanje, a `btn-danger` piše
+  koliko se briše. Bez zavisnih stavki ostaje običan `ConfirmDialog` (AUTO_CHAIN_V1).
+- **Veza sa drugom stavkom u listi**: bedž sa ikonicom ispod naziva (`Link2`, „posle: …“); prekinuta veza
+  je `badge-red` sa `Unlink`, a objašnjenje je u `title`.
 - **Opcija koja je u nekom slučaju obavezna** (npr. „Javi mejlom ako ne uspe“ uz restart): checkbox je
   štikliran i onemogućen, a tekst ispod kaže zašto.
 - **Dugme „Test“** (levo u podnožju, `btn-secondary` sa `FlaskConical`): prikazuje šta bi se

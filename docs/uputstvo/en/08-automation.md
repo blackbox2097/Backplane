@@ -94,6 +94,30 @@ it is removed from the step; a rule whose step is left without any server is del
 the rule watches is deleted, it is removed from the rule; a rule for which it was the only resource
 is deleted.
 
+## Chaining rules
+
+A rule can run **when another rule finishes**. In the form choose the event **Rule finished** (group
+“Automation”), then **After rule** and the outcome: **successfully**, **with a failure** or
+**successfully or not**. Example: “Restart container” fails → the rule “Notify on-call” sends a message
+and runs a script on the same server.
+
+- A rule in a chain works on the **resource that triggered the previous rule**: the “event server” is the
+  same server, and the value (e.g. CPU 95%) and the container are passed on too. The whole chain follows
+  the same kind of resource, so the event of the first rule cannot be changed to another kind while the
+  rules after it use the “event server”.
+- A rule has failed if at least one step failed or if it was interrupted by a Server Manager restart. **A
+  skipped or cancelled rule does not start the next one** (cooldown, hourly limit, time window, server
+  busy for too long, recovery before the time ran out).
+- A chain can have at most **5 rules** and cannot form a loop; the form rejects it and lists the rules
+  that would form it. The cooldown and the hourly limit apply to each rule separately.
+- In the list, a rule in a chain has the badge **“after: …”** (green = successfully, yellow = with a
+  failure, blue = both, gray = the previous rule is off). The **Events** tab shows the whole chain that led
+  to the rule.
+- **Deleting** a rule that has others after it offers a choice: **only this rule** (the next ones stay, but
+  are turned off and marked **“no trigger”** until a new one is chosen) or **the whole chain** from that
+  rule on. “No trigger” also appears when the previous rule is deleted together with a script or a server.
+- A rule followed by a rule with a restart or shutdown is changed and deleted only by a superadmin.
+
 ## Restart and shutdown
 
 A rule with a restart or shutdown step can be saved, changed and deleted **only by a superadmin**; an
@@ -111,6 +135,10 @@ operator sees it with a lock and can only turn it on or off.
 - **Privileges:** the Proxmox token needs `VM.PowerMgmt` and `Sys.PowerMgmt` (a read-only token is not
   enough). An ESXi VM needs VMware Tools running, and the free ESXi license does not allow control
   through the API. Privileges are checked before the first VM is shut down.
+- **Power outage:** it is more reliable for hypervisors to watch the UPS themselves (e.g. NUT) and shut
+  themselves down, because that works even when Server Manager does not. Do not also create a shutdown rule
+  for such a hypervisor. Shutdown and restart of Proxmox, ESXi and Hyper-V hosts from a rule have not yet
+  been verified on real hardware — try it first on a host that does not matter.
 - **Hyper-V:** the host itself handles the VMs by their “Automatic Stop Action” (Save or Shut down).
   If a running VM is set to “Turn off”, the step is not run.
 - **Server Manager cannot restart or shut down the server it runs on, nor the hypervisor that hosts
@@ -130,7 +158,8 @@ server pve-01.
   While the value is above the threshold, the rule repeats at most once per cooldown.
 - The cooldown is counted per server where the event happened: a rule for “All servers” can fire for
   several servers in a row, even when the script runs on the same selected server.
-- An execution started by automation cannot trigger another rule (no loops).
+- A script started by automation does not trigger the “execution failed” rules. One rule starts another
+  only through the event “Rule finished” (see “Chaining rules”).
 - During patching of a server or a restart by automation, the rules for that server are not triggered: neither “offline” and
   “recovered” (restart after the update), nor CPU, RAM and disk (higher usage during an update is
   expected).

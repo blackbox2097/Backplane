@@ -286,7 +286,8 @@ kao `snmp.py`).
     kad neko pravilo okine.
   - Brisanje: akcija brisanja resursa u auditu ga uklanja iz obuhvata (pravilo bez resursa se
     briše); `refs` akcije briše pravila čija akcija pokazuje na obrisanu skriptu ili server.
-  - Izvršavanje koje je pokrenula automatizacija ne okida pravilo ponovo. Za vreme patchinga
+  - Skripta koju je pokrenula automatizacija ne okida pravilo ponovo (pravilo posle pravila ide samo kroz
+    „Ulančavanje“, niže). Za vreme patchinga
     (`details.patching` u auditu, `patch_mute_until` za merenja) pravila servera se ne okidaju.
   - **Čekanja** (AUTO_EVENTS_V2): „traje duže od N min“ (`conditions.forMinutes`) i čekanje na
     zauzet server su redovi `automation_pending` + jednokratni posao u **deljenom APScheduler-u**
@@ -339,6 +340,17 @@ kao `snmp.py`).
     - Rezervacija (`_active`, u memoriji) obuhvata host i povezane VM servere; `server_busy` je vidi kao
       `power`. Restart utišava preko `patch_mute_until`; gašenje preko `quiet()` — `monitor.py` tada u
       audit upisuje `details.automation`, pa događaj ne okida pravila, a mejl ide.
+  - **Ulančavanje** (AUTO_CHAIN_V1, `automation_chain.py`): događaj `automation.rule_done`, pravilo ima
+    `conditions.afterRuleId` i `afterResult` (`any|ok|fail`). `notify_done` ga prijavljuje na kraju
+    `_run_steps` (i za „prekinuto restartom“ = neuspešno), samo ako neko pravilo čeka na to; preskočeno i
+    otkazano ga ne prijavljuju. Resurs i `data` prvog događaja se prenose, uz `ruleId`, `ruleOk`,
+    `rootEvent` i `chain` (pređena pravila). `resource_type` pravila u lancu = vrsta resursa
+    prethodnog (`sync_followers`); koraci se validiraju prema događaju koji pokreće lanac.
+    - Petlja i dužina (`MAX_CHAIN` = 5): `resolve` pri čuvanju, `miss` pri izvršavanju (`data.chain`).
+    - Brisanje: `DELETE …/automation-rules/{id}?chain=true` briše i sva pravila iza; bez toga (i kad
+      pravilo nestane sa skriptom/serverom) `orphan` isključuje sledeća i upisuje `conditions.afterMissing`.
+      Svako novo mesto koje briše pravila mora da pozove `orphan`.
+    - Pravilo iza kog je destruktivno pravilo menja i briše samo superadmin (`_guard_destructive`).
   - **Mejl o neuspehu** (`events._report_failure` → `automation_actions.send_failure`): greška,
     prekid restartom aplikacije ili preskakanje zbog zauzetog servera. `conditions.notifyFail`
     (podrazumevano `true`) važi za pravila bez destruktivne akcije; za ostala se šalje uvek.

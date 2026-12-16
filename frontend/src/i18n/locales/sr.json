@@ -847,7 +847,13 @@
       "maxPerHourHint": "Pravilo okida najviše toliko puta na sat, preko toga se preskače (zaštita kad npr. padne ceo tenant).",
       "notifyFail": "Javi mejlom ako ne uspe",
       "notifyFailHint": "Primaocima alarma, odmah: koji korak, na kom serveru i zašto.",
-      "notifyFailAlways": "Za pravilo sa restartom ili gašenjem mejl se šalje uvek: koji korak, na kom serveru i zašto."
+      "notifyFailAlways": "Za pravilo sa restartom ili gašenjem mejl se šalje uvek: koji korak, na kom serveru i zašto.",
+      "after": "Posle pravila",
+      "afterResult": "Kad se završi",
+      "chooseRule": "— Izaberi pravilo —",
+      "afterRequired": "Izaberi pravilo posle kojeg se ovo pokreće",
+      "noOtherRules": "Nema drugog pravila posle kojeg bi ovo moglo da se pokrene.",
+      "afterHint": "Pravilo radi na istom resursu na kome se desio događaj prethodnog pravila. Ako je prethodno preskočeno ili otkazano, ovo se ne pokreće. Lanac može imati najviše 5 pravila."
     },
     "count_one": "{{count}} pravilo u {{tenant}}",
     "count_few": "{{count}} pravila u {{tenant}}",
@@ -901,13 +907,17 @@
         "pool_problem": "Problem sa pool-om/volumenom",
         "pool_ok": "Pool/volumen ponovo u redu",
         "alert": "Upozorenje sa NAS-a"
+      },
+      "automation": {
+        "rule_done": "Pravilo završeno"
       }
     },
     "res": {
       "server": "Serveri",
       "network_device": "Mrežni uređaji",
       "ups": "UPS",
-      "nas": "NAS"
+      "nas": "NAS",
+      "automation_rule": "Automatizacija"
     },
     "allOf": "Svi — {{what}}",
     "events": "Događaji",
@@ -944,7 +954,10 @@
         "disabled": "pravilo isključeno",
         "ratelimit": "ograničenje na sat",
         "interrupted": "prekinuto restartom aplikacije",
-        "power": "restart ili gašenje u toku"
+        "power": "restart ili gašenje u toku",
+        "chain": "petlja ili predugačak lanac",
+        "after_ok": "prethodno pravilo je uspelo",
+        "after_fail": "prethodno pravilo nije uspelo"
       }
     },
     "days": [
@@ -1075,6 +1088,24 @@
       "all": "svi — {{what}} ({{count}})",
       "perHour": "najviše {{n}} puta na sat",
       "hv": "prvo se gase VM-ovi (sada uključeno: {{vms}}, rok {{min}} min)"
+    },
+    "after": {
+      "any": "uspešno ili neuspešno",
+      "ok": "uspešno",
+      "fail": "neuspešno",
+      "badge": "posle: {{name}}",
+      "missing": "fali okidač",
+      "missingHint": "Pravilo „{{name}}“ posle kojeg se ovo pokretalo je obrisano. Izaberi novo u izmeni, pa uključi pravilo.",
+      "prevOff": "to pravilo je isključeno",
+      "destructive": "Pokreće pravilo sa restartom ili gašenjem — menja ga samo superadmin",
+      "deleteMsg": "Posle pravila „{{name}}“ pokreću se i druga pravila. Šta da se obriše?",
+      "deleteOne": "Samo ovo pravilo",
+      "deleteOneHint": "Ostaju, ali se isključuju jer im fali okidač: {{names}}",
+      "deleteChain": "Ceo lanac od ovog pravila",
+      "deleteChainHint": "Briše se: {{names}}",
+      "deleteN_one": "Obriši {{count}} pravilo",
+      "deleteN_few": "Obriši {{count}} pravila",
+      "deleteN_other": "Obriši {{count}} pravila"
     }
   },
   "schedule": {

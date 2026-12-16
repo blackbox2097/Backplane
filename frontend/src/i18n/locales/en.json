@@ -829,7 +829,13 @@
       "maxPerHourHint": "The rule runs at most this many times per hour, above that it is skipped (protection when e.g. a whole tenant goes down).",
       "notifyFail": "Send an email if it fails",
       "notifyFailHint": "To the alert recipients, immediately: which step, on which server and why.",
-      "notifyFailAlways": "For a rule with a restart or shutdown the email is always sent: which step, on which server and why."
+      "notifyFailAlways": "For a rule with a restart or shutdown the email is always sent: which step, on which server and why.",
+      "after": "After rule",
+      "afterResult": "When it finishes",
+      "chooseRule": "— Choose a rule —",
+      "afterRequired": "Choose the rule this one runs after",
+      "noOtherRules": "There is no other rule this one could run after.",
+      "afterHint": "The rule works on the same resource as the event of the previous rule. If the previous rule was skipped or cancelled, this one does not run. A chain can have at most 5 rules."
     },
     "count_one": "{{count}} rule in {{tenant}}",
     "count_other": "{{count}} rules in {{tenant}}",
@@ -881,13 +887,17 @@
         "pool_problem": "Pool/volume problem",
         "pool_ok": "Pool/volume OK again",
         "alert": "Alert from NAS"
+      },
+      "automation": {
+        "rule_done": "Rule finished"
       }
     },
     "res": {
       "server": "Servers",
       "network_device": "Network devices",
       "ups": "UPS",
-      "nas": "NAS"
+      "nas": "NAS",
+      "automation_rule": "Automation"
     },
     "allOf": "All — {{what}}",
     "events": "Events",
@@ -924,7 +934,10 @@
         "disabled": "rule turned off",
         "ratelimit": "hourly limit",
         "interrupted": "interrupted by an application restart",
-        "power": "restart or shutdown in progress"
+        "power": "restart or shutdown in progress",
+        "chain": "loop or chain too long",
+        "after_ok": "the previous rule succeeded",
+        "after_fail": "the previous rule failed"
       }
     },
     "days": [
@@ -1053,6 +1066,23 @@
       "all": "all — {{what}} ({{count}})",
       "perHour": "at most {{n}} times per hour",
       "hv": "VMs are shut down first (running now: {{vms}}, timeout {{min}} min)"
+    },
+    "after": {
+      "any": "successfully or not",
+      "ok": "successfully",
+      "fail": "with a failure",
+      "badge": "after: {{name}}",
+      "missing": "no trigger",
+      "missingHint": "The rule “{{name}}” this one ran after was deleted. Choose a new one by editing the rule, then turn it on.",
+      "prevOff": "that rule is off",
+      "destructive": "Triggers a rule with a restart or shutdown — only a superadmin changes it",
+      "deleteMsg": "Other rules run after the rule “{{name}}”. What should be deleted?",
+      "deleteOne": "Only this rule",
+      "deleteOneHint": "These stay, but are turned off because they have no trigger: {{names}}",
+      "deleteChain": "The whole chain from this rule",
+      "deleteChainHint": "Deleted: {{names}}",
+      "deleteN_one": "Delete {{count}} rule",
+      "deleteN_other": "Delete {{count}} rules"
     }
   },
   "schedule": {

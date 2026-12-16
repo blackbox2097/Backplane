@@ -96,6 +96,7 @@ LABEL_EN = {
     "nas.pool_problem": "Pool/volume problem",
     "nas.pool_ok": "Pool/volume OK again",
     "nas.alert": "Alert from NAS",
+    "automation.rule_done": "Rule finished",
 }
 
 

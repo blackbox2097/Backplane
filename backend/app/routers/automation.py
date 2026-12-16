@@ -7,6 +7,8 @@
 # AUTO_STEPS_V1: actions = koraci redom (onError, targets po koraku), conditions.maxPerHour,
 # zastita destruktivnih akcija (samo superadmin cuva/menja/brise; operater samo ukljucuje/iskljucuje
 # kroz /enabled), dugme "Test" (/automation-rules/test -- plan bez izvrsavanja).
+# AUTO_CHAIN_V1: pravilo posle pravila (conditions.afterRuleId/afterResult), brisanje sa celim lancem
+# (DELETE ?chain=true); provere lanca su u services/automation_chain.py.
 import re
 
 import asyncpg
@@ -16,6 +18,7 @@ from app.database import fetch, fetchrow
 from app.services.auth import get_current_user, check_tenant_perm
 from app.services.audit import log_event
 from app.services import events
+from app.services import automation_chain as chains
 
 router = APIRouter(prefix="/api/tenants", tags=["automation"])
 
@@ -32,6 +35,7 @@ class RuleIn(BaseModel):
     cooldownMinutes: int = 15
     enabled: bool = True
     groupId: str | None = None
+    ruleId: str | None = None            # samo za /test: pravilo koje se menja (provera petlje)
 
     @field_validator("cooldownMinutes")
     @classmethod
@@ -46,13 +50,19 @@ class RuleIn(BaseModel):
         return None if v == "" else v
 
 
-async def _validate(tid: str, body: RuleIn) -> tuple[str, dict, list]:
+async def _validate(tid: str, body: RuleIn, rid: str | None = None) -> tuple[str, dict, list]:
     body.name = (body.name or "").strip()[:100]
     if not body.name:
         raise HTTPException(400, "Naziv je obavezan")
     ev = events.EVENTS.get(body.eventType)
     if not ev:
         raise HTTPException(400, "Nepoznat dogadjaj")
+    chain = {}
+    if body.eventType == chains.CHAIN_EVENT:     # AUTO_CHAIN_V1: ev = dogadjaj koji pokrece ceo lanac
+        try:
+            ev, chain = await chains.resolve(tid, rid, body.name, body.conditions or {})
+        except ValueError as e:
+            raise HTTPException(400, str(e))
     rtype = ev["resource"]
     ids = list(dict.fromkeys(body.resourceIds))
     if ids:
@@ -60,7 +70,7 @@ async def _validate(tid: str, body: RuleIn) -> tuple[str, dict, list]:
         n = await fetch(f"SELECT id FROM {tbl} WHERE tenant_id=$1 AND id = ANY($2::uuid[])", tid, ids)
         if len(n) != len(ids):
             raise HTTPException(400, "Jedan ili vise izabranih resursa ne postoji")
-    conds = {}
+    conds = {**chain}
     if ev.get("value"):
         th = body.conditions.get("threshold")
         lo, hi = ev["value"].get("min", 1), ev["value"].get("max", 100)
@@ -115,6 +125,11 @@ async def _validate(tid: str, body: RuleIn) -> tuple[str, dict, list]:
     if body.groupId and not await fetchrow("SELECT 1 FROM automation_groups WHERE id=$1 AND tenant_id=$2",
                                            body.groupId, tid):
         raise HTTPException(400, "Grupa nije pronadjena")
+    if rid:
+        try:
+            await chains.check_followers(tid, rid, ev["type"], rtype)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
     return rtype, conds, acts
 
 
@@ -144,6 +159,7 @@ async def _rows(tid: str, rid: str | None = None) -> list[dict]:
             tt = (events.ACTIONS.get(a.get("type")) or {}).get("targets")
             if tt and isinstance(a.get("targets"), list):
                 by_type.setdefault(tt, set()).update(a["targets"])
+    allr = await chains.load(tid)      # AUTO_CHAIN_V1
     names = {}
     for rt, ids in by_type.items():
         names.update(await events.resource_names(rt, list(ids)))
@@ -163,6 +179,16 @@ async def _rows(tid: str, rid: str | None = None) -> list[dict]:
                 a["secretRef"] = f"{r['id']}:{i}"
             acts.append(a)
         r["actions"] = acts
+        me = str(r["id"])
+        r["root_event"] = chains.root_event(allr, me) if me in allr else r["event_type"]
+        r["chain_destructive"] = any(events.is_destructive(events.actions_of(allr[f])) for f in chains.followers(allr, me))
+        r["after"] = None
+        if r["event_type"] == chains.CHAIN_EVENT:
+            prev = allr.get(r["conditions"].get("afterRuleId"))
+            r["after"] = {"id": prev["id"] if prev else None, "missing": not prev,
+                          "name": prev["name"] if prev else r["conditions"].get("afterMissing"),
+                          "enabled": bool(prev and prev["enabled"]),
+                          "result": r["conditions"].get("afterResult") or "any"}
     return out
 
 
@@ -277,11 +303,15 @@ async def _guard_destructive(tid: str, rid: str | None, acts: list | None, user:
     old = await fetchrow("SELECT actions FROM automation_rules WHERE id=$1 AND tenant_id=$2", rid, tid) if rid else None
     if events.is_destructive(acts or []) or (old and events.is_destructive(events.actions_of(old))):
         raise HTTPException(403, "Pravilo sa restartom ili gasenjem moze da menja samo superadmin")
+    if rid:     # AUTO_CHAIN_V1: okidac pravila na pocetku lanca odlucuje i kad se gasi server iza njega
+        rules = await chains.load(tid)
+        if any(events.is_destructive(events.actions_of(rules[f])) for f in chains.followers(rules, rid)):
+            raise HTTPException(403, "Pravilo pokrece pravilo sa restartom ili gasenjem -- moze da ga menja samo superadmin")
 
 
 async def _save(tid: str, rid: str | None, body: RuleIn, req: Request, user: dict):
     await check_tenant_perm(tid, user, "perm_scripts_manage")
-    rtype, conds, acts = await _validate(tid, body)
+    rtype, conds, acts = await _validate(tid, body, rid)
     await _guard_destructive(tid, rid, acts, user)
     vals = (body.name, body.eventType, rtype, list(dict.fromkeys(body.resourceIds)), conds,
             acts, body.cooldownMinutes, body.enabled, body.groupId)
@@ -298,6 +328,8 @@ async def _save(tid: str, rid: str | None, body: RuleIn, req: Request, user: dic
                       resource_ids, conditions, actions, cooldown_minutes, enabled, group_id)
                VALUES ($1,$2,$3,$4,$5,$6::uuid[],$7::jsonb,$8::jsonb,$9,$10,$11) RETURNING id, name""",
             tid, user["id"], *vals)
+    if rid:
+        await chains.sync_followers(tid, rid, rtype)
     await log_event("automation.rule_update" if rid else "automation.rule_create",
                     user_id=user["id"], username=user.get("username"), tenant_id=tid, ip_address=_ip(req),
                     resource_type="automation_rule", resource_id=str(row["id"]),
@@ -323,6 +355,8 @@ class EnabledIn(BaseModel):
 async def set_rule_enabled(tid: str, rid: str, body: EnabledIn, req: Request, user=Depends(get_current_user)):
     """Prekidac u listi -- jedino sto operater sme kod pravila sa destruktivnom akcijom."""
     await check_tenant_perm(tid, user, "perm_scripts_manage")
+    if body.enabled and not await chains.has_trigger(tid, rid):
+        raise HTTPException(400, "Pravilu fali okidac -- izaberi pravilo posle kojeg se pokrece")
     row = await fetchrow("UPDATE automation_rules SET enabled=$3 WHERE id=$1 AND tenant_id=$2 RETURNING id, name, event_type",
                          rid, tid, body.enabled)
     if not row:
@@ -335,9 +369,10 @@ async def set_rule_enabled(tid: str, rid: str, body: EnabledIn, req: Request, us
 
 @router.post("/{tid}/automation-rules/test")
 async def test_rule(tid: str, body: RuleIn, user=Depends(get_current_user)):
-    """Dugme "Test": sta bi pravilo izvrsilo, kojim redom i na kojim serverima -- bez izvrsavanja."""
+    """Dugme "Test": sta bi pravilo izvrsilo, kojim redom i na kojim serverima -- bez izvrsavanja.
+    Nista ne pokrece ni pravila iza njega."""
     await check_tenant_perm(tid, user, "perm_scripts_manage")
-    rtype, conds, acts = await _validate(tid, body)
+    rtype, conds, acts = await _validate(tid, body, body.ruleId)
     ids = list(dict.fromkeys(body.resourceIds))
     if ids:
         names = await events.resource_names(rtype, ids)
@@ -349,17 +384,22 @@ async def test_rule(tid: str, body: RuleIn, user=Depends(get_current_user)):
 
 
 @router.delete("/{tid}/automation-rules/{rid}")
-async def delete_rule(tid: str, rid: str, req: Request, user=Depends(get_current_user)):
+async def delete_rule(tid: str, rid: str, req: Request, chain: bool = False, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_scripts_manage")
-    await _guard_destructive(tid, rid, None, user)
-    row = await fetchrow(
-        "DELETE FROM automation_rules WHERE id=$1 AND tenant_id=$2 RETURNING id, name", rid, tid)
-    if not row:
+    rules = await chains.load(tid)
+    if rid not in rules:
         raise HTTPException(404, "Pravilo nije pronadjeno")
-    await log_event("automation.rule_delete", user_id=user["id"], username=user.get("username"),
-                    tenant_id=tid, ip_address=_ip(req),
-                    resource_type="automation_rule", resource_id=rid, details={"name": row["name"]})
-    return {"ok": True}
+    ids = [rid] + (chains.followers(rules, rid) if chain else [])
+    for x in ids:
+        await _guard_destructive(tid, x, None, user)
+    rows = await fetch("DELETE FROM automation_rules WHERE id = ANY($1::uuid[]) AND tenant_id=$2 RETURNING id, name", ids, tid)
+    who = {"user_id": user["id"], "username": user.get("username"), "ip_address": _ip(req)}
+    for r in rows:
+        extra = {} if str(r["id"]) == rid else {"deletedWith": rules[rid]["name"]}
+        await log_event("automation.rule_delete", tenant_id=tid, resource_type="automation_rule",
+                        resource_id=str(r["id"]), details={"name": r["name"], **extra}, **who)
+    await chains.orphan(tid, rows, **who)
+    return {"ok": True, "deleted": len(rows)}
 
 
 # ── Odvojena istorija automatizovanih izvrsavanja ───────────────────────────
