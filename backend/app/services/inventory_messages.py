@@ -15,13 +15,20 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "ID vec ima drugi uredjaj": ("ID već ima drugi uređaj", "Another device already has this ID"),
     "Naziv vec postoji u spisku": ("Naziv već postoji u spisku", "The name already exists in the list"),
     "Stavka nije pronadjena": ("Stavka nije pronađena", "Item not found"),
-    "Stavka se koristi na uredjajima -- spoji je sa drugom": ("Stavka se koristi na uređajima — spoji je sa drugom", "The item is used by devices — merge it with another one"),
+    "Stavka se koristi -- spoji je sa drugom": ("Stavka se koristi — spoji je sa drugom", "The item is in use — merge it with another one"),
     "Stavka moze da se spoji samo sa drugom stavkom istog spiska": ("Stavka može da se spoji samo sa drugom stavkom istog spiska", "An item can only be merged with another item of the same list"),
     "Fajl nema redova za uvoz": (None, "The file has no rows to import"),
     "Fajl ima previse redova": ("Fajl ima previše redova", "The file has too many rows"),
     "Uvoz nije uradjen: neki redovi imaju gresku. Ponovo otvori fajl": ("Uvoz nije urađen: neki redovi imaju grešku. Ponovo otvori fajl", "Nothing was imported: some rows have an error. Open the file again"),
     "Uredjaj je u medjuvremenu promenjen": ("Uređaj je u međuvremenu promenjen", "The device has been changed in the meantime"),
     "Uredjaj je promenjen posle pregleda": ("Uređaj je promenjen posle pregleda", "The device was changed after the preview"),
+    "Oznaka moze imati samo slova A-Z, najvise 6": ("Oznaka može imati samo slova A–Z, najviše 6", "A code can contain only the letters A–Z, 6 at most"),
+    "Dve vrste ne mogu imati istu oznaku": (None, "Two types cannot have the same code"),
+    # -- rezervni delovi (INVENTORY_PARTS_V1)
+    "Deo nije pronadjen": ("Deo nije pronađen", "Part not found"),
+    "Deo je u medjuvremenu promenjen -- otvori ga ponovo": ("Deo je u međuvremenu promenjen — otvori ga ponovo", "The part was changed in the meantime — open it again"),
+    "Kolicina mora biti ceo broj": ("Količina mora biti ceo broj, veći od nule", "The quantity must be a whole number greater than zero"),
+    "Nepoznata vrsta promene": (None, "Unknown kind of change"),
     # -- revers i razduzenje (INVENTORY_DOCS_V1)
     "Dokument nije pronadjen": ("Dokument nije pronađen", "Document not found"),
     "Dokument je vec ponisten": ("Dokument je već poništen", "The document is already void"),
@@ -36,6 +43,7 @@ EXACT: dict[str, tuple[str | None, str]] = {
 }
 
 PATTERNS = [
+    (r"Na stanju je samo (\d+)", "Na stanju je samo {0}", "Only {0} in stock"),
     # INVENTORY_DOCS_V1
     (r"Uredjaj (.+) je otpisan", "Uređaj {0} je otpisan", "Device {0} is retired"),
     (r"Uredjaj (.+) je zaduzen na drugog korisnika -- prvo ga razduzi", "Uređaj {0} je zadužen na drugog korisnika — prvo ga razduži", "Device {0} is assigned to another user — return it first"),

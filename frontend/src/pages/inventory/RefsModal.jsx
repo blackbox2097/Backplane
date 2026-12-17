@@ -1,4 +1,4 @@
-// src/pages/inventory/RefsModal.jsx -- INVENTORY_V1: spiskovi (osobe, mesta, lokacije, odeljenja)
+// src/pages/inventory/RefsModal.jsx -- INVENTORY_V1: spiskovi (osobe, mesta, lokacije, odeljenja) i oznake vrsta u ID-u
 import React, { useState } from 'react';
 import { Check, GitMerge, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -7,7 +7,35 @@ import { Alert, Modal, Select } from '../../components/ui';
 
 const KINDS = ['person', 'place', 'location', 'department'];
 
-export default function RefsModal({ base, refs, canManage, reload, onClose }) {
+// INVENTORY_KINDS_V1: svaka firma moze da ima svoje oznake vrsta u ID-u
+function Codes({ base, codes, canManage, reload }) {
+  const { t } = useTranslation();
+  const [f, setF] = useState(codes);
+  const [msg, setMsg] = useState(null);   // { type, message }
+  const save = async () => {
+    setMsg(null);
+    try { setF((await api.put(`${base}/codes`, f)).data); await reload(); setMsg({ type: 'success', message: t('inventory.codes.saved') }); } catch (e) {
+      setMsg({ type: 'error', message: e.response?.data?.detail || t('inventory.saveError') });
+    }
+  };
+  return (
+    <div className="space-y-3">
+      {msg && <Alert {...msg} onClose={() => setMsg(null)} />}
+      <p className="text-xs text-gray-500">{t('inventory.codes.hint')}</p>
+      <div className="grid grid-cols-3 gap-3">
+        {Object.keys(f).map(k => (
+          <div key={k}>
+            <label className="label">{t(`inventory.kind.${k}`)}</label>
+            <input className="input uppercase" value={f[k]} maxLength={6} placeholder={k} disabled={!canManage} onChange={e => setF({ ...f, [k]: e.target.value.toUpperCase() })} />
+          </div>
+        ))}
+      </div>
+      {canManage && <div className="flex justify-end"><button className="btn-primary" onClick={save}>{t('common.save')}</button></div>}
+    </div>
+  );
+}
+
+export default function RefsModal({ base, refs, codes, canManage, reload, onClose }) {
   const { t } = useTranslation();
   const [kind, setKind] = useState('person');
   const [query, setQuery] = useState('');
@@ -37,7 +65,9 @@ export default function RefsModal({ base, refs, canManage, reload, onClose }) {
               {t(`inventory.refs.${k}`)} ({refs.filter(r => r.kind === k).length})
             </button>
           ))}
+          {codes && <button onClick={() => { setKind('codes'); setError(''); }} className={kind === 'codes' ? 'btn-primary py-1 px-2.5 text-xs' : 'btn-secondary py-1 px-2.5 text-xs'}>{t('inventory.codes.title')}</button>}
         </div>
+        {kind === 'codes' ? <Codes base={base} codes={codes} canManage={canManage} reload={reload} /> : <>
         {error && <Alert type="error" message={error} onClose={() => setError('')} />}
         <div className="flex gap-2">
           <div className="relative flex-1">
@@ -79,6 +109,7 @@ export default function RefsModal({ base, refs, canManage, reload, onClose }) {
             </div>
           ))}
         </div>
+        </>}
       </div>
     </Modal>
   );

@@ -10,19 +10,30 @@
 import re
 from datetime import date
 
-KINDS = ("LT", "DT", "SR")
+# INVENTORY_KINDS_V1 (17.12.2026): polja koja ima svaka vrsta, pored zajednickih. Oznaka vrste u bazi je stalna;
+# oznaka u ID-u moze da se promeni po tenantu (inv_company.codes). Isti spisak je u frontend/src/utils/inventoryKinds.js.
+_PC, _PRINT = ("cpu", "ram", "disk", "os"), ("printTech", "color", "paper", "toner")
+SPECS = {"LT": _PC, "DT": _PC, "SR": _PC, "MN": ("screenSize", "resolution"), "PR": _PRINT, "SC": ("scanType", "paper"),
+         "MF": _PRINT, "UP": ("power", "batteryType", "batteryOn"), "NS": ("bays", "disk")}
+KINDS = tuple(SPECS)
+SPEC_FIELDS = tuple(dict.fromkeys(f for s in SPECS.values() for f in s))
+DATES = {"enteredOn": "entered_on", "batteryOn": "battery_on"}
 STATUSES = ("assigned", "free", "service", "retired")
 REF_KINDS = ("person", "place", "location", "department")
 TEXTS = {"assetId": "asset_id", "manufacturer": "manufacturer", "model": "model", "serialNumber": "serial_number",
-         "cpu": "cpu", "ram": "ram", "disk": "disk", "os": "os", "notes": "notes"}
-FIELDS = (*TEXTS, "kind", "status", "holder", "holderKind", "location", "department", "enteredOn")
-ASSET_RE = re.compile(r"^(\d{6})(LT|DT|SR)-(\d{3,})$", re.I)
+         "cpu": "cpu", "ram": "ram", "disk": "disk", "os": "os", "screenSize": "screen_size", "resolution": "resolution",
+         "printTech": "print_tech", "color": "color", "paper": "paper", "toner": "toner", "scanType": "scan_type",
+         "power": "power", "batteryType": "battery_type", "bays": "bays", "notes": "notes"}
+FIELDS = (*TEXTS, "kind", "status", "holder", "holderKind", "location", "department", *DATES)
+ASSET_RE = re.compile(r"^(\d{6})([A-Z]{1,6})-(\d{3,})$", re.I)
 MAX_ROWS = 5000
 
 SELECT = """
     SELECT d.id, d.asset_id AS "assetId", d.kind, d.status, h.name AS holder, h.kind AS "holderKind",
            l.name AS location, p.name AS department, d.manufacturer, d.model,
            d.serial_number AS "serialNumber", d.cpu, d.ram, d.disk, d.os,
+           d.screen_size AS "screenSize", d.resolution, d.print_tech AS "printTech", d.color, d.paper, d.toner,
+           d.scan_type AS "scanType", d.power, d.battery_type AS "batteryType", d.battery_on AS "batteryOn", d.bays,
            d.entered_on AS "enteredOn", d.notes, d.created_at AS "createdAt", d.updated_at AS "updatedAt", d.rev
     FROM inv_devices d
     LEFT JOIN inv_refs h ON h.id = d.holder_id
@@ -81,7 +92,7 @@ def normalize(data: dict) -> dict:
                 raise InvError("Nepoznat status uredjaja")
         elif k == "holderKind":
             v = v if v in ("person", "place") else "person"
-        elif k == "enteredOn" and not isinstance(v, date):
+        elif k in DATES and not isinstance(v, date):
             try:
                 v = date.fromisoformat(str(v)[:10]) if v else None
             except ValueError:
@@ -95,6 +106,9 @@ def normalize(data: dict) -> dict:
 def resolve(old: dict | None, data: dict) -> dict:
     """Spaja izmenu sa postojecim zapisom i uskladjuje status sa korisnikom."""
     new = {**{k: None for k in FIELDS}, "kind": "DT", "status": None, **(old or {}), **data}
+    for k in SPEC_FIELDS:
+        if k not in SPECS[new["kind"]]:
+            new[k] = None   # promena vrste: ostaju samo polja koja nova vrsta ima
     if not new["holder"]:
         new["holderKind"] = None
     if not new["status"]:
@@ -155,8 +169,8 @@ async def save(conn, tid: str, data: dict, did: str | None = None, *, imported=F
     holder = await ref_id(conn, tid, new["holderKind"] or "person", new["holder"])
     loc = await ref_id(conn, tid, "location", new["location"])
     dep = await ref_id(conn, tid, "department", new["department"])
-    vals = [*(new[k] for k in TEXTS), new["kind"], new["status"], holder, loc, dep, new["enteredOn"]]
-    cols = [*TEXTS.values(), "kind", "status", "holder_id", "location_id", "department_id", "entered_on"]
+    vals = [*(new[k] for k in TEXTS), new["kind"], new["status"], holder, loc, dep, *(new[k] for k in DATES)]
+    cols = [*TEXTS.values(), "kind", "status", "holder_id", "location_id", "department_id", *DATES.values()]
     if did:
         sets = ", ".join(f"{c}=${i}" for i, c in enumerate(cols, 3))
         await conn.execute(f"UPDATE inv_devices SET {sets}, updated_at=NOW() WHERE tenant_id=$1 AND id=$2", tid, did, *vals)
@@ -183,10 +197,29 @@ async def save(conn, tid: str, data: dict, did: str | None = None, *, imported=F
     return did, changes
 
 
+async def codes(conn, tid: str) -> dict:
+    """Oznaka svake vrste u ID-u; firma moze da ima svoje."""
+    own = await conn.fetchval("SELECT codes FROM inv_company WHERE tenant_id=$1", tid) or {}
+    return {k: own.get(k) or k for k in KINDS}
+
+
+async def save_codes(conn, tid: str, data: dict) -> dict:
+    """Vazi za nove ID-jeve; postojeci ostaju kakvi jesu."""
+    new = {k: (clean(data.get(k)) or k).upper() for k in KINDS}
+    if not all(re.fullmatch(r"[A-Z]{1,6}", v) for v in new.values()):
+        raise InvError("Oznaka moze imati samo slova A-Z, najvise 6")
+    if len(set(new.values())) != len(new):
+        raise InvError("Dve vrste ne mogu imati istu oznaku")
+    await conn.execute(
+        """INSERT INTO inv_company (tenant_id, codes) VALUES ($1,$2)
+           ON CONFLICT (tenant_id) DO UPDATE SET codes=$2, updated_at=NOW()""", tid, {k: v for k, v in new.items() if v != k})
+    return new
+
+
 async def next_asset_id(conn, tid: str, kind: str, day: date) -> str:
     if kind not in KINDS:
         raise InvError("Nepoznata vrsta uredjaja")
-    pre = f"{day:%y%m%d}{kind}-"
+    pre = f"{day:%y%m%d}{(await codes(conn, tid))[kind]}-"
     rows = await conn.fetch("SELECT asset_id FROM inv_devices WHERE tenant_id=$1 AND upper(asset_id) LIKE $2", tid, pre + "%")
     used = [int(m.group(3)) for r in rows if (m := ASSET_RE.match(r["asset_id"]))]
     return f"{pre}{max(used, default=0) + 1:03d}"

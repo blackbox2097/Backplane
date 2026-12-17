@@ -1,14 +1,31 @@
 # 13. Inventory
 
-**Infrastructure → Inventory**: the company's computers (laptop, desktop, server), who uses them and where they
-are. Every tenant has its own inventory. Anyone who sees the tenant can view it; changes require the **Managing
+**Infrastructure → Inventory**: the company's equipment, who uses it and where it is. Every tenant has its own inventory. Anyone who sees the tenant can view it; changes require the **Managing
 the inventory** permission.
+
+## Equipment types
+
+Every type has its own tab, with the number of devices that are not retired:
+
+| Tab | Code in the ID | Specific fields |
+|---|---|---|
+| **Computers** (laptop, desktop) | `LT`, `DT` | CPU, RAM, disk, OS |
+| **Servers** | `SR` | CPU, RAM, disk, OS |
+| **Monitors** | `MN` | screen size, resolution |
+| **Printers** | `PR` | technology, color, paper size, toner |
+| **Scanners** | `SC` | scanner type (flatbed, document scanner…), paper size |
+| **Multifunction** | `MF` | same as printers |
+| **UPS** | `UP` | power, battery type, battery replacement date |
+| **NAS** | `NS` | drive bays, disks |
+
+Common values are suggested for the resolution, technology, color, paper size and scanner type, but you can enter
+anything. If a device was entered in the wrong tab, change its **Type** in the form. Fields the new type does not have
+are cleared, and the existing ID stays.
 
 ## List
 
-- Columns: ID, Assigned to, Status, Location (with the department below), Model (with the type below),
-  Configuration (processor, RAM, disk) and OS.
-- Filters: status, type, location and a search through all data (several words are allowed, e.g. `vostro
+- Columns: ID, Assigned to, Status, Location (with the department below), Model and the fields specific to the type.
+- Filters (they apply to all tabs): status, location, type for computers, and a search through all data (several words are allowed, e.g. `vostro
   finance`). Retired devices are hidden until you choose them in the status filter.
 - **Clicking a row** opens the serial number, entry date, notes and the **assignment history**: who had the device
   and when. The history is kept permanently. “Unknown” means the data came from an import without a date.
@@ -26,8 +43,9 @@ When a device becomes free or retired, the assignment is closed and stays in the
 
 ## Adding and editing
 
-- The **ID** is suggested automatically: entry date, type (`LT`, `DT`, `SR`) and the next number for that day,
-  e.g. `261216LT-001`. You can enter another one, but it must be unique within the tenant.
+- The **ID** is suggested automatically: entry date, type code and the next number for that day,
+  e.g. `261216LT-001`. You can enter another one, but it must be unique within the tenant. Every company can have its
+  own codes: the Lists button, then **ID codes** (up to 6 letters). A change applies to new IDs.
 - The person, place, location and department are chosen from a list or typed in; a new name is added to the list.
 - **Copy** opens a new device with the same configuration, without a user and serial number.
 - **Delete** is for wrong entries. Mark a device no longer in use as Retired.
@@ -47,7 +65,7 @@ name was entered in two ways. A person can also be merged with a place. An item 
 The **Documents** tab shows all issued documents. The building button opens the **company details** (name, address,
 logo and document language); they are entered once per tenant and apply to new documents.
 
-- **New handover:** choose a person or a place, the date and one or more devices. Devices without a user are offered,
+- **New handover:** choose a person or a place, the date and one or more devices. One handover can contain different types of equipment. Devices without a user are offered,
   as well as those already assigned to that person (e.g. from an import), so a handover can also be issued later. The
   devices become Assigned. Location and department are optional; an empty field keeps what is set on the device.
 - **New return:** choose the user, then the devices being returned. After the return they are Free or In service.
@@ -59,20 +77,36 @@ logo and document language); they are entered once per tenant and apply to new d
 - **Void** (the red icon) returns the devices to their state before the document. The document stays listed as void and
   its number is not used again. If a device was changed afterwards, the newer document has to be voided first.
 
+## Spare parts
+
+The **Spare parts** tab tracks parts by quantity: name, category, manufacturer and part number, location and stock.
+
+- The arrows in a row record **In** and **Out**. For Out you can choose the device the part was installed in; the part is
+  then also listed in that device's open row, under “Installed parts”.
+- **Stock count** (in the same form, the Change field) records the counted quantity when it differs from the records.
+- Clicking a row shows all stock changes: date, quantity, device, notes and who entered it. Changes are not deleted; a
+  mistake is corrected with the opposite change or a stock count.
+- The **minimum** is optional. When it is set, a quantity below it is marked yellow, and the “Below minimum” button lists
+  only those parts. An empty minimum means no warning. No email is sent.
+- Enter a part tracked by serial number as a separate item with a quantity of 1.
+
+Spare parts are not included in the Excel export and import, or in handovers.
+
 ## Excel
 
-**Export** saves the listed devices (according to the filters). While the inventory is empty, the same button gives
-an empty table to fill in. The file has two sheets:
+**Export** saves all equipment types according to the filters (not only the open tab). While the inventory is empty, the
+same button gives empty tables to fill in. The file has:
 
-- **Inventory** — one device per row, with drop-down lists. The hidden last column “Key” links the row to the
+- **one sheet per type** (Computers, Monitors…) — one device per row, with drop-down lists. The hidden last column “Key” links the row to the
   device and should not be changed.
 - **Lists** — the names used by the drop-down lists.
 
-**Import** reads an exported or filled-in file, as well as the old computer list (columns “Ime Prezime / Lokacija”,
+**Import** reads an exported or filled-in file (including exports from the earlier version, with one sheet), as well as the old computer list (columns “Ime Prezime / Lokacija”,
 “ID Računara”…). It first shows a preview; nothing is saved until you confirm:
 
 - **New**, **Change** (the old and the new value), **Unchanged** and **Error**. A row without a tick is skipped.
 - Yellow warnings mark rows to check: no ID, an unusual ID, not certain who uses the device…
+- The type is taken from the sheet name, so do not rename the sheets.
 - An empty cell clears the value. A column missing from the file changes nothing. A device missing from the file
   stays.
 - A device is recognized by its key, then by its ID. The ID may be changed in an exported file.

@@ -1,14 +1,33 @@
 # 13. Inventar
 
-**Infrastruktura → Inventar**: računari firme (laptop, desktop, server), ko ih koristi i gde se nalaze.
+**Infrastruktura → Inventar**: oprema firme, ko je koristi i gde se nalazi.
 Svaki tenant ima svoj inventar. Pregled ima svako ko vidi tenant, a izmena traži dozvolu **Upravljanje
 inventarom**.
 
+## Vrste opreme
+
+Svaka vrsta ima svoj tab, sa brojem uređaja koji nisu otpisani:
+
+| Tab | Oznaka u ID-u | Posebna polja |
+|---|---|---|
+| **Računari** (laptop, desktop) | `LT`, `DT` | CPU, RAM, disk, OS |
+| **Serveri** | `SR` | CPU, RAM, disk, OS |
+| **Monitori** | `MN` | dijagonala, rezolucija |
+| **Štampači** | `PR` | tehnologija, boja, format, toner |
+| **Skeneri** | `SC` | tip skenera (flatbed, brzi document scanner…), format |
+| **Multifunkcijski** | `MF` | kao štampač |
+| **UPS** | `UP` | snaga, tip baterije, datum zamene baterije |
+| **NAS** | `NS` | broj ležišta, diskovi |
+
+Za rezoluciju, tehnologiju, boju, format i tip skenera nude se uobičajene vrednosti, ali može da se upiše bilo šta.
+Ako je uređaj unet u pogrešan tab, promeni mu **Vrstu** u formi. Polja koja nova vrsta nema se brišu, a postojeći ID
+ostaje.
+
 ## Lista
 
-- Kolone: ID, Zadužen, Status, Lokacija (ispod nje odeljenje), Model (ispod njega vrsta), Konfiguracija
-  (procesor, RAM, disk) i OS.
-- Filteri: status, vrsta, lokacija i pretraga po svim podacima (može više reči, npr. `vostro finansije`).
+- Kolone: ID, Zadužen, Status, Lokacija (ispod nje odeljenje), Model i posebna polja te vrste.
+- Filteri (važe za sve tabove): status, lokacija, kod računara i vrsta i pretraga po svim podacima (može više
+  reči, npr. `vostro finansije`).
   Otpisani uređaji su sakriveni dok ih ne izabereš u filteru statusa.
 - **Klik na red** otvara serijski broj, datum unosa, napomenu i **istoriju zaduženja**: ko je imao uređaj, od
   kada do kada. Istorija se čuva trajno. „Nepoznato“ znači da je podatak došao iz uvoza bez datuma.
@@ -26,8 +45,9 @@ Kad uređaj postane slobodan ili otpisan, zaduženje se zatvara i ostaje u istor
 
 ## Dodavanje i izmena
 
-- **ID** se predlaže sam: datum unosa, vrsta (`LT`, `DT`, `SR`) i sledeći broj tog dana, npr. `261216LT-001`.
-  Može da se upiše i drugi, ali mora biti jedinstven u tenantu.
+- **ID** se predlaže sam: datum unosa, oznaka vrste i sledeći broj tog dana, npr. `261216LT-001`.
+  Može da se upiše i drugi, ali mora biti jedinstven u tenantu. Svaka firma može da ima svoje oznake: dugme
+  Spiskovi, pa **Oznake u ID-u** (do 6 slova). Promena važi za nove ID-jeve.
 - Osoba, mesto, lokacija i odeljenje biraju se iz spiska ili se upisuju; nov naziv se sam dodaje u spisak.
 - **Kopiraj** otvara nov uređaj sa istom konfiguracijom, bez korisnika i serijskog broja.
 - **Obriši** je za pogrešan unos. Uređaj koji više nije u upotrebi označi kao Otpisan.
@@ -47,7 +67,7 @@ načina. Osoba može da se spoji i sa mestom. Stavka koja se koristi ne može da
 Tab **Dokumenti** pokazuje sve izdate dokumente. Dugme sa zgradom otvara **podatke firme** (naziv, adresa, logo i
 jezik dokumenata); unose se jednom po tenantu i važe za nove dokumente.
 
-- **Novi revers:** izaberi osobu ili mesto, datum i jedan ili više uređaja. Nude se uređaji bez korisnika i oni koji
+- **Novi revers:** izaberi osobu ili mesto, datum i jedan ili više uređaja. Na istom reversu mogu biti različite vrste opreme. Nude se uređaji bez korisnika i oni koji
   su već zaduženi na tu osobu (npr. iz uvoza), pa revers može da se izda i naknadno. Uređaji postaju Zadužen.
   Lokacija i odeljenje su neobavezni; prazno polje ostavlja ono što je na uređaju.
 - **Novo razduženje:** izaberi korisnika, pa uređaje koje vraća. Posle razduženja su Slobodan ili Na servisu.
@@ -59,20 +79,36 @@ jezik dokumenata); unose se jednom po tenantu i važe za nove dokumente.
 - **Poništi** (crvena ikonica) vraća uređaje u stanje pre dokumenta. Dokument ostaje u spisku kao poništen, a broj se
   ne koristi ponovo. Ako je uređaj posle toga menjan, prvo se poništava noviji dokument.
 
+## Rezervni delovi
+
+Tab **Rezervni delovi** vodi delove po količini: naziv, kategorija, proizvođač i njegova oznaka, mesto i stanje.
+
+- Strelice u redu upisuju **Ulaz** i **Izlaz**. Kod izlaza može da se izabere uređaj u koji je deo ugrađen; tada se deo
+  vidi i u otvorenom redu tog uređaja, pod „Ugrađeni delovi“.
+- **Popis** (u istoj formi, polje Promena) upisuje prebrojano stanje kad se ne slaže sa evidencijom.
+- Klik na red pokazuje sve promene stanja: datum, količinu, uređaj, napomenu i ko je upisao. Promena se ne briše;
+  greška se ispravlja suprotnom promenom ili popisom.
+- **Minimum** je neobavezan. Kad je upisan, količina manja od njega je obeležena žuto, a dugme „Ispod minimuma“ izdvaja
+  te delove. Prazan minimum znači da nema upozorenja. Mejl se ne šalje.
+- Deo koji se prati po serijskom broju unesi kao zasebnu stavku sa količinom 1.
+
+Rezervni delovi nisu deo izvoza i uvoza u Excel i ne idu na revers.
+
 ## Excel
 
-**Izvoz** snima prikazane uređaje (prema filterima). Dok je inventar prazan, isto dugme daje praznu tabelu za
-popunjavanje. Fajl ima dva lista:
+**Izvoz** snima sve vrste opreme, prema filterima (ne samo otvoreni tab). Dok je inventar prazan, isto dugme daje
+prazne tabele za popunjavanje. Fajl ima:
 
-- **Inventar** — jedan uređaj po redu, sa padajućim listama. Sakrivena poslednja kolona „Oznaka“ povezuje red sa
+- **po jedan list za svaku vrstu** (Računari, Monitori…) — jedan uređaj po redu, sa padajućim listama. Sakrivena poslednja kolona „Oznaka“ povezuje red sa
   uređajem i ne treba je menjati.
 - **Spiskovi** — nazivi iz kojih se liste pune.
 
-**Uvoz** čita izvezen ili popunjen fajl, kao i stari popis računara (kolone „Ime Prezime / Lokacija“, „ID
+**Uvoz** čita izvezen ili popunjen fajl (i izvoz iz ranije verzije, sa jednim listom), kao i stari popis računara (kolone „Ime Prezime / Lokacija“, „ID
 Računara“…). Prvo prikazuje pregled; ništa se ne upisuje dok ne potvrdiš:
 
 - **Novo**, **Izmena** (šta je bilo i šta će biti), **Bez izmene** i **Greška**. Red bez kvačice se preskače.
 - Žuta upozorenja su redovi koje treba proveriti: nema ID, neuobičajen ID, nije sigurno ko koristi uređaj…
+- Vrsta se uzima po nazivu lista, pa ne menjaj nazive listova.
 - Prazna ćelija briše taj podatak. Kolona koje nema u fajlu ne menja ništa. Uređaj kog nema u fajlu ostaje.
 - Uređaj se prepoznaje po oznaci, pa po ID-u. ID sme da se promeni u izvezenom fajlu.
 

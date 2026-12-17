@@ -470,7 +470,7 @@ Grupe tabela:
 | Zakazivanje i patching | `schedules`, `schedule_runs`, `patch_runs` |
 | Obaveštenja i automatizacija | `alert_recipients`, `smtp_settings`, `pending_notifications`, `automation_rules`, `automation_groups`, `automation_events`, `automation_pending`, `automation_last_run`, `automation_fires` |
 | Infrastruktura (rack) | `infra_sites`, `infra_rooms`, `infra_racks`, `infra_devices`, `infra_port_info`, `infra_cables`, `infra_cable_ends`, `infra_device_nics` |
-| Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja), `inv_documents` (reversi i razduženja), `inv_company` (zaglavlje dokumenata) |
+| Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja), `inv_documents` (reversi i razduženja), `inv_company` (zaglavlje dokumenata, oznake vrsta), `inv_parts` i `inv_part_moves` (rezervni delovi i promene stanja) |
 | Ostalo | `audit_log`, `dashboard_dismissals`, `web_proxy_sessions`, `backup_settings`, `schema_versions` |
 
 **Čuvanje metrika (`retention.py`).** Sirove metrike se čuvaju `raw_retention_hours` (podešava se
@@ -594,6 +594,14 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
 - **Excel** se čita i pravi u pregledaču (`utils/inventoryXlsx.js`, stari popis `inventoryLegacy.js`), a server
   dobija redove. `POST …/inventory/import` sa `apply: false` samo proverava; sa `apply: true` upisuje sve u
   jednoj transakciji ili ništa.
+
+- **Vrste opreme (INVENTORY_KINDS_V1):** svi uređaji su u `inv_devices`, a vrsta određuje koja polja ima: `SPECS` u
+  `services/inventory.py` i isti spisak u `utils/inventoryKinds.js` (`CATS` = tabovi i listovi u Excelu). Server briše
+  polja koja vrsta nema. Nova vrsta: oba spiska, CHECK u `schema.sql`, prevodi i naziv na dokumentu (`T` u
+  `inventory_docs.py`). Oznaka vrste u bazi je stalna, a oznaka u ID-u može da se promeni po tenantu (`inv_company.codes`).
+
+- **Rezervni delovi (INVENTORY_PARTS_V1)**, `services/inventory_parts.py`: stanje (`inv_parts.quantity`) menja samo `move()`,
+  koji upisuje i red u `inv_part_moves`. Redovi se samo dodaju, ne menjaju se i ne brišu. `min_qty` NULL = bez upozorenja.
 
 - **Dokumenti (INVENTORY_DOCS_V1)**, `services/inventory_docs.py`: `create()` menja zaduženja kroz `inventory.save()` i
   snima ceo sadržaj u `inv_documents.content`; `void()` vraća uređaje iz `items[].prev`. Broj dodeljuje

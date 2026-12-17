@@ -1,4 +1,4 @@
-# app/routers/inventory.py -- INVENTORY_V1 (16.12.2026): inventar racunara (pravila su u services/inventory.py)
+# app/routers/inventory.py -- INVENTORY_V1 (16.12.2026): inventar opreme (pravila su u services/inventory.py)
 import asyncio
 from datetime import date
 
@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from app.database import get_pool, fetch
-from app.services import inventory as inv, inventory_docs as docs
+from app.services import inventory as inv, inventory_docs as docs, inventory_parts as parts
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user
 from app.services.bgtasks import create_bg_task
@@ -172,13 +172,83 @@ async def import_devices(tid: str, body: ImportIn, req: Request, user=Depends(ge
     return {"rows": res, "counts": n}
 
 
+# ── rezervni delovi (INVENTORY_PARTS_V1, pravila u services/inventory_parts.py) ──
+@router.get("/parts")
+async def list_parts(tid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    return [dict(r) for r in await fetch(parts.SELECT + " ORDER BY p.category NULLS LAST, p.name", tid)]
+
+
+@router.post("/parts", status_code=201)
+async def create_part(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        p, _ = await parts.save(c, tid, body, username=user.get("username"))
+    await _log("inventory.part_create", tid, req, user, str(p["id"]), name=f"{p['name']}: {p['quantity']}")
+    return p
+
+
+@router.put("/parts/{pid}")
+async def update_part(tid: str, pid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        p, changes = await parts.save(c, tid, body, pid, base_rev=body.get("baseRev"))
+    if changes:
+        await _log("inventory.part_update", tid, req, user, pid, name=p["name"], changes=changes)
+    return p
+
+
+@router.delete("/parts/{pid}")
+async def delete_part(tid: str, pid: str, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        p = await parts.get(c, tid, pid)
+        await c.execute("UPDATE inv_parts SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", pid)
+    await _log("inventory.part_delete", tid, req, user, pid, name=p["name"])
+    return {"ok": True}
+
+
+@router.post("/parts/{pid}/moves", status_code=201)
+async def move_part(tid: str, pid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        p, delta = await parts.move(c, tid, pid, body, user.get("username"))
+    await _log("inventory.part_move", tid, req, user, pid, name=f"{p['name']}: {delta:+d} → {p['quantity']}")
+    return p
+
+
+async def _moves(where: str, tid: str, rid: str):
+    try:
+        return [dict(r) for r in await fetch(
+            f"""SELECT m.id, m.kind, m.delta, m.quantity_after AS "quantityAfter", m.moved_on AS "movedOn", m.note, m.created_by AS "createdBy",
+                       p.name AS part, d.asset_id AS "assetId", NULLIF(concat_ws(' ', d.manufacturer, d.model), '') AS device, m.device_id AS "deviceId"
+                FROM inv_part_moves m JOIN inv_parts p ON p.id = m.part_id LEFT JOIN inv_devices d ON d.id = m.device_id
+                WHERE m.tenant_id=$1 AND {where}=$2 ORDER BY m.rev DESC LIMIT 200""", tid, rid)]
+    except asyncpg.DataError:
+        raise HTTPException(404, "Deo nije pronadjen")
+
+
+@router.get("/parts/{pid}/moves")
+async def part_moves(tid: str, pid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    return await _moves("m.part_id", tid, pid)
+
+
+@router.get("/devices/{did}/parts")
+async def device_parts(tid: str, did: str, user=Depends(get_current_user)):
+    """Delovi ugradjeni u uredjaj."""
+    await check_tenant_perm(tid, user)
+    return await _moves("m.device_id", tid, did)
+
+
 # ── spiskovi ─────────────────────────────────────────────────────────────────
 @router.get("/refs")
 async def list_refs(tid: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)
     return [dict(r) for r in await fetch(
         """SELECT r.id, r.kind, r.name,
-                  (SELECT COUNT(*) FROM inv_devices d WHERE d.deleted_at IS NULL AND r.id IN (d.holder_id, d.location_id, d.department_id)) AS used,
+                  (SELECT COUNT(*) FROM inv_devices d WHERE d.deleted_at IS NULL AND r.id IN (d.holder_id, d.location_id, d.department_id))
+                  + (SELECT COUNT(*) FROM inv_parts p WHERE p.deleted_at IS NULL AND p.location_id = r.id) AS used,
                   EXISTS (SELECT 1 FROM inv_assignments a WHERE a.deleted_at IS NULL AND r.id IN (a.holder_id, a.location_id, a.department_id)) AS "inHistory"
            FROM inv_refs r WHERE r.tenant_id=$1 AND r.deleted_at IS NULL ORDER BY r.name""", tid)]
 
@@ -212,6 +282,7 @@ async def update_ref(tid: str, rid: str, body: RefEdit, req: Request, user=Depen
             for col in ("holder_id", "location_id", "department_id"):
                 await c.execute(f"UPDATE inv_devices SET {col}=$2, updated_at=NOW() WHERE {col}=$1", old["id"], to["id"])
                 await c.execute(f"UPDATE inv_assignments SET {col}=$2, updated_at=NOW() WHERE {col}=$1", old["id"], to["id"])
+            await c.execute("UPDATE inv_parts SET location_id=$2, updated_at=NOW() WHERE location_id=$1", old["id"], to["id"])
             await c.execute("UPDATE inv_refs SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", old["id"])
             name = to["name"]
         else:
@@ -231,8 +302,8 @@ async def delete_ref(tid: str, rid: str, req: Request, user=Depends(get_current_
         r = await c.fetchrow("SELECT id, name, kind FROM inv_refs WHERE tenant_id=$1 AND id=$2 AND deleted_at IS NULL FOR UPDATE", tid, rid)
         if not r:
             raise inv.InvError("Stavka nije pronadjena")
-        if await c.fetchval("SELECT EXISTS (SELECT 1 FROM inv_devices WHERE deleted_at IS NULL AND $1 IN (holder_id, location_id, department_id))", r["id"]):
-            raise inv.InvError("Stavka se koristi na uredjajima -- spoji je sa drugom")
+        if await c.fetchval("SELECT EXISTS (SELECT 1 FROM inv_devices WHERE deleted_at IS NULL AND $1 IN (holder_id, location_id, department_id)) OR EXISTS (SELECT 1 FROM inv_parts WHERE deleted_at IS NULL AND location_id = $1)", r["id"]):
+            raise inv.InvError("Stavka se koristi -- spoji je sa drugom")
         await c.execute("UPDATE inv_refs SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", r["id"])   # istorija i dalje pokazuje naziv
     await _log("inventory.ref_delete", tid, req, user, rid, name=r["name"], kind=r["kind"])
     return {"ok": True}
@@ -261,6 +332,16 @@ async def put_company(tid: str, body: CompanyIn, req: Request, user=Depends(get_
         await docs.save_company(c, tid, body.name, body.address, body.language, body.logo, body.keepLogo and not body.logo)
         out = await docs.company(c, tid)
     await _log("inventory.company", tid, req, user, None, name=out["name"])
+    return out
+
+
+@router.put("/codes")
+async def put_codes(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    """INVENTORY_KINDS_V1: oznake vrsta u ID-u, npr. {"LT": "NB"}; prazno = podrazumevana."""
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        out = await inv.save_codes(c, tid, body)
+    await _log("inventory.codes", tid, req, user, None, name=", ".join(out.values()))
     return out
 
 

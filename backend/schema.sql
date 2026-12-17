@@ -1555,7 +1555,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS inv_refs_name_unique ON inv_refs (tenant_id, k
 CREATE TABLE IF NOT EXISTS inv_devices (
     id             UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id      UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
-    asset_id       TEXT,                          -- nalepnica: GGMMDD + LT|DT|SR + -NNN
+    asset_id       TEXT,                          -- nalepnica: GGMMDD + oznaka vrste + -NNN
     kind           TEXT        NOT NULL DEFAULT 'DT',
     status         TEXT        NOT NULL DEFAULT 'free',
     holder_id      UUID        REFERENCES inv_refs(id) ON DELETE SET NULL,   -- osoba ili mesto
@@ -1573,7 +1573,7 @@ CREATE TABLE IF NOT EXISTS inv_devices (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     deleted_at     TIMESTAMPTZ,
-    CONSTRAINT inv_devices_kind_check   CHECK (kind IN ('LT', 'DT', 'SR')),
+    CONSTRAINT inv_devices_kind_check   CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS')),
     CONSTRAINT inv_devices_status_check CHECK (status IN ('assigned', 'free', 'service', 'retired'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS inv_devices_asset_unique ON inv_devices (tenant_id, lower(asset_id))
@@ -1634,6 +1634,43 @@ ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS issue_doc_id  UUID REFERENC
 ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS return_doc_id UUID REFERENCES inv_documents(id) ON DELETE SET NULL;
 GRANT SELECT, INSERT, UPDATE, DELETE ON inv_company, inv_documents TO servermanager;
 
+-- ── INVENTORY_PARTS_V1 (17.12.2026): rezervni delovi po kolicini ──
+-- quantity = zbir delta iz inv_part_moves (menja je samo services/inventory_parts.py). min_qty NULL = bez upozorenja.
+CREATE TABLE IF NOT EXISTS inv_parts (
+    id             UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id      UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    name           TEXT        NOT NULL,
+    category       TEXT,
+    manufacturer   TEXT,
+    part_number    TEXT,
+    serial_number  TEXT,
+    location_id    UUID        REFERENCES inv_refs(id) ON DELETE SET NULL,
+    quantity       INTEGER     NOT NULL DEFAULT 0,
+    min_qty        INTEGER,
+    notes          TEXT,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at     TIMESTAMPTZ,
+    CONSTRAINT inv_parts_quantity_check CHECK (quantity >= 0)
+);
+CREATE TABLE IF NOT EXISTS inv_part_moves (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id       UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    part_id         UUID        NOT NULL REFERENCES inv_parts(id) ON DELETE CASCADE,
+    kind            TEXT        NOT NULL,
+    delta           INTEGER     NOT NULL,
+    quantity_after  INTEGER     NOT NULL,
+    moved_on        DATE        NOT NULL,
+    device_id       UUID        REFERENCES inv_devices(id) ON DELETE SET NULL,   -- uredjaj u koji je deo ugradjen
+    note            TEXT,
+    created_by      TEXT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT inv_part_moves_kind_check CHECK (kind IN ('in', 'out', 'count'))
+);
+CREATE INDEX IF NOT EXISTS idx_inv_part_moves_part ON inv_part_moves (part_id);
+CREATE INDEX IF NOT EXISTS idx_inv_part_moves_device ON inv_part_moves (device_id) WHERE device_id IS NOT NULL;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_parts, inv_part_moves TO servermanager;
+
 -- ── INVENTORY_REV_V1 (16.12.2026): priprema za sinhronizaciju i zastita od istovremene izmene ──
 -- rev = redni broj izmene, zajednicki za sve inv_ tabele; dodeljuje ga okidac. Upisi u inventar jednog tenanta
 -- idu jedan po jedan (advisory lock do kraja transakcije), pa ko vidi rev N vidi i sve manje od N.
@@ -1653,7 +1690,7 @@ ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 DO $$
 DECLARE t TEXT;
 BEGIN
-    FOREACH t IN ARRAY ARRAY['inv_refs', 'inv_devices', 'inv_assignments', 'inv_documents', 'inv_company'] LOOP
+    FOREACH t IN ARRAY ARRAY['inv_refs', 'inv_devices', 'inv_assignments', 'inv_documents', 'inv_company', 'inv_parts', 'inv_part_moves'] LOOP
         EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS rev BIGINT', t);
         EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_rev ON %I', t, t);
         EXECUTE format('CREATE TRIGGER trg_%s_rev BEFORE INSERT OR UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION inv_set_rev()', t, t);
@@ -1662,4 +1699,23 @@ BEGIN
         EXECUTE format('CREATE INDEX IF NOT EXISTS idx_%s_rev ON %I (tenant_id, rev)', t, t);
     END LOOP;
 END $$;
+
+-- ── INVENTORY_KINDS_V1 (17.12.2026): monitori, stampaci, skeneri, multifunkcijski, UPS i NAS ──
+-- Koja polja ima koja vrsta: SPECS u services/inventory.py. NAS koristi i postojecu kolonu disk.
+ALTER TABLE inv_devices
+    ADD COLUMN IF NOT EXISTS screen_size  TEXT,
+    ADD COLUMN IF NOT EXISTS resolution   TEXT,
+    ADD COLUMN IF NOT EXISTS print_tech   TEXT,
+    ADD COLUMN IF NOT EXISTS color        TEXT,
+    ADD COLUMN IF NOT EXISTS paper        TEXT,
+    ADD COLUMN IF NOT EXISTS toner        TEXT,
+    ADD COLUMN IF NOT EXISTS scan_type    TEXT,
+    ADD COLUMN IF NOT EXISTS power        TEXT,
+    ADD COLUMN IF NOT EXISTS battery_type TEXT,
+    ADD COLUMN IF NOT EXISTS battery_on   DATE,
+    ADD COLUMN IF NOT EXISTS bays         TEXT;
+ALTER TABLE inv_devices DROP CONSTRAINT IF EXISTS inv_devices_kind_check;
+ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_kind_check CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS'));
+-- oznake vrsta u ID-u koje se razlikuju od podrazumevanih, npr. {"LT": "NB"}
+ALTER TABLE inv_company ADD COLUMN IF NOT EXISTS codes JSONB NOT NULL DEFAULT '{}';
 -- <<< INVENTAR

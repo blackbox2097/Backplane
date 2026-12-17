@@ -3,22 +3,22 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Select, Spinner } from '../../components/ui';
-import { KINDS, STATUSES } from '../../utils/inventoryXlsx';
+import { DATES, KINDS, SPECS, SPEC_FIELDS, STATUSES, SUGGEST } from '../../utils/inventoryKinds';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const EMPTY = { assetId: '', kind: 'LT', status: 'free', holder: '', holderKind: 'person', location: '', department: '', manufacturer: '',
-  model: '', serialNumber: '', cpu: '', ram: '', disk: '', os: '', enteredOn: '', notes: '' };
+  model: '', serialNumber: '', enteredOn: '', notes: '', ...Object.fromEntries(SPEC_FIELDS.map(k => [k, ''])) };
 
 const fromDevice = (d) => {
   const f = Object.fromEntries(Object.keys(EMPTY).map(k => [k, d[k] ?? EMPTY[k]]));
-  return { ...f, enteredOn: f.enteredOn ? String(f.enteredOn).slice(0, 10) : '' };
+  return { ...f, ...Object.fromEntries(DATES.map(k => [k, String(f[k]).slice(0, 10)])) };
 };
 
-export default function DeviceForm({ base, device, copy, live, refs, onSave, onClose }) {
+export default function DeviceForm({ base, kind, device, copy, live, refs, onSave, onClose }) {
   const { t } = useTranslation();
   const isEdit = !!device && !copy;
   const [f, setF] = useState(() => {
-    const d = device ? fromDevice(device) : { ...EMPTY };
+    const d = device ? fromDevice(device) : { ...EMPTY, kind };
     // kopija: ista konfiguracija, nov ID, bez serijskog broja i korisnika
     return isEdit ? d : { ...d, assetId: '', serialNumber: '', holder: '', holderKind: 'person', status: 'free', enteredOn: today() };
   });
@@ -96,6 +96,13 @@ export default function DeviceForm({ base, device, copy, live, refs, onSave, onC
     </div>
   );
 
+  const spec = (k) => (   // INVENTORY_KINDS_V1: polja koja ima izabrana vrsta
+    <div key={k}>
+      {input(k, DATES.includes(k) ? { type: 'date' } : SUGGEST.includes(k) ? { list: `inv-${k}`, autoComplete: 'off' } : {})}
+      {SUGGEST.includes(k) && <datalist id={`inv-${k}`}>{t(`inventory.sug.${k}`).split('|').map(x => <option key={x} value={x} />)}</datalist>}
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <div ref={top} className="space-y-4 empty:hidden">
@@ -122,7 +129,7 @@ export default function DeviceForm({ base, device, copy, live, refs, onSave, onC
           {input('assetId', { onChange: e => { setAutoId(false); set('assetId', e.target.value); } })}
           <div className="grid grid-cols-2 gap-3">{input('manufacturer')}{input('model')}</div>
           {input('serialNumber')}
-          <div className="grid grid-cols-2 gap-3">{input('cpu')}{input('ram')}{input('disk')}{input('os')}</div>
+          <div className="grid grid-cols-2 gap-3">{SPECS[f.kind].map(spec)}</div>
         </div>
         <div className="space-y-3">
           <div>

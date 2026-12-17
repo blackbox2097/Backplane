@@ -1729,7 +1729,12 @@
         "doc_issue": "Izdat revers",
         "doc_return": "Izdato razduženje",
         "doc_void": "Poništen dokument inventara",
-        "company": "Podaci firme za dokumente izmenjeni"
+        "company": "Podaci firme za dokumente izmenjeni",
+        "codes": "Oznake vrsta opreme izmenjene",
+        "part_create": "Rezervni deo dodat",
+        "part_update": "Rezervni deo izmenjen",
+        "part_delete": "Rezervni deo obrisan",
+        "part_move": "Promena stanja rezervnog dela"
       }
     }
   },
@@ -2346,8 +2351,8 @@
     "saveError": "Čuvanje nije uspelo",
     "countFiltered": "{{shown}} od {{total}}",
     "searchTitle": "ID, osoba, mesto, lokacija, model, serijski broj, konfiguracija, napomena",
-    "exportTitle": "Izvezi prikazane uređaje u Excel (može da se izmeni i uveze nazad)",
-    "template": "Preuzmi praznu Excel tabelu za popunjavanje",
+    "exportTitle": "Izvezi sve vrste opreme u Excel, prema filterima (može da se izmeni i uveze nazad)",
+    "template": "Preuzmi prazne Excel tabele za popunjavanje",
     "emptyTitle": "Inventar je prazan",
     "emptySubtitle": "Dodaj uređaj ili uvezi Excel. Dugme za izvoz sada daje praznu tabelu za popunjavanje.",
     "noMatch": "Nema uređaja za izabrane filtere",
@@ -2372,7 +2377,13 @@
     "kind": {
       "LT": "Laptop",
       "DT": "Desktop",
-      "SR": "Server"
+      "SR": "Server",
+      "MN": "Monitor",
+      "PR": "Štampač",
+      "SC": "Skener",
+      "MF": "Multifunkcijski štampač",
+      "UP": "UPS",
+      "NS": "NAS"
     },
     "holderKind": {
       "person": "Osoba",
@@ -2394,7 +2405,23 @@
       "disk": "Disk",
       "os": "OS",
       "enteredOn": "Datum unosa",
-      "notes": "Napomena"
+      "notes": "Napomena",
+      "screenSize": "Dijagonala (inči)",
+      "resolution": "Rezolucija",
+      "printTech": "Tehnologija",
+      "color": "Boja",
+      "paper": "Format",
+      "toner": "Toner",
+      "scanType": "Tip skenera",
+      "power": "Snaga (VA)",
+      "batteryType": "Tip baterije",
+      "batteryOn": "Zamena baterije",
+      "bays": "Broj ležišta",
+      "name": "Naziv",
+      "category": "Kategorija",
+      "partNumber": "Oznaka proizvođača",
+      "quantity": "Količina",
+      "minQty": "Minimum"
     },
     "refs": {
       "title": "Spiskovi: osobe, mesta, lokacije, odeljenja",
@@ -2407,9 +2434,9 @@
       "merge": "Spoji sa drugom stavkom",
       "mergePick": "Izaberi stavku koja ostaje",
       "deleteQ": "Obrisati „{{name}}“?",
-      "used_one": "{{count}} uređaj",
-      "used_few": "{{count}} uređaja",
-      "used_other": "{{count}} uređaja"
+      "used_one": "{{count}} stavka",
+      "used_few": "{{count}} stavke",
+      "used_other": "{{count}} stavki"
     },
     "imp": {
       "title": "Uvoz iz Excela",
@@ -2434,7 +2461,7 @@
     },
     "warn": {
       "noAssetId": "Nema ID",
-      "oddAssetId": "Neuobičajen ID (očekivano GGMMDDLT-001)",
+      "oddAssetId": "Neuobičajen ID (očekivano datum, oznaka i broj, npr. 261217LT-001)",
       "unsureHolder": "Nije sigurno ko koristi uređaj",
       "unsureLocation": "Lokacija nije sigurna",
       "noLocation": "Nema lokacije",
@@ -2451,8 +2478,16 @@
     "countRetired_other": "{{count}} otpisanih",
     "config": "Konfiguracija",
     "tab": {
-      "devices": "Uređaji",
-      "docs": "Dokumenti"
+      "docs": "Dokumenti",
+      "PC": "Računari",
+      "MN": "Monitori",
+      "PR": "Štampači",
+      "SC": "Skeneri",
+      "MF": "Multifunkcijski",
+      "UP": "UPS",
+      "NS": "NAS",
+      "SR": "Serveri",
+      "parts": "Rezervni delovi"
     },
     "doc": {
       "issue": "Revers",
@@ -2486,7 +2521,10 @@
       "void": "Poništi",
       "voidTitle": "Poništavanje dokumenta",
       "voidMsg": "Poništiti {{number}}? Uređaji se vraćaju u stanje pre dokumenta. Dokument ostaje u spisku kao poništen, a broj se ne koristi ponovo.",
-      "noCompany": "Podaci firme nisu uneti, pa na dokumentu neće biti adrese i logoa."
+      "noCompany": "Podaci firme nisu uneti, pa na dokumentu neće biti adrese i logoa.",
+      "count_one": "{{count}} dokument",
+      "count_few": "{{count}} dokumenta",
+      "count_other": "{{count}} dokumenata"
     },
     "company": {
       "title": "Podaci firme za dokumente",
@@ -2504,6 +2542,53 @@
       "both": "menjao si i ti, ostaje tvoja vrednost",
       "gone": "Uređaj je u međuvremenu obrisan.",
       "deleteChanged": "Uređaj je u međuvremenu promenjen i nije obrisan. Lista je osvežena, proveri pa ponovi."
+    },
+    "sug": {
+      "resolution": "1920×1080|1920×1200|2560×1440|3440×1440|3840×2160",
+      "printTech": "Laser|Inkjet|Matrični|Termalni",
+      "color": "Crno-beli|Kolor",
+      "paper": "A4|A3",
+      "scanType": "Flatbed|Brzi document scanner|Flatbed sa uvlakačem (ADF)|Ručni",
+      "partCategory": "RAM|SSD|HDD|Napajanje|Baterija|Toner|Punjač|Tastatura|Miš|Kabl|Mrežna kartica|Ventilator"
+    },
+    "codes": {
+      "title": "Oznake u ID-u",
+      "hint": "Oznaka stoji u ID-u između datuma i rednog broja, npr. 261217LT-001. Promena važi za nove ID-jeve; postojeći ostaju kakvi jesu.",
+      "saved": "Oznake su sačuvane."
+    },
+    "baysUnit": "ležišta",
+    "emptyTab": "Nema uređaja ove vrste",
+    "part": {
+      "add": "Dodaj deo",
+      "addTitle": "Nov rezervni deo",
+      "edit": "Izmena rezervnog dela",
+      "count_one": "{{count}} deo",
+      "count_few": "{{count}} dela",
+      "count_other": "{{count}} delova",
+      "low": "ispod minimuma: {{n}}",
+      "lowOnly": "Ispod minimuma",
+      "minHint": "Upozorenje stoji kad je količina manja od minimuma. Prazan minimum = bez upozorenja.",
+      "moves": "Promene stanja",
+      "noMoves": "Još nema promena stanja",
+      "installed": "Ugrađeni delovi",
+      "kind": {
+        "in": "Ulaz",
+        "out": "Izlaz",
+        "count": "Popis"
+      },
+      "after": "stanje {{n}}",
+      "change": "Promena",
+      "counted": "Prebrojano stanje",
+      "result": "Stanje: {{from}} → {{to}}",
+      "tooMany": "Na stanju je samo {{n}}",
+      "device": "Ugrađeno u uređaj (neobavezno)",
+      "devicePh": "ID, model ili korisnik",
+      "deviceUnknown": "Izaberi uređaj sa liste ili upiši tačan ID.",
+      "empty": "Nema rezervnih delova",
+      "emptySub": "Delovi se vode po količini, a svaki ulaz i izlaz se pamti.",
+      "noMatch": "Nema delova za izabrane filtere",
+      "deleteTitle": "Brisanje rezervnog dela",
+      "deleteMsg": "Obrisati „{{name}}“? Ono što je već ugrađeno ostaje upisano uz uređaje."
     }
   }
 }

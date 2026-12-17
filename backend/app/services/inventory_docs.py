@@ -4,6 +4,7 @@
 import base64
 import io
 import logging
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -20,13 +21,15 @@ T = {
            "text_issue": "Ovim potvrđujem da sam zadužio gore navedenu robu u ispravnom stanju i sa svim navedenim delovima zaključno sa rednim brojem {}.",
            "text_return": "Ovim potvrđujem da sam razdužio gore navedenu robu u ispravnom stanju i sa svim navedenim delovima zaključno sa rednim brojem {}.",
            "sign_issue": ("Robu izdao", "Robu preuzeo"), "sign_return": ("Robu razdužio", "Robu preuzeo"),
-           "serial": "S/N", "void": "PONIŠTENO"},
+           "serial": "S/N", "void": "PONIŠTENO", "bays": " ležišta",
+           "kind": {"MN": "Monitor", "PR": "Štampač", "SC": "Skener", "MF": "Multifunkcijski štampač", "UP": "UPS", "NS": "NAS"}},
     "en": {"issue": "Handover no: {}", "return": "Return no: {}", "date": "Date:", "user": "User:",
            "cols": ("No.", "Manufacturer", "ITM", "Description", "Quantity"),
            "text_issue": "I hereby confirm that I have received the items listed above in working order and with all listed parts, up to and including item {}.",
            "text_return": "I hereby confirm that I have returned the items listed above in working order and with all listed parts, up to and including item {}.",
            "sign_issue": ("Issued by", "Received by"), "sign_return": ("Returned by", "Received by"),
-           "serial": "S/N", "void": "VOID"},
+           "serial": "S/N", "void": "VOID", "bays": " bays",
+           "kind": {"MN": "Monitor", "PR": "Printer", "SC": "Scanner", "MF": "Multifunction printer", "UP": "UPS", "NS": "NAS"}},
 }
 
 
@@ -52,9 +55,9 @@ def clean_logo(raw: bytes) -> bytes:
 async def company(conn, tid: str) -> dict:
     r = await conn.fetchrow(
         """SELECT COALESCE(c.name, t.name) AS name, c.address, c.logo, COALESCE(c.language, 'sr') AS language,
-                  c.tenant_id IS NOT NULL AS saved
+                  c.name IS NOT NULL AS saved
            FROM tenants t LEFT JOIN inv_company c ON c.tenant_id = t.id WHERE t.id=$1""", tid)
-    return {**dict(r), "logo": base64.b64encode(r["logo"]).decode() if r["logo"] else None}
+    return {**dict(r), "logo": base64.b64encode(r["logo"]).decode() if r["logo"] else None, "codes": await inv.codes(conn, tid)}
 
 
 async def save_company(conn, tid: str, name, address, language, logo: str | None, keep_logo: bool):
@@ -84,9 +87,17 @@ def _label(d: dict) -> str:
     return d["assetId"] or " ".join(x for x in (d["manufacturer"], d["model"]) if x) or "bez ID-a"
 
 
-def _item(d: dict) -> dict:
+def _desc(d: dict, lang: str) -> str:
+    """Racunar: model i konfiguracija. Ostala oprema: i naziv vrste, jer se iz modela cesto ne vidi sta je."""
+    unit = {"screenSize": '"', "power": " VA", "bays": T[lang]["bays"]}   # samo uz go broj
+    specs = (f"{d[k]}{unit[k]}" if k in unit and re.fullmatch(r"[\d.,]+", d[k] or "") else f"toner {d[k]}" if k == "toner" and d[k] else d[k]
+             for k in inv.SPECS[d["kind"]] if k not in inv.DATES)
+    return ", ".join(x for x in (T[lang]["kind"].get(d["kind"]), d["model"], *specs) if x)
+
+
+def _item(d: dict, lang: str) -> dict:
     return {"deviceId": str(d["id"]), "assetId": d["assetId"], "manufacturer": d["manufacturer"], "model": d["model"],
-            "serialNumber": d["serialNumber"], "desc": ", ".join(x for x in (d["model"], d["cpu"], d["ram"], d["disk"], d["os"]) if x)}
+            "serialNumber": d["serialNumber"], "desc": _desc(d, lang)}
 
 
 async def _next_number(conn, tid: str, day: date) -> str:
@@ -120,13 +131,14 @@ async def create(conn, tid: str, body: dict, username: str | None) -> dict:
     doc = await conn.fetchval(
         "INSERT INTO inv_documents (tenant_id, kind, number, doc_date, holder_id, content, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id",
         tid, kind, number, day, holder, {}, username)
+    c = await company(conn, tid)
     items = []
     for did in sorted(ids):   # isti redosled zakljucavanja za istovremene dokumente
         d = await inv.get(conn, tid, did, lock=True)
         if not d:
             raise InvError("Uredjaj nije pronadjen")
         mine = (d["holder"] or "").lower() == base["holder"].lower() and d["holderKind"] == base["holderKind"]
-        it = {**_item(d), "prev": {k: d[k] for k in ("status", "location", "department")}}
+        it = {**_item(d, c["language"]), "prev": {k: d[k] for k in ("status", "location", "department")}}
         if kind == "issue":
             if d["status"] == "retired":
                 raise InvError(f"Uredjaj {_label(d)} je otpisan")
@@ -148,7 +160,6 @@ async def create(conn, tid: str, body: dict, username: str | None) -> dict:
         items.append(it)
     order = {x: i for i, x in enumerate(ids)}
     items.sort(key=lambda x: order[x["deviceId"]])
-    c = await company(conn, tid)
     content = {"company": {k: c[k] for k in ("name", "address", "logo")}, "language": c["language"],
                "holder": base["holder"], "holderKind": base["holderKind"], "items": items}
     await conn.execute("UPDATE inv_documents SET content=$2 WHERE id=$1", doc, content)

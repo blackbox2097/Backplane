@@ -1696,7 +1696,12 @@
         "doc_issue": "Handover issued",
         "doc_return": "Return issued",
         "doc_void": "Inventory document voided",
-        "company": "Company details for documents changed"
+        "company": "Company details for documents changed",
+        "codes": "Equipment type codes changed",
+        "part_create": "Spare part added",
+        "part_update": "Spare part changed",
+        "part_delete": "Spare part deleted",
+        "part_move": "Spare part stock change"
       }
     }
   },
@@ -2302,8 +2307,8 @@
     "saveError": "Saving failed",
     "countFiltered": "{{shown}} of {{total}}",
     "searchTitle": "ID, person, place, location, model, serial number, configuration, notes",
-    "exportTitle": "Export the listed devices to Excel (can be edited and imported back)",
-    "template": "Download an empty Excel table to fill in",
+    "exportTitle": "Export all equipment types to Excel, according to the filters (can be edited and imported back)",
+    "template": "Download empty Excel tables to fill in",
     "emptyTitle": "The inventory is empty",
     "emptySubtitle": "Add a device or import an Excel file. The export button now gives an empty table to fill in.",
     "noMatch": "No devices match the filters",
@@ -2328,7 +2333,13 @@
     "kind": {
       "LT": "Laptop",
       "DT": "Desktop",
-      "SR": "Server"
+      "SR": "Server",
+      "MN": "Monitor",
+      "PR": "Printer",
+      "SC": "Scanner",
+      "MF": "Multifunction printer",
+      "UP": "UPS",
+      "NS": "NAS"
     },
     "holderKind": {
       "person": "Person",
@@ -2350,7 +2361,23 @@
       "disk": "Disk",
       "os": "OS",
       "enteredOn": "Entry date",
-      "notes": "Notes"
+      "notes": "Notes",
+      "screenSize": "Screen size (in)",
+      "resolution": "Resolution",
+      "printTech": "Technology",
+      "color": "Color",
+      "paper": "Paper size",
+      "toner": "Toner",
+      "scanType": "Scanner type",
+      "power": "Power (VA)",
+      "batteryType": "Battery type",
+      "batteryOn": "Battery replaced",
+      "bays": "Drive bays",
+      "name": "Name",
+      "category": "Category",
+      "partNumber": "Part number",
+      "quantity": "Quantity",
+      "minQty": "Minimum"
     },
     "refs": {
       "title": "Lists: people, places, locations, departments",
@@ -2363,8 +2390,8 @@
       "merge": "Merge with another item",
       "mergePick": "Choose the item to keep",
       "deleteQ": "Delete “{{name}}”?",
-      "used_one": "{{count}} device",
-      "used_other": "{{count}} devices"
+      "used_one": "{{count}} item",
+      "used_other": "{{count}} items"
     },
     "imp": {
       "title": "Import from Excel",
@@ -2388,7 +2415,7 @@
     },
     "warn": {
       "noAssetId": "No ID",
-      "oddAssetId": "Unusual ID (expected YYMMDDLT-001)",
+      "oddAssetId": "Unusual ID (expected date, code and number, e.g. 261217LT-001)",
       "unsureHolder": "Not certain who uses the device",
       "unsureLocation": "The location is not certain",
       "noLocation": "No location",
@@ -2402,8 +2429,16 @@
     "countRetired_other": "{{count}} retired",
     "config": "Configuration",
     "tab": {
-      "devices": "Devices",
-      "docs": "Documents"
+      "docs": "Documents",
+      "PC": "Computers",
+      "MN": "Monitors",
+      "PR": "Printers",
+      "SC": "Scanners",
+      "MF": "Multifunction",
+      "UP": "UPS",
+      "NS": "NAS",
+      "SR": "Servers",
+      "parts": "Spare parts"
     },
     "doc": {
       "issue": "Handover",
@@ -2437,7 +2472,9 @@
       "void": "Void",
       "voidTitle": "Void document",
       "voidMsg": "Void {{number}}? The devices return to their state before the document. The document stays listed as void and its number is not used again.",
-      "noCompany": "The company details are not set, so the document will have no address or logo."
+      "noCompany": "The company details are not set, so the document will have no address or logo.",
+      "count_one": "{{count}} document",
+      "count_other": "{{count}} documents"
     },
     "company": {
       "title": "Company details for documents",
@@ -2455,6 +2492,52 @@
       "both": "you changed it too, your value is kept",
       "gone": "The device has been deleted in the meantime.",
       "deleteChanged": "The device has been changed in the meantime and was not deleted. The list has been refreshed; check it and try again."
+    },
+    "sug": {
+      "resolution": "1920×1080|1920×1200|2560×1440|3440×1440|3840×2160",
+      "printTech": "Laser|Inkjet|Dot matrix|Thermal",
+      "color": "Black and white|Color",
+      "paper": "A4|A3",
+      "scanType": "Flatbed|Document scanner|Flatbed with feeder (ADF)|Handheld",
+      "partCategory": "RAM|SSD|HDD|Power supply|Battery|Toner|Charger|Keyboard|Mouse|Cable|Network card|Fan"
+    },
+    "codes": {
+      "title": "ID codes",
+      "hint": "The code stands between the date and the number in the ID, e.g. 261217LT-001. A change applies to new IDs; existing ones stay as they are.",
+      "saved": "The codes are saved."
+    },
+    "baysUnit": "bays",
+    "emptyTab": "No devices of this type",
+    "part": {
+      "add": "Add part",
+      "addTitle": "New spare part",
+      "edit": "Edit spare part",
+      "count_one": "{{count}} part",
+      "count_other": "{{count}} parts",
+      "low": "below minimum: {{n}}",
+      "lowOnly": "Below minimum",
+      "minHint": "A warning is shown while the quantity is below the minimum. An empty minimum = no warning.",
+      "moves": "Stock changes",
+      "noMoves": "No stock changes yet",
+      "installed": "Installed parts",
+      "kind": {
+        "in": "In",
+        "out": "Out",
+        "count": "Stock count"
+      },
+      "after": "stock {{n}}",
+      "change": "Change",
+      "counted": "Counted quantity",
+      "result": "Stock: {{from}} → {{to}}",
+      "tooMany": "Only {{n}} in stock",
+      "device": "Installed in device (optional)",
+      "devicePh": "ID, model or user",
+      "deviceUnknown": "Choose a device from the list or enter its exact ID.",
+      "empty": "No spare parts",
+      "emptySub": "Parts are tracked by quantity, and every change in and out is recorded.",
+      "noMatch": "No parts for the selected filters",
+      "deleteTitle": "Delete spare part",
+      "deleteMsg": "Delete “{{name}}”? Parts already installed stay listed with their devices."
     }
   }
 }

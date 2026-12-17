@@ -8,7 +8,7 @@ import { parseWorkbook } from '../../utils/inventoryXlsx';
 
 const COLOR = { new: 'green', update: 'blue', same: 'gray', error: 'red' };
 
-export default function ImportModal({ base, onDone, onClose }) {
+export default function ImportModal({ base, codes, onDone, onClose }) {
   const { t } = useTranslation();
   const [file, setFile] = useState(null);       // { name, format, rows }
   const [res, setRes] = useState(null);         // odgovor pregleda
@@ -29,7 +29,7 @@ export default function ImportModal({ base, onDone, onClose }) {
         const ExcelJS = (await import('exceljs')).default;
         const wb = new ExcelJS.Workbook();
         await wb.xlsx.load(await f.arrayBuffer());
-        parsed = parseWorkbook(wb);
+        parsed = parseWorkbook(wb, codes);
       } catch { throw new Error(t('inventory.imp.notXlsx')); }
       if (!parsed.format) throw new Error(t('inventory.imp.unknownFormat'));
       const { data } = await api.post(`${base}/import`, { rows: parsed.rows, apply: false });
@@ -101,7 +101,7 @@ export default function ImportModal({ base, onDone, onClose }) {
                   return (
                     <tr key={r.row} className="border-t border-gray-800/60 align-top text-gray-300">
                       <td className="p-2">{can && <input type="checkbox" checked={!skip.has(r.row)} onChange={() => setSkip(p => { const n = new Set(p); if (!n.delete(r.row)) n.add(r.row); return n; })} />}</td>
-                      <td className="p-2 text-gray-500">{r.row}</td>
+                      <td className="p-2 text-gray-500 whitespace-nowrap">{r.row}</td>
                       <td className="p-2 whitespace-nowrap">{r.assetId || '—'}</td>
                       <td className="p-2">{r.holder || '—'}</td>
                       <td className="p-2">{r.model || '—'}</td>

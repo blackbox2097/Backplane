@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Select, Spinner } from '../../components/ui';
 import { openPdf } from './documents';
+import { specList } from '../../utils/inventoryKinds';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const same = (a, b) => (a || '').trim().toLowerCase() === (b || '').trim().toLowerCase();
@@ -30,7 +31,7 @@ export default function DocumentForm({ base, kind, device, devices, refs, compan
   const pool = devices.filter(d => (issue ? d.status !== 'retired' && (!d.holder || mine(d)) : mine(d)));
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = pool.filter(d => {
-    const text = [d.assetId, d.manufacturer, d.model, d.cpu, d.ram, d.disk, d.os, d.location, d.serialNumber].filter(Boolean).join(' ').toLowerCase();
+    const text = [d.assetId, t(`inventory.kind.${d.kind}`), d.manufacturer, d.model, ...specList(d, t), d.location, d.serialNumber].filter(Boolean).join(' ').toLowerCase();
     return words.every(w => text.includes(w));
   }).sort((a, b) => (b.id === device?.id) - (a.id === device?.id));   // uredjaj iz reda je na vrhu
   const ids = picked.filter(id => pool.some(d => d.id === id));   // promena korisnika moze da iskljuci vec izabrane
@@ -135,7 +136,7 @@ export default function DocumentForm({ base, kind, device, devices, refs, compan
                 <span className="min-w-0">
                   <span className="text-gray-200">{d.assetId || '—'} · {[d.manufacturer, d.model].filter(Boolean).join(' ') || '—'}</span>
                   <span className="block text-xs text-gray-500">
-                    {[d.cpu, d.ram, d.disk, d.os].filter(Boolean).join(' · ')}
+                    {[t(`inventory.kind.${d.kind}`), ...specList(d, t)].join(' · ')}
                     {issue && d.holder && <span className="text-yellow-400"> · {t('inventory.doc.already')}</span>}
                     {issue && d.status === 'service' && <span className="text-yellow-400"> · {t('inventory.status.service')}</span>}
                   </span>

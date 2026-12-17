@@ -1,4 +1,4 @@
-// src/pages/inventory/Inventory.jsx -- INVENTORY_V1 (16.12.2026): inventar racunara po tenantu
+// src/pages/inventory/Inventory.jsx -- INVENTORY_V1 (16.12.2026): inventar opreme po tenantu; INVENTORY_KINDS_V1: tab po vrsti
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, Search, Boxes, Pencil, Trash2, Copy, Download, Upload, ListTree, User, MapPin, FileText, Building2, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -13,13 +13,13 @@ import ImportModal from './ImportModal';
 import DocumentForm from './DocumentForm';   // INVENTORY_DOCS_V1
 import Documents from './Documents';
 import CompanyModal from './CompanyModal';
+import Parts, { Moves, isLow } from './Parts';   // INVENTORY_PARTS_V1
 import { openPdf } from './documents';
-import { buildWorkbook, KINDS, STATUSES } from '../../utils/inventoryXlsx';
+import { buildWorkbook } from '../../utils/inventoryXlsx';
+import { CATS, DATES, SPECS, STATUSES, catOf, fmtDay, specList } from '../../utils/inventoryKinds';
 
 export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow', retired: 'gray' };
 const DASH = <span className="text-gray-600">—</span>;
-// datum bez vremena: 2026-12-16 -> 16. 12. 2026. (isti oblik na oba jezika, bez pomeranja zbog vremenske zone)
-export const fmtDay = (d) => (d ? String(d).slice(0, 10).split('-').reverse().map(Number).join('. ') + '.' : null);
 
 export function Holder({ name, kind }) {
   if (!name) return DASH;
@@ -27,7 +27,7 @@ export function Holder({ name, kind }) {
   return <span className="inline-flex items-center gap-1.5"><Icon size={13} className="text-gray-500 flex-shrink-0" />{name}</span>;
 }
 
-function Details({ base, device, canManage, onDoc, onError }) {
+function Details({ base, device, partsStamp, canManage, onDoc, onError }) {
   const { t } = useTranslation();
   const [hist, setHist] = useState(null);
   useEffect(() => {
@@ -66,6 +66,7 @@ function Details({ base, device, canManage, onDoc, onError }) {
             ))}
           </ul>
         )}
+        <div className="mt-3 empty:hidden"><Moves byDevice url={`${base}/devices/${device.id}/parts`} stamp={partsStamp} /></div>
       </div>
     </div>
   );
@@ -89,8 +90,11 @@ export default function Inventory() {
   const [form, setForm] = useState(null);       // null | { device?, copy? }
   const [modal, setModal] = useState(null);     // null | 'refs' | 'import'
   const [delConfirm, setDelConfirm] = useState(null);
-  const [tab, setTab] = useState('devices');    // 'devices' | 'docs'
+  const [tab, setTab] = useState('PC');    // kategorija iz CATS, 'parts' ili 'docs'
   const [docs, setDocs] = useState([]);
+  const [parts, setParts] = useState([]);
+  const [lowOnly, setLowOnly] = useState(false);
+  const [partForm, setPartForm] = useState(null); // null | { part? }
   const [company, setCompany] = useState(null);
   const [docForm, setDocForm] = useState(null); // null | { kind, device? }
 
@@ -98,13 +102,13 @@ export default function Inventory() {
   const load = useCallback(async (silent) => {
     if (!tenantId) return;
     try {
-      const [d, r, dc, co] = await Promise.all(['devices', 'refs', 'documents', 'company'].map(x => api.get(`${base}/${x}`)));
+      const [d, r, dc, co, pa] = await Promise.all(['devices', 'refs', 'documents', 'company', 'parts'].map(x => api.get(`${base}/${x}`)));
       if (useAuthStore.getState().activeTenant?.id !== tenantId) return;   // tenant promenjen u medjuvremenu
-      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); if (silent !== true) setError('');
+      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setParts(pa.data); if (silent !== true) setError('');
     } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
-  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setLocation(''); load(); }, [load]);
+  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLowOnly(false); setLocation(''); load(); }, [load]);
 
   // INVENTORY_LIVE_V1: izmena drugog korisnika (ili drugog taba) osvezava listu; i posle prekida veze
   useEffect(() => {
@@ -114,17 +118,31 @@ export default function Inventory() {
     return () => { clearTimeout(timer); off.forEach(f => f()); };
   }, [load, tenantId]);
 
-  const rows = useMemo(() => {
+  const cat = CATS.find(([c]) => c === tab);            // undefined = delovi ili dokumenti
+  // filteri vaze za sve tabove (izvoz snima sve vrste); filter vrste postoji samo za racunare
+  const shown = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return devices.filter(d => {
       if (status === 'active' ? d.status === 'retired' : status && d.status !== status) return false;
-      if (kind && d.kind !== kind) return false;
+      if (kind && catOf(d.kind) === 'PC' && d.kind !== kind) return false;
       if (location && d.location !== location) return false;
-      const text = [d.assetId, d.holder, d.location, d.department, d.manufacturer, d.model, d.serialNumber, d.cpu, d.ram, d.disk, d.os, d.notes]
+      const text = [d.assetId, d.holder, d.location, d.department, d.manufacturer, d.model, d.serialNumber, ...specList(d, t), d.notes]
         .filter(Boolean).join(' ').toLowerCase();
       return words.every(w => text.includes(w));
     });
-  }, [devices, status, kind, location, query]);
+  }, [devices, status, kind, location, query, t]);
+  const inTab = useMemo(() => devices.filter(d => catOf(d.kind) === tab), [devices, tab]);
+  const rows = useMemo(() => shown.filter(d => catOf(d.kind) === tab), [shown, tab]);
+  const tabCount = (k) => (k === 'docs' ? docs.length : k === 'parts' ? parts.length : devices.filter(d => catOf(d.kind) === k && d.status !== 'retired').length);
+  const nLow = parts.filter(isLow).length;
+  const partRows = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return parts.filter(p => {
+      if ((lowOnly && !isLow(p)) || (location && p.location !== location)) return false;
+      const text = [p.name, p.category, p.manufacturer, p.partNumber, p.serialNumber, p.location, p.notes].filter(Boolean).join(' ').toLowerCase();
+      return words.every(w => text.includes(w));
+    });
+  }, [parts, query, location, lowOnly]);
   const docRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return docs.filter(d => {
@@ -132,12 +150,12 @@ export default function Inventory() {
       return words.every(w => text.includes(w));
     });
   }, [docs, query]);
-  const counts = useMemo(() => Object.fromEntries(STATUSES.map(s => [s, devices.filter(d => d.status === s).length])), [devices]);
-  const filtered = !!(query.trim() || kind || location || status !== 'active');
+  const counts = useMemo(() => Object.fromEntries(STATUSES.map(s => [s, inTab.filter(d => d.status === s).length])), [inTab]);
+  const filtered = !!(query.trim() || (kind && tab === 'PC') || location || status !== 'active');
 
   const exportXlsx = async () => {
     const ExcelJS = (await import('exceljs')).default;
-    const buf = await buildWorkbook(ExcelJS, rows, refs, i18n.language === 'sr' ? 'sr' : 'en').xlsx.writeBuffer();
+    const buf = await buildWorkbook(ExcelJS, shown, refs, i18n.language === 'sr' ? 'sr' : 'en').xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     const a = document.createElement('a');
     const now = new Date();
@@ -170,10 +188,11 @@ export default function Inventory() {
     { key: 'status', label: t('inventory.f.status'), sortValue: d => STATUSES.indexOf(d.status), render: d => <Badge color={STATUS_COLOR[d.status]}>{t(`inventory.status.${d.status}`)}</Badge> },
     { key: 'location', label: t('inventory.f.location'), sortValue: d => [d.location, d.department].filter(Boolean).join(' ') || null, render: d => two(d.location, d.department) },
     { key: 'model', label: t('inventory.f.model'), sortValue: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || null,
-      render: d => two([d.manufacturer, d.model].filter(Boolean).join(' '), t(`inventory.kind.${d.kind}`)) },
-    { key: 'cpu', label: t('inventory.config'), render: d => (d.cpu || d.ram || d.disk
+      render: d => two([d.manufacturer, d.model].filter(Boolean).join(' '), tab === 'PC' ? t(`inventory.kind.${d.kind}`) : null) },
+    ...(tab === 'PC' || tab === 'SR' ? [{ key: 'cpu', label: t('inventory.config'), render: d => (d.cpu || d.ram || d.disk
       ? <div><div>{d.cpu || DASH}</div>{[d.ram, d.disk].filter(Boolean).map((x, i) => <div key={i}>{x}</div>)}</div> : DASH) },
-    { key: 'os', label: t('inventory.f.os'), render: d => d.os || DASH },
+    { key: 'os', label: t('inventory.f.os'), render: d => d.os || DASH }]
+      : (cat ? SPECS[tab] : []).map(k => ({ key: k, label: t(`inventory.f.${k}`), render: d => (DATES.includes(k) ? fmtDay(d[k]) : d[k]) || DASH }))),
     ...(canManage ? [{ key: 'actions', label: '', sortable: false, render: d => (
       <div className="flex justify-end">
         <button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setForm({ device: d })}><Pencil size={14} /></button>
@@ -183,6 +202,8 @@ export default function Inventory() {
     ) }] : []),
   ];
   const addButton = <button className="btn-primary flex-shrink-0" onClick={() => setForm({})}><Plus size={15} /> {t('inventory.add')}</button>;
+  const addPart = <button className="btn-primary flex-shrink-0" onClick={() => setPartForm({})}><Plus size={15} /> {t('inventory.part.add')}</button>;
+  const refsButton = <button className="btn-secondary" title={t('inventory.refs.title')} onClick={() => setModal('refs')}><ListTree size={15} /></button>;
   const importButton = <button className="btn-secondary flex-shrink-0" onClick={() => setModal('import')}><Upload size={15} /> {t('inventory.import')}</button>;
 
   return (
@@ -191,36 +212,37 @@ export default function Inventory() {
         <div>
           <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}</h1>
           <p className="text-sm text-gray-500">
-            {filtered ? t('inventory.countFiltered', { shown: rows.length, total: devices.length }) : t('inventory.count', { count: rows.length })}
-            {devices.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })} · ${t('inventory.countRetired', { count: counts.retired })}`}
+            {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : !cat ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
+            {cat && inTab.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })} · ${t('inventory.countRetired', { count: counts.retired })}`}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {tab === 'devices' && <>
+          {cat && <>
           <Select className="input py-1.5 text-sm w-40 glass" value={status} onChange={e => setStatus(e.target.value)}>
             <option value="active">{t('inventory.filter.active')}</option>
             {STATUSES.map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
             <option value="">{t('inventory.filter.allStatuses')}</option>
           </Select>
-          <Select className="input py-1.5 text-sm w-32 glass" value={kind} onChange={e => setKind(e.target.value)}>
+          {tab === 'PC' && <Select className="input py-1.5 text-sm w-32 glass" value={kind} onChange={e => setKind(e.target.value)}>
             <option value="">{t('inventory.filter.allKinds')}</option>
-            {KINDS.map(k => <option key={k} value={k}>{t(`inventory.kind.${k}`)}</option>)}
-          </Select>
-          <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
+            {cat[1].map(k => <option key={k} value={k}>{t(`inventory.kind.${k}`)}</option>)}
+          </Select>}
+          </>}
+          {tab === 'parts' && (nLow > 0 || lowOnly) && <button className={lowOnly ? 'btn-primary' : 'btn-secondary'} onClick={() => setLowOnly(v => !v)}>{t('inventory.part.lowOnly')}</button>}
+          {tab !== 'docs' && <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
             <option value="">{t('inventory.filter.allLocations')}</option>
             {refs.filter(r => r.kind === 'location').map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
-          </Select>
-          </>}
+          </Select>}
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
             <input className="input pl-8 py-1.5 text-sm w-48 glass" placeholder={t('common.search')} title={t('inventory.searchTitle')}
               value={query} onChange={e => setQuery(e.target.value)} />
           </div>
-          {tab === 'devices' ? <>
-          <button className="btn-secondary" title={t('inventory.refs.title')} onClick={() => setModal('refs')}><ListTree size={15} /></button>
+          {cat ? <>
+          {refsButton}
           <button className="btn-secondary" title={t(devices.length ? 'inventory.exportTitle' : 'inventory.template')} onClick={exportXlsx}><Download size={15} /></button>
           {canManage && <>{importButton}{addButton}</>}
-          </> : canManage && <>
+          </> : tab === 'parts' ? <>{refsButton}{canManage && addPart}</> : canManage && <>
             <button className="btn-secondary" title={t('inventory.company.title')} onClick={() => setModal('company')}><Building2 size={15} /></button>
             <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
             <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
@@ -229,38 +251,40 @@ export default function Inventory() {
       </div>
 
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
-      <div className="flex gap-1.5">
-        {['devices', 'docs'].map(k => (
+      <div className="flex flex-wrap gap-1.5">
+        {[...CATS.map(c => c[0]), 'parts', 'docs'].map(k => (
           <button key={k} onClick={() => setTab(k)} className={k === tab ? 'btn-primary py-1 px-3 text-sm' : 'btn-secondary py-1 px-3 text-sm'}>
-            {t(`inventory.tab.${k}`)}{k === 'docs' && docs.length > 0 ? ` (${docs.length})` : ''}
+            {t(`inventory.tab.${k}`)}{tabCount(k) > 0 ? ` (${tabCount(k)})` : ''}
           </button>
         ))}
       </div>
       <HelpBox topic="inventory" />
 
-      {tab === 'docs' ? (
+      {tab === 'parts' ? (
+        <Parts base={base} rows={partRows} parts={parts} refs={refs} devices={devices} canManage={canManage} reload={load} form={partForm} setForm={setPartForm} onError={setError} addButton={canManage && addPart} />
+      ) : tab === 'docs' ? (
         <Documents base={base} rows={docRows} all={docs.length} canManage={canManage} reload={load} fmtDay={fmtDay} Holder={Holder} />
-      ) : devices.length === 0 ? (
-        <Empty icon={Boxes} title={t('inventory.emptyTitle')} subtitle={t('inventory.emptySubtitle')}
+      ) : inTab.length === 0 ? (
+        <Empty icon={Boxes} title={t(devices.length ? 'inventory.emptyTab' : 'inventory.emptyTitle')} subtitle={devices.length ? null : t('inventory.emptySubtitle')}
           action={canManage && <div className="flex gap-2">{importButton}{addButton}</div>} />
       ) : rows.length === 0 ? (
         <Empty icon={Search} title={t('inventory.noMatch')} />
       ) : (
         <div className="card p-0 overflow-hidden">
-          <Table resizeKey="inventory" resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} />} />
+          <Table key={tab} resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} />} />
         </div>
       )}
 
       <Modal open={!!form} onClose={() => setForm(null)} size="xl"
         title={t(form?.device && !form.copy ? 'inventory.editTitle' : form?.copy ? 'inventory.copyTitle' : 'inventory.addTitle')}>
-        {form && <DeviceForm base={base} device={form.device} copy={form.copy} live={devices.find(d => d.id === form.device?.id)} refs={refs} onSave={done} onClose={() => setForm(null)} />}
+        {form && <DeviceForm base={base} kind={cat?.[1][0]} device={form.device} copy={form.copy} live={devices.find(d => d.id === form.device?.id)} refs={refs} onSave={done} onClose={() => setForm(null)} />}
       </Modal>
       <Modal open={!!docForm} onClose={() => setDocForm(null)} size="xl" title={docForm ? t(docForm.kind === 'issue' ? 'inventory.doc.newIssue' : 'inventory.doc.newReturn') : ''}>
         {docForm && <DocumentForm base={base} kind={docForm.kind} device={docForm.device} devices={devices} refs={refs} company={company} onDone={load} onClose={() => setDocForm(null)} />}
       </Modal>
       {modal === 'company' && <CompanyModal base={base} company={company} onSaved={setCompany} onClose={() => setModal(null)} />}
-      {modal === 'refs' && <RefsModal base={base} refs={refs} canManage={canManage} reload={load} onClose={() => setModal(null)} />}
-      {modal === 'import' && <ImportModal base={base} onDone={load} onClose={() => setModal(null)} />}
+      {modal === 'refs' && <RefsModal base={base} refs={refs} codes={company?.codes} canManage={canManage} reload={load} onClose={() => setModal(null)} />}
+      {modal === 'import' && <ImportModal base={base} codes={company?.codes} onDone={load} onClose={() => setModal(null)} />}
       <ConfirmDialog open={!!delConfirm} danger title={t('inventory.deleteTitle')}
         message={t('inventory.deleteMsg', { name: delConfirm?.assetId || delConfirm?.model || '—' })}
         onConfirm={remove} onCancel={() => setDelConfirm(null)} />

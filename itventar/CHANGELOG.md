@@ -1,5 +1,12 @@
 # Promene — ITventar
 
+## [0.2.0]
+
+- Rezervni delovi po količini: ulaz, izlaz (sa uređajem u koji je deo ugrađen), popis i neobavezan minimum za upozorenje.
+- Pored računara: serveri, monitori, štampači, skeneri, multifunkcijski štampači, UPS i NAS, svaka vrsta u svom tabu i sa svojim
+  poljima. U Excelu svaka vrsta ima svoj list; stariji izvoz i dalje može da se uveze.
+- Svaka firma može da ima svoje oznake vrsta u ID-u (Spiskovi → Oznake u ID-u).
+
 ## [0.1.1]
 
 - Instalacija na svežoj mašini više ne staje na završnoj proveri, a prekinuta instalacija može da se nastavi.

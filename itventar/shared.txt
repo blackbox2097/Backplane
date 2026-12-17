@@ -8,6 +8,7 @@ backend/app/services/ws_manager.py
 backend/app/services/inventory.py
 backend/app/services/inventory_docs.py
 backend/app/services/inventory_messages.py
+backend/app/services/inventory_parts.py
 backend/app/routers/inventory.py
 frontend/postcss.config.js
 frontend/tailwind.config.js
@@ -18,5 +19,6 @@ frontend/src/services/ws.js
 frontend/src/components/HelpBox.jsx
 frontend/src/components/ui
 frontend/src/pages/inventory
+frontend/src/utils/inventoryKinds.js
 frontend/src/utils/inventoryXlsx.js
 frontend/src/utils/inventoryLegacy.js
