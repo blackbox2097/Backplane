@@ -45,6 +45,14 @@ Kad uređaj postane slobodan ili otpisan, zaduženje se zatvara i ostaje u istor
 
 ## Dodavanje i izmena
 
+Nov uređaj se unosi u **dva koraka**, a isto važi za licencu i za ulaz rezervnih delova:
+
+1. **Podaci** — **Dalje** odmah proverava sve, npr. da li je ID zauzet. Ništa se još ne upisuje.
+2. **Nabavka** — mora da se izabere jedno: **Postojeća nabavka**, **Nova nabavka** (sa računom u PDF-u) ili **Bez računa**.
+
+**Sačuvaj i dodaj sledeći** ostavlja formu otvorenu sa istim podacima i istom nabavkom, a nudi nov ID i prazan serijski broj,
+za više istih uređaja sa jednog računa. Kod izmene postojećeg uređaja i kod uvoza iz Excela ovih koraka nema.
+
 - **ID** se predlaže sam: datum unosa, oznaka vrste i sledeći broj tog dana, npr. `261216LT-001`.
   Može da se upiše i drugi, ali mora biti jedinstven u tenantu. Svaka firma može da ima svoje oznake: dugme
   Spiskovi, pa **Oznake u ID-u** (do 6 slova). Promena važi za nove ID-jeve.
@@ -110,6 +118,21 @@ Upozorenja na istek nema.
   logove. Brisanjem licence ključ se trajno briše.
 
 Licence nisu deo izvoza i uvoza u Excel i ne idu na revers.
+
+## Nabavke
+
+Tab **Nabavke** čuva račune: dobavljač, broj računa, datum, napomena i jedan PDF do 5 MB. Račun se čuva jednom, bez obzira na to
+koliko je stavki na njemu.
+
+- Stavka se vezuje za nabavku pri unosu (drugi korak). Za ono što je već uneto, u redu nabavke klikni **Veži stavke**. Nude se
+  samo stavke koje još nisu vezane, a pretragom možeš da izabereš sve prikazane odjednom (npr. 20 istih monitora).
+- Dugme **Bez nabavke** u tabovima opreme i licenci izdvaja ono što nije vezano ni za jednu nabavku.
+- Klik na red pokazuje vezane stavke; **X** odvezuje stavku. Nabavka se vidi i u otvorenom redu uređaja i licence.
+- Isti PDF ne može da se sačuva uz dve nabavke, kao ni isti broj računa istog dobavljača u istoj godini.
+- Račun otvara samo ko ima dozvolu Upravljanje inventarom, jer su na njemu cene.
+- Brisanjem nabavke se briše i račun, a stavke ostaju u inventaru.
+
+Računi su u bazi, pa ulaze u svaki backup. Koliko ukupno zauzimaju piše u vrhu taba.
 
 ## Excel
 

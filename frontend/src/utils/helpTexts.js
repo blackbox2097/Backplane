@@ -42,6 +42,7 @@ export const HELP = {
       '**ID** se predlaže sam: datum unosa, oznaka vrste (npr. LT, MN) i sledeći broj tog dana. Možeš da upišeš i drugi, a oznake se menjaju u **Spiskovima**.',
       '**Rezervni delovi** se vode po količini. Ulaz, izlaz i popis menjaju stanje, a kod izlaza možeš da izabereš uređaj u koji je deo ugrađen. Upozorenje postoji samo ako upišeš minimum.',
       '**Licence** su samo evidencija, bez upozorenja na istek. Jedna dodela (uređaj, osoba ili oboje) zauzima jedno mesto. Ključ je šifrovan, vidi ga samo ko sme da menja inventar, a svaki prikaz ostaje u logovima.',
+      '**Nabavke:** račun u PDF-u se čuva jednom, a na njega se vezuje sve što je kupljeno (uređaji, licence, rezervni delovi). Pri unosu je nabavka drugi korak: izaberi postojeću, dodaj novu ili označi da nema računa. Naknadno se vezuje u tabu Nabavke.',
       'Otpisani uređaji su sakriveni dok ih ne izabereš u filteru. **Brisanje** je samo za pogrešan unos.',
       '**Revers i razduženje** se izdaju u tabu Dokumenti ili iz otvorenog reda uređaja. Dokument sam menja zaduženje, a PDF ostaje isti i kad se uređaj kasnije izmeni.',
       '**Excel:** izvoz ima po jedan list za svaku vrstu opreme. Izvezeni fajl možeš da izmeniš i uvezeš nazad. Uvoz prvo pokaže šta je novo, a šta se menja. Prazna ćelija briše taj podatak, kolona koje nema ga ne dira, a uređaj kog nema u fajlu ostaje kakav jeste.',

@@ -1740,7 +1740,13 @@
         "license_delete": "Licenca obrisana",
         "license_key": "Prikazan ključ licence",
         "license_assign": "Licenca dodeljena",
-        "license_release": "Mesto licence oslobođeno"
+        "license_release": "Mesto licence oslobođeno",
+        "purchase_create": "Nabavka dodata",
+        "purchase_update": "Nabavka izmenjena",
+        "purchase_delete": "Nabavka obrisana",
+        "purchase_items": "Stavke nabavke izmenjene",
+        "purchase_file": "Račun dodat uz nabavku",
+        "purchase_file_delete": "Račun uklonjen sa nabavke"
       }
     }
   },
@@ -2372,7 +2378,9 @@
       "active": "Svi osim otpisanih",
       "allStatuses": "Svi statusi",
       "allKinds": "Sve vrste",
-      "allLocations": "Sve lokacije"
+      "allLocations": "Sve lokacije",
+      "noBuy": "Bez nabavke",
+      "noBuyTitle": "Samo stavke koje nisu vezane za nabavku"
     },
     "status": {
       "assigned": "Zadužen",
@@ -2433,7 +2441,8 @@
       "purchasedOn": "Datum kupovine",
       "expiresOn": "Ističe / obnavlja se",
       "licenseKey": "Ključ",
-      "renewal": "Obnavljanje"
+      "renewal": "Obnavljanje",
+      "number": "Broj računa"
     },
     "refs": {
       "title": "Spiskovi: osobe, mesta, lokacije, odeljenja",
@@ -2500,7 +2509,8 @@
       "NS": "NAS",
       "SR": "Serveri",
       "parts": "Rezervni delovi",
-      "licenses": "Licence"
+      "licenses": "Licence",
+      "purchases": "Nabavke"
     },
     "doc": {
       "issue": "Revers",
@@ -2646,6 +2656,58 @@
       "none": "Ne obnavlja se sama",
       "month": "Mesečno",
       "year": "Godišnje"
+    },
+    "buy": {
+      "one": "Nabavka",
+      "add": "Dodaj nabavku",
+      "addTitle": "Nova nabavka",
+      "edit": "Izmena nabavke",
+      "count_one": "{{count}} nabavka",
+      "count_few": "{{count}} nabavke",
+      "count_other": "{{count}} nabavki",
+      "size": "računi zauzimaju {{size}}",
+      "items": "Stavke",
+      "noItems": "Još nema vezanih stavki",
+      "link": "Veži stavke",
+      "unlink": "Odveži stavku",
+      "linkHint": "Nude se uređaji, licence i ulazi rezervnih delova koji još nisu vezani za nabavku. Najnovije uneto je na vrhu.",
+      "noFree": "Nema stavki za vezivanje",
+      "all": "Izaberi prikazane ({{n}})",
+      "none": "Poništi prikazane ({{n}})",
+      "type": {
+        "license": "Licenca",
+        "part": "Rezervni deo"
+      },
+      "file": "Račun (PDF)",
+      "pickFile": "Izaberi PDF",
+      "replaceFile": "Zameni",
+      "removeFile": "Ukloni fajl",
+      "openFile": "Otvori račun",
+      "fileHint": "Jedan PDF do 5 MB. Račun otvara samo ko sme da menja inventar.",
+      "tooLarge": "Fajl ima {{size}}, a najviše je 5 MB.",
+      "savedNoFile": "Nabavka je sačuvana, ali fajl nije:",
+      "noAccess": "Račun otvara samo ko sme da menja inventar",
+      "empty": "Nema nabavki",
+      "emptySub": "Jedan račun se čuva jednom, a na njega se vezuju sve kupljene stavke.",
+      "noMatch": "Nema nabavki za ovu pretragu",
+      "deleteTitle": "Brisanje nabavke",
+      "deleteMsg": "Obrisati „{{name}}“? Račun se trajno briše, a vezane stavke ostaju u inventaru."
+    },
+    "step": {
+      "data": "Podaci",
+      "purchase": "Nabavka",
+      "next": "Dalje",
+      "back": "Nazad",
+      "saveNext": "Sačuvaj i dodaj sledeći",
+      "existing": "Postojeća nabavka",
+      "existingHint": "račun je već unet",
+      "new": "Nova nabavka",
+      "newHint": "unesi račun sada",
+      "skip": "Bez računa",
+      "skipHint": "može da se veže i kasnije, u tabu Nabavke",
+      "linked": "stavki: {{n}}",
+      "noFile": "PDF nije izabran, pa će nabavka biti sačuvana bez računa.",
+      "added": "Dodato: {{name}}. Unesi sledeći komad."
     }
   }
 }

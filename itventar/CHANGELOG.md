@@ -1,5 +1,10 @@
 # Promene — ITventar
 
+## [0.4.0]
+
+- Nabavke: račun u PDF-u (do 5 MB) se čuva jednom, a na njega se vezuju uređaji, licence i rezervni delovi.
+  Nov unos ide u dva koraka: podaci, pa nabavka.
+
 ## [0.3.0]
 
 - Licence za softver: broj mesta, dobavljač, datumi, automatsko obnavljanje, dodela uređaju ili osobi i šifrovan ključ. Nadogradnja sama dodaje

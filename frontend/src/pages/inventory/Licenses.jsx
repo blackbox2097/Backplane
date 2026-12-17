@@ -1,10 +1,11 @@
 // src/pages/inventory/Licenses.jsx -- INVENTORY_LICENSES_V1 (17.12.2026): licence za softver
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Eye, EyeOff, KeyRound, Pencil, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
+import PurchaseStep, { Steps } from './PurchaseStep';
 import DeviceInput, { findDevice, today } from './DeviceInput';
 
 const DASH = <span className="text-gray-600">—</span>;
@@ -74,6 +75,7 @@ function Details({ base, lic, Holder, canManage, reload, onError }) {
     <div className="grid gap-x-8 gap-y-3 lg:grid-cols-2 text-xs max-w-[66rem]">
       <div className="space-y-1.5 text-gray-400">
         <div>{t('inventory.f.licenseKey')}: {!lic.hasKey ? DASH : canManage ? <Key key={lic.updatedAt} url={`${url}/key`} /> : t('inventory.lic.keyHidden')}</div>
+        <div>{t('inventory.buy.one')}: {lic.purchase ? <span className="text-gray-200">{lic.purchase}</span> : DASH}</div>
         <div>{t('inventory.f.notes')}: {lic.notes ? <span className="text-gray-200 whitespace-pre-line">{lic.notes}</span> : DASH}</div>
       </div>
       <div>
@@ -94,18 +96,25 @@ function Details({ base, lic, Holder, canManage, reload, onError }) {
   );
 }
 
-function LicenseForm({ base, lic, onSave, onClose }) {
+function LicenseForm({ base, lic, purchases, reload, onSave, onClose }) {
   const { t } = useTranslation();
   const [f, setF] = useState(() => ({ ...Object.fromEntries(Object.keys(EMPTY).map(k => [k, lic?.[k] ?? EMPTY[k]])), expiresOn: lic?.nextOn ?? '' }));
+  const [step, setStep] = useState(1);
+  const buy = useRef({});
   const [key, setKey] = useState(lic?.hasKey ? null : '');   // null = sacuvan kljuc se ne dira
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const save = async () => {
     setSaving(true); setError('');
+    if (!lic) {   // sve provere pre drugog koraka, bez upisa
+      try { await api.post(`${base}/licenses`, { ...f, key }, { params: { check: true } }); setStep(2); } catch (e) { setError(e.response?.data?.detail || t('inventory.saveError')); }
+      setSaving(false);
+      return;
+    }
     // datum koji nije diran ostaje pocetni (izracunati sledeci datum bi 31. pretvorio u 28.)
-    const body = { ...f, ...(lic && f.expiresOn === (lic.nextOn ?? '') ? { expiresOn: f.renewal === 'none' ? lic.nextOn : lic.expiresOn } : {}), ...(key == null ? {} : { key }) };
+    const body = { ...f, ...(f.expiresOn === (lic.nextOn ?? '') ? { expiresOn: f.renewal === 'none' ? lic.nextOn : lic.expiresOn } : {}), ...(key == null ? {} : { key }) };
     try {
-      if (lic) await api.put(`${base}/licenses/${lic.id}`, { ...body, baseRev: lic.rev }); else await api.post(`${base}/licenses`, body);
+      await api.put(`${base}/licenses/${lic.id}`, { ...body, baseRev: lic.rev });
       onSave();
     } catch (e) { setError(e.response?.data?.detail || t('inventory.saveError')); setSaving(false); }
   };
@@ -115,8 +124,13 @@ function LicenseForm({ base, lic, onSave, onClose }) {
       <input className="input" maxLength={200} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} {...props} />
     </div>
   );
+  if (step === 2) return (
+    <PurchaseStep memo={buy} base={base} purchases={purchases} reload={reload} prefill={{ vendor: f.vendor, purchasedOn: f.purchasedOn }} onBack={() => setStep(1)} onDone={onSave}
+      summary={[t('inventory.buy.type.license'), f.name].join(' · ')} submit={purchaseId => api.post(`${base}/licenses`, { ...f, key, purchaseId })} />
+  );
   return (
     <div className="space-y-4">
+      {!lic && <Steps at={1} />}
       {error && <Alert type="error" message={error} />}
       <div className="grid gap-x-6 gap-y-3 lg:grid-cols-2">
         <div className="space-y-3">
@@ -157,7 +171,7 @@ function LicenseForm({ base, lic, onSave, onClose }) {
       </div>
       <div className="flex justify-end gap-2">
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn-primary" onClick={save} disabled={saving || !f.name.trim()}>{saving ? <Spinner size={14} /> : t('common.save')}</button>
+        <button className="btn-primary" onClick={save} disabled={saving || !f.name.trim()}>{saving ? <Spinner size={14} /> : t(lic ? 'common.save' : 'inventory.step.next')}</button>
       </div>
     </div>
   );
@@ -208,7 +222,7 @@ function AssignForm({ base, lic, devices, refs, onSave, onClose }) {
 }
 
 // form: null | { lic? } -- otvara je i dugme "Dodaj licencu" iz zaglavlja stranice
-export default function Licenses({ base, rows, all, refs, devices, Holder, canManage, reload, form, setForm, onError, addButton }) {
+export default function Licenses({ base, rows, all, purchases, refs, devices, Holder, canManage, reload, form, setForm, onError, addButton }) {
   const { t } = useTranslation();
   const [assign, setAssign] = useState(null);
   const [del, setDel] = useState(null);
@@ -244,7 +258,7 @@ export default function Licenses({ base, rows, all, refs, devices, Holder, canMa
         </div>
       )}
       <Modal open={!!form} onClose={() => setForm(null)} size="xl" title={t(form?.lic ? 'inventory.lic.edit' : 'inventory.lic.addTitle')}>
-        {form && <LicenseForm base={base} lic={form.lic} onSave={() => { setForm(null); reload(); }} onClose={() => setForm(null)} />}
+        {form && <LicenseForm base={base} lic={form.lic} purchases={purchases} reload={reload} onSave={() => { setForm(null); reload(); }} onClose={() => setForm(null)} />}
       </Modal>
       <Modal open={!!assign} onClose={() => setAssign(null)} title={assign ? `${t('inventory.lic.assign')}: ${assign.name}` : ''}>
         {assign && <AssignForm base={base} lic={all.find(l => l.id === assign.id) || assign} devices={devices} refs={refs} onSave={() => { setAssign(null); reload(); }} onClose={() => setAssign(null)} />}

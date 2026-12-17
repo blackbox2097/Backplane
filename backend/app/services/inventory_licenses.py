@@ -23,8 +23,9 @@ SELECT = f"""
     SELECT s.id, s.name, s.manufacturer, s.vendor, s.seats, s.purchased_on AS "purchasedOn", s.expires_on AS "expiresOn", s.renewal,
            {NEXT} AS "nextOn", s.notes,
            s.key_enc IS NOT NULL AS "hasKey", s.updated_at AS "updatedAt", s.rev,
+           s.purchase_id AS "purchaseId", concat_ws(' · ', b.vendor, b.number) AS purchase,
            (SELECT COUNT(*) FROM inv_license_assignments a WHERE a.license_id = s.id AND a.released_on IS NULL) AS used
-    FROM inv_licenses s WHERE s.tenant_id = $1 AND s.deleted_at IS NULL"""
+    FROM inv_licenses s LEFT JOIN inv_purchases b ON b.id = s.purchase_id WHERE s.tenant_id = $1 AND s.deleted_at IS NULL"""
 ASSIGNED = """
     SELECT a.id, a.license_id AS "licenseId", s.name AS license, a.assigned_on AS "assignedOn", a.released_on AS "releasedOn", a.created_by AS "createdBy",
            a.device_id AS "deviceId", d.asset_id AS "assetId", d.status AS "deviceStatus",

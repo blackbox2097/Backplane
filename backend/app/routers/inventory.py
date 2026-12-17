@@ -1,6 +1,7 @@
 # app/routers/inventory.py -- INVENTORY_V1 (16.12.2026): inventar opreme (pravila su u services/inventory.py)
 import asyncio
 import json
+from urllib.parse import quote, unquote
 from datetime import date
 
 import asyncpg
@@ -8,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from app.database import get_pool, fetch
-from app.services import inventory as inv, inventory_docs as docs, inventory_licenses as lic, inventory_parts as parts
+from app.services import inventory as inv, inventory_docs as docs, inventory_licenses as lic, inventory_parts as parts, inventory_purchases as buy
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user
 from app.services.bgtasks import create_bg_task
@@ -44,9 +45,9 @@ async def _log(action, tid, req, user, rid=None, **details):
 
 class _tx:
     """Transakcija; InvError -> 400, dupli ID i istovremena izmena -> 409, neispravan UUID -> 404.
-    _tx(tid) = upis: prvo zakljucava inventar tenanta (INVENTORY_REV_V1); _tx() = citanje."""
-    def __init__(self, tid: str | None = None):
-        self.tid = tid
+    _tx(tid) = upis: prvo zakljucava inventar tenanta (INVENTORY_REV_V1); _tx() = citanje; dry = sve provere, bez upisa."""
+    def __init__(self, tid: str | None = None, dry: bool = False):
+        self.tid, self.dry = tid, dry
 
     async def __aenter__(self):
         self.pool = await get_pool()
@@ -59,7 +60,7 @@ class _tx:
 
     async def __aexit__(self, typ, e, tb):
         try:
-            await (self.tx.rollback() if typ else self.tx.commit())
+            await (self.tx.rollback() if typ or self.dry else self.tx.commit())
         finally:
             await self.pool.release(self.conn)
         if isinstance(e, inv.Conflict):
@@ -119,11 +120,16 @@ async def history(tid: str, did: str, user=Depends(get_current_user)):
 
 
 @router.post("/devices", status_code=201)
-async def create_device(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+async def create_device(tid: str, body: dict, req: Request, check: bool = False, user=Depends(get_current_user)):
+    """INVENTORY_WIZARD_V1: check=true proverava podatke bez upisa (prvi korak unosa); body.purchaseId vezuje za nabavku."""
     await check_tenant_perm(tid, user, PERM)
-    async with _tx(tid) as c:
+    async with _tx(tid, dry=check) as c:
         did, _ = await inv.save(c, tid, body)
+        if body.get("purchaseId"):
+            await buy.set_items(c, tid, body["purchaseId"], [{"type": "device", "id": did}], True)
         d = await inv.get(c, tid, did)
+    if check:
+        return {"ok": True}
     await _log("inventory.create", tid, req, user, did, name=_title(d), holder=d["holder"])
     return d
 
@@ -182,10 +188,12 @@ async def list_parts(tid: str, user=Depends(get_current_user)):
 
 
 @router.post("/parts", status_code=201)
-async def create_part(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+async def create_part(tid: str, body: dict, req: Request, check: bool = False, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, PERM)
-    async with _tx(tid) as c:
+    async with _tx(tid, dry=check) as c:
         p, _ = await parts.save(c, tid, body, username=user.get("username"))
+    if check:
+        return {"ok": True}
     await _log("inventory.part_create", tid, req, user, str(p["id"]), name=f"{p['name']}: {p['quantity']}")
     return p
 
@@ -251,10 +259,15 @@ async def list_licenses(tid: str, user=Depends(get_current_user)):
 
 
 @router.post("/licenses", status_code=201)
-async def create_license(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+async def create_license(tid: str, body: dict, req: Request, check: bool = False, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, PERM)
-    async with _tx(tid) as c:
+    async with _tx(tid, dry=check) as c:
         s, _ = await lic.save(c, tid, body)
+        if body.get("purchaseId"):
+            await buy.set_items(c, tid, body["purchaseId"], [{"type": "license", "id": str(s["id"])}], True)
+            s = await lic.get(c, tid, str(s["id"]))
+    if check:
+        return {"ok": True}
     await _log("inventory.license_create", tid, req, user, str(s["id"]), name=s["name"])
     return s
 
@@ -326,6 +339,105 @@ async def release_license(tid: str, lid: str, aid: str, req: Request, user=Depen
         r = await lic.release(c, tid, lid, aid)
     await _log("inventory.license_release", tid, req, user, lid, name=f"{r['name']} ← {r['to']}")
     return {"ok": True}
+
+
+# ── nabavke (INVENTORY_PURCHASES_V1, pravila u services/inventory_purchases.py) ──
+@router.get("/purchases")
+async def list_purchases(tid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    return [dict(r) for r in await fetch(buy.SELECT + " ORDER BY p.purchased_on DESC, p.created_at DESC", tid)]
+
+
+@router.post("/purchases", status_code=201)
+async def create_purchase(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        p, _ = await buy.save(c, tid, body)
+    await _log("inventory.purchase_create", tid, req, user, str(p["id"]), name=buy.label(p))
+    return p
+
+
+@router.get("/purchase-items")
+async def free_items(tid: str, user=Depends(get_current_user)):
+    """Stavke koje jos nisu vezane ni za jednu nabavku."""
+    await check_tenant_perm(tid, user)
+    return [dict(r) for r in await fetch(buy.ITEMS, tid, None)]
+
+
+@router.put("/purchases/{pid}")
+async def update_purchase(tid: str, pid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        p, changes = await buy.save(c, tid, body, pid, base_rev=body.get("baseRev"))
+    if changes:
+        await _log("inventory.purchase_update", tid, req, user, pid, name=buy.label(p), changes=changes)
+    return p
+
+
+@router.delete("/purchases/{pid}")
+async def delete_purchase(tid: str, pid: str, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        p = await buy.delete(c, tid, pid)
+    await _log("inventory.purchase_delete", tid, req, user, pid, name=buy.label(p))
+    return {"ok": True}
+
+
+@router.get("/purchases/{pid}/items")
+async def purchase_items(tid: str, pid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    try:
+        return [dict(r) for r in await fetch(buy.ITEMS, tid, pid)]
+    except asyncpg.DataError:
+        raise HTTPException(404, "Nabavka nije pronadjena")
+
+
+@router.post("/purchases/{pid}/items")
+async def link_items(tid: str, pid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    """body: {items: [{type, id}], remove?: true}"""
+    await check_tenant_perm(tid, user, PERM)
+    link = not body.get("remove")
+    async with _tx(tid) as c:
+        p, n = await buy.set_items(c, tid, pid, body.get("items"), link)
+    if n:
+        await _log("inventory.purchase_items", tid, req, user, pid, name=f"{buy.label(p)} ({'+' if link else '-'}{n})")
+    return {"count": n}
+
+
+@router.put("/purchases/{pid}/file")
+async def upload_file(tid: str, pid: str, req: Request, user=Depends(get_current_user)):
+    """Telo zahteva je sam PDF, a naziv je u zaglavlju X-File-Name (URL kodiran)."""
+    await check_tenant_perm(tid, user, PERM)
+    data = bytearray()
+    async for chunk in req.stream():
+        data += chunk
+        if len(data) > buy.MAX_FILE:
+            raise HTTPException(413, "Fajl je prevelik (najvise 5 MB)")
+    async with _tx(tid) as c:
+        p = await buy.set_file(c, tid, pid, unquote(req.headers.get("x-file-name", "")), bytes(data))
+    await _log("inventory.purchase_file", tid, req, user, pid, name=buy.label(p))
+    return {"ok": True}
+
+
+@router.delete("/purchases/{pid}/file")
+async def remove_file(tid: str, pid: str, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        p = await buy.drop_file(c, tid, pid)
+    await _log("inventory.purchase_file_delete", tid, req, user, pid, name=buy.label(p))
+    return {"ok": True}
+
+
+@router.get("/purchases/{pid}/file")
+async def get_file(tid: str, pid: str, user=Depends(get_current_user)):
+    """Racun ima cene, pa ga otvara samo ko sme da menja inventar."""
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx() as c:
+        f = await c.fetchrow("SELECT name, data FROM inv_purchase_files WHERE tenant_id=$1 AND purchase_id=$2 AND data IS NOT NULL", tid, pid)
+        if not f:
+            raise inv.InvError("Fajl nije pronadjen")
+    return Response(f["data"], media_type="application/pdf", headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(f['name'])}",
+                                                                     "X-Content-Type-Options": "nosniff", "Cache-Control": "private, no-store"})
 
 
 # ── spiskovi ─────────────────────────────────────────────────────────────────

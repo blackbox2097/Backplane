@@ -38,6 +38,17 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Izaberi uredjaj, osobu ili mesto": ("Izaberi uređaj, osobu ili mesto", "Choose a device, a person or a place"),
     "Licenca je vec dodeljena tom uredjaju ili osobi": ("Licenca je već dodeljena tom uređaju ili osobi", "The license is already assigned to that device or person"),
     "Kljuc ne moze da se procita: sifrovan je na drugoj instalaciji (drugi ENCRYPTION_KEY)": ("Ključ ne može da se pročita: šifrovan je na drugoj instalaciji (drugi ENCRYPTION_KEY)", "The key cannot be read: it was encrypted on another installation (a different ENCRYPTION_KEY)"),
+    # -- nabavke (INVENTORY_PURCHASES_V1)
+    "Nabavka nije pronadjena": ("Nabavka nije pronađena", "Purchase not found"),
+    "Nabavka je u medjuvremenu promenjena -- otvori je ponovo": ("Nabavka je u međuvremenu promenjena — otvori je ponovo", "The purchase was changed in the meantime — open it again"),
+    "Dobavljac je obavezan": ("Dobavljač je obavezan", "The vendor is required"),
+    "Nabavka sa tim dobavljacem i brojem racuna vec postoji": ("Nabavka sa tim dobavljačem i brojem računa već postoji", "A purchase with this vendor and invoice number already exists"),
+    "Izaberi bar jednu stavku": (None, "Choose at least one item"),
+    "Previse stavki odjednom": ("Previše stavki odjednom", "Too many items at once"),
+    "Neka stavka je u medjuvremenu obrisana ili vezana za drugu nabavku": ("Neka stavka je u međuvremenu obrisana ili vezana za drugu nabavku", "An item was deleted or linked to another purchase in the meantime"),
+    "Fajl je prevelik (najvise 5 MB)": ("Fajl je prevelik (najviše 5 MB)", "The file is too large (5 MB at most)"),
+    "Fajl mora biti PDF": (None, "The file must be a PDF"),
+    "Fajl nije pronadjen": ("Fajl nije pronađen", "File not found"),
     # -- revers i razduzenje (INVENTORY_DOCS_V1)
     "Dokument nije pronadjen": ("Dokument nije pronađen", "Document not found"),
     "Dokument je vec ponisten": ("Dokument je već poništen", "The document is already void"),
@@ -52,6 +63,7 @@ EXACT: dict[str, tuple[str | None, str]] = {
 }
 
 PATTERNS = [
+    (r"Isti fajl je vec sacuvan uz nabavku (.+)", "Isti fajl je već sačuvan uz nabavku {0}", "The same file is already saved with the purchase {0}"),
     (r"Na stanju je samo (\d+)", "Na stanju je samo {0}", "Only {0} in stock"),
     # INVENTORY_DOCS_V1
     (r"Uredjaj (.+) je otpisan", "Uređaj {0} je otpisan", "Device {0} is retired"),

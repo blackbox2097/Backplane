@@ -1707,7 +1707,13 @@
         "license_delete": "License deleted",
         "license_key": "License key viewed",
         "license_assign": "License assigned",
-        "license_release": "License seat released"
+        "license_release": "License seat released",
+        "purchase_create": "Purchase added",
+        "purchase_update": "Purchase changed",
+        "purchase_delete": "Purchase deleted",
+        "purchase_items": "Purchase items changed",
+        "purchase_file": "Invoice added to purchase",
+        "purchase_file_delete": "Invoice removed from purchase"
       }
     }
   },
@@ -2328,7 +2334,9 @@
       "active": "All except retired",
       "allStatuses": "All statuses",
       "allKinds": "All types",
-      "allLocations": "All locations"
+      "allLocations": "All locations",
+      "noBuy": "No purchase",
+      "noBuyTitle": "Only items not linked to a purchase"
     },
     "status": {
       "assigned": "Assigned",
@@ -2389,7 +2397,8 @@
       "purchasedOn": "Purchase date",
       "expiresOn": "Expires / renews",
       "licenseKey": "Key",
-      "renewal": "Renewal"
+      "renewal": "Renewal",
+      "number": "Invoice number"
     },
     "refs": {
       "title": "Lists: people, places, locations, departments",
@@ -2451,7 +2460,8 @@
       "NS": "NAS",
       "SR": "Servers",
       "parts": "Spare parts",
-      "licenses": "Licenses"
+      "licenses": "Licenses",
+      "purchases": "Purchases"
     },
     "doc": {
       "issue": "Handover",
@@ -2594,6 +2604,57 @@
       "none": "Not automatic",
       "month": "Monthly",
       "year": "Yearly"
+    },
+    "buy": {
+      "one": "Purchase",
+      "add": "Add purchase",
+      "addTitle": "New purchase",
+      "edit": "Edit purchase",
+      "count_one": "{{count}} purchase",
+      "count_other": "{{count}} purchases",
+      "size": "invoices take up {{size}}",
+      "items": "Items",
+      "noItems": "No linked items yet",
+      "link": "Link items",
+      "unlink": "Unlink item",
+      "linkHint": "Devices, licenses and incoming spare parts not yet linked to a purchase are listed, newest first.",
+      "noFree": "No items to link",
+      "all": "Select listed ({{n}})",
+      "none": "Clear listed ({{n}})",
+      "type": {
+        "license": "License",
+        "part": "Spare part"
+      },
+      "file": "Invoice (PDF)",
+      "pickFile": "Choose PDF",
+      "replaceFile": "Replace",
+      "removeFile": "Remove file",
+      "openFile": "Open invoice",
+      "fileHint": "One PDF up to 5 MB. Only those who can edit the inventory can open the invoice.",
+      "tooLarge": "The file is {{size}}, the limit is 5 MB.",
+      "savedNoFile": "The purchase is saved, but the file is not:",
+      "noAccess": "Only those who can edit the inventory can open the invoice",
+      "empty": "No purchases",
+      "emptySub": "An invoice is stored once, and all purchased items are linked to it.",
+      "noMatch": "No purchases for this search",
+      "deleteTitle": "Delete purchase",
+      "deleteMsg": "Delete “{{name}}”? The invoice is permanently deleted, and the linked items stay in the inventory."
+    },
+    "step": {
+      "data": "Details",
+      "purchase": "Purchase",
+      "next": "Next",
+      "back": "Back",
+      "saveNext": "Save and add another",
+      "existing": "Existing purchase",
+      "existingHint": "the invoice is already entered",
+      "new": "New purchase",
+      "newHint": "enter the invoice now",
+      "skip": "No invoice",
+      "skipHint": "can be linked later, in the Purchases tab",
+      "linked": "items: {{n}}",
+      "noFile": "No PDF chosen, so the purchase will be saved without an invoice.",
+      "added": "Added: {{name}}. Enter the next one."
     }
   }
 }

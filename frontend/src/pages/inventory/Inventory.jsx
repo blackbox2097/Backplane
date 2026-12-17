@@ -15,7 +15,8 @@ import Documents from './Documents';
 import CompanyModal from './CompanyModal';
 import Parts, { Moves, isLow } from './Parts';   // INVENTORY_PARTS_V1
 import Licenses, { DeviceLicenses } from './Licenses';   // INVENTORY_LICENSES_V1
-import { openPdf } from './documents';
+import Purchases, { fmtSize } from './Purchases';   // INVENTORY_PURCHASES_V1
+import { openPdf, openUrl } from './documents';
 import { buildWorkbook } from '../../utils/inventoryXlsx';
 import { CATS, DATES, SPECS, STATUSES, catOf, fmtDay, specList } from '../../utils/inventoryKinds';
 
@@ -28,7 +29,7 @@ export function Holder({ name, kind }) {
   return <span className="inline-flex items-center gap-1.5"><Icon size={13} className="text-gray-500 flex-shrink-0" />{name}</span>;
 }
 
-function Details({ base, device, partsStamp, licStamp, canManage, onDoc, onError }) {
+function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, onError }) {
   const { t } = useTranslation();
   const [hist, setHist] = useState(null);
   useEffect(() => {
@@ -42,6 +43,9 @@ function Details({ base, device, partsStamp, licStamp, canManage, onDoc, onError
       <div className="space-y-1.5 text-gray-400">
         <div>{t('inventory.f.serialNumber')}: {device.serialNumber ? <span className="text-gray-200">{device.serialNumber}</span> : DASH}</div>
         <div>{t('inventory.f.enteredOn')}: {device.enteredOn ? <span className="text-gray-200">{fmtDay(device.enteredOn)}</span> : DASH}</div>
+        <div>{t('inventory.buy.one')}: {!device.purchaseId ? DASH : canManage && buy?.fileName
+          ? <button className="text-brand-400 hover:text-brand-300" title={t('inventory.buy.openFile')} onClick={() => openUrl(`${base}/purchases/${buy.id}/file`).catch(() => onError(t('inventory.doc.pdfError')))}>{device.purchase}</button>
+          : <span className="text-gray-200">{device.purchase}</span>}</div>
         <div>{t('inventory.f.notes')}: {device.notes ? <span className="text-gray-200 whitespace-pre-line">{device.notes}</span> : DASH}</div>
         {canManage && device.status !== 'retired' && (
           <div className="flex gap-2 pt-1.5">
@@ -92,11 +96,14 @@ export default function Inventory() {
   const [form, setForm] = useState(null);       // null | { device?, copy? }
   const [modal, setModal] = useState(null);     // null | 'refs' | 'import'
   const [delConfirm, setDelConfirm] = useState(null);
-  const [tab, setTab] = useState('PC');    // kategorija iz CATS, 'parts', 'licenses' ili 'docs'
+  const [tab, setTab] = useState('PC');    // kategorija iz CATS, 'parts', 'licenses', 'purchases' ili 'docs'
   const [docs, setDocs] = useState([]);
   const [parts, setParts] = useState([]);
   const [lowOnly, setLowOnly] = useState(false);
+  const [noBuy, setNoBuy] = useState(false);      // INVENTORY_NOBUY_V1: samo stavke koje nisu vezane za nabavku
   const [licenses, setLicenses] = useState([]);
+  const [purchases, setPurchases] = useState([]);
+  const [buyForm, setBuyForm] = useState(null);   // null | { purchase? }
   const [licForm, setLicForm] = useState(null);   // null | { lic? }
   const [partForm, setPartForm] = useState(null); // null | { part? }
   const [company, setCompany] = useState(null);
@@ -106,13 +113,13 @@ export default function Inventory() {
   const load = useCallback(async (silent) => {
     if (!tenantId) return;
     try {
-      const [d, r, dc, co, pa, li] = await Promise.all(['devices', 'refs', 'documents', 'company', 'parts', 'licenses'].map(x => api.get(`${base}/${x}`)));
+      const [d, r, dc, co, pa, li, pu] = await Promise.all(['devices', 'refs', 'documents', 'company', 'parts', 'licenses', 'purchases'].map(x => api.get(`${base}/${x}`)));
       if (useAuthStore.getState().activeTenant?.id !== tenantId) return;   // tenant promenjen u medjuvremenu
-      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setParts(pa.data); setLicenses(li.data); if (silent !== true) setError('');
+      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setParts(pa.data); setLicenses(li.data); setPurchases(pu.data); if (silent !== true) setError('');
     } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
-  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLicenses([]); setLowOnly(false); setLocation(''); load(); }, [load]);
+  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLicenses([]); setPurchases([]); setLowOnly(false); setNoBuy(false); setLocation(''); load(); }, [load]);
 
   // INVENTORY_LIVE_V1: izmena drugog korisnika (ili drugog taba) osvezava listu; i posle prekida veze
   useEffect(() => {
@@ -122,7 +129,7 @@ export default function Inventory() {
     return () => { clearTimeout(timer); off.forEach(f => f()); };
   }, [load, tenantId]);
 
-  const cat = CATS.find(([c]) => c === tab);            // undefined = delovi, licence ili dokumenti
+  const cat = CATS.find(([c]) => c === tab);            // undefined = delovi, licence, nabavke ili dokumenti
   // filteri vaze za sve tabove (izvoz snima sve vrste); filter vrste postoji samo za racunare
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -130,14 +137,15 @@ export default function Inventory() {
       if (status === 'active' ? d.status === 'retired' : status && d.status !== status) return false;
       if (kind && catOf(d.kind) === 'PC' && d.kind !== kind) return false;
       if (location && d.location !== location) return false;
-      const text = [d.assetId, d.holder, d.location, d.department, d.manufacturer, d.model, d.serialNumber, ...specList(d, t), d.notes]
+      if (noBuy && d.purchaseId) return false;
+      const text = [d.assetId, d.holder, d.location, d.department, d.manufacturer, d.model, d.serialNumber, ...specList(d, t), d.purchase, d.notes]
         .filter(Boolean).join(' ').toLowerCase();
       return words.every(w => text.includes(w));
     });
-  }, [devices, status, kind, location, query, t]);
+  }, [devices, status, kind, location, noBuy, query, t]);
   const inTab = useMemo(() => devices.filter(d => catOf(d.kind) === tab), [devices, tab]);
   const rows = useMemo(() => shown.filter(d => catOf(d.kind) === tab), [shown, tab]);
-  const tabCount = (k) => (k === 'docs' ? docs.length : k === 'parts' ? parts.length : k === 'licenses' ? licenses.length : devices.filter(d => catOf(d.kind) === k && d.status !== 'retired').length);
+  const tabCount = (k) => (k === 'docs' ? docs.length : k === 'parts' ? parts.length : k === 'licenses' ? licenses.length : k === 'purchases' ? purchases.length : devices.filter(d => catOf(d.kind) === k && d.status !== 'retired').length);
   const nLow = parts.filter(isLow).length;
   const partRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -150,10 +158,19 @@ export default function Inventory() {
   const licRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return licenses.filter(l => {
+      if (noBuy && l.purchaseId) return false;
       const text = [l.name, l.manufacturer, l.vendor, l.notes].filter(Boolean).join(' ').toLowerCase();
       return words.every(w => text.includes(w));
     });
-  }, [licenses, query]);
+  }, [licenses, noBuy, query]);
+  const buyRows = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return purchases.filter(p => {
+      const text = [p.vendor, p.number, fmtDay(p.purchasedOn), p.notes, p.fileName].filter(Boolean).join(' ').toLowerCase();
+      return words.every(w => text.includes(w));
+    });
+  }, [purchases, query]);
+  const buySize = purchases.reduce((n, p) => n + (p.fileSize || 0), 0);
   const docRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return docs.filter(d => {
@@ -162,7 +179,7 @@ export default function Inventory() {
     });
   }, [docs, query]);
   const counts = useMemo(() => Object.fromEntries(STATUSES.map(s => [s, inTab.filter(d => d.status === s).length])), [inTab]);
-  const filtered = !!(query.trim() || (kind && tab === 'PC') || location || status !== 'active');
+  const filtered = !!(query.trim() || (kind && tab === 'PC') || location || noBuy || status !== 'active');
 
   const exportXlsx = async () => {
     const ExcelJS = (await import('exceljs')).default;
@@ -215,6 +232,7 @@ export default function Inventory() {
   const addButton = <button className="btn-primary flex-shrink-0" onClick={() => setForm({})}><Plus size={15} /> {t('inventory.add')}</button>;
   const addPart = <button className="btn-primary flex-shrink-0" onClick={() => setPartForm({})}><Plus size={15} /> {t('inventory.part.add')}</button>;
   const addLic = <button className="btn-primary flex-shrink-0" onClick={() => setLicForm({})}><Plus size={15} /> {t('inventory.lic.add')}</button>;
+  const addBuy = <button className="btn-primary flex-shrink-0" onClick={() => setBuyForm({})}><Plus size={15} /> {t('inventory.buy.add')}</button>;
   const refsButton = <button className="btn-secondary" title={t('inventory.refs.title')} onClick={() => setModal('refs')}><ListTree size={15} /></button>;
   const importButton = <button className="btn-secondary flex-shrink-0" onClick={() => setModal('import')}><Upload size={15} /> {t('inventory.import')}</button>;
 
@@ -224,7 +242,7 @@ export default function Inventory() {
         <div>
           <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}</h1>
           <p className="text-sm text-gray-500">
-            {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : tab === 'licenses' ? t('inventory.lic.count', { count: licenses.length }) : !cat ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
+            {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : tab === 'licenses' ? t('inventory.lic.count', { count: licenses.length }) : tab === 'purchases' ? t('inventory.buy.count', { count: purchases.length }) + (buySize ? ` · ${t('inventory.buy.size', { size: fmtSize(buySize) })}` : '') : !cat ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
             {cat && inTab.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })} · ${t('inventory.countRetired', { count: counts.retired })}`}
           </p>
         </div>
@@ -241,6 +259,7 @@ export default function Inventory() {
           </Select>}
           </>}
           {tab === 'parts' && (nLow > 0 || lowOnly) && <button className={lowOnly ? 'btn-primary' : 'btn-secondary'} onClick={() => setLowOnly(v => !v)}>{t('inventory.part.lowOnly')}</button>}
+          {(cat || tab === 'licenses') && <button className={noBuy ? 'btn-primary' : 'btn-secondary'} title={t('inventory.filter.noBuyTitle')} onClick={() => setNoBuy(v => !v)}>{t('inventory.filter.noBuy')}</button>}
           {(cat || tab === 'parts') && <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
             <option value="">{t('inventory.filter.allLocations')}</option>
             {refs.filter(r => r.kind === 'location').map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
@@ -254,7 +273,7 @@ export default function Inventory() {
           {refsButton}
           <button className="btn-secondary" title={t(devices.length ? 'inventory.exportTitle' : 'inventory.template')} onClick={exportXlsx}><Download size={15} /></button>
           {canManage && <>{importButton}{addButton}</>}
-          </> : tab === 'parts' ? <>{refsButton}{canManage && addPart}</> : tab === 'licenses' ? <>{refsButton}{canManage && addLic}</> : canManage && <>
+          </> : tab === 'parts' ? <>{refsButton}{canManage && addPart}</> : tab === 'licenses' ? <>{refsButton}{canManage && addLic}</> : tab === 'purchases' ? <>{canManage && addBuy}</> : canManage && <>
             <button className="btn-secondary" title={t('inventory.company.title')} onClick={() => setModal('company')}><Building2 size={15} /></button>
             <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
             <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
@@ -264,7 +283,7 @@ export default function Inventory() {
 
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
       <div className="flex flex-wrap gap-1.5">
-        {[...CATS.map(c => c[0]), 'parts', 'licenses', 'docs'].map(k => (
+        {[...CATS.map(c => c[0]), 'parts', 'licenses', 'purchases', 'docs'].map(k => (
           <button key={k} onClick={() => setTab(k)} className={k === tab ? 'btn-primary py-1 px-3 text-sm' : 'btn-secondary py-1 px-3 text-sm'}>
             {t(`inventory.tab.${k}`)}{tabCount(k) > 0 ? ` (${tabCount(k)})` : ''}
           </button>
@@ -273,9 +292,11 @@ export default function Inventory() {
       <HelpBox topic="inventory" />
 
       {tab === 'parts' ? (
-        <Parts base={base} rows={partRows} parts={parts} refs={refs} devices={devices} canManage={canManage} reload={load} form={partForm} setForm={setPartForm} onError={setError} addButton={canManage && addPart} />
+        <Parts base={base} purchases={purchases} rows={partRows} parts={parts} refs={refs} devices={devices} canManage={canManage} reload={load} form={partForm} setForm={setPartForm} onError={setError} addButton={canManage && addPart} />
       ) : tab === 'licenses' ? (
-        <Licenses base={base} rows={licRows} all={licenses} refs={refs} devices={devices} Holder={Holder} canManage={canManage} reload={load} form={licForm} setForm={setLicForm} onError={setError} addButton={canManage && addLic} />
+        <Licenses base={base} purchases={purchases} rows={licRows} all={licenses} refs={refs} devices={devices} Holder={Holder} canManage={canManage} reload={load} form={licForm} setForm={setLicForm} onError={setError} addButton={canManage && addLic} />
+      ) : tab === 'purchases' ? (
+        <Purchases base={base} rows={buyRows} all={purchases} licenses={licenses} canManage={canManage} reload={load} form={buyForm} setForm={setBuyForm} onError={setError} addButton={canManage && addBuy} />
       ) : tab === 'docs' ? (
         <Documents base={base} rows={docRows} all={docs.length} canManage={canManage} reload={load} fmtDay={fmtDay} Holder={Holder} />
       ) : inTab.length === 0 ? (
@@ -285,13 +306,13 @@ export default function Inventory() {
         <Empty icon={Search} title={t('inventory.noMatch')} />
       ) : (
         <div className="card p-0 overflow-hidden">
-          <Table key={tab} resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} />} />
+          <Table key={tab} resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} />} />
         </div>
       )}
 
       <Modal open={!!form} onClose={() => setForm(null)} size="xl"
         title={t(form?.device && !form.copy ? 'inventory.editTitle' : form?.copy ? 'inventory.copyTitle' : 'inventory.addTitle')}>
-        {form && <DeviceForm base={base} kind={cat?.[1][0]} device={form.device} copy={form.copy} live={devices.find(d => d.id === form.device?.id)} refs={refs} onSave={done} onClose={() => setForm(null)} />}
+        {form && <DeviceForm base={base} purchases={purchases} reload={load} kind={cat?.[1][0]} device={form.device} copy={form.copy} live={devices.find(d => d.id === form.device?.id)} refs={refs} onSave={done} onClose={() => setForm(null)} />}
       </Modal>
       <Modal open={!!docForm} onClose={() => setDocForm(null)} size="xl" title={docForm ? t(docForm.kind === 'issue' ? 'inventory.doc.newIssue' : 'inventory.doc.newReturn') : ''}>
         {docForm && <DocumentForm base={base} kind={docForm.kind} device={docForm.device} devices={devices} refs={refs} company={company} onDone={load} onClose={() => setDocForm(null)} />}

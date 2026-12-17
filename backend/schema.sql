@@ -1709,6 +1709,36 @@ CREATE INDEX IF NOT EXISTS idx_inv_license_assignments_license ON inv_license_as
 CREATE INDEX IF NOT EXISTS idx_inv_license_assignments_device ON inv_license_assignments (device_id) WHERE device_id IS NOT NULL;
 GRANT SELECT, INSERT, UPDATE, DELETE ON inv_licenses, inv_license_assignments TO servermanager;
 
+-- ── INVENTORY_PURCHASES_V1 (17.12.2026): nabavke; jedan racun (PDF) za vise stavki ──
+CREATE TABLE IF NOT EXISTS inv_purchases (
+    id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    vendor        TEXT        NOT NULL,
+    number        TEXT,                        -- broj racuna
+    purchased_on  DATE        NOT NULL,
+    notes         TEXT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at    TIMESTAMPTZ
+);
+-- data NULL = fajl je uklonjen (red ostaje zbog sinhronizacije)
+CREATE TABLE IF NOT EXISTS inv_purchase_files (
+    purchase_id  UUID        PRIMARY KEY REFERENCES inv_purchases(id) ON DELETE CASCADE,
+    tenant_id    UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    name         TEXT        NOT NULL,
+    size         INTEGER     NOT NULL,
+    sha256       TEXT        NOT NULL,
+    data         BYTEA,
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE inv_devices    ADD COLUMN IF NOT EXISTS purchase_id UUID REFERENCES inv_purchases(id) ON DELETE SET NULL;
+ALTER TABLE inv_licenses   ADD COLUMN IF NOT EXISTS purchase_id UUID REFERENCES inv_purchases(id) ON DELETE SET NULL;
+ALTER TABLE inv_part_moves ADD COLUMN IF NOT EXISTS purchase_id UUID REFERENCES inv_purchases(id) ON DELETE SET NULL;
+CREATE INDEX IF NOT EXISTS idx_inv_devices_purchase    ON inv_devices (purchase_id)    WHERE purchase_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_inv_licenses_purchase   ON inv_licenses (purchase_id)   WHERE purchase_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS idx_inv_part_moves_purchase ON inv_part_moves (purchase_id) WHERE purchase_id IS NOT NULL;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_purchases, inv_purchase_files TO servermanager;
+
 -- ── INVENTORY_REV_V1 (16.12.2026): priprema za sinhronizaciju i zastita od istovremene izmene ──
 -- rev = redni broj izmene, zajednicki za sve inv_ tabele; dodeljuje ga okidac. Upisi u inventar jednog tenanta
 -- idu jedan po jedan (advisory lock do kraja transakcije), pa ko vidi rev N vidi i sve manje od N.
@@ -1728,7 +1758,7 @@ ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 DO $$
 DECLARE t TEXT;
 BEGIN
-    FOREACH t IN ARRAY ARRAY['inv_refs', 'inv_devices', 'inv_assignments', 'inv_documents', 'inv_company', 'inv_parts', 'inv_part_moves', 'inv_licenses', 'inv_license_assignments'] LOOP
+    FOREACH t IN ARRAY ARRAY['inv_refs', 'inv_devices', 'inv_assignments', 'inv_documents', 'inv_company', 'inv_parts', 'inv_part_moves', 'inv_licenses', 'inv_license_assignments', 'inv_purchases', 'inv_purchase_files'] LOOP
         EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS rev BIGINT', t);
         EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_rev ON %I', t, t);
         EXECUTE format('CREATE TRIGGER trg_%s_rev BEFORE INSERT OR UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION inv_set_rev()', t, t);

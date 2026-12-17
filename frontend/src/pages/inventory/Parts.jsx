@@ -1,10 +1,11 @@
 // src/pages/inventory/Parts.jsx -- INVENTORY_PARTS_V1 (17.12.2026): rezervni delovi po kolicini
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
+import PurchaseStep, { Steps } from './PurchaseStep';
 import DeviceInput, { findDevice, today } from './DeviceInput';
 
 const DASH = <span className="text-gray-600">—</span>;
@@ -43,15 +44,19 @@ export function Moves({ url, stamp, byDevice }) {
   );
 }
 
-function PartForm({ base, part, parts, refs, onSave, onClose }) {
+function PartForm({ base, part, parts, refs, purchases, reload, onSave, onClose }) {
   const { t } = useTranslation();
   const [f, setF] = useState(() => Object.fromEntries(Object.keys(EMPTY).map(k => [k, part?.[k] ?? EMPTY[k]])));
+  const [step, setStep] = useState(1);
+  const buy = useRef({});
+  const buys = !part && Number(f.quantity) > 0;   // pocetno stanje je ulaz, pa trazi i korak nabavke
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const cats = [...new Set([...parts.map(p => p.category).filter(Boolean), ...t('inventory.sug.partCategory').split('|')])];
   const save = async () => {
     setSaving(true); setError('');
     try {
+      if (buys) { await api.post(`${base}/parts`, f, { params: { check: true } }); setStep(2); setSaving(false); return; }
       if (part) await api.put(`${base}/parts/${part.id}`, { ...f, baseRev: part.rev }); else await api.post(`${base}/parts`, f);
       onSave();
     } catch (e) { setError(e.response?.data?.detail || t('inventory.saveError')); setSaving(false); }
@@ -63,8 +68,13 @@ function PartForm({ base, part, parts, refs, onSave, onClose }) {
     </div>
   );
   const num = { type: 'number', min: 0, step: 1 };
+  if (step === 2) return (
+    <PurchaseStep memo={buy} base={base} purchases={purchases} reload={reload} onBack={() => setStep(1)} onDone={onSave}
+      summary={`${t('inventory.buy.type.part')} · ${f.name} · +${f.quantity}`} submit={purchaseId => api.post(`${base}/parts`, { ...f, purchaseId })} />
+  );
   return (
     <div className="space-y-4">
+      {buys && <Steps at={1} />}
       {error && <Alert type="error" message={error} />}
       <div className="grid gap-x-6 gap-y-3 lg:grid-cols-2">
         <div className="space-y-3">
@@ -90,30 +100,38 @@ function PartForm({ base, part, parts, refs, onSave, onClose }) {
       </div>
       <div className="flex justify-end gap-2">
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn-primary" onClick={save} disabled={saving || !f.name.trim()}>{saving ? <Spinner size={14} /> : t('common.save')}</button>
+        <button className="btn-primary" onClick={save} disabled={saving || !f.name.trim()}>{saving ? <Spinner size={14} /> : t(buys ? 'inventory.step.next' : 'common.save')}</button>
       </div>
     </div>
   );
 }
 
-function MoveForm({ base, part, start, devices, onSave, onClose }) {
+function MoveForm({ base, part, start, devices, purchases, reload, onSave, onClose }) {
   const { t } = useTranslation();
   const [f, setF] = useState({ kind: start, quantity: start === 'count' ? String(part.quantity) : '1', day: today(), device: '', note: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+  const [step, setStep] = useState(1);
+  const buy = useRef({});
   const dev = findDevice(devices, f.device);
   const unknown = f.kind === 'out' && f.device.trim() && !dev;
   const n = /^\d+$/.test(f.quantity) ? Number(f.quantity) : null;
   const after = n == null ? null : { in: part.quantity + n, out: part.quantity - n, count: n }[f.kind];
+  const post = (purchaseId) => api.post(`${base}/parts/${part.id}/moves`, { kind: f.kind, quantity: f.quantity, day: f.day, note: f.note, deviceId: dev?.id, purchaseId });
   const save = async () => {
+    if (f.kind === 'in') { setStep(2); return; }
     setSaving(true); setError('');
-    try { await api.post(`${base}/parts/${part.id}/moves`, { kind: f.kind, quantity: f.quantity, day: f.day, note: f.note, deviceId: dev?.id }); onSave(); } catch (e) {
+    try { await post(null); onSave(); } catch (e) {
       setError(e.response?.data?.detail || t('inventory.saveError')); setSaving(false);
     }
   };
+  if (step === 2) return (
+    <PurchaseStep memo={buy} base={base} purchases={purchases} reload={reload} prefill={{ purchasedOn: f.day }} onBack={() => setStep(1)} onDone={onSave} summary={`${part.name} · +${f.quantity}`} submit={post} />
+  );
   return (
     <div className="space-y-3">
+      {f.kind === 'in' && <Steps at={1} />}
       {error && <Alert type="error" message={error} />}
       <div className="grid grid-cols-3 gap-3">
         <div>
@@ -139,14 +157,14 @@ function MoveForm({ base, part, start, devices, onSave, onClose }) {
       </div>
       <div className="flex justify-end gap-2">
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn-primary" onClick={save} disabled={saving || unknown || after == null || after < 0 || (f.kind !== 'count' && n < 1) || !f.day}>{saving ? <Spinner size={14} /> : t('common.save')}</button>
+        <button className="btn-primary" onClick={save} disabled={saving || unknown || after == null || after < 0 || (f.kind !== 'count' && n < 1) || !f.day}>{saving ? <Spinner size={14} /> : t(f.kind === 'in' ? 'inventory.step.next' : 'common.save')}</button>
       </div>
     </div>
   );
 }
 
 // form: null | { part? } -- otvara je i dugme "Dodaj deo" iz zaglavlja stranice
-export default function Parts({ base, rows, parts, refs, devices, canManage, reload, form, setForm, onError, addButton }) {
+export default function Parts({ base, rows, parts, purchases, refs, devices, canManage, reload, form, setForm, onError, addButton }) {
   const { t } = useTranslation();
   const [mv, setMv] = useState(null);     // { part, kind }
   const [del, setDel] = useState(null);
@@ -187,10 +205,10 @@ export default function Parts({ base, rows, parts, refs, devices, canManage, rel
         </div>
       )}
       <Modal open={!!form} onClose={() => setForm(null)} size="xl" title={t(form?.part ? 'inventory.part.edit' : 'inventory.part.addTitle')}>
-        {form && <PartForm base={base} part={form.part} parts={parts} refs={refs} onSave={() => { setForm(null); reload(); }} onClose={() => setForm(null)} />}
+        {form && <PartForm base={base} purchases={purchases} reload={reload} part={form.part} parts={parts} refs={refs} onSave={() => { setForm(null); reload(); }} onClose={() => setForm(null)} />}
       </Modal>
       <Modal open={!!mv} onClose={() => setMv(null)} title={mv?.part.name}>
-        {mv && <MoveForm base={base} part={parts.find(p => p.id === mv.part.id) || mv.part} start={mv.kind} devices={devices} onSave={() => { setMv(null); reload(); }} onClose={() => setMv(null)} />}
+        {mv && <MoveForm base={base} purchases={purchases} reload={reload} part={parts.find(p => p.id === mv.part.id) || mv.part} start={mv.kind} devices={devices} onSave={() => { setMv(null); reload(); }} onClose={() => setMv(null)} />}
       </Modal>
       <ConfirmDialog open={!!del} danger title={t('inventory.part.deleteTitle')} message={t('inventory.part.deleteMsg', { name: del?.name })} onConfirm={remove} onCancel={() => setDel(null)} />
     </>

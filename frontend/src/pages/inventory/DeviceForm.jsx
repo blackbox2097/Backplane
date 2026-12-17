@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Select, Spinner } from '../../components/ui';
+import PurchaseStep, { Steps } from './PurchaseStep';
 import { DATES, KINDS, SPECS, SPEC_FIELDS, STATUSES, SUGGEST } from '../../utils/inventoryKinds';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -14,7 +15,7 @@ const fromDevice = (d) => {
   return { ...f, ...Object.fromEntries(DATES.map(k => [k, String(f[k]).slice(0, 10)])) };
 };
 
-export default function DeviceForm({ base, kind, device, copy, live, refs, onSave, onClose }) {
+export default function DeviceForm({ base, kind, device, copy, live, refs, purchases, reload, onSave, onClose }) {
   const { t } = useTranslation();
   const isEdit = !!device && !copy;
   const [f, setF] = useState(() => {
@@ -23,6 +24,10 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, onSav
     return isEdit ? d : { ...d, assetId: '', serialNumber: '', holder: '', holderKind: 'person', status: 'free', enteredOn: today() };
   });
   const [autoId, setAutoId] = useState(!isEdit);   // predlozen ID prati vrstu i datum dok ga korisnik ne promeni
+  const [step, setStep] = useState(1);              // INVENTORY_WIZARD_V1: 1 = podaci, 2 = nabavka (samo nov uredjaj)
+  const buy = useRef({});
+  const [added, setAdded] = useState('');
+  const [round, setRound] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [orig, setOrig] = useState(device);          // INVENTORY_REV_V1: stanje od kog je izmena krenula
@@ -39,7 +44,7 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, onSav
     api.get(`${base}/next-id`, { params: { kind: f.kind, day: f.enteredOn } })
       .then(r => { if (!off) set('assetId', r.data.assetId); }).catch(() => {});
     return () => { off = true; };
-  }, [autoId, f.kind, f.enteredOn, base]);
+  }, [autoId, f.kind, f.enteredOn, base, round]);
 
   const setHolder = (v) => setF(p => {
     const hit = refs.find(r => ['person', 'place'].includes(r.kind) && r.name.toLowerCase() === v.trim().toLowerCase());
@@ -72,7 +77,12 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, onSav
   const save = async () => {
     setSaving(true); setError(''); setConflict(null);
     try {
-      if (isEdit) await api.put(`${base}/devices/${device.id}`, { ...f, baseRev: orig.rev }); else await api.post(`${base}/devices`, f);
+      if (!isEdit) {   // sve provere pre drugog koraka, bez upisa
+        await api.post(`${base}/devices`, f, { params: { check: true } });
+        setAdded(''); setStep(2); setSaving(false);
+        return;
+      }
+      await api.put(`${base}/devices/${device.id}`, { ...f, baseRev: orig.rev });
       onSave();
     } catch (e) {
       // 409 je i zauzet ID; istovremena izmena je samo ako se rev zaista promenio
@@ -80,6 +90,13 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, onSav
       if (now && now.rev !== orig.rev) await merge(); else setError(e.response?.data?.detail || t('inventory.saveError'));
       setSaving(false);
     }
+  };
+
+  // sledeci komad istog uredjaja: ostaje sve osim ID-a, serijskog broja i korisnika
+  const next = (purchaseId) => {
+    setAdded(f.assetId || f.model); buy.current = purchaseId ? { mode: 'existing', id: purchaseId } : {};
+    setF(p => ({ ...p, assetId: '', serialNumber: '', holder: '', holderKind: 'person', status: 'free' }));
+    setAutoId(true); setRound(n => n + 1); setStep(1); reload();
   };
 
   const input = (k, props = {}) => (
@@ -103,8 +120,15 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, onSav
     </div>
   );
 
+  if (step === 2) return (
+    <PurchaseStep base={base} purchases={purchases} memo={buy} reload={reload} onBack={() => setStep(1)} onDone={onSave} onNext={next}
+      summary={[t(`inventory.kind.${f.kind}`), f.assetId, [f.manufacturer, f.model].filter(Boolean).join(' '), f.serialNumber].filter(Boolean).join(' · ')}
+      submit={purchaseId => api.post(`${base}/devices`, { ...f, purchaseId })} />
+  );
   return (
     <div className="space-y-4">
+      {!isEdit && <Steps at={1} />}
+      {added && <Alert type="success" message={t('inventory.step.added', { name: added })} />}
       <div ref={top} className="space-y-4 empty:hidden">
       {error && <Alert type="error" message={error} />}
       {conflict && <Alert type="warning" message={<>
@@ -158,7 +182,7 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, onSav
       </div>
       <div className="flex justify-end gap-2">
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn-primary" onClick={save} disabled={saving}>{saving ? <Spinner size={14} /> : t('common.save')}</button>
+        <button className="btn-primary" onClick={save} disabled={saving}>{saving ? <Spinner size={14} /> : t(isEdit ? 'common.save' : 'inventory.step.next')}</button>
       </div>
     </div>
   );

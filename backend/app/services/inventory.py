@@ -34,11 +34,13 @@ SELECT = """
            d.serial_number AS "serialNumber", d.cpu, d.ram, d.disk, d.os,
            d.screen_size AS "screenSize", d.resolution, d.print_tech AS "printTech", d.color, d.paper, d.toner,
            d.scan_type AS "scanType", d.power, d.battery_type AS "batteryType", d.battery_on AS "batteryOn", d.bays,
+           d.purchase_id AS "purchaseId", concat_ws(' · ', b.vendor, b.number) AS purchase,
            d.entered_on AS "enteredOn", d.notes, d.created_at AS "createdAt", d.updated_at AS "updatedAt", d.rev
     FROM inv_devices d
     LEFT JOIN inv_refs h ON h.id = d.holder_id
     LEFT JOIN inv_refs l ON l.id = d.location_id
     LEFT JOIN inv_refs p ON p.id = d.department_id
+    LEFT JOIN inv_purchases b ON b.id = d.purchase_id
     WHERE d.tenant_id = $1 AND d.deleted_at IS NULL"""
 
 

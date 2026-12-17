@@ -470,7 +470,7 @@ Grupe tabela:
 | Zakazivanje i patching | `schedules`, `schedule_runs`, `patch_runs` |
 | Obaveštenja i automatizacija | `alert_recipients`, `smtp_settings`, `pending_notifications`, `automation_rules`, `automation_groups`, `automation_events`, `automation_pending`, `automation_last_run`, `automation_fires` |
 | Infrastruktura (rack) | `infra_sites`, `infra_rooms`, `infra_racks`, `infra_devices`, `infra_port_info`, `infra_cables`, `infra_cable_ends`, `infra_device_nics` |
-| Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja), `inv_documents` (reversi i razduženja), `inv_company` (zaglavlje dokumenata, oznake vrsta), `inv_parts` i `inv_part_moves` (rezervni delovi i promene stanja), `inv_licenses` i `inv_license_assignments` (licence i dodele) |
+| Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja), `inv_documents` (reversi i razduženja), `inv_company` (zaglavlje dokumenata, oznake vrsta), `inv_parts` i `inv_part_moves` (rezervni delovi i promene stanja), `inv_licenses` i `inv_license_assignments` (licence i dodele), `inv_purchases` i `inv_purchase_files` (nabavke i računi) |
 | Ostalo | `audit_log`, `dashboard_dismissals`, `web_proxy_sessions`, `backup_settings`, `schema_versions` |
 
 **Čuvanje metrika (`retention.py`).** Sirove metrike se čuvaju `raw_retention_hours` (podešava se
@@ -607,6 +607,13 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   samo `hasKey`, a ključ `GET …/licenses/{id}/key` uz dozvolu za izmene i upis u audit log. Vrednost ključa ne sme u log ni u
   izvoz. Datum obnavljanja pretplate (`renewal`, `nextOn`)
   računa se pri čitanju; upozorenja na istek smeju da gledaju samo `renewal = 'none'`. ITventar ima sopstveni `ENCRYPTION_KEY`, pa sinhronizacija ključeva mora da ih dešifruje i ponovo šifruje.
+
+- **Nabavke (INVENTORY_PURCHASES_V1)**, `services/inventory_purchases.py`: `purchase_id` na `inv_devices`, `inv_licenses` i ulazima u
+  `inv_part_moves`. PDF (do 5 MB) je u `inv_purchase_files.data`, odvojeno od nabavke, da ga liste i sinhronizacija ne vuku
+  bez potrebe. Otpremanje je sirovo telo zahteva, bez multipart-a.
+
+- **Unos u koracima (INVENTORY_WIZARD_V1)**, `pages/inventory/PurchaseStep.jsx`: prvi korak šalje `POST …?check=true` (sve provere u
+  transakciji koja se poništava, `_tx(tid, dry=True)`), a drugi upisuje stavku sa `purchaseId` u jednoj transakciji.
 
 - **Dokumenti (INVENTORY_DOCS_V1)**, `services/inventory_docs.py`: `create()` menja zaduženja kroz `inventory.save()` i
   snima ceo sadržaj u `inv_documents.content`; `void()` vraća uređaje iz `items[].prev`. Broj dodeljuje

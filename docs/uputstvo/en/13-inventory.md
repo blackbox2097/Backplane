@@ -43,6 +43,14 @@ When a device becomes free or retired, the assignment is closed and stays in the
 
 ## Adding and editing
 
+A new device is entered in **two steps**, and the same applies to licenses and incoming spare parts:
+
+1. **Details** — **Next** checks everything right away, e.g. whether the ID is taken. Nothing is saved yet.
+2. **Purchase** — one option must be chosen: **Existing purchase**, **New purchase** (with a PDF invoice) or **No invoice**.
+
+**Save and add another** keeps the form open with the same details and purchase, and offers a new ID and an empty serial number,
+for several identical devices from one invoice. Editing an existing device and importing from Excel do not have these steps.
+
 - The **ID** is suggested automatically: entry date, type code and the next number for that day,
   e.g. `261216LT-001`. You can enter another one, but it must be unique within the tenant. Every company can have its
   own codes: the Lists button, then **ID codes** (up to 6 letters). A change applies to new IDs.
@@ -110,6 +118,21 @@ and notes. There are no expiry warnings.
   eye icon, and every view is logged. Deleting the license permanently deletes the key.
 
 Licenses are not included in the Excel export and import, or in handovers.
+
+## Purchases
+
+The **Purchases** tab stores invoices: vendor, invoice number, date, notes and one PDF up to 5 MB. An invoice is stored once,
+no matter how many items are on it.
+
+- An item is linked to a purchase when it is added (the second step). For items already entered, click **Link items** in the
+  purchase row. Only items not yet linked are offered, and with a search you can select all listed items at once (e.g. 20 identical monitors).
+- The **No purchase** button in the equipment and license tabs lists what is not linked to any purchase.
+- Clicking a row shows the linked items; **X** unlinks an item. The purchase is also shown in the open row of a device or license.
+- The same PDF cannot be saved with two purchases, nor the same invoice number of one vendor in the same year.
+- Only users with the Managing the inventory permission can open an invoice, because it contains prices.
+- Deleting a purchase also deletes the invoice; the items stay in the inventory.
+
+Invoices are stored in the database, so they are included in every backup. The total size is shown at the top of the tab.
 
 ## Excel
 

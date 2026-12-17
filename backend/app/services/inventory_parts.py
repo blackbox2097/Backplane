@@ -3,7 +3,7 @@
 # greska se ispravlja suprotnom promenom ili popisom. minQty = None: bez upozorenja (podrazumevano).
 from datetime import date, timedelta
 
-from app.services import inventory as inv
+from app.services import inventory as inv, inventory_purchases as buy
 from app.services.inventory import InvError, clean
 
 MAX_QTY = 1_000_000
@@ -70,12 +70,12 @@ async def save(conn, tid: str, data: dict, pid: str | None = None, *, username=N
         marks = ", ".join(f"${i}" for i in range(2, len(cols) + 2))
         pid = str(await conn.fetchval(f"INSERT INTO inv_parts (tenant_id, {', '.join(cols)}) VALUES ($1, {marks}) RETURNING id", tid, *vals))
         if qty:
-            await move(conn, tid, pid, {"kind": "in", "quantity": qty}, username)
+            await move(conn, tid, pid, {"kind": "in", "quantity": qty, "purchaseId": data.get("purchaseId")}, username)
     return await get(conn, tid, pid), changes
 
 
 async def move(conn, tid: str, pid: str, body: dict, username: str | None) -> tuple[dict, int]:
-    """body: kind in|out|count, quantity, day?, deviceId? (samo izlaz), note?. count = prebrojano stanje."""
+    """body: kind in|out|count, quantity, day?, deviceId? (samo izlaz), purchaseId? (samo ulaz), note?. count = prebrojano stanje."""
     kind = body.get("kind")
     if kind not in ("in", "out", "count"):
         raise InvError("Nepoznata vrsta promene")
@@ -95,8 +95,11 @@ async def move(conn, tid: str, pid: str, body: dict, username: str | None) -> tu
     did = body.get("deviceId") or None if kind == "out" else None
     if did and not await inv.get(conn, tid, did):
         raise InvError("Uredjaj nije pronadjen")
+    bid = body.get("purchaseId") or None if kind == "in" else None
+    if bid:
+        await buy.get(conn, tid, bid)
     await conn.execute(
-        """INSERT INTO inv_part_moves (tenant_id, part_id, kind, delta, quantity_after, moved_on, device_id, note, created_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)""", tid, pid, kind, delta, after, _day(body.get("day")), did, note, username)
+        """INSERT INTO inv_part_moves (tenant_id, part_id, kind, delta, quantity_after, moved_on, device_id, purchase_id, note, created_by)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)""", tid, pid, kind, delta, after, _day(body.get("day")), did, bid, note, username)
     await conn.execute("UPDATE inv_parts SET quantity=$2, updated_at=NOW() WHERE id=$1", pid, after)
     return await get(conn, tid, pid), delta

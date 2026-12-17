@@ -2,10 +2,11 @@
 import api from '../../services/api';
 
 // Tab se otvara odmah na klik (posle await-a bi ga pregledac blokirao), pa dobija PDF kad stigne.
-export async function openPdf(base, id) {
+export const openPdf = (base, id) => openUrl(`${base}/documents/${id}/pdf`);
+export async function openUrl(path) {
   const win = window.open('', '_blank');
   try {
-    const { data } = await api.get(`${base}/documents/${id}/pdf`, { responseType: 'blob' });
+    const { data } = await api.get(path, { responseType: 'blob' });
     const url = URL.createObjectURL(data);
     if (win) win.location = url; else window.location = url;
     setTimeout(() => URL.revokeObjectURL(url), 60000);
