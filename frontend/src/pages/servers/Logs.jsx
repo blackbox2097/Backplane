@@ -36,7 +36,7 @@ const CATEGORIES = [
 ];
 
 // I18N_V1: nazivi akcija su u logs.action.<oblast>.<akcija> (isti oblik kao kod akcije u bazi)
-const invVal = (t, f, v) => (v == null || v === '' ? '—' : ['status', 'kind', 'holderKind'].includes(f) ? t(`inventory.${f}.${v}`) : v);
+const invVal = (t, f, v) => (v == null || v === '' ? '—' : ['status', 'kind', 'holderKind', 'renewal'].includes(f) ? t(`inventory.${f}.${v}`) : v);
 export function actionLabel(action, details) {
   if (action === 'script.execute' && ['cancelled', 'failed', 'timeout'].includes(details?.status)) {
     return i18n.t(`logs.scriptStatus.${details.status}`);

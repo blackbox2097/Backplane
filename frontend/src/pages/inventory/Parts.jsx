@@ -5,12 +5,11 @@ import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
+import DeviceInput, { findDevice, today } from './DeviceInput';
 
 const DASH = <span className="text-gray-600">—</span>;
-const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const EMPTY = { name: '', category: '', manufacturer: '', partNumber: '', serialNumber: '', location: '', quantity: '', minQty: '', notes: '' };
 export const isLow = (p) => p.minQty != null && p.quantity < p.minQty;
-const deviceLabel = (d) => [d.assetId, [d.manufacturer, d.model].filter(Boolean).join(' '), d.holder].filter(Boolean).join(' · ') || d.id;
 
 // promene stanja; i za otvoren red dela i za uredjaj ("Ugradjeni delovi")
 export function Moves({ url, stamp, byDevice }) {
@@ -103,8 +102,7 @@ function MoveForm({ base, part, start, devices, onSave, onClose }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
-  const list = devices.filter(d => d.status !== 'retired');
-  const dev = list.find(d => deviceLabel(d) === f.device.trim() || (d.assetId && d.assetId.toLowerCase() === f.device.trim().toLowerCase()));
+  const dev = findDevice(devices, f.device);
   const unknown = f.kind === 'out' && f.device.trim() && !dev;
   const n = /^\d+$/.test(f.quantity) ? Number(f.quantity) : null;
   const after = n == null ? null : { in: part.quantity + n, out: part.quantity - n, count: n }[f.kind];
@@ -134,14 +132,7 @@ function MoveForm({ base, part, start, devices, onSave, onClose }) {
         </div>
       </div>
       {after != null && <p className={after < 0 ? 'text-xs text-red-400' : 'text-xs text-gray-500'}>{after < 0 ? t('inventory.part.tooMany', { n: part.quantity }) : t('inventory.part.result', { from: part.quantity, to: after })}</p>}
-      {f.kind === 'out' && (
-        <div>
-          <label className="label">{t('inventory.part.device')}</label>
-          <input className="input" list="part-dev" autoComplete="off" value={f.device} placeholder={t('inventory.part.devicePh')} onChange={e => set('device', e.target.value)} />
-          <datalist id="part-dev">{list.map(d => <option key={d.id} value={deviceLabel(d)} />)}</datalist>
-          {unknown && <p className="text-xs text-yellow-400 mt-1">{t('inventory.part.deviceUnknown')}</p>}
-        </div>
-      )}
+      {f.kind === 'out' && <DeviceInput title={t('inventory.part.device')} devices={devices} value={f.device} onChange={v => set('device', v)} />}
       <div>
         <label className="label">{t('inventory.f.notes')}</label>
         <input className="input" maxLength={200} value={f.note} onChange={e => set('note', e.target.value)} />

@@ -1,5 +1,6 @@
 # app/config.py -- podesavanja iz /etc/itventar/itventar.env (pravi ga install.sh)
 import os
+import re
 from functools import lru_cache
 
 from pydantic import field_validator
@@ -16,6 +17,7 @@ class Settings(BaseSettings):
     db_pool_max: int = 10
 
     jwt_secret: str = ""
+    encryption_key: str = ""      # sifruje kljuceve licenci (services/crypto.py)
     access_token_min: int = 60
     session_days: int = 14
 
@@ -30,6 +32,13 @@ class Settings(BaseSettings):
     def check_secret(cls, v):
         if len(v or "") < 32:
             raise ValueError("JWT_SECRET mora imati bar 32 karaktera (/etc/itventar/itventar.env)")
+        return v
+
+    @field_validator("encryption_key")
+    @classmethod
+    def check_key(cls, v):
+        if not re.fullmatch(r"[0-9a-fA-F]{64}", v or ""):
+            raise ValueError("ENCRYPTION_KEY mora imati tacno 64 hex karaktera (/etc/itventar/itventar.env)")
         return v
 
     class Config:

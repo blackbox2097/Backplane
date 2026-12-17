@@ -1,5 +1,10 @@
 # Promene — ITventar
 
+## [0.3.0]
+
+- Licence za softver: broj mesta, dobavljač, datumi, automatsko obnavljanje, dodela uređaju ili osobi i šifrovan ključ. Nadogradnja sama dodaje
+  `ENCRYPTION_KEY` u `/etc/itventar/itventar.env`; sačuvaj ga, jer nije deo backup-a.
+
 ## [0.2.0]
 
 - Rezervni delovi po količini: ulaz, izlaz (sa uređajem u koji je deo ugrađen), popis i neobavezan minimum za upozorenje.

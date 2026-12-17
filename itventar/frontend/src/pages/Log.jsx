@@ -5,7 +5,7 @@ import api from '../services/api';
 import { dateLocale } from '../i18n';
 import { Alert, Spinner } from '../components/ui';
 
-const val = (t, f, v) => (v == null || v === '' ? '—' : ['status', 'kind', 'holderKind'].includes(f) ? t(`inventory.${f}.${v}`) : String(v));
+const val = (t, f, v) => (v == null || v === '' ? '—' : ['status', 'kind', 'holderKind', 'renewal'].includes(f) ? t(`inventory.${f}.${v}`) : String(v));
 
 function text(t, l) {
   const d = l.details || {};

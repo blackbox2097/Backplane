@@ -34,6 +34,10 @@ Aplikacija radi preko HTTP-a i namenjena je lokalnoj mreži. Ne objavljuj je dir
 
 Za preseljenje na drugu mašinu: instaliraj ITventar na njoj, prebaci poslednji backup i pokreni `itventar-restore`.
 
+**Ključevi licenci** su u bazi i backup-u šifrovani ključem `ENCRYPTION_KEY` iz `/etc/itventar/itventar.env`, koji nije deo
+backup-a. Sačuvaj ga na sigurnom mestu. Na novoj mašini ga upiši u isti fajl umesto novog i pokreni
+`sudo systemctl restart itventar`; bez njega se vraća sve osim ključeva licenci.
+
 ## Razvoj
 
 Inventar je isti kod kao u Server Manageru. Ovde su samo prijava, korisnici, firme, dnevnik, backup i instalacija;

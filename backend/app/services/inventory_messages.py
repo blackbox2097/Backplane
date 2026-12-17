@@ -29,6 +29,15 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Deo je u medjuvremenu promenjen -- otvori ga ponovo": ("Deo je u međuvremenu promenjen — otvori ga ponovo", "The part was changed in the meantime — open it again"),
     "Kolicina mora biti ceo broj": ("Količina mora biti ceo broj, veći od nule", "The quantity must be a whole number greater than zero"),
     "Nepoznata vrsta promene": (None, "Unknown kind of change"),
+    # -- licence (INVENTORY_LICENSES_V1)
+    "Licenca nije pronadjena": ("Licenca nije pronađena", "License not found"),
+    "Dodela nije pronadjena": ("Dodela nije pronađena", "Assignment not found"),
+    "Licenca je u medjuvremenu promenjena -- otvori je ponovo": ("Licenca je u međuvremenu promenjena — otvori je ponovo", "The license was changed in the meantime — open it again"),
+    "Broj mesta mora biti ceo broj, veci od nule": ("Broj mesta mora biti ceo broj, veći od nule", "The number of seats must be a whole number greater than zero"),
+    "Nepoznat nacin obnavljanja": ("Nepoznat način obnavljanja", "Unknown renewal type"),
+    "Izaberi uredjaj, osobu ili mesto": ("Izaberi uređaj, osobu ili mesto", "Choose a device, a person or a place"),
+    "Licenca je vec dodeljena tom uredjaju ili osobi": ("Licenca je već dodeljena tom uređaju ili osobi", "The license is already assigned to that device or person"),
+    "Kljuc ne moze da se procita: sifrovan je na drugoj instalaciji (drugi ENCRYPTION_KEY)": ("Ključ ne može da se pročita: šifrovan je na drugoj instalaciji (drugi ENCRYPTION_KEY)", "The key cannot be read: it was encrypted on another installation (a different ENCRYPTION_KEY)"),
     # -- revers i razduzenje (INVENTORY_DOCS_V1)
     "Dokument nije pronadjen": ("Dokument nije pronađen", "Document not found"),
     "Dokument je vec ponisten": ("Dokument je već poništen", "The document is already void"),

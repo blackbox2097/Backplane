@@ -94,6 +94,23 @@ Tab **Rezervni delovi** vodi delove po količini: naziv, kategorija, proizvođa�
 
 Rezervni delovi nisu deo izvoza i uvoza u Excel i ne idu na revers.
 
+## Licence
+
+Tab **Licence** je evidencija softvera: naziv, proizvođač, dobavljač, broj mesta, datum kupovine i isteka, ključ i napomena.
+Upozorenja na istek nema.
+
+- **Obnavljanje:** za pretplatu izaberi Mesečno ili Godišnje i upiši datum obnavljanja. Sledeći datum se dalje računa sam, pa
+  takva licenca nikad ne stoji kao istekla. Kad otkažeš pretplatu, izaberi „Ne obnavlja se sama“ i upiši do kada važi. Prazan
+  datum kod licence koja se ne obnavlja znači da je trajna.
+- **Dodeli** (ikonica u redu) vezuje licencu za uređaj, osobu ili mesto, ili oboje. Jedna dodela zauzima jedno mesto.
+- Kolona „Zauzeto / mesta“ je crvena kad je dodela više nego mesta; dodela se ne sprečava, da evidencija prati stvarno stanje.
+- Klik na red pokazuje dodele, i ranije. **X** oslobađa mesto. Licence uređaja vide se i u otvorenom redu tog uređaja.
+- Brisanjem uređaja mesto se samo oslobađa. Kod otpisanog uređaja dodela ostaje i obeležena je, pa je oslobodi ručno.
+- **Ključ** je u bazi šifrovan. Vidi ga samo ko ima dozvolu Upravljanje inventarom, klikom na oko, i svaki prikaz se upisuje u
+  logove. Brisanjem licence ključ se trajno briše.
+
+Licence nisu deo izvoza i uvoza u Excel i ne idu na revers.
+
 ## Excel
 
 **Izvoz** snima sve vrste opreme, prema filterima (ne samo otvoreni tab). Dok je inventar prazan, isto dugme daje

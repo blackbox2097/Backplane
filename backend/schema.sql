@@ -1671,6 +1671,44 @@ CREATE INDEX IF NOT EXISTS idx_inv_part_moves_part ON inv_part_moves (part_id);
 CREATE INDEX IF NOT EXISTS idx_inv_part_moves_device ON inv_part_moves (device_id) WHERE device_id IS NOT NULL;
 GRANT SELECT, INSERT, UPDATE, DELETE ON inv_parts, inv_part_moves TO servermanager;
 
+-- ── INVENTORY_LICENSES_V1 (17.12.2026): licence za softver (samo evidencija) ──
+-- key_enc = sifrovan kljuc (services/crypto.py). seats NULL = broj mesta nije unet, expires_on NULL = bez isteka.
+CREATE TABLE IF NOT EXISTS inv_licenses (
+    id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    name          TEXT        NOT NULL,
+    manufacturer  TEXT,
+    vendor        TEXT,
+    key_enc       TEXT,
+    seats         INTEGER,
+    purchased_on  DATE,
+    expires_on    DATE,
+    notes         TEXT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at    TIMESTAMPTZ
+);
+-- LICENSE_RENEWAL_V1: none = ne obnavlja se sama (expires_on je istek); month/year = expires_on je datum obnavljanja
+ALTER TABLE inv_licenses ADD COLUMN IF NOT EXISTS renewal TEXT NOT NULL DEFAULT 'none';
+ALTER TABLE inv_licenses DROP CONSTRAINT IF EXISTS inv_licenses_renewal_check;
+ALTER TABLE inv_licenses ADD CONSTRAINT inv_licenses_renewal_check CHECK (renewal IN ('none', 'month', 'year'));
+-- Aktivna dodela (released_on NULL) = jedno zauzeto mesto; na uredjaj, osobu/mesto ili oboje.
+CREATE TABLE IF NOT EXISTS inv_license_assignments (
+    id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id    UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    license_id   UUID        NOT NULL REFERENCES inv_licenses(id) ON DELETE CASCADE,
+    device_id    UUID        REFERENCES inv_devices(id) ON DELETE SET NULL,
+    holder_id    UUID        REFERENCES inv_refs(id) ON DELETE SET NULL,
+    assigned_on  DATE        NOT NULL,
+    released_on  DATE,
+    created_by   TEXT,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_inv_license_assignments_license ON inv_license_assignments (license_id);
+CREATE INDEX IF NOT EXISTS idx_inv_license_assignments_device ON inv_license_assignments (device_id) WHERE device_id IS NOT NULL;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_licenses, inv_license_assignments TO servermanager;
+
 -- ── INVENTORY_REV_V1 (16.12.2026): priprema za sinhronizaciju i zastita od istovremene izmene ──
 -- rev = redni broj izmene, zajednicki za sve inv_ tabele; dodeljuje ga okidac. Upisi u inventar jednog tenanta
 -- idu jedan po jedan (advisory lock do kraja transakcije), pa ko vidi rev N vidi i sve manje od N.
@@ -1690,7 +1728,7 @@ ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 DO $$
 DECLARE t TEXT;
 BEGIN
-    FOREACH t IN ARRAY ARRAY['inv_refs', 'inv_devices', 'inv_assignments', 'inv_documents', 'inv_company', 'inv_parts', 'inv_part_moves'] LOOP
+    FOREACH t IN ARRAY ARRAY['inv_refs', 'inv_devices', 'inv_assignments', 'inv_documents', 'inv_company', 'inv_parts', 'inv_part_moves', 'inv_licenses', 'inv_license_assignments'] LOOP
         EXECUTE format('ALTER TABLE %I ADD COLUMN IF NOT EXISTS rev BIGINT', t);
         EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_rev ON %I', t, t);
         EXECUTE format('CREATE TRIGGER trg_%s_rev BEFORE INSERT OR UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION inv_set_rev()', t, t);

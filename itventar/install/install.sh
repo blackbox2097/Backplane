@@ -59,6 +59,7 @@ DB_NAME=itventar
 DB_USER=itventar
 DB_PASS=$DBPASS
 JWT_SECRET=$(openssl rand -hex 32)
+ENCRYPTION_KEY=$(openssl rand -hex 32)
 BACKUP_DIR=$BCK
 FRONTEND_DIR=$BASE/current/frontend
 CFG
@@ -70,6 +71,11 @@ ALTER ROLE itventar PASSWORD '$DBPASS';
 CREATE DATABASE itventar OWNER itventar ENCODING 'UTF8' TEMPLATE template0;
 SQL
   mv "$ENVF.new" "$ENVF"
+fi
+# od 0.3.0: kljuc za sifrovanje licenci; postojeci se nikad ne menja
+if ! grep -q '^ENCRYPTION_KEY=' "$ENVF"; then
+  if [ -n "$(tail -c1 "$ENVF")" ]; then echo >> "$ENVF"; fi
+  echo "ENCRYPTION_KEY=$(openssl rand -hex 32)" >> "$ENVF"
 fi
 pg -c "REVOKE ALL ON DATABASE itventar FROM PUBLIC"
 export PGPASSWORD; PGPASSWORD=$(val DB_PASS)

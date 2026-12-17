@@ -1734,7 +1734,13 @@
         "part_create": "Rezervni deo dodat",
         "part_update": "Rezervni deo izmenjen",
         "part_delete": "Rezervni deo obrisan",
-        "part_move": "Promena stanja rezervnog dela"
+        "part_move": "Promena stanja rezervnog dela",
+        "license_create": "Licenca dodata",
+        "license_update": "Licenca izmenjena",
+        "license_delete": "Licenca obrisana",
+        "license_key": "Prikazan ključ licence",
+        "license_assign": "Licenca dodeljena",
+        "license_release": "Mesto licence oslobođeno"
       }
     }
   },
@@ -2421,7 +2427,13 @@
       "category": "Kategorija",
       "partNumber": "Oznaka proizvođača",
       "quantity": "Količina",
-      "minQty": "Minimum"
+      "minQty": "Minimum",
+      "vendor": "Dobavljač",
+      "seats": "Broj mesta",
+      "purchasedOn": "Datum kupovine",
+      "expiresOn": "Ističe / obnavlja se",
+      "licenseKey": "Ključ",
+      "renewal": "Obnavljanje"
     },
     "refs": {
       "title": "Spiskovi: osobe, mesta, lokacije, odeljenja",
@@ -2487,7 +2499,8 @@
       "UP": "UPS",
       "NS": "NAS",
       "SR": "Serveri",
-      "parts": "Rezervni delovi"
+      "parts": "Rezervni delovi",
+      "licenses": "Licence"
     },
     "doc": {
       "issue": "Revers",
@@ -2589,6 +2602,50 @@
       "noMatch": "Nema delova za izabrane filtere",
       "deleteTitle": "Brisanje rezervnog dela",
       "deleteMsg": "Obrisati „{{name}}“? Ono što je već ugrađeno ostaje upisano uz uređaje."
+    },
+    "lic": {
+      "add": "Dodaj licencu",
+      "addTitle": "Nova licenca",
+      "edit": "Izmena licence",
+      "count_one": "{{count}} licenca",
+      "count_few": "{{count}} licence",
+      "count_other": "{{count}} licenci",
+      "seatsCol": "Zauzeto / mesta",
+      "seatsPh": "prazno = nije uneto",
+      "namePh": "npr. Microsoft 365 Business Standard",
+      "assign": "Dodeli",
+      "assigned": "Dodele",
+      "noAssigned": "Licenca nije dodeljena",
+      "release": "Oslobodi mesto",
+      "onRetired": "uređaj je otpisan",
+      "device": "Uređaj",
+      "assignHint": "Izaberi uređaj, korisnika ili oboje. Jedna dodela zauzima jedno mesto.",
+      "full": "Sva mesta su već zauzeta ({{used}} od {{seats}}). Dodela je moguća, ali će broj biti obeležen crveno.",
+      "showKey": "Prikaži ključ",
+      "hideKey": "Sakrij ključ",
+      "copy": "Kopiraj",
+      "copied": "kopirano",
+      "copyManual": "označeno, pritisni Ctrl+C",
+      "keyHidden": "unet, vidi ga samo ko sme da menja inventar",
+      "keySaved": "Ključ je sačuvan.",
+      "replaceKey": "Zameni ili obriši",
+      "keyWillClear": "Sačuvani ključ će biti obrisan.",
+      "keepKey": "Zadrži ga",
+      "empty": "Nema licenci",
+      "emptySub": "Evidencija softverskih licenci: mesta, dodele, datumi i ključ.",
+      "noMatch": "Nema licenci za ovu pretragu",
+      "deleteTitle": "Brisanje licence",
+      "deleteMsg": "Obrisati „{{name}}“? Sve dodele se oslobađaju, a ključ se trajno briše.",
+      "expires": "Ističe",
+      "next": "Sledeće obnavljanje",
+      "expiresHint": "Prazno = trajna licenca, bez isteka.",
+      "nextHint": "Upiši bilo koji datum obnavljanja; sledeći se dalje računa sam. Kad otkažeš pretplatu, izaberi „Ne obnavlja se sama“ i upiši do kada važi.",
+      "renews": "Automatski se obnavlja"
+    },
+    "renewal": {
+      "none": "Ne obnavlja se sama",
+      "month": "Mesečno",
+      "year": "Godišnje"
     }
   }
 }

@@ -1701,7 +1701,13 @@
         "part_create": "Spare part added",
         "part_update": "Spare part changed",
         "part_delete": "Spare part deleted",
-        "part_move": "Spare part stock change"
+        "part_move": "Spare part stock change",
+        "license_create": "License added",
+        "license_update": "License changed",
+        "license_delete": "License deleted",
+        "license_key": "License key viewed",
+        "license_assign": "License assigned",
+        "license_release": "License seat released"
       }
     }
   },
@@ -2377,7 +2383,13 @@
       "category": "Category",
       "partNumber": "Part number",
       "quantity": "Quantity",
-      "minQty": "Minimum"
+      "minQty": "Minimum",
+      "vendor": "Vendor",
+      "seats": "Seats",
+      "purchasedOn": "Purchase date",
+      "expiresOn": "Expires / renews",
+      "licenseKey": "Key",
+      "renewal": "Renewal"
     },
     "refs": {
       "title": "Lists: people, places, locations, departments",
@@ -2438,7 +2450,8 @@
       "UP": "UPS",
       "NS": "NAS",
       "SR": "Servers",
-      "parts": "Spare parts"
+      "parts": "Spare parts",
+      "licenses": "Licenses"
     },
     "doc": {
       "issue": "Handover",
@@ -2538,6 +2551,49 @@
       "noMatch": "No parts for the selected filters",
       "deleteTitle": "Delete spare part",
       "deleteMsg": "Delete “{{name}}”? Parts already installed stay listed with their devices."
+    },
+    "lic": {
+      "add": "Add license",
+      "addTitle": "New license",
+      "edit": "Edit license",
+      "count_one": "{{count}} license",
+      "count_other": "{{count}} licenses",
+      "seatsCol": "Used / seats",
+      "seatsPh": "empty = not entered",
+      "namePh": "e.g. Microsoft 365 Business Standard",
+      "assign": "Assign",
+      "assigned": "Assignments",
+      "noAssigned": "The license is not assigned",
+      "release": "Release the seat",
+      "onRetired": "the device is retired",
+      "device": "Device",
+      "assignHint": "Choose a device, a user or both. One assignment takes one seat.",
+      "full": "All seats are already taken ({{used}} of {{seats}}). You can still assign it, but the number will be marked red.",
+      "showKey": "Show key",
+      "hideKey": "Hide key",
+      "copy": "Copy",
+      "copied": "copied",
+      "copyManual": "selected, press Ctrl+C",
+      "keyHidden": "entered, visible only to those who can edit the inventory",
+      "keySaved": "A key is saved.",
+      "replaceKey": "Replace or delete",
+      "keyWillClear": "The saved key will be deleted.",
+      "keepKey": "Keep it",
+      "empty": "No licenses",
+      "emptySub": "Software license records: seats, assignments, dates and the key.",
+      "noMatch": "No licenses for this search",
+      "deleteTitle": "Delete license",
+      "deleteMsg": "Delete “{{name}}”? All assignments are released and the key is permanently deleted.",
+      "expires": "Expires",
+      "next": "Next renewal",
+      "expiresHint": "Empty = perpetual license, no expiry.",
+      "nextHint": "Enter any renewal date; the next one is calculated automatically. When you cancel the subscription, choose “Not automatic” and enter the end date.",
+      "renews": "Renews automatically"
+    },
+    "renewal": {
+      "none": "Not automatic",
+      "month": "Monthly",
+      "year": "Yearly"
     }
   }
 }

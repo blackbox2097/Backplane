@@ -1,5 +1,6 @@
 # app/routers/inventory.py -- INVENTORY_V1 (16.12.2026): inventar opreme (pravila su u services/inventory.py)
 import asyncio
+import json
 from datetime import date
 
 import asyncpg
@@ -7,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from app.database import get_pool, fetch
-from app.services import inventory as inv, inventory_docs as docs, inventory_parts as parts
+from app.services import inventory as inv, inventory_docs as docs, inventory_licenses as lic, inventory_parts as parts
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user
 from app.services.bgtasks import create_bg_task
@@ -150,6 +151,7 @@ async def delete_device(tid: str, did: str, req: Request, baseRev: int | None = 
             raise inv.Conflict("Uredjaj je u medjuvremenu promenjen")
         await c.execute("UPDATE inv_devices SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", did)
         await c.execute("UPDATE inv_assignments SET open=false, to_on=CURRENT_DATE, updated_at=NOW() WHERE device_id=$1 AND open", did)
+        await c.execute("UPDATE inv_license_assignments SET released_on=GREATEST(CURRENT_DATE, assigned_on), updated_at=NOW() WHERE device_id=$1 AND released_on IS NULL", did)
     await _log("inventory.delete", tid, req, user, did, name=_title(d), holder=d["holder"])
     return {"ok": True}
 
@@ -241,6 +243,91 @@ async def device_parts(tid: str, did: str, user=Depends(get_current_user)):
     return await _moves("m.device_id", tid, did)
 
 
+# ── licence (INVENTORY_LICENSES_V1, pravila u services/inventory_licenses.py) ──
+@router.get("/licenses")
+async def list_licenses(tid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    return [dict(r) for r in await fetch(lic.SELECT + " ORDER BY lower(s.name), s.created_at", tid)]
+
+
+@router.post("/licenses", status_code=201)
+async def create_license(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        s, _ = await lic.save(c, tid, body)
+    await _log("inventory.license_create", tid, req, user, str(s["id"]), name=s["name"])
+    return s
+
+
+@router.put("/licenses/{lid}")
+async def update_license(tid: str, lid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        s, changes = await lic.save(c, tid, body, lid, base_rev=body.get("baseRev"))
+    if changes:
+        await _log("inventory.license_update", tid, req, user, lid, name=s["name"], changes=changes)
+    return s
+
+
+@router.delete("/licenses/{lid}")
+async def delete_license(tid: str, lid: str, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        s = await lic.get(c, tid, lid)
+        await c.execute("UPDATE inv_license_assignments SET released_on=GREATEST(CURRENT_DATE, assigned_on), updated_at=NOW() WHERE license_id=$1 AND released_on IS NULL", lid)
+        await c.execute("UPDATE inv_licenses SET deleted_at=NOW(), key_enc=NULL, updated_at=NOW() WHERE id=$1", lid)
+    await _log("inventory.license_delete", tid, req, user, lid, name=s["name"])
+    return {"ok": True}
+
+
+@router.get("/licenses/{lid}/key")
+async def license_key(tid: str, lid: str, req: Request, user=Depends(get_current_user)):
+    """Kljuc vidi samo ko sme da menja inventar, i svaki prikaz ostaje u dnevniku."""
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx() as c:
+        name, key = await lic.key_of(c, tid, lid)
+    await log_event("inventory.license_key", user_id=user["id"], username=user.get("username"), tenant_id=tid, ip_address=req.client.host if req.client else None,
+                    resource_type="inventory", resource_id=lid, details={"name": name})
+    return Response(json.dumps({"key": key}), media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/licenses/{lid}/assignments")
+async def license_assignments(tid: str, lid: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    return await _assigned(" AND a.license_id=$2 ORDER BY a.released_on DESC NULLS FIRST, a.rev DESC LIMIT 500", tid, lid)
+
+
+@router.get("/devices/{did}/licenses")
+async def device_licenses(tid: str, did: str, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    return await _assigned(" AND a.device_id=$2 AND a.released_on IS NULL ORDER BY s.name", tid, did)
+
+
+async def _assigned(where: str, tid: str, rid: str):
+    try:
+        return [dict(r) for r in await fetch(lic.ASSIGNED + where, tid, rid)]
+    except asyncpg.DataError:
+        raise HTTPException(404, "Licenca nije pronadjena")
+
+
+@router.post("/licenses/{lid}/assignments", status_code=201)
+async def assign_license(tid: str, lid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        r = await lic.assign(c, tid, lid, body, user.get("username"))
+    await _log("inventory.license_assign", tid, req, user, lid, name=f"{r['name']} → {r['to']}")
+    return {"ok": True}
+
+
+@router.delete("/licenses/{lid}/assignments/{aid}")
+async def release_license(tid: str, lid: str, aid: str, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        r = await lic.release(c, tid, lid, aid)
+    await _log("inventory.license_release", tid, req, user, lid, name=f"{r['name']} ← {r['to']}")
+    return {"ok": True}
+
+
 # ── spiskovi ─────────────────────────────────────────────────────────────────
 @router.get("/refs")
 async def list_refs(tid: str, user=Depends(get_current_user)):
@@ -248,7 +335,8 @@ async def list_refs(tid: str, user=Depends(get_current_user)):
     return [dict(r) for r in await fetch(
         """SELECT r.id, r.kind, r.name,
                   (SELECT COUNT(*) FROM inv_devices d WHERE d.deleted_at IS NULL AND r.id IN (d.holder_id, d.location_id, d.department_id))
-                  + (SELECT COUNT(*) FROM inv_parts p WHERE p.deleted_at IS NULL AND p.location_id = r.id) AS used,
+                  + (SELECT COUNT(*) FROM inv_parts p WHERE p.deleted_at IS NULL AND p.location_id = r.id)
+                  + (SELECT COUNT(*) FROM inv_license_assignments x WHERE x.released_on IS NULL AND x.holder_id = r.id) AS used,
                   EXISTS (SELECT 1 FROM inv_assignments a WHERE a.deleted_at IS NULL AND r.id IN (a.holder_id, a.location_id, a.department_id)) AS "inHistory"
            FROM inv_refs r WHERE r.tenant_id=$1 AND r.deleted_at IS NULL ORDER BY r.name""", tid)]
 
@@ -282,6 +370,7 @@ async def update_ref(tid: str, rid: str, body: RefEdit, req: Request, user=Depen
             for col in ("holder_id", "location_id", "department_id"):
                 await c.execute(f"UPDATE inv_devices SET {col}=$2, updated_at=NOW() WHERE {col}=$1", old["id"], to["id"])
                 await c.execute(f"UPDATE inv_assignments SET {col}=$2, updated_at=NOW() WHERE {col}=$1", old["id"], to["id"])
+            await c.execute("UPDATE inv_license_assignments SET holder_id=$2, updated_at=NOW() WHERE holder_id=$1", old["id"], to["id"])
             await c.execute("UPDATE inv_parts SET location_id=$2, updated_at=NOW() WHERE location_id=$1", old["id"], to["id"])
             await c.execute("UPDATE inv_refs SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", old["id"])
             name = to["name"]
@@ -302,7 +391,7 @@ async def delete_ref(tid: str, rid: str, req: Request, user=Depends(get_current_
         r = await c.fetchrow("SELECT id, name, kind FROM inv_refs WHERE tenant_id=$1 AND id=$2 AND deleted_at IS NULL FOR UPDATE", tid, rid)
         if not r:
             raise inv.InvError("Stavka nije pronadjena")
-        if await c.fetchval("SELECT EXISTS (SELECT 1 FROM inv_devices WHERE deleted_at IS NULL AND $1 IN (holder_id, location_id, department_id)) OR EXISTS (SELECT 1 FROM inv_parts WHERE deleted_at IS NULL AND location_id = $1)", r["id"]):
+        if await c.fetchval("SELECT EXISTS (SELECT 1 FROM inv_devices WHERE deleted_at IS NULL AND $1 IN (holder_id, location_id, department_id)) OR EXISTS (SELECT 1 FROM inv_parts WHERE deleted_at IS NULL AND location_id = $1) OR EXISTS (SELECT 1 FROM inv_license_assignments WHERE released_on IS NULL AND holder_id = $1)", r["id"]):
             raise inv.InvError("Stavka se koristi -- spoji je sa drugom")
         await c.execute("UPDATE inv_refs SET deleted_at=NOW(), updated_at=NOW() WHERE id=$1", r["id"])   # istorija i dalje pokazuje naziv
     await _log("inventory.ref_delete", tid, req, user, rid, name=r["name"], kind=r["kind"])

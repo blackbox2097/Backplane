@@ -14,6 +14,7 @@ import DocumentForm from './DocumentForm';   // INVENTORY_DOCS_V1
 import Documents from './Documents';
 import CompanyModal from './CompanyModal';
 import Parts, { Moves, isLow } from './Parts';   // INVENTORY_PARTS_V1
+import Licenses, { DeviceLicenses } from './Licenses';   // INVENTORY_LICENSES_V1
 import { openPdf } from './documents';
 import { buildWorkbook } from '../../utils/inventoryXlsx';
 import { CATS, DATES, SPECS, STATUSES, catOf, fmtDay, specList } from '../../utils/inventoryKinds';
@@ -27,7 +28,7 @@ export function Holder({ name, kind }) {
   return <span className="inline-flex items-center gap-1.5"><Icon size={13} className="text-gray-500 flex-shrink-0" />{name}</span>;
 }
 
-function Details({ base, device, partsStamp, canManage, onDoc, onError }) {
+function Details({ base, device, partsStamp, licStamp, canManage, onDoc, onError }) {
   const { t } = useTranslation();
   const [hist, setHist] = useState(null);
   useEffect(() => {
@@ -67,6 +68,7 @@ function Details({ base, device, partsStamp, canManage, onDoc, onError }) {
           </ul>
         )}
         <div className="mt-3 empty:hidden"><Moves byDevice url={`${base}/devices/${device.id}/parts`} stamp={partsStamp} /></div>
+        <div className="mt-3 empty:hidden"><DeviceLicenses url={`${base}/devices/${device.id}/licenses`} stamp={licStamp} /></div>
       </div>
     </div>
   );
@@ -90,10 +92,12 @@ export default function Inventory() {
   const [form, setForm] = useState(null);       // null | { device?, copy? }
   const [modal, setModal] = useState(null);     // null | 'refs' | 'import'
   const [delConfirm, setDelConfirm] = useState(null);
-  const [tab, setTab] = useState('PC');    // kategorija iz CATS, 'parts' ili 'docs'
+  const [tab, setTab] = useState('PC');    // kategorija iz CATS, 'parts', 'licenses' ili 'docs'
   const [docs, setDocs] = useState([]);
   const [parts, setParts] = useState([]);
   const [lowOnly, setLowOnly] = useState(false);
+  const [licenses, setLicenses] = useState([]);
+  const [licForm, setLicForm] = useState(null);   // null | { lic? }
   const [partForm, setPartForm] = useState(null); // null | { part? }
   const [company, setCompany] = useState(null);
   const [docForm, setDocForm] = useState(null); // null | { kind, device? }
@@ -102,13 +106,13 @@ export default function Inventory() {
   const load = useCallback(async (silent) => {
     if (!tenantId) return;
     try {
-      const [d, r, dc, co, pa] = await Promise.all(['devices', 'refs', 'documents', 'company', 'parts'].map(x => api.get(`${base}/${x}`)));
+      const [d, r, dc, co, pa, li] = await Promise.all(['devices', 'refs', 'documents', 'company', 'parts', 'licenses'].map(x => api.get(`${base}/${x}`)));
       if (useAuthStore.getState().activeTenant?.id !== tenantId) return;   // tenant promenjen u medjuvremenu
-      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setParts(pa.data); if (silent !== true) setError('');
+      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setParts(pa.data); setLicenses(li.data); if (silent !== true) setError('');
     } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
-  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLowOnly(false); setLocation(''); load(); }, [load]);
+  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLicenses([]); setLowOnly(false); setLocation(''); load(); }, [load]);
 
   // INVENTORY_LIVE_V1: izmena drugog korisnika (ili drugog taba) osvezava listu; i posle prekida veze
   useEffect(() => {
@@ -118,7 +122,7 @@ export default function Inventory() {
     return () => { clearTimeout(timer); off.forEach(f => f()); };
   }, [load, tenantId]);
 
-  const cat = CATS.find(([c]) => c === tab);            // undefined = delovi ili dokumenti
+  const cat = CATS.find(([c]) => c === tab);            // undefined = delovi, licence ili dokumenti
   // filteri vaze za sve tabove (izvoz snima sve vrste); filter vrste postoji samo za racunare
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -133,7 +137,7 @@ export default function Inventory() {
   }, [devices, status, kind, location, query, t]);
   const inTab = useMemo(() => devices.filter(d => catOf(d.kind) === tab), [devices, tab]);
   const rows = useMemo(() => shown.filter(d => catOf(d.kind) === tab), [shown, tab]);
-  const tabCount = (k) => (k === 'docs' ? docs.length : k === 'parts' ? parts.length : devices.filter(d => catOf(d.kind) === k && d.status !== 'retired').length);
+  const tabCount = (k) => (k === 'docs' ? docs.length : k === 'parts' ? parts.length : k === 'licenses' ? licenses.length : devices.filter(d => catOf(d.kind) === k && d.status !== 'retired').length);
   const nLow = parts.filter(isLow).length;
   const partRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -143,6 +147,13 @@ export default function Inventory() {
       return words.every(w => text.includes(w));
     });
   }, [parts, query, location, lowOnly]);
+  const licRows = useMemo(() => {
+    const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return licenses.filter(l => {
+      const text = [l.name, l.manufacturer, l.vendor, l.notes].filter(Boolean).join(' ').toLowerCase();
+      return words.every(w => text.includes(w));
+    });
+  }, [licenses, query]);
   const docRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return docs.filter(d => {
@@ -203,6 +214,7 @@ export default function Inventory() {
   ];
   const addButton = <button className="btn-primary flex-shrink-0" onClick={() => setForm({})}><Plus size={15} /> {t('inventory.add')}</button>;
   const addPart = <button className="btn-primary flex-shrink-0" onClick={() => setPartForm({})}><Plus size={15} /> {t('inventory.part.add')}</button>;
+  const addLic = <button className="btn-primary flex-shrink-0" onClick={() => setLicForm({})}><Plus size={15} /> {t('inventory.lic.add')}</button>;
   const refsButton = <button className="btn-secondary" title={t('inventory.refs.title')} onClick={() => setModal('refs')}><ListTree size={15} /></button>;
   const importButton = <button className="btn-secondary flex-shrink-0" onClick={() => setModal('import')}><Upload size={15} /> {t('inventory.import')}</button>;
 
@@ -212,7 +224,7 @@ export default function Inventory() {
         <div>
           <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}</h1>
           <p className="text-sm text-gray-500">
-            {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : !cat ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
+            {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : tab === 'licenses' ? t('inventory.lic.count', { count: licenses.length }) : !cat ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
             {cat && inTab.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })} · ${t('inventory.countRetired', { count: counts.retired })}`}
           </p>
         </div>
@@ -229,7 +241,7 @@ export default function Inventory() {
           </Select>}
           </>}
           {tab === 'parts' && (nLow > 0 || lowOnly) && <button className={lowOnly ? 'btn-primary' : 'btn-secondary'} onClick={() => setLowOnly(v => !v)}>{t('inventory.part.lowOnly')}</button>}
-          {tab !== 'docs' && <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
+          {(cat || tab === 'parts') && <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
             <option value="">{t('inventory.filter.allLocations')}</option>
             {refs.filter(r => r.kind === 'location').map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
           </Select>}
@@ -242,7 +254,7 @@ export default function Inventory() {
           {refsButton}
           <button className="btn-secondary" title={t(devices.length ? 'inventory.exportTitle' : 'inventory.template')} onClick={exportXlsx}><Download size={15} /></button>
           {canManage && <>{importButton}{addButton}</>}
-          </> : tab === 'parts' ? <>{refsButton}{canManage && addPart}</> : canManage && <>
+          </> : tab === 'parts' ? <>{refsButton}{canManage && addPart}</> : tab === 'licenses' ? <>{refsButton}{canManage && addLic}</> : canManage && <>
             <button className="btn-secondary" title={t('inventory.company.title')} onClick={() => setModal('company')}><Building2 size={15} /></button>
             <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
             <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
@@ -252,7 +264,7 @@ export default function Inventory() {
 
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
       <div className="flex flex-wrap gap-1.5">
-        {[...CATS.map(c => c[0]), 'parts', 'docs'].map(k => (
+        {[...CATS.map(c => c[0]), 'parts', 'licenses', 'docs'].map(k => (
           <button key={k} onClick={() => setTab(k)} className={k === tab ? 'btn-primary py-1 px-3 text-sm' : 'btn-secondary py-1 px-3 text-sm'}>
             {t(`inventory.tab.${k}`)}{tabCount(k) > 0 ? ` (${tabCount(k)})` : ''}
           </button>
@@ -262,6 +274,8 @@ export default function Inventory() {
 
       {tab === 'parts' ? (
         <Parts base={base} rows={partRows} parts={parts} refs={refs} devices={devices} canManage={canManage} reload={load} form={partForm} setForm={setPartForm} onError={setError} addButton={canManage && addPart} />
+      ) : tab === 'licenses' ? (
+        <Licenses base={base} rows={licRows} all={licenses} refs={refs} devices={devices} Holder={Holder} canManage={canManage} reload={load} form={licForm} setForm={setLicForm} onError={setError} addButton={canManage && addLic} />
       ) : tab === 'docs' ? (
         <Documents base={base} rows={docRows} all={docs.length} canManage={canManage} reload={load} fmtDay={fmtDay} Holder={Holder} />
       ) : inTab.length === 0 ? (
@@ -271,7 +285,7 @@ export default function Inventory() {
         <Empty icon={Search} title={t('inventory.noMatch')} />
       ) : (
         <div className="card p-0 overflow-hidden">
-          <Table key={tab} resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} />} />
+          <Table key={tab} resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} />} />
         </div>
       )}
 

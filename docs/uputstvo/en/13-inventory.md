@@ -92,6 +92,25 @@ The **Spare parts** tab tracks parts by quantity: name, category, manufacturer a
 
 Spare parts are not included in the Excel export and import, or in handovers.
 
+## Licenses
+
+The **Licenses** tab keeps software records: name, manufacturer, vendor, number of seats, purchase and expiry dates, the key
+and notes. There are no expiry warnings.
+
+- **Renewal:** for a subscription choose Monthly or Yearly and enter a renewal date. The next date is calculated automatically,
+  so such a license never appears as expired. When you cancel the subscription, choose “Not automatic” and enter the end date.
+  An empty date on a license that does not renew means it is perpetual.
+- **Assign** (the icon in a row) links a license to a device, a person or place, or both. One assignment takes one seat.
+- The “Used / seats” column is red when there are more assignments than seats; assigning is not blocked, so the records can
+  match the actual state.
+- Clicking a row shows the assignments, including earlier ones. **X** releases a seat. A device's licenses are also listed in
+  its open row.
+- Deleting a device releases its seat. On a retired device the assignment stays and is marked, so release it manually.
+- The **key** is encrypted in the database. Only users with the Managing the inventory permission can see it, by clicking the
+  eye icon, and every view is logged. Deleting the license permanently deletes the key.
+
+Licenses are not included in the Excel export and import, or in handovers.
+
 ## Excel
 
 **Export** saves all equipment types according to the filters (not only the open tab). While the inventory is empty, the
