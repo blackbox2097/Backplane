@@ -46,6 +46,7 @@ const nav = [
 const adminItems = [
   { to: '/admin/tenants', icon: Shield,   label: 'nav.tenants' },
   { to: '/admin/users',   icon: Users,    label: 'nav.operators' },
+  { to: '/admin/itventar', icon: ClipboardList, label: 'nav.itventar' },   // ITVENTAR_HOST_V1
   { to: '/admin/smtp',    icon: Mail,     label: 'nav.smtp' },
   { to: '/admin/logs',    icon: FileText, label: 'nav.logsAll' },
   { to: '/admin/backup',  icon: Database, label: 'nav.backup' },

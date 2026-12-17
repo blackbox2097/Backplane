@@ -1,5 +1,15 @@
 # Promene — ITventar
 
+## [0.6.0]
+
+- Veza sa Server Managerom: klijenti se prave i održavaju iz njega, a inventar povezanog klijenta uređuje se na oba mesta.
+  Izmene odande u dnevniku imaju oznaku „(Server Manager)“.
+
+## [0.5.0]
+
+- Docker varijanta za više klijenata na jednom serveru (`docker/`): po firmi poseban kontejner, baza i zatvorena mreža,
+  interni proxy na jednom portu i skripta `itventar-ctl` za klijente, backup, vraćanje, nadogradnju i arhivu.
+
 ## [0.4.0]
 
 - Nabavke: račun u PDF-u (do 5 MB) se čuva jednom, a na njega se vezuju uređaji, licence i rezervni delovi.

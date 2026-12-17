@@ -1,0 +1,626 @@
+#!/usr/bin/python3
+"""Upravljanje ITventar klijentima na Docker serveru: po firmi jedan kontejner aplikacije, jedna baza i jedna mreza.
+
+  sudo itventar-ctl list                                  svi klijenti
+  sudo itventar-ctl new <ime> --name "Naziv firme"        nov klijent na <ime>.<domen>
+  sudo itventar-ctl stop|start <ime>                      gasenje i paljenje (podaci ostaju)
+  sudo itventar-ctl password <ime> [korisnik]             nova lozinka
+  sudo itventar-ctl backup <ime>|--all                    backup baze i kljuceva
+  sudo itventar-ctl restore <ime> <fajl>                  vracanje; pravi klijenta ako ne postoji
+  sudo itventar-ctl upgrade <ime>|--all                   prelazak na instaliranu verziju
+  sudo itventar-ctl archive <ime>                         sklanjanje klijenta; podaci se cuvaju u arhiva/
+  sudo itventar-ctl purge <ime> --confirm <ime>           trajno brisanje ARHIVIRANOG klijenta
+  sudo itventar-ctl authorize "<javni kljuc>"             dozvola Server Manageru (komandu daje stranica ITventar)
+  sudo itventar-ctl setup [--domain D] [--port P] [--npm IP[,IP]]   podesavanja i interni proxy
+
+--json ispred komande: rezultat kao JSON na stdout (za Server Manager).
+"""
+import argparse
+import fcntl
+import ipaddress
+import json
+import os
+import re
+import secrets
+import shlex
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+from datetime import datetime
+from pathlib import Path
+
+BASE = Path(os.environ.get("ITVENTAR_HOME", "/opt/itventar"))
+FIRMS, BACKUPS, ARCHIVE, SRC = BASE / "firme", BASE / "backup", BASE / "arhiva", BASE / "docker"
+CONF = BASE / "podesavanja.json"
+PROXY = "itventar-proxy"
+KEEP = 14                                   # nocnih backup-a po firmi
+NET = ipaddress.ip_network("10.213.0.0/16")  # po firmi /28
+SLUG = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?")
+RESERVED = {"www", "mail", "api", "ns1", "ns2"}
+APP_UID = 10001
+SM_USER, SM_HOME = "itventar-sm", Path("/var/lib/itventar-sm")
+SM_PORT = 443                               # HTTPS samo za Server Manager, sopstveni sertifikat
+REMOTE = {"list", "new", "stop", "start", "password", "backup", "upgrade", "archive", "token"}   # bez restore, purge, setup
+
+
+class Fail(Exception):
+    pass
+
+
+def say(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def run(*cmd, check=True, stdin=None, capture=True, cwd=None, stdout=None):
+    r = subprocess.run([str(c) for c in cmd], input=stdin, cwd=cwd, text=stdout is None, stdout=stdout or (subprocess.PIPE if capture else None), stderr=subprocess.PIPE)
+    if check and r.returncode:
+        err = r.stderr if isinstance(r.stderr, str) else r.stderr.decode(errors="replace")
+        raise Fail(f"{cmd[0]} {cmd[1] if len(cmd) > 1 else ''}: {err.strip()[-600:]}")
+    return r
+
+
+def conf() -> dict:
+    return json.loads(CONF.read_text()) if CONF.exists() else {}
+
+
+def write(path: Path, text: str, mode=0o600):
+    """Upis preko privremenog fajla, sa pravima od prvog trenutka."""
+    tmp = path.with_name(path.name + ".novo")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    os.chmod(tmp, mode)
+    tmp.replace(path)
+
+
+def installed() -> str:
+    return (SRC / "VERSION").read_text().strip()
+
+
+class Firm:
+    def __init__(self, slug: str):
+        if not SLUG.fullmatch(slug or "") or slug in RESERVED:
+            raise Fail("ime moze imati mala slova bez kvacica, cifre i crticu (najvise 30), npr. 'pekara-sunce'")
+        self.slug, self.dir = slug, FIRMS / slug
+        self.app, self.db, self.net = f"itv-{slug}-app", f"itv-{slug}-db", f"itv-{slug}"
+
+    def must(self):
+        if not (self.dir / ".env").exists():
+            raise Fail(f"klijent '{self.slug}' ne postoji")
+        return self
+
+    @property
+    def env(self) -> dict:
+        return dict(x.split("=", 1) for x in (self.dir / ".env").read_text().splitlines() if "=" in x)
+
+    def set_env(self, **kw):
+        write(self.dir / ".env", "".join(f"{k}={v}\n" for k, v in {**(self.env if (self.dir / '.env').exists() else {}), **kw}.items()))
+
+    @property
+    def meta(self) -> dict:
+        return json.loads((self.dir / "firma.json").read_text())
+
+    def set_meta(self, **kw):
+        old = self.meta if (self.dir / "firma.json").exists() else {}
+        write(self.dir / "firma.json", json.dumps({**old, **kw}, ensure_ascii=False, indent=1))
+
+    def compose(self, *a, **k):
+        return run("docker", "compose", "--project-directory", self.dir, "-f", self.dir / "compose.yml", *a, **k)
+
+    def psql(self, sql: str, db="postgres") -> str:
+        return run("docker", "exec", "-i", self.db, "psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", db, stdin=sql).stdout.strip()
+
+    def files(self):
+        """Folder i compose.yml; podaci se ne diraju."""
+        self.dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        (self.dir / "backup").mkdir(exist_ok=True)
+        os.chown(self.dir / "backup", APP_UID, APP_UID)
+        os.chmod(self.dir / "backup", 0o750)
+        shutil.copyfile(SRC / "compose.yml", self.dir / "compose.yml")
+
+    def up(self, name: str, seconds: int, *a):
+        try:
+            self.compose("up", "-d", "--wait", "--wait-timeout", str(seconds), *a)
+        except Fail:
+            r = run("docker", "logs", "--tail", "15", name, check=False)
+            raise Fail(f"{name} se nije pokrenuo:\n{(r.stdout + r.stderr).strip()[-1500:]}")
+
+    def db_up(self):
+        self.up(self.db, 90, "db")
+
+    def make_db(self, name="itventar"):
+        pw = self.env["DB_PASS"]
+        if not self.psql("SELECT 1 FROM pg_roles WHERE rolname='itventar'"):
+            self.psql("CREATE ROLE itventar LOGIN")          # obican korisnik, ne superuser
+        self.psql(f"ALTER ROLE itventar PASSWORD '{pw}'")     # pw je hex, pravi ga ova skripta
+        self.psql(f"CREATE DATABASE {name} OWNER itventar ENCODING 'UTF8' TEMPLATE template0")
+        self.psql(f"REVOKE ALL ON DATABASE {name} FROM PUBLIC")
+
+    def schema(self, db="itventar", version=None):
+        """Sema iz slike te verzije, u jednoj transakciji."""
+        sql = run("docker", "run", "--rm", "--network", "none", f"itventar:{version or self.env['VERSION']}", "cat", "/app/backend/schema.sql").stdout
+        run("docker", "exec", "-i", "-e", f"PGPASSWORD={self.env['DB_PASS']}", self.db, "psql", "-Xq", "-1", "-v", "ON_ERROR_STOP=1",
+            "-h", "127.0.0.1", "-U", "itventar", "-d", db, stdin="SET client_min_messages=warning;\n" + sql)
+
+    def app_up(self):
+        self.up(self.app, 90)
+        attach(self)
+
+    def state(self) -> str:
+        r = run("docker", "inspect", "-f", "{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}", self.app, check=False)
+        if r.returncode:
+            return "ugasen"
+        st, _, health = r.stdout.strip().partition(" ")
+        return "ugasen" if st in ("exited", "created") else "radi" if st == "running" and health == "healthy" else "pokrece se" if health == "starting" else "greska"
+
+    def url(self) -> str:
+        return f"{self.slug}.{conf().get('domain', 'itventar.rs')}"
+
+
+def firms() -> list[Firm]:
+    return [Firm(p.name) for p in sorted(FIRMS.iterdir()) if (p / ".env").exists()] if FIRMS.exists() else []
+
+
+# ── interni proxy ─────────────────────────────────────────────────────────────
+NGINX = r"""# pravi itventar-ctl setup
+worker_processes auto;
+pid /run/nginx.pid;
+error_log /dev/stderr warn;
+events { worker_connections 1024; }
+http {
+    include /etc/nginx/mime.types;
+    server_tokens off;
+    log_format itv '$remote_addr [$time_local] $host "$request_method $uri" $status $body_bytes_sent $request_time';
+    access_log /dev/stdout itv;
+    # prava adresa posetioca: samo NPM sme da je javi
+@REAL@
+    map $http_upgrade $conn { default upgrade; '' ''; }
+    map $realip_remote_addr $proto { default http; @PROTO@ }
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    resolver_timeout 2s;
+    gzip on;
+    gzip_proxied any;
+    gzip_types text/css application/javascript text/javascript application/json image/svg+xml;
+    client_max_body_size 25m;
+    ssl_certificate /etc/nginx/sm.crt;
+    ssl_certificate_key /etc/nginx/sm.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    server {          # nepoznato ime, IP adresa
+        listen 8080 default_server;
+        listen 8443 ssl default_server;
+        root /srv;
+        location = /zdravlje { access_log off; return 200 "ok\n"; }
+        location / { return 503; }
+        error_page 503 /nedostupno.html;
+        location = /nedostupno.html { internal; }
+    }
+    server {
+        listen 8080;
+        listen 8443 ssl;
+        server_name "~^(?<firma>[a-z0-9][a-z0-9-]*)\.@DOMAIN@$";
+        root /srv;
+        add_header X-Content-Type-Options nosniff always;
+        add_header X-Frame-Options DENY always;
+        add_header Referrer-Policy same-origin always;
+        error_page 502 503 504 =503 /nedostupno.html;
+        location = /nedostupno.html { internal; add_header Retry-After 120 always; }
+        location / {
+            proxy_pass http://itv-$firma-app:3100;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $conn;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_set_header X-Forwarded-Proto $proto;
+            proxy_connect_timeout 5s;
+            proxy_read_timeout 3600s;
+        }
+        location = /ws {          # bez upisa u log: adresa sadrzi token
+            access_log off;
+            proxy_pass http://itv-$firma-app:3100;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $conn;
+            proxy_set_header X-Forwarded-For $remote_addr;
+            proxy_read_timeout 3600s;
+        }
+    }
+}
+"""
+
+
+def proxy_up():
+    c = conf()
+    npm = c.get("npm") or []
+    real = "".join(f"    set_real_ip_from {i};\n" for i in npm) + ("    real_ip_header X-Forwarded-For;\n    real_ip_recursive on;" if npm else "")
+    text = NGINX.replace("@REAL@", real).replace("@PROTO@", " ".join(f"{i} $http_x_forwarded_proto;" for i in npm)).replace("@DOMAIN@", re.escape(c["domain"]))
+    (BASE / "proxy").mkdir(exist_ok=True)
+    write(BASE / "proxy/nginx.conf", text, 0o644)
+    crt, key = BASE / "proxy/sm.crt", BASE / "proxy/sm.key"
+    if not (crt.exists() and key.exists()):    # 20 godina: Server Manager veruje bas ovom sertifikatu, ne izdavaocu
+        run("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "7300",
+            "-subj", "/CN=itventar-server", "-keyout", key, "-out", crt)
+        os.chmod(key, 0o600)
+    vols = [x for n, t in (("nginx.conf", "nginx.conf"), ("sm.crt", "sm.crt"), ("sm.key", "sm.key")) for x in ("-v", f"{BASE}/proxy/{n}:/etc/nginx/{t}:ro")]
+    img = f"itventar-proxy:{installed()}"
+    run("docker", "run", "--rm", "--network", "none", *vols, img, "nginx", "-t", "-q")
+    run("docker", "rm", "-f", PROXY, check=False)
+    run("docker", "run", "-d", "--name", PROXY, "--restart", "unless-stopped", "-p", f"{c['port']}:8080", "-p", f"{c.get('smPort', SM_PORT)}:8443", "--security-opt", "no-new-privileges:true",
+        "--memory", "256m", "--pids-limit", "100", "--log-opt", "max-size=20m", "--log-opt", "max-file=5",
+        *vols, img)
+    for f in firms():
+        if run("docker", "network", "inspect", f.net, check=False).returncode == 0:
+            attach(f)
+
+
+def attach(f: Firm):
+    r = run("docker", "network", "connect", f.net, PROXY, check=False)
+    if r.returncode and "already exists" not in r.stderr and "already attached" not in r.stderr:
+        raise Fail(f"proxy nije povezan sa mrezom klijenta: {r.stderr.strip()}")
+
+
+def detach(f: Firm):
+    run("docker", "network", "disconnect", "-f", f.net, PROXY, check=False)
+
+
+# ── komande ───────────────────────────────────────────────────────────────────
+def setup(a):
+    c = conf()
+    c["domain"] = (a.domain or c.get("domain") or "itventar.rs").lower().strip(".")
+    c["port"] = a.port or c.get("port") or 26000
+    if a.npm is not None:
+        c["npm"] = [str(ipaddress.ip_address(x.strip())) for x in a.npm.split(",") if x.strip()]
+    if not re.fullmatch(r"[a-z0-9-]+(\.[a-z0-9-]+)+", c["domain"]) or not 1 <= c["port"] <= 65535:
+        raise Fail("neispravan domen ili port")
+    for d in (FIRMS, BACKUPS, ARCHIVE):
+        d.mkdir(mode=0o700, parents=True, exist_ok=True)
+    write(CONF, json.dumps(c, indent=1))
+    proxy_up()
+    return {**c, "version": installed()}
+
+
+def free_subnet() -> str:
+    used = {f.env.get("SUBNET") for f in firms()}
+    return next(str(n) for n in NET.subnets(new_prefix=28) if str(n) not in used)
+
+
+def drop_new(f: Firm):
+    """Ciscenje klijenta cije pravljenje nije uspelo."""
+    if (f.dir / "compose.yml").exists() and (f.dir / ".env").exists():
+        detach(f)
+        f.compose("down", "-t", "5", check=False)
+    shutil.rmtree(f.dir, ignore_errors=True)
+
+
+def prepare(f: Firm, env: dict, meta: dict):
+    if f.dir.exists():
+        raise Fail(f"klijent '{f.slug}' vec postoji")
+    f.files()
+    f.set_env(SLUG=f.slug, VERSION=installed(), SUBNET=free_subnet(), DB_PASS=secrets.token_hex(24), PG_ADMIN_PASS=secrets.token_hex(24),
+              JWT_SECRET=secrets.token_hex(32), ENCRYPTION_KEY=env.get("ENCRYPTION_KEY") or secrets.token_hex(32))
+    f.set_meta(slug=f.slug, createdAt=datetime.now().astimezone().isoformat(timespec="seconds"), **meta)
+
+
+def new(a):
+    f = Firm(a.slug)
+    name = " ".join(a.name.split())
+    if not name or len(name) > 200:
+        raise Fail("naziv firme je obavezan (najvise 200 znakova)")
+    if not re.fullmatch(r"[A-Za-z0-9._-]{2,50}", a.admin):
+        raise Fail("korisnicko ime administratora: slova, cifre, tacka, crtica (2-50)")
+    prepare(f, {}, {"name": name, "admin": a.admin})
+    try:
+        say("Baza..."); f.db_up(); f.make_db(); f.schema()
+        say("Aplikacija..."); f.app_up()
+        pw = run("docker", "exec", f.app, "python", "-m", "app.cli", "init", "--firm", name, "--admin", a.admin).stdout.strip()
+        if not pw:
+            raise Fail("administrator nije napravljen")
+    except BaseException:
+        drop_new(f)
+        raise
+    return {"slug": f.slug, "name": name, "host": f.url(), "port": conf()["port"], "admin": a.admin, "password": pw, "version": f.env["VERSION"]}
+
+
+def du(p: Path) -> int:
+    return int(run("du", "-sb", p, check=False).stdout.split("\t")[0] or 0) if p.exists() else 0
+
+
+def listing(a):
+    out = []
+    for f in firms():
+        b = sorted((BACKUPS / f.slug).glob("*.tar"), key=lambda x: x.stat().st_mtime) if (BACKUPS / f.slug).exists() else []
+        out.append({"slug": f.slug, "name": f.meta.get("name"), "host": f.url(), "state": f.state(), "version": f.env["VERSION"], "createdAt": f.meta.get("createdAt"),
+                    "size": du(f.dir), "lastBackup": datetime.fromtimestamp(b[-1].stat().st_mtime).astimezone().isoformat(timespec="seconds") if b else None})
+    crt = BASE / "proxy/sm.crt"
+    return {"installed": installed(), "cert": crt.read_text() if crt.exists() else None, "smPort": SM_PORT, **conf(), "firms": out, "archived": sorted(p.name for p in ARCHIVE.iterdir() if p.is_dir())}
+
+
+def stop(a):
+    f = Firm(a.slug).must()
+    f.compose("stop", "-t", "20")
+    return {"slug": f.slug, "state": f.state()}
+
+
+def start(a):
+    f = Firm(a.slug).must()
+    f.app_up()
+    return {"slug": f.slug, "state": f.state()}
+
+
+def password(a):
+    f = Firm(a.slug).must()
+    user = a.user or f.meta.get("admin") or "admin"
+    return {"slug": f.slug, "user": user, "password": run("docker", "exec", f.app, "python", "-m", "app.cli", "password", user).stdout.strip()}
+
+
+def token(a):
+    """Pristup inventaru za Server Manager; novi ponistava prethodni."""
+    f = Firm(a.slug).must()
+    return {"slug": f.slug, "host": f.url(), "token": run("docker", "exec", f.app, "python", "-m", "app.cli", "token", "server-manager").stdout.strip()}
+
+
+def authorize(a):
+    """Nalog koji preko SSH-a moze da pokrene samo 'itventar-ctl remote'."""
+    key = " ".join(a.key.split()[:2])
+    if not re.fullmatch(r"ssh-ed25519 [A-Za-z0-9+/=]{60,80}", key):
+        raise Fail("neispravan kljuc -- kopiraj celu komandu sa stranice ITventar u Server Manageru")
+    if run("id", SM_USER, check=False).returncode:
+        run("useradd", "--system", "--home-dir", SM_HOME, "--shell", "/bin/sh", SM_USER)
+    run("usermod", "-p", "*", SM_USER)                 # bez lozinke, samo kljuc
+    for d in (SM_HOME, SM_HOME / ".ssh"):              # vlasnik je root: nalog ne moze da promeni sopstveni kljuc
+        d.mkdir(exist_ok=True)
+        os.chown(d, 0, 0)
+        os.chmod(d, 0o755)
+    write(SM_HOME / ".ssh/authorized_keys", f'restrict,command="/usr/local/sbin/itventar-ctl remote" {key} server-manager\n', 0o644)
+    rule = Path("/etc/sudoers.d/itventar-sm")
+    tmp = BASE / ".sudoers"
+    write(tmp, f"{SM_USER} ALL=(root) NOPASSWD: /usr/local/sbin/itventar-ctl --json *\n", 0o440)
+    run("visudo", "-cqf", tmp)
+    shutil.copyfile(tmp, rule.with_name("itventar-sm.tmp"))
+    os.chmod(rule.with_name("itventar-sm.tmp"), 0o440)
+    rule.with_name("itventar-sm.tmp").replace(rule)
+    tmp.unlink()
+    return {"user": SM_USER}
+
+
+def remote():
+    """Pokrece ga sshd umesto onoga sto je trazeno; pusta samo komande iz REMOTE."""
+    try:
+        args = shlex.split(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
+    except ValueError:
+        args = []
+    if not args or args[0] not in REMOTE:
+        print(json.dumps({"ok": False, "error": "nedozvoljena komanda"}))
+        sys.exit(1)
+    os.execv("/usr/bin/sudo", ["sudo", "-n", "/usr/local/sbin/itventar-ctl", "--json", *args])
+
+
+def make_backup(f: Firm, folder: Path, tag="") -> Path:
+    """tar: baza.dump + firma.json + kljuc.env (ENCRYPTION_KEY, bez koga se kljucevi licenci ne mogu procitati)."""
+    was = run("docker", "inspect", "-f", "{{.State.Running}}", f.db, check=False).stdout.strip() == "true"
+    if not was:
+        f.db_up()
+    try:
+        folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+        out = folder / f"{f.slug}{tag}_{datetime.now():%Y%m%d_%H%M%S}.tar"
+        with tempfile.TemporaryDirectory(dir=folder) as t:
+            t = Path(t)
+            with open(t / "baza.dump", "wb") as d:
+                run("docker", "exec", f.db, "pg_dump", "-Fc", "--no-owner", "--no-privileges", "-U", "postgres", "-d", "itventar", stdout=d)
+            with open(t / "baza.dump", "rb") as d:   # cita se ceo fajl, pa se vidi da li je citav
+                r = subprocess.run(["docker", "exec", "-i", f.db, "pg_restore", "-f", "/dev/null"], stdin=d, capture_output=True)
+            if r.returncode:
+                raise Fail("backup nije citav: " + r.stderr.decode(errors="replace")[-300:])
+            write(t / "firma.json", json.dumps({**f.meta, "version": f.env["VERSION"]}, ensure_ascii=False, indent=1))
+            write(t / "kljuc.env", f"ENCRYPTION_KEY={f.env['ENCRYPTION_KEY']}\n")
+            tmp = t / "x.tar"
+            with tarfile.open(tmp, "w") as tar:
+                for n in ("baza.dump", "firma.json", "kljuc.env"):
+                    tar.add(t / n, n)
+            os.chmod(tmp, 0o600)
+            tmp.replace(out)
+        return out
+    finally:
+        if not was:
+            f.compose("stop", "-t", "20", "db")
+
+
+def targets(a) -> list[Firm]:
+    if bool(a.slug) == bool(a.all):
+        raise Fail("navedi ime klijenta ili --all")
+    return firms() if a.all else [Firm(a.slug).must()]
+
+
+def each(a, fn):
+    """Greska kod jednog klijenta ne zaustavlja ostale."""
+    ok, bad = [], []
+    for f in targets(a):
+        try:
+            ok.append(fn(f))
+        except Exception as e:
+            bad.append({"slug": f.slug, "error": str(e)})
+            say(f"GRESKA {f.slug}: {e}")
+    if bad and not a.all:
+        raise Fail(bad[0]["error"])
+    return {"done": ok, "failed": bad}
+
+
+def backup(a):
+    def one(f):
+        p = make_backup(f, BACKUPS / f.slug)
+        for old in sorted((BACKUPS / f.slug).glob(f"{f.slug}_*.tar"), key=lambda x: x.stat().st_mtime, reverse=True)[KEEP:]:
+            old.unlink()
+        for old in sorted((BACKUPS / f.slug).glob(f"{f.slug}.pre-*.tar"), key=lambda x: x.stat().st_mtime, reverse=True)[5:]:
+            old.unlink()
+        return {"slug": f.slug, "file": str(p), "size": p.stat().st_size}
+    return each(a, one)
+
+
+def upgrade(a):
+    to = installed()
+
+    def one(f):
+        was = f.env["VERSION"]
+        if was == to:
+            return {"slug": f.slug, "version": to, "changed": False}
+        on = f.state() != "ugasen"
+        say(f"{f.slug}: {was} -> {to}")
+        make_backup(f, BACKUPS / f.slug, ".pre-nadogradnje")
+        shutil.copyfile(f.dir / "compose.yml", f.dir / "compose.staro")
+        try:
+            f.files(); f.db_up(); f.schema(version=to)
+            f.set_env(VERSION=to)
+            f.app_up()
+        except Exception as e:
+            f.set_env(VERSION=was)
+            shutil.copyfile(f.dir / "compose.staro", f.dir / "compose.yml")
+            if on:
+                f.app_up()
+            else:
+                f.compose("stop", "-t", "20")
+            raise Fail(f"nadogradnja nije uspela, vracena je verzija {was}: {e}")
+        if not on:
+            f.compose("stop", "-t", "20")
+        return {"slug": f.slug, "version": to, "changed": True}
+    return each(a, one)
+
+
+def restore(a):
+    f, src = Firm(a.slug), Path(a.file)
+    if not src.is_file():
+        raise Fail(f"nema fajla {src}")
+    with tempfile.TemporaryDirectory(dir=BASE) as t:
+        t, env, meta = Path(t), {}, {}
+        dump = t / "baza.dump"
+        if tarfile.is_tarfile(src):
+            with tarfile.open(src) as tar:
+                for n in ("baza.dump", "firma.json", "kljuc.env"):
+                    m = tar.extractfile(n) if n in tar.getnames() else None
+                    if not m:
+                        raise Fail(f"u backup-u nema {n}")
+                    with open(t / n, "wb") as o:
+                        shutil.copyfileobj(m, o)
+            meta = json.loads((t / "firma.json").read_text())
+            env = dict(x.split("=", 1) for x in (t / "kljuc.env").read_text().splitlines() if "=" in x)
+            if not re.fullmatch(r"[0-9a-fA-F]{64}", env.get("ENCRYPTION_KEY", "")):
+                raise Fail("kljuc u backup-u nije ispravan")
+        else:
+            shutil.copyfile(src, dump)      # .dump sa stranice Backup u samoj aplikaciji; kljuc ostaje sadasnji
+        fresh = not f.dir.exists()
+        if fresh:
+            prepare(f, env, {"name": meta.get("name") or f.slug, "admin": meta.get("admin") or "admin"})
+        safe = None
+        try:
+            f.db_up()
+            if not fresh:
+                safe = make_backup(f, BACKUPS / f.slug, ".pre-vracanja")
+            f.psql("DROP DATABASE IF EXISTS itventar_novi")
+            f.make_db("itventar_novi")
+            with open(dump, "rb") as d:
+                r = subprocess.run(["docker", "exec", "-i", "-e", f"PGPASSWORD={f.env['DB_PASS']}", f.db, "pg_restore", "--no-owner", "--no-privileges", "--exit-on-error",
+                                    "--single-transaction", "-h", "127.0.0.1", "-U", "itventar", "-d", "itventar_novi"], stdin=d, capture_output=True)
+            if r.returncode:
+                raise Fail("backup nije ispravan: " + r.stderr.decode(errors="replace")[-300:])
+            f.schema("itventar_novi")
+            if f.psql("SELECT COUNT(*) > 0 FROM users WHERE role='admin' AND active", "itventar_novi") != "t":
+                raise Fail("u backup-u nema administratora")
+        except BaseException:
+            if fresh:
+                drop_new(f)
+            else:
+                f.psql("DROP DATABASE IF EXISTS itventar_novi")
+            raise
+        if not fresh:
+            f.compose("stop", "-t", "20", "app")
+        have = f.psql("SELECT 1 FROM pg_database WHERE datname='itventar'")
+        f.psql("DROP DATABASE IF EXISTS itventar_stari")
+        if have:
+            f.psql("ALTER DATABASE itventar RENAME TO itventar_stari")
+        f.psql("ALTER DATABASE itventar_novi RENAME TO itventar")
+        if env:
+            f.set_env(ENCRYPTION_KEY=env["ENCRYPTION_KEY"])
+        f.app_up()
+        f.psql("DROP DATABASE IF EXISTS itventar_stari")
+    return {"slug": f.slug, "created": fresh, "before": str(safe) if safe else None, "state": f.state()}
+
+
+def archive(a):
+    f = Firm(a.slug).must()
+    dest = ARCHIVE / f"{f.slug}_{datetime.now():%Y%m%d_%H%M%S}"
+    p = make_backup(f, ARCHIVE, ".arhiva")          # proverena kopija pre gasenja
+    detach(f)
+    f.compose("down", "-t", "20")
+    f.dir.rename(dest)
+    p.rename(dest / p.name)
+    return {"slug": f.slug, "archive": str(dest), "backup": str(dest / p.name)}
+
+
+def purge(a):
+    f = Firm(a.slug)
+    if a.confirm != f.slug:
+        raise Fail(f"za trajno brisanje dodaj: --confirm {f.slug}")
+    if f.dir.exists():
+        raise Fail("klijent nije arhiviran -- prvo: itventar-ctl archive " + f.slug)
+    gone = [p for p in ARCHIVE.iterdir() if re.fullmatch(re.escape(f.slug) + r"_\d{8}_\d{6}", p.name)]
+    if not gone:
+        raise Fail(f"u arhivi nema klijenta '{f.slug}'")
+    for p in [*gone, BACKUPS / f.slug]:
+        if p.exists():
+            shutil.rmtree(p)
+    return {"slug": f.slug, "deleted": [str(p) for p in gone]}
+
+
+def main():
+    if sys.argv[1:] == ["remote"]:
+        remote()
+    p = argparse.ArgumentParser(prog="itventar-ctl", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--json", action="store_true")
+    s = p.add_subparsers(dest="cmd", required=True, metavar="komanda")
+    c = s.add_parser("setup"); c.add_argument("--domain"); c.add_argument("--port", type=int); c.add_argument("--npm"); c.set_defaults(fn=setup)
+    s.add_parser("list").set_defaults(fn=listing)
+    c = s.add_parser("new"); c.add_argument("slug"); c.add_argument("--name", required=True); c.add_argument("--admin", default="admin"); c.set_defaults(fn=new)
+    c = s.add_parser("authorize"); c.add_argument("key"); c.set_defaults(fn=authorize)
+    for n, fn in (("stop", stop), ("start", start), ("archive", archive), ("token", token)):
+        c = s.add_parser(n); c.add_argument("slug"); c.set_defaults(fn=fn)
+    for n, fn in (("backup", backup), ("upgrade", upgrade)):
+        c = s.add_parser(n); c.add_argument("slug", nargs="?"); c.add_argument("--all", action="store_true"); c.set_defaults(fn=fn)
+    c = s.add_parser("password"); c.add_argument("slug"); c.add_argument("user", nargs="?"); c.set_defaults(fn=password)
+    c = s.add_parser("restore"); c.add_argument("slug"); c.add_argument("file"); c.set_defaults(fn=restore)
+    c = s.add_parser("purge"); c.add_argument("slug"); c.add_argument("--confirm", default=""); c.set_defaults(fn=purge)
+    a = p.parse_args()
+    if os.geteuid():
+        sys.exit("pokreni sa sudo")
+    os.umask(0o077)
+    try:
+        with open(BASE / ".lock", "w") as lock:
+            if a.cmd != "list":
+                fcntl.flock(lock, fcntl.LOCK_EX)     # jedna izmena u jednom trenutku
+            out = a.fn(a)
+    except (Fail, OSError, ValueError, tarfile.TarError) as e:
+        if a.json:
+            print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+        sys.exit(1 if a.json else f"GRESKA: {e}")
+    if a.json:
+        print(json.dumps({"ok": True, **out}, ensure_ascii=False))
+    elif a.cmd == "list":
+        print(f"verzija {out['installed']}, domen {out.get('domain')}, port {out.get('port')}, NPM {', '.join(out.get('npm') or []) or 'nije podesen'}")
+        for f in out["firms"]:
+            print(f"  {f['slug']:<22} {f['state']:<11} {f['version']:<8} {f['size'] / 1048576:7.0f} MB  backup {(f['lastBackup'] or 'nema')[:16].replace('T', ' '):<16}  {f['name']}")
+        print("  (nema klijenata)" if not out["firms"] else "", end="\n" if not out["firms"] else "")
+        if out["archived"]:
+            print("arhiva: " + ", ".join(out["archived"]))
+    else:
+        for k, v in out.items():
+            print(f"  {k}: {json.dumps(v, ensure_ascii=False) if isinstance(v, (list, dict)) else v}")
+        if a.cmd == "new":
+            print("  Lozinka se prikazuje samo sada.")
+    sys.exit(1 if out.get("failed") else 0)
+
+
+if __name__ == "__main__":
+    main()

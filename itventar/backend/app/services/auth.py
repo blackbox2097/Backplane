@@ -4,10 +4,11 @@ import asyncio
 import hashlib
 import secrets
 import uuid
+from urllib.parse import unquote
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 
@@ -73,8 +74,29 @@ async def user_from_token(token: str | None) -> dict | None:
     return {"id": str(row["id"]), "username": row["username"], "role": row["role"]} if row else None
 
 
-async def get_current_user(creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> dict:
-    user = await user_from_token(creds.credentials if creds else None)
+SERVICE = "itvs_"
+
+
+async def new_service_token(name: str) -> str:
+    """Novi token ponistava prethodni sa istim imenom."""
+    token = SERVICE + secrets.token_urlsafe(48)
+    await execute("INSERT INTO service_tokens (name, token_hash) VALUES ($1,$2) ON CONFLICT (name) DO UPDATE SET token_hash=$2, created_at=NOW(), last_used_at=NULL", name, _h(token))
+    return token
+
+
+async def service_user(token: str, request: Request) -> dict | None:
+    """Server Manager radi u ime svog korisnika: ime i pravo izmene javlja u zaglavljima. Samo inventar i /api/service."""
+    if not request.url.path.startswith(("/api/tenants/", "/api/service/")):
+        return None
+    if not await fetchrow("UPDATE service_tokens SET last_used_at=NOW() WHERE token_hash=$1 RETURNING name", _h(token)):
+        return None
+    who = unquote(request.headers.get("x-acting-user", ""))[:50].strip() or "?"
+    return {"id": None, "username": f"{who} (Server Manager)", "role": "service", "can_edit": request.headers.get("x-can-edit") == "1"}
+
+
+async def get_current_user(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> dict:
+    token = creds.credentials if creds else None
+    user = await (service_user(token, request) if (token or "").startswith(SERVICE) else user_from_token(token))
     if not user:
         raise HTTPException(401, "Prijava je istekla")
     return user
@@ -94,8 +116,8 @@ async def check_tenant_perm(tenant_id: str, user: dict, perm: str | None = None)
         raise HTTPException(404, "Firma nije pronadjena")
     r = await fetchrow(
         """SELECT ut.can_edit FROM tenants t LEFT JOIN user_tenants ut ON ut.tenant_id = t.id AND ut.user_id = $1
-           WHERE t.id = $2 AND t.active AND ($3 OR ut.user_id IS NOT NULL)""", user["id"], tenant_id, user["role"] == "admin")
+           WHERE t.id = $2 AND t.active AND ($3 OR ut.user_id IS NOT NULL)""", user["id"], tenant_id, user["role"] in ("admin", "service"))
     if not r:
         raise HTTPException(403, "Nemate pristup ovoj firmi")
-    if perm and user["role"] != "admin" and not r["can_edit"]:
+    if perm and user["role"] != "admin" and not (user["can_edit"] if user["role"] == "service" else r["can_edit"]):
         raise HTTPException(403, "Nemate dozvolu za izmene")

@@ -18,6 +18,7 @@ import Scripts   from './pages/scripts/Scripts';
 import Schedules from './pages/schedules/Schedules';
 import Execute   from './pages/scripts/Execute';
 import Tenants   from './pages/admin/Tenants';
+import Itventar  from './pages/admin/Itventar';   // ITVENTAR_HOST_V1
 import Users     from './pages/admin/Users';
 import SmtpSettings from './pages/admin/SmtpSettings';
 import AdminLogs from './pages/admin/AdminLogs';
@@ -74,6 +75,7 @@ export default function App() {
       <Route path="/execute"       element={<Page component={Execute}    />} />
       <Route path="/admin/tenants" element={<Page component={Tenants}    superadminOnly />} />
       <Route path="/admin/users"   element={<Page component={Users}      superadminOnly />} />
+      <Route path="/admin/itventar" element={<Page component={Itventar} superadminOnly />} />
       <Route path="/admin/smtp"    element={<Page component={SmtpSettings} superadminOnly />} />
       <Route path="/admin/logs"    element={<Page component={AdminLogs}  superadminOnly />} />
       <Route path="/admin/backup"  element={<Page component={Backup}     superadminOnly />} />

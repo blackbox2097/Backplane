@@ -151,6 +151,10 @@ from app.routers import nas as nas_router   # NAS_V1
 app.include_router(nas_router.router)
 from app.routers import inventory as inventory_router   # INVENTORY_V1
 app.include_router(inventory_router.router)
+from app.routers import itventar as itventar_router   # ITVENTAR_HOST_V1
+from app.services.itventar import ItventarForward
+app.include_router(itventar_router.router)
+app.add_middleware(ItventarForward)   # inventar povezanog tenanta ide u ITventar
 from app.routers import device_models as device_models_router
 app.include_router(device_models_router.router)
 from app.routers import infra as infra_router

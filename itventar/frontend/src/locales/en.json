@@ -109,6 +109,9 @@
         "create": "Manual backup",
         "download": "Backup downloaded",
         "delete": "Backup deleted"
+      },
+      "service": {
+        "token": "Server Manager access"
       }
     }
   }

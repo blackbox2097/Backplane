@@ -19,6 +19,7 @@ project root. The Serbian version of this manual is in `docs/uputstvo/`.
 11. [Administration](11-administration.md) — tenants, operators, SMTP, backup and restore, device models (superadmin)
 12. [NAS](12-nas.md) — TrueNAS Core (API key) and Synology (SNMP), pools and volumes, disks, urgent notifications
 13. [Inventory](13-inventory.md) — computers, assignments and history, handover and return, lists, Excel import and export
+14. [ITventar](14-itventar.md) — inventory for clients: connecting the server, clients, inventory of a linked tenant
 
 ## Who sees what
 

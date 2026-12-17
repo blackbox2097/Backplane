@@ -38,6 +38,34 @@ Za preseljenje na drugu mašinu: instaliraj ITventar na njoj, prebaci poslednji 
 backup-a. Sačuvaj ga na sigurnom mestu. Na novoj mašini ga upiši u isti fajl umesto novog i pokreni
 `sudo systemctl restart itventar`; bez njega se vraća sve osim ključeva licenci.
 
+## Više klijenata na jednom serveru (Docker)
+
+Svaki klijent ima svoj kontejner aplikacije, svoju bazu i zatvorenu mrežu: ne vidi druge klijente, server ni internet.
+Spolja je otvoren jedan port, na kome interni proxy po imenu (`klijent.itventar.rs`) bira kontejner.
+
+```bash
+sudo ./docker/install.sh --domain itventar.rs --port 26000 --npm IP_ADRESA_NPM-a
+sudo itventar-ctl new pekara --name "Pekara d.o.o."
+```
+
+`--npm` je adresa sa koje NPM dolazi; samo njemu se veruje kad javi pravu adresu posetioca. Može i naknadno:
+`sudo itventar-ctl setup --npm ADRESA`.
+
+| Šta | Kako |
+|---|---|
+| Spisak klijenata | `sudo itventar-ctl list` |
+| Gašenje i paljenje | `sudo itventar-ctl stop pekara`, `start pekara` |
+| Nova lozinka | `sudo itventar-ctl password pekara admin` |
+| Backup odmah | `sudo itventar-ctl backup pekara` ili `--all` |
+| Vraćanje | `sudo itventar-ctl restore pekara <fajl>`; ako klijent ne postoji, pravi se |
+| Nadogradnja | instaliraj nov paket, pa `sudo itventar-ctl upgrade pekara`, zatim `--all` |
+| Veza sa Server Managerom | Admin → ITventar u Server Manageru ispisuje komandu `itventar-ctl authorize …`; potreban je pristup portovima 22 i 443 sa adrese Server Managera |
+| Kraj saradnje | `sudo itventar-ctl archive pekara`; trajno brisanje posle toga: `purge pekara --confirm pekara` |
+
+Sve je u `/opt/itventar`: `firme/` (podaci), `backup/` (svake noći u 3:10, čuva se 14) i `arhiva/`. Backup sadrži i ključ za
+šifrovane licence, pa ga čuvaj kao lozinku i kopiraj na drugu mašinu. Nadogradnja pravi backup, a ako ne uspe, vraća
+prethodnu verziju. Pre prijave u dva koraka ne objavljivati na internet.
+
 ## Razvoj
 
 Inventar je isti kod kao u Server Manageru. Ovde su samo prijava, korisnici, firme, dnevnik, backup i instalacija;

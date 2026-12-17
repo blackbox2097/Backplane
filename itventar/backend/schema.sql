@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     expires_at  TIMESTAMPTZ NOT NULL
 );
 
+-- Pristup Server Managera (python -m app.cli token): cuva se samo otisak. Vazi samo za inventar i /api/service.
+CREATE TABLE IF NOT EXISTS service_tokens (
+    name          TEXT        PRIMARY KEY,
+    token_hash    TEXT        NOT NULL UNIQUE,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_used_at  TIMESTAMPTZ
+);
+
 CREATE TABLE IF NOT EXISTS audit_log (
     id             BIGSERIAL   PRIMARY KEY,
     occurred_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),

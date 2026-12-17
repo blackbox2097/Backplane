@@ -615,6 +615,11 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
 - **Unos u koracima (INVENTORY_WIZARD_V1)**, `pages/inventory/PurchaseStep.jsx`: prvi korak šalje `POST …?check=true` (sve provere u
   transakciji koja se poništava, `_tx(tid, dry=True)`), a drugi upisuje stavku sa `purchaseId` u jednoj transakciji.
 
+- **ITventar server (ITVENTAR_HOST_V1)**, `services/itventar.py`: upravljanje klijentima ide preko SSH-a (nalog koji sme samo
+  `itventar-ctl`), a `ItventarForward` (ASGI sloj) zahteve za `/api/tenants/<id>/inventory/*` povezanog tenanta (`itventar_links`)
+  prosleđuje istom ruteru u ITventaru. Zato promena API-ja inventara mora da radi i sa starijim ITventarom, ili se podiže
+  `MIN_VERSION`. Odgovor sme da bude samo JSON ili PDF.
+
 - **Dokumenti (INVENTORY_DOCS_V1)**, `services/inventory_docs.py`: `create()` menja zaduženja kroz `inventory.save()` i
   snima ceo sadržaj u `inv_documents.content`; `void()` vraća uređaje iz `items[].prev`. Broj dodeljuje
   `_next_number()` uz advisory lock po tenantu. PDF se pravi pri otvaranju (`render_pdf`, biblioteka `fpdf2`, font

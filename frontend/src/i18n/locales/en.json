@@ -84,7 +84,8 @@
     "logsAll": "Logs (all tenants)",
     "backup": "Backup",
     "version": "Application version",
-    "inventory": "Inventory"
+    "inventory": "Inventory",
+    "itventar": "ITventar"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1481,7 +1482,8 @@
       "sshkeys": "SSH keys",
       "tenants": "Tenant/Users",
       "backup": "Backup",
-      "inventory": "Inventory"
+      "inventory": "Inventory",
+      "itventar": "ITventar"
     },
     "scriptStatus": {
       "cancelled": "Script cancelled",
@@ -1714,6 +1716,18 @@
         "purchase_items": "Purchase items changed",
         "purchase_file": "Invoice added to purchase",
         "purchase_file_delete": "Invoice removed from purchase"
+      },
+      "itventar": {
+        "host": "ITventar server address changed",
+        "create": "ITventar client created",
+        "link": "ITventar linked to tenant",
+        "unlink": "Tenant unlinked from ITventar",
+        "password": "New password for ITventar client",
+        "stop": "ITventar client stopped",
+        "start": "ITventar client started",
+        "backup": "ITventar client backup",
+        "upgrade": "ITventar client upgraded",
+        "archive": "ITventar client archived"
       }
     }
   },
@@ -2655,6 +2669,117 @@
       "linked": "items: {{n}}",
       "noFile": "No PDF chosen, so the purchase will be saved without an invoice.",
       "added": "Added: {{name}}. Enter the next one."
+    },
+    "remoteTitle": "The data is in the client's ITventar: {{host}}"
+  },
+  "itventar": {
+    "title": "ITventar",
+    "subtitle": "Inventory as a service for clients",
+    "count_one": "{{count}} client",
+    "count_other": "{{count}} clients",
+    "installed": "version {{version}} is on the server",
+    "new": "New client",
+    "none": "No clients",
+    "noneSub": "Every client gets their own application and database on the ITventar server.",
+    "client": "Client",
+    "state": "State",
+    "tenant": "Tenant",
+    "version": "Version",
+    "size": "Disk usage",
+    "lastBackup": "Last backup",
+    "never": "none",
+    "refresh": "Refresh",
+    "settings": "ITventar server",
+    "archived": "Archived on the server",
+    "states": {
+      "radi": "Running",
+      "ugasen": "Stopped",
+      "pokrece_se": "Starting",
+      "greska": "Error"
+    },
+    "stepKey": "Run on the ITventar server",
+    "stepKeyHint": "Creates an account that can only run client management. Needed once.",
+    "stepHost": "Enter the address and check the connection",
+    "stepHostHint": "Ports 22 (SSH) and 443 (HTTPS) on the ITventar server must be reachable from Server Manager.",
+    "address": "Address",
+    "sshPort": "SSH port",
+    "saveCheck": "Save and check",
+    "check": "Check connection",
+    "connected": "The connection works. ITventar {{version}} is on the server.",
+    "hostKey": "Remembered server key",
+    "forget": "Remember the key again",
+    "forgetTitle": "Only if the ITventar server was reinstalled",
+    "copy": "Copy",
+    "copied": "copied",
+    "copyManual": "selected, press Ctrl+C",
+    "noTenant": "Do not link",
+    "name": "Company name",
+    "subdomain": "Subdomain",
+    "subdomainHint": "It cannot be changed later. It is publicly visible in certificate transparency logs.",
+    "adminUser": "Administrator username",
+    "create": "Create",
+    "creating": "Creating the database and application, up to a minute…",
+    "access": "Access details",
+    "created": "The client “{{name}}” is created.",
+    "linkFailed": "The client works, but is not linked to the tenant:",
+    "username": "Username",
+    "password": "Password",
+    "passwordOnce": "The password is shown only now. The client should change it after the first login.",
+    "npmTitle": "NPM entry, when the client should be reachable from the internet:",
+    "link": "Link to tenant",
+    "linkHint": "The tenant's Inventory tab will work directly on this client's ITventar. The tenant must not already have an inventory in Server Manager.",
+    "chooseFirm": "Company in ITventar",
+    "unlink": "Unlink",
+    "upgradeAll": "Upgrade all ({{n}})",
+    "act": {
+      "upgrade": "Upgrade",
+      "start": "Start",
+      "stop": "Stop",
+      "link": "Link to tenant",
+      "backup": "Back up now",
+      "password": "New password for the administrator",
+      "archive": "Archive"
+    },
+    "busy": {
+      "upgrade": "upgrading…",
+      "start": "starting…",
+      "stop": "stopping…",
+      "backup": "backing up…",
+      "password": "new password…",
+      "archive": "archiving…"
+    },
+    "done": {
+      "upgrade": "{{slug}}: upgraded.",
+      "start": "{{slug}}: started.",
+      "stop": "{{slug}}: stopped.",
+      "backup": "{{slug}}: the backup is created.",
+      "archive": "{{slug}}: archived."
+    },
+    "ask": {
+      "upgrade": {
+        "title": "Upgrade",
+        "msg": "Upgrade “{{name}}” to {{version}}? A backup is made first, and the previous version is restored if the upgrade fails. The application is unavailable for up to a minute."
+      },
+      "upgradeAll": {
+        "title": "Upgrade all",
+        "msg": "Upgrade {{n}} clients to {{version}}, one by one? The first error stops the rest."
+      },
+      "stop": {
+        "title": "Stop",
+        "msg": "Stop ITventar for “{{name}}”? Users will not have access until you start it again. The data stays."
+      },
+      "password": {
+        "title": "New password",
+        "msg": "Create a new password for the administrator of “{{name}}”? The old one stops working and all devices are signed out."
+      },
+      "archive": {
+        "title": "Archive",
+        "msg": "Archive “{{name}}”? The application is stopped and put away, the tenant link is removed, and all data stays in the archive on the ITventar server. Permanent deletion is done only on the server itself."
+      },
+      "unlink": {
+        "title": "Unlink",
+        "msg": "Unlink the tenant “{{tenant}}” from the client “{{name}}”? The data stays in ITventar, and the tenant's inventory in Server Manager will be empty."
+      }
     }
   }
 }

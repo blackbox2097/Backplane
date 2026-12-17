@@ -19,6 +19,7 @@ korenu projekta. Uputstvo na engleskom je u `docs/uputstvo/en/`.
 11. [Administracija](11-administracija.md) — tenanti, operateri, SMTP, backup i restore, modeli uređaja (superadmin)
 12. [NAS](12-nas.md) — TrueNAS Core (API ključ) i Synology (SNMP), pool-ovi i volumeni, diskovi, hitna obaveštenja
 13. [Inventar](13-inventar.md) — računari, zaduženja i istorija, revers i razduženje, spiskovi, uvoz i izvoz Excela
+14. [ITventar](14-itventar.md) — inventar za klijente: povezivanje servera, klijenti, inventar povezanog tenanta
 
 ## Ko šta vidi
 

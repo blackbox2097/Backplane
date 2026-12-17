@@ -1,6 +1,7 @@
 # app/cli.py -- poslovi sa komandne linije (koristi ih install.sh i itventar-password)
 #   python -m app.cli init --firm "Naziv"   prva firma i administrator (samo ako nema korisnika)
 #   python -m app.cli password <korisnik>   nova nasumicna lozinka
+#   python -m app.cli token <ime>           pristup za Server Manager (ponistava prethodni)
 import argparse
 import asyncio
 import secrets
@@ -8,7 +9,7 @@ import sys
 
 from app.database import close_db, execute, fetchval, init_db
 from app.services.audit import log_event
-from app.services.auth import drop_sessions, hash_password
+from app.services.auth import drop_sessions, hash_password, new_service_token
 
 ALPHA = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -39,15 +40,22 @@ async def password(username: str):
     print(pw)
 
 
+async def token(name: str):
+    t = await new_service_token(name)
+    await log_event("service.token", username="root (server)", details={"name": name})
+    print(t)
+
+
 async def main():
     p = argparse.ArgumentParser(prog="itventar")
     s = p.add_subparsers(dest="cmd", required=True)
     a = s.add_parser("init"); a.add_argument("--firm", required=True); a.add_argument("--admin", default="admin")
     a = s.add_parser("password"); a.add_argument("username")
+    a = s.add_parser("token"); a.add_argument("name")
     n = p.parse_args()
     await init_db()
     try:
-        await (init(n.firm.strip(), n.admin) if n.cmd == "init" else password(n.username))
+        await (init(n.firm.strip(), n.admin) if n.cmd == "init" else token(n.name) if n.cmd == "token" else password(n.username))
     finally:
         await close_db()
 

@@ -109,6 +109,9 @@
         "create": "Ručni backup",
         "download": "Backup preuzet",
         "delete": "Backup obrisan"
+      },
+      "service": {
+        "token": "Pristup za Server Manager"
       }
     }
   }

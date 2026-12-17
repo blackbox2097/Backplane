@@ -1787,3 +1787,26 @@ ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_kind_check CHECK (kind IN ('L
 -- oznake vrsta u ID-u koje se razlikuju od podrazumevanih, npr. {"LT": "NB"}
 ALTER TABLE inv_company ADD COLUMN IF NOT EXISTS codes JSONB NOT NULL DEFAULT '{}';
 -- <<< INVENTAR
+
+-- ── ITVENTAR_HOST_V1 (17.12.2026): ITventar server (Docker) i tenanti ciji inventar vodi ITventar ──
+CREATE TABLE IF NOT EXISTS itventar_host (
+    id           BOOLEAN     PRIMARY KEY DEFAULT TRUE CHECK (id),
+    host         TEXT,
+    ssh_port     INTEGER     NOT NULL DEFAULT 22,
+    private_key  TEXT        NOT NULL,              -- sifrovan
+    public_key   TEXT        NOT NULL,
+    host_key     TEXT,                              -- "tip base64", zapamcen pri prvom povezivanju
+    https_port   INTEGER,
+    cert         TEXT,                              -- sertifikat ITventar servera (stize preko SSH-a)
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS itventar_links (
+    tenant_id         UUID        PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    slug              TEXT        NOT NULL,
+    hostname          TEXT        NOT NULL,         -- firma.itventar.rs
+    remote_tenant_id  UUID        NOT NULL,
+    token             TEXT        NOT NULL,         -- sifrovan
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (slug, remote_tenant_id)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON itventar_host, itventar_links TO servermanager;

@@ -107,6 +107,7 @@ export default function Inventory() {
   const [licForm, setLicForm] = useState(null);   // null | { lic? }
   const [partForm, setPartForm] = useState(null); // null | { part? }
   const [company, setCompany] = useState(null);
+  const [remote, setRemote] = useState('');       // ITVENTAR_HOST_V1: adresa ITventara koji vodi ovaj inventar (samo u Server Manageru)
   const [docForm, setDocForm] = useState(null); // null | { kind, device? }
 
   // silent = osvezavanje uzivo: ne brise poruku koju korisnik upravo cita
@@ -115,7 +116,7 @@ export default function Inventory() {
     try {
       const [d, r, dc, co, pa, li, pu] = await Promise.all(['devices', 'refs', 'documents', 'company', 'parts', 'licenses', 'purchases'].map(x => api.get(`${base}/${x}`)));
       if (useAuthStore.getState().activeTenant?.id !== tenantId) return;   // tenant promenjen u medjuvremenu
-      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setParts(pa.data); setLicenses(li.data); setPurchases(pu.data); if (silent !== true) setError('');
+      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setRemote(co.headers['x-itventar'] || ''); setParts(pa.data); setLicenses(li.data); setPurchases(pu.data); if (silent !== true) setError('');
     } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
@@ -128,6 +129,13 @@ export default function Inventory() {
     const off = [ws.on('inventory', d => { if (d.tenantId === tenantId) soon(); }), ws.on('connected', soon)];
     return () => { clearTimeout(timer); off.forEach(f => f()); };
   }, [load, tenantId]);
+
+  // izmene samog klijenta ne stizu kroz nas WebSocket, pa se povezan inventar osvezava povremeno
+  useEffect(() => {
+    if (!remote) return undefined;
+    const timer = setInterval(() => { if (!document.hidden) load(true); }, 30000);
+    return () => clearInterval(timer);
+  }, [remote, load]);
 
   const cat = CATS.find(([c]) => c === tab);            // undefined = delovi, licence, nabavke ili dokumenti
   // filteri vaze za sve tabove (izvoz snima sve vrste); filter vrste postoji samo za racunare
@@ -240,7 +248,7 @@ export default function Inventory() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 sticky top-0 z-10 py-2 page-bar">
         <div>
-          <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}</h1>
+          <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}{remote && <span className="ml-2 badge-blue align-middle" title={t('inventory.remoteTitle', { host: remote })}>ITventar</span>}</h1>
           <p className="text-sm text-gray-500">
             {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : tab === 'licenses' ? t('inventory.lic.count', { count: licenses.length }) : tab === 'purchases' ? t('inventory.buy.count', { count: purchases.length }) + (buySize ? ` · ${t('inventory.buy.size', { size: fmtSize(buySize) })}` : '') : !cat ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
             {cat && inTab.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })} · ${t('inventory.countRetired', { count: counts.retired })}`}

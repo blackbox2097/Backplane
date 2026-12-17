@@ -13,6 +13,8 @@ napraviti git tag `vX.Y.Z`.
 - **Infrastruktura → Inventar**: računari po tenantu, sa korisnikom (osoba ili mesto), lokacijom, odeljenjem,
   konfiguracijom i statusom (Zadužen, Slobodan, Na servisu, Otpisan). ID se predlaže sam, a istorija zaduženja se
   čuva trajno. Nova dozvola **Upravljanje inventarom**. <!-- INVENTORY_V1 -->
+- **ITventar za klijente**: pravljenje i održavanje klijenata na ITventar serveru, a inventar povezanog tenanta radi direktno nad
+  ITventarom tog klijenta. <!-- ITVENTAR_HOST_V1 -->
 - **Nabavke**: račun u PDF-u se čuva jednom, a na njega se vezuju uređaji, licence i rezervni delovi.
   Nov unos ide u dva koraka (podaci, pa nabavka), a korak nabavke traži izbor, makar i „Bez računa“. <!-- INVENTORY_WIZARD_V1, INVENTORY_PURCHASES_V1 -->
 - **Licence za softver**: broj mesta, dodela uređaju ili osobi, dobavljač, datumi, automatsko obnavljanje

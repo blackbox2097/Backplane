@@ -1,0 +1,46 @@
+# Jedna firma = jedna kopija ovog fajla u /opt/itventar/firme/<ime>/ (pravi i osvezava itventar-ctl; ne menjati rucno)
+name: itv-${SLUG}
+services:
+  app:
+    image: itventar:${VERSION}
+    container_name: itv-${SLUG}-app
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DB_HOST: db
+      DB_NAME: itventar
+      DB_USER: itventar
+      DB_PASS: ${DB_PASS}
+      DB_POOL_MAX: 5
+      JWT_SECRET: ${JWT_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY}
+      TZ: Europe/Belgrade
+    volumes: ["./backup:/backup"]
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 100
+    logging: &log { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+  db:
+    image: postgres:16
+    container_name: itv-${SLUG}-db
+    restart: unless-stopped
+    command: ["postgres", "-c", "shared_buffers=64MB", "-c", "max_connections=30"]
+    environment:
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASS}
+      TZ: Europe/Belgrade
+    volumes: ["./db:/var/lib/postgresql/data"]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 100
+    shm_size: 64m
+    healthcheck: { test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "postgres"], interval: 5s, timeout: 3s, retries: 24 }
+    logging: *log
+# Zatvorena mreza: firma ne vidi ni druge firme, ni tvoju mrezu, ni internet. Proxy se prikljucuje u svaku.
+networks:
+  default:
+    name: itv-${SLUG}
+    internal: true
+    ipam: { config: [{ subnet: "${SUBNET}" }] }

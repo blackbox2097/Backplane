@@ -119,6 +119,7 @@ def main():
         shutil.copytree(src / "frontend/dist", rel / "frontend")
         for f in (src / "install").iterdir():
             shutil.copy2(f, rel / f.name)
+        shutil.copytree(HERE / "docker", rel / "docker")
         for f in ("README.md", "CHANGELOG.md"):
             shutil.copy2(HERE / f, rel / f)
         (HERE / "release").mkdir(exist_ok=True)

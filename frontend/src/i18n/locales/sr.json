@@ -84,7 +84,8 @@
     "logsAll": "Logovi (svi tenanti)",
     "backup": "Backup",
     "version": "Verzija aplikacije",
-    "inventory": "Inventar"
+    "inventory": "Inventar",
+    "itventar": "ITventar"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1513,7 +1514,8 @@
       "sshkeys": "SSH ključevi",
       "tenants": "Tenant/Korisnici",
       "backup": "Backup",
-      "inventory": "Inventar"
+      "inventory": "Inventar",
+      "itventar": "ITventar"
     },
     "scriptStatus": {
       "cancelled": "Skripta otkazana",
@@ -1747,6 +1749,18 @@
         "purchase_items": "Stavke nabavke izmenjene",
         "purchase_file": "Račun dodat uz nabavku",
         "purchase_file_delete": "Račun uklonjen sa nabavke"
+      },
+      "itventar": {
+        "host": "Adresa ITventar servera izmenjena",
+        "create": "ITventar klijent napravljen",
+        "link": "ITventar povezan sa tenantom",
+        "unlink": "Veza tenanta sa ITventarom prekinuta",
+        "password": "Nova lozinka za ITventar klijenta",
+        "stop": "ITventar klijent ugašen",
+        "start": "ITventar klijent upaljen",
+        "backup": "Backup ITventar klijenta",
+        "upgrade": "ITventar klijent nadograđen",
+        "archive": "ITventar klijent arhiviran"
       }
     }
   },
@@ -2708,6 +2722,118 @@
       "linked": "stavki: {{n}}",
       "noFile": "PDF nije izabran, pa će nabavka biti sačuvana bez računa.",
       "added": "Dodato: {{name}}. Unesi sledeći komad."
+    },
+    "remoteTitle": "Podaci su u ITventaru klijenta: {{host}}"
+  },
+  "itventar": {
+    "title": "ITventar",
+    "subtitle": "Inventar kao usluga za klijente",
+    "count_one": "{{count}} klijent",
+    "count_few": "{{count}} klijenta",
+    "count_other": "{{count}} klijenata",
+    "installed": "na serveru je verzija {{version}}",
+    "new": "Nov klijent",
+    "none": "Nema klijenata",
+    "noneSub": "Svaki klijent dobija svoju aplikaciju i bazu na ITventar serveru.",
+    "client": "Klijent",
+    "state": "Stanje",
+    "tenant": "Tenant",
+    "version": "Verzija",
+    "size": "Zauzeće",
+    "lastBackup": "Poslednji backup",
+    "never": "nema",
+    "refresh": "Osveži",
+    "settings": "ITventar server",
+    "archived": "U arhivi na serveru",
+    "states": {
+      "radi": "Radi",
+      "ugasen": "Ugašen",
+      "pokrece_se": "Pokreće se",
+      "greska": "Greška"
+    },
+    "stepKey": "Na ITventar serveru pokreni",
+    "stepKeyHint": "Pravi nalog koji sme da pokrene samo upravljanje klijentima. Dovoljno je jednom.",
+    "stepHost": "Upiši adresu i proveri vezu",
+    "stepHostHint": "Sa Server Managera moraju biti dostupni portovi 22 (SSH) i 443 (HTTPS) na ITventar serveru.",
+    "address": "Adresa",
+    "sshPort": "SSH port",
+    "saveCheck": "Sačuvaj i proveri",
+    "check": "Proveri vezu",
+    "connected": "Veza radi. Na serveru je ITventar {{version}}.",
+    "hostKey": "Zapamćen ključ servera",
+    "forget": "Zapamti ključ ponovo",
+    "forgetTitle": "Samo ako je ITventar server reinstaliran",
+    "copy": "Kopiraj",
+    "copied": "kopirano",
+    "copyManual": "označeno, pritisni Ctrl+C",
+    "noTenant": "Bez povezivanja",
+    "name": "Naziv firme",
+    "subdomain": "Poddomen",
+    "subdomainHint": "Posle se ne menja. Vidljiv je javno, u spisku izdatih sertifikata.",
+    "adminUser": "Korisničko ime administratora",
+    "create": "Napravi",
+    "creating": "Pravi se baza i aplikacija, traje do minut…",
+    "access": "Pristupni podaci",
+    "created": "Klijent „{{name}}“ je napravljen.",
+    "linkFailed": "Klijent radi, ali nije povezan sa tenantom:",
+    "username": "Korisničko ime",
+    "password": "Lozinka",
+    "passwordOnce": "Lozinka se prikazuje samo sada. Klijent treba da je promeni posle prve prijave.",
+    "npmTitle": "Unos u NPM-u, kad klijent treba da bude dostupan sa interneta:",
+    "link": "Poveži sa tenantom",
+    "linkHint": "Tab Inventar tog tenanta radiće direktno nad ITventarom ovog klijenta. Tenant ne sme već da ima inventar u Server Manageru.",
+    "chooseFirm": "Firma u ITventaru",
+    "unlink": "Prekini vezu",
+    "upgradeAll": "Nadogradi sve ({{n}})",
+    "act": {
+      "upgrade": "Nadogradi",
+      "start": "Upali",
+      "stop": "Ugasi",
+      "link": "Poveži sa tenantom",
+      "backup": "Backup odmah",
+      "password": "Nova lozinka za administratora",
+      "archive": "Arhiviraj"
+    },
+    "busy": {
+      "upgrade": "nadogradnja…",
+      "start": "paljenje…",
+      "stop": "gašenje…",
+      "backup": "backup…",
+      "password": "nova lozinka…",
+      "archive": "arhiviranje…"
+    },
+    "done": {
+      "upgrade": "{{slug}}: nadograđen.",
+      "start": "{{slug}}: upaljen.",
+      "stop": "{{slug}}: ugašen.",
+      "backup": "{{slug}}: backup je napravljen.",
+      "archive": "{{slug}}: arhiviran."
+    },
+    "ask": {
+      "upgrade": {
+        "title": "Nadogradnja",
+        "msg": "Nadograditi „{{name}}“ na {{version}}? Prvo se pravi backup, a ako nadogradnja ne uspe, vraća se prethodna verzija. Aplikacija je nedostupna do minut."
+      },
+      "upgradeAll": {
+        "title": "Nadogradnja svih",
+        "msg": "Nadograditi {{n}} klijenata na {{version}}, jednog po jednog? Prva greška zaustavlja ostale."
+      },
+      "stop": {
+        "title": "Gašenje",
+        "msg": "Ugasiti ITventar za „{{name}}“? Korisnici neće moći da pristupe dok ga ponovo ne upališ. Podaci ostaju."
+      },
+      "password": {
+        "title": "Nova lozinka",
+        "msg": "Napraviti novu lozinku za administratora klijenta „{{name}}“? Stara prestaje da važi i odjavljuje se sa svih uređaja."
+      },
+      "archive": {
+        "title": "Arhiviranje",
+        "msg": "Arhivirati „{{name}}“? Aplikacija se gasi i sklanja, veza sa tenantom se prekida, a svi podaci ostaju u arhivi na ITventar serveru. Trajno brisanje se radi samo na samom serveru."
+      },
+      "unlink": {
+        "title": "Prekid veze",
+        "msg": "Prekinuti vezu tenanta „{{tenant}}“ sa klijentom „{{name}}“? Podaci ostaju u ITventaru, a inventar tog tenanta u Server Manageru biće prazan."
+      }
     }
   }
 }
