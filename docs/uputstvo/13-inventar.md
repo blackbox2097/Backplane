@@ -18,6 +18,7 @@ Svaka vrsta ima svoj tab, sa brojem uređaja koji nisu otpisani:
 | **Multifunkcijski** | `MF` | kao štampač |
 | **UPS** | `UP` | snaga, tip baterije, datum zamene baterije |
 | **NAS** | `NS` | broj ležišta, diskovi |
+| **Mrežni uređaji** (switch, router, firewall, access point, ostalo) | `SW`, `RT`, `FW`, `AP`, `NT` | nema, samo zajednička |
 
 Za rezoluciju, tehnologiju, boju, format i tip skenera nude se uobičajene vrednosti, ali može da se upiše bilo šta.
 Ako je uređaj unet u pogrešan tab, promeni mu **Vrstu** u formi. Polja koja nova vrsta nema se brišu, a postojeći ID
@@ -26,7 +27,7 @@ ostaje.
 ## Lista
 
 - Kolone: ID, Zadužen, Status, Lokacija (ispod nje odeljenje), Model i posebna polja te vrste.
-- Filteri (važe za sve tabove): status, lokacija, kod računara i vrsta i pretraga po svim podacima (može više
+- Filteri (važe za sve tabove): status, lokacija, kod računara i mrežnih uređaja i vrsta, i pretraga po svim podacima (može više
   reči, npr. `vostro finansije`).
   Otpisani uređaji su sakriveni dok ih ne izabereš u filteru statusa.
 - **Klik na red** otvara serijski broj, datum unosa, napomenu i **istoriju zaduženja**: ko je imao uređaj, od
@@ -159,7 +160,7 @@ Računara“…). Prvo prikazuje pregled; ništa se ne upisuje dok ne potvrdiš:
 
 - **Novo**, **Izmena** (šta je bilo i šta će biti), **Bez izmene** i **Greška**. Red bez kvačice se preskače.
 - Žuta upozorenja su redovi koje treba proveriti: nema ID, neuobičajen ID, nije sigurno ko koristi uređaj…
-- Vrsta se uzima po nazivu lista, pa ne menjaj nazive listova.
+- Vrsta se uzima po nazivu lista, pa ne menjaj nazive listova. U listovima Računari i Mrežni uređaji je u koloni „Vrsta“.
 - Prazna ćelija briše taj podatak. Kolona koje nema u fajlu ne menja ništa. Uređaj kog nema u fajlu ostaje.
 - **Rezervni delovi:** količina novog dela je početno stanje. Ako je kod postojećeg dela drugačija, upisuje se **Popis**, pa se u
   istoriji vidi ko je i kada promenio stanje. Prazna količina ne menja ništa. Za popis magacina izvezi tabelu, upiši prebrojano i

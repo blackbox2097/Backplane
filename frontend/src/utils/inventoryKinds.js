@@ -5,10 +5,12 @@ const PRINT = ['printTech', 'color', 'paper', 'toner'];
 export const SPECS = {
   LT: PC, DT: PC, SR: PC, MN: ['screenSize', 'resolution'], PR: PRINT, SC: ['scanType', 'paper'],
   MF: PRINT, UP: ['power', 'batteryType', 'batteryOn'], NS: ['bays', 'disk'],
+  SW: [], RT: [], FW: [], AP: [], NT: [],   // INVENTORY_NET_V1: mrezni uredjaji imaju samo zajednicka polja
 };
 export const KINDS = Object.keys(SPECS);
 // jedan tab (i jedan list u Excelu) po kategoriji
-export const CATS = [['PC', ['LT', 'DT']], ...['SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS'].map(k => [k, [k]])];
+export const CATS = [['PC', ['LT', 'DT']], ...['SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS'].map(k => [k, [k]]), ['NET', ['SW', 'RT', 'FW', 'AP', 'NT']]];
+export const manyKinds = (cat) => CATS.find(([c]) => c === cat)?.[1].length > 1;   // tab sa filterom i kolonom Vrsta
 export const catOf = (kind) => CATS.find(([, kinds]) => kinds.includes(kind))[0];
 export const DATES = ['enteredOn', 'batteryOn'];
 export const SUGGEST = ['resolution', 'printTech', 'color', 'paper', 'scanType'];   // inventory.sug.<polje>, razdvojeno sa |

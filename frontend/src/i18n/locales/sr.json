@@ -2411,7 +2411,12 @@
       "SC": "Skener",
       "MF": "Multifunkcijski štampač",
       "UP": "UPS",
-      "NS": "NAS"
+      "NS": "NAS",
+      "SW": "Switch",
+      "RT": "Router",
+      "FW": "Firewall",
+      "AP": "Access point",
+      "NT": "Ostala mrežna oprema"
     },
     "holderKind": {
       "person": "Osoba",
@@ -2523,6 +2528,7 @@
       "MF": "Multifunkcijski",
       "UP": "UPS",
       "NS": "NAS",
+      "NET": "Mrežni uređaji",
       "SR": "Serveri",
       "parts": "Rezervni delovi",
       "licenses": "Licence",

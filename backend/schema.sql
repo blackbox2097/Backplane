@@ -1573,7 +1573,7 @@ CREATE TABLE IF NOT EXISTS inv_devices (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     deleted_at     TIMESTAMPTZ,
-    CONSTRAINT inv_devices_kind_check   CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS')),
+    CONSTRAINT inv_devices_kind_check   CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS', 'SW', 'RT', 'FW', 'AP', 'NT')),
     CONSTRAINT inv_devices_status_check CHECK (status IN ('assigned', 'free', 'service', 'retired'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS inv_devices_asset_unique ON inv_devices (tenant_id, lower(asset_id))
@@ -1783,7 +1783,7 @@ ALTER TABLE inv_devices
     ADD COLUMN IF NOT EXISTS battery_on   DATE,
     ADD COLUMN IF NOT EXISTS bays         TEXT;
 ALTER TABLE inv_devices DROP CONSTRAINT IF EXISTS inv_devices_kind_check;
-ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_kind_check CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS'));
+ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_kind_check CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS', 'SW', 'RT', 'FW', 'AP', 'NT'));
 -- oznake vrsta u ID-u koje se razlikuju od podrazumevanih, npr. {"LT": "NB"}
 ALTER TABLE inv_company ADD COLUMN IF NOT EXISTS codes JSONB NOT NULL DEFAULT '{}';
 -- <<< INVENTAR

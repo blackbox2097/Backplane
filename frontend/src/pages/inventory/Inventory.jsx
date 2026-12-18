@@ -19,7 +19,7 @@ import Licenses, { DeviceLicenses } from './Licenses';   // INVENTORY_LICENSES_V
 import Purchases, { fmtSize } from './Purchases';   // INVENTORY_PURCHASES_V1
 import { openPdf, openUrl } from './documents';
 import { buildWorkbook } from '../../utils/inventoryXlsx';
-import { CATS, DATES, SPECS, STATUSES, catOf, fmtDay, specList } from '../../utils/inventoryKinds';
+import { CATS, DATES, SPECS, STATUSES, catOf, fmtDay, manyKinds, specList } from '../../utils/inventoryKinds';
 
 export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow', retired: 'gray' };
 const DASH = <span className="text-gray-600">—</span>;
@@ -140,12 +140,12 @@ export default function Inventory() {
   }, [remote, load]);
 
   const cat = CATS.find(([c]) => c === tab);            // undefined = delovi, licence, nabavke ili dokumenti
-  // filteri vaze za sve tabove (izvoz snima sve vrste); filter vrste postoji samo za racunare
+  // filteri vaze za sve tabove; filter vrste samo za tab kome ta vrsta pripada (racunari, mrezni uredjaji)
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return devices.filter(d => {
       if (status === 'active' ? d.status === 'retired' : status && d.status !== status) return false;
-      if (kind && catOf(d.kind) === 'PC' && d.kind !== kind) return false;
+      if (kind && catOf(d.kind) === catOf(kind) && d.kind !== kind) return false;
       if (location && d.location !== location) return false;
       if (noBuy && d.purchaseId) return false;
       const text = [d.assetId, d.holder, d.location, d.department, d.manufacturer, d.model, d.serialNumber, ...specList(d, t), d.purchase, d.notes]
@@ -190,7 +190,7 @@ export default function Inventory() {
     });
   }, [docs, query]);
   const counts = useMemo(() => Object.fromEntries(STATUSES.map(s => [s, inTab.filter(d => d.status === s).length])), [inTab]);
-  const filtered = !!(query.trim() || (kind && tab === 'PC') || location || noBuy || status !== 'active');
+  const filtered = !!(query.trim() || (kind && catOf(kind) === tab) || location || noBuy || status !== 'active');
 
   // scope 'tab' = otvoreni tab prema filterima, 'all' = sve, bez filtera
   const exportXlsx = async (scope, extra) => {
@@ -229,11 +229,11 @@ export default function Inventory() {
     { key: 'status', label: t('inventory.f.status'), sortValue: d => STATUSES.indexOf(d.status), render: d => <Badge color={STATUS_COLOR[d.status]}>{t(`inventory.status.${d.status}`)}</Badge> },
     { key: 'location', label: t('inventory.f.location'), sortValue: d => [d.location, d.department].filter(Boolean).join(' ') || null, render: d => two(d.location, d.department) },
     { key: 'model', label: t('inventory.f.model'), sortValue: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || null,
-      render: d => two([d.manufacturer, d.model].filter(Boolean).join(' '), tab === 'PC' ? t(`inventory.kind.${d.kind}`) : null) },
+      render: d => two([d.manufacturer, d.model].filter(Boolean).join(' '), manyKinds(tab) ? t(`inventory.kind.${d.kind}`) : null) },
     ...(tab === 'PC' || tab === 'SR' ? [{ key: 'cpu', label: t('inventory.config'), render: d => (d.cpu || d.ram || d.disk
       ? <div><div>{d.cpu || DASH}</div>{[d.ram, d.disk].filter(Boolean).map((x, i) => <div key={i}>{x}</div>)}</div> : DASH) },
     { key: 'os', label: t('inventory.f.os'), render: d => d.os || DASH }]
-      : (cat ? SPECS[tab] : []).map(k => ({ key: k, label: t(`inventory.f.${k}`), render: d => (DATES.includes(k) ? fmtDay(d[k]) : d[k]) || DASH }))),
+      : (cat ? SPECS[cat[1][0]] : []).map(k => ({ key: k, label: t(`inventory.f.${k}`), render: d => (DATES.includes(k) ? fmtDay(d[k]) : d[k]) || DASH }))),
     ...(canManage ? [{ key: 'actions', label: '', sortable: false, render: d => (
       <div className="flex justify-end">
         <button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setForm({ device: d })}><Pencil size={14} /></button>
@@ -271,7 +271,7 @@ export default function Inventory() {
             {STATUSES.map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
             <option value="">{t('inventory.filter.allStatuses')}</option>
           </Select>
-          {tab === 'PC' && <Select className="input py-1.5 text-sm w-32 glass" value={kind} onChange={e => setKind(e.target.value)}>
+          {manyKinds(tab) && <Select className="input py-1.5 text-sm w-36 glass" value={cat[1].includes(kind) ? kind : ''} onChange={e => setKind(e.target.value)}>
             <option value="">{t('inventory.filter.allKinds')}</option>
             {cat[1].map(k => <option key={k} value={k}>{t(`inventory.kind.${k}`)}</option>)}
           </Select>}

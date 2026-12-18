@@ -17,6 +17,7 @@ Every type has its own tab, with the number of devices that are not retired:
 | **Multifunction** | `MF` | same as printers |
 | **UPS** | `UP` | power, battery type, battery replacement date |
 | **NAS** | `NS` | drive bays, disks |
+| **Network devices** (switch, router, firewall, access point, other) | `SW`, `RT`, `FW`, `AP`, `NT` | none, only the common ones |
 
 Common values are suggested for the resolution, technology, color, paper size and scanner type, but you can enter
 anything. If a device was entered in the wrong tab, change its **Type** in the form. Fields the new type does not have
@@ -25,7 +26,7 @@ are cleared, and the existing ID stays.
 ## List
 
 - Columns: ID, Assigned to, Status, Location (with the department below), Model and the fields specific to the type.
-- Filters (they apply to all tabs): status, location, type for computers, and a search through all data (several words are allowed, e.g. `vostro
+- Filters (they apply to all tabs): status, location, type for computers and network devices, and a search through all data (several words are allowed, e.g. `vostro
   finance`). Retired devices are hidden until you choose them in the status filter.
 - **Clicking a row** opens the serial number, entry date, notes and the **assignment history**: who had the device
   and when. The history is kept permanently. “Unknown” means the data came from an import without a date.
@@ -159,7 +160,7 @@ export gives empty tables to fill in. The file has:
 
 - **New**, **Change** (the old and the new value), **Unchanged** and **Error**. A row without a tick is skipped.
 - Yellow warnings mark rows to check: no ID, an unusual ID, not certain who uses the device…
-- The type is taken from the sheet name, so do not rename the sheets.
+- The type is taken from the sheet name, so do not rename the sheets. On the Computers and Network devices sheets it is in the “Type” column.
 - An empty cell clears the value. A column missing from the file changes nothing. A device missing from the file
   stays.
 - **Spare parts:** the quantity of a new part is its starting stock. If it differs for an existing part, a **Stock count** is

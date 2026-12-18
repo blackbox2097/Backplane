@@ -21,7 +21,7 @@ napraviti git tag `vX.Y.Z`.
   (mesečno ili godišnje) i šifrovan ključ. <!-- INVENTORY_LICENSES_V1 -->
 - **Rezervni delovi** po količini: ulaz, izlaz (sa uređajem u koji je deo ugrađen) i popis, uz neobavezan minimum za
   upozorenje. <!-- INVENTORY_PARTS_V1 -->
-- **I ostala oprema**: serveri, monitori, štampači, skeneri, multifunkcijski štampači, UPS i NAS, svaka vrsta u svom tabu i sa
+- **I ostala oprema**: serveri, monitori, štampači, skeneri, multifunkcijski štampači, UPS, NAS i mrežni uređaji, svaka vrsta u svom tabu i sa
   svojim poljima, i kao poseban list u Excelu. Svaka firma može da ima svoje oznake u ID-u. <!-- INVENTORY_KINDS_V1 -->
 - **Excel za ceo inventar**: izvoz otvorenog taba ili svega u jednom fajlu, uvoz rezervnih delova (promenjena količina se upisuje
   kao popis), a licence sa ključevima samo superadmin, uz lozinku. Delovi imaju i filter po kategoriji. <!-- INVENTORY_EXCEL_V2 -->

@@ -1,6 +1,6 @@
 # ITventar
 
-Inventar opreme kao samostalna aplikacija: računari, monitori, štampači, skeneri, UPS i NAS, zaduženja i istorija, revers i razduženje u PDF-u,
+Inventar opreme kao samostalna aplikacija: računari, monitori, štampači, skeneri, UPS, NAS i mrežni uređaji, zaduženja i istorija, revers i razduženje u PDF-u,
 uvoz i izvoz Excela. Više firmi u jednoj instalaciji, korisnici sa pravom pregleda ili izmene, srpski i engleski.
 
 ## Instalacija

@@ -14,7 +14,8 @@ from datetime import date
 # oznaka u ID-u moze da se promeni po tenantu (inv_company.codes). Isti spisak je u frontend/src/utils/inventoryKinds.js.
 _PC, _PRINT = ("cpu", "ram", "disk", "os"), ("printTech", "color", "paper", "toner")
 SPECS = {"LT": _PC, "DT": _PC, "SR": _PC, "MN": ("screenSize", "resolution"), "PR": _PRINT, "SC": ("scanType", "paper"),
-         "MF": _PRINT, "UP": ("power", "batteryType", "batteryOn"), "NS": ("bays", "disk")}
+         "MF": _PRINT, "UP": ("power", "batteryType", "batteryOn"), "NS": ("bays", "disk"),
+         **dict.fromkeys(("SW", "RT", "FW", "AP", "NT"), ())}   # INVENTORY_NET_V1: mrezni uredjaji, samo zajednicka polja
 KINDS = tuple(SPECS)
 SPEC_FIELDS = tuple(dict.fromkeys(f for s in SPECS.values() for f in s))
 DATES = {"enteredOn": "entered_on", "batteryOn": "battery_on"}

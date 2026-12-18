@@ -22,14 +22,16 @@ T = {
            "text_return": "Ovim potvrđujem da sam razdužio gore navedenu robu u ispravnom stanju i sa svim navedenim delovima zaključno sa rednim brojem {}.",
            "sign_issue": ("Robu izdao", "Robu preuzeo"), "sign_return": ("Robu razdužio", "Robu preuzeo"),
            "serial": "S/N", "void": "PONIŠTENO", "bays": " ležišta",
-           "kind": {"MN": "Monitor", "PR": "Štampač", "SC": "Skener", "MF": "Multifunkcijski štampač", "UP": "UPS", "NS": "NAS"}},
+           "kind": {"MN": "Monitor", "PR": "Štampač", "SC": "Skener", "MF": "Multifunkcijski štampač", "UP": "UPS", "NS": "NAS",
+                    "SW": "Switch", "RT": "Router", "FW": "Firewall", "AP": "Access point", "NT": "Mrežni uređaj"}},
     "en": {"issue": "Handover no: {}", "return": "Return no: {}", "date": "Date:", "user": "User:",
            "cols": ("No.", "Manufacturer", "ITM", "Description", "Quantity"),
            "text_issue": "I hereby confirm that I have received the items listed above in working order and with all listed parts, up to and including item {}.",
            "text_return": "I hereby confirm that I have returned the items listed above in working order and with all listed parts, up to and including item {}.",
            "sign_issue": ("Issued by", "Received by"), "sign_return": ("Returned by", "Received by"),
            "serial": "S/N", "void": "VOID", "bays": " bays",
-           "kind": {"MN": "Monitor", "PR": "Printer", "SC": "Scanner", "MF": "Multifunction printer", "UP": "UPS", "NS": "NAS"}},
+           "kind": {"MN": "Monitor", "PR": "Printer", "SC": "Scanner", "MF": "Multifunction printer", "UP": "UPS", "NS": "NAS",
+                    "SW": "Switch", "RT": "Router", "FW": "Firewall", "AP": "Access point", "NT": "Network device"}},
 }
 
 

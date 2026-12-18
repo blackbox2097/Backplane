@@ -6,10 +6,10 @@
 // Pri citanju se zaglavlja prepoznaju na srpskom i engleskom; kolona koje nema = polje se ne menja.
 // Cista funkcija nad ExcelJS workbook-om (bez React-a); citanje starog popisa je u inventoryLegacy.js.
 import { isLegacy, parseLegacy } from './inventoryLegacy';
-import { CATS, DATES, SPECS, SPEC_FIELDS, catOf } from './inventoryKinds';
+import { CATS, DATES, SPECS, SPEC_FIELDS, catOf, manyKinds } from './inventoryKinds';
 
 const SHEET = { PC: ['Računari', 'Computers'], SR: ['Serveri', 'Servers'], MN: ['Monitori', 'Monitors'], PR: ['Štampači', 'Printers'], SC: ['Skeneri', 'Scanners'],
-  MF: ['Multifunkcijski', 'Multifunction'], UP: ['UPS', 'UPS'], NS: ['NAS', 'NAS'] };
+  MF: ['Multifunkcijski', 'Multifunction'], UP: ['UPS', 'UPS'], NS: ['NAS', 'NAS'], NET: ['Mrežni uređaji', 'Network devices'] };
 
 // [polje, sr, en, sirina]
 const COLS = [
@@ -71,9 +71,10 @@ const EXTRA = {
 };
 const RENEWAL = { none: ['Ne obnavlja se sama', 'Not automatic'], month: ['Mesečno', 'Monthly'], year: ['Godišnje', 'Yearly'] };
 const DOC_KIND = { issue: ['Revers', 'Handover'], return: ['Razduženje', 'Return'] };
-const colsOf = (cat, kinds) => COLS.filter(([f]) => (SPEC_FIELDS.includes(f) ? SPECS[kinds[0]].includes(f) : f !== 'kind' || cat === 'PC'));
+const colsOf = (cat, kinds) => COLS.filter(([f]) => (SPEC_FIELDS.includes(f) ? SPECS[kinds[0]].includes(f) : f !== 'kind' || manyKinds(cat)));
 const ENUM = {
-  kind: { LT: ['Laptop', 'Laptop'], DT: ['Desktop', 'Desktop'], SR: ['Server', 'Server'] },
+  kind: { LT: ['Laptop', 'Laptop'], DT: ['Desktop', 'Desktop'], SR: ['Server', 'Server'],
+    SW: ['Switch', 'Switch'], RT: ['Router', 'Router'], FW: ['Firewall', 'Firewall'], AP: ['Access point', 'Access point'], NT: ['Ostalo', 'Other'] },
   status: { assigned: ['Zadužen', 'Assigned'], free: ['Slobodan', 'Free'], service: ['Na servisu', 'In service'], retired: ['Otpisan', 'Retired'] },
   holderKind: { person: ['Osoba', 'Person'], place: ['Mesto', 'Place'] },
 };
@@ -84,6 +85,7 @@ const HEAD = Object.fromEntries(COLS.flatMap(([f, sr, en]) => [[key(sr), f], [ke
 const HEAD_PART = Object.fromEntries(PART.flatMap(([f, sr, en]) => [[key(sr), f], [key(en), f]]));
 const REV = Object.fromEntries(Object.entries(ENUM).map(([f, m]) => [f,
   Object.fromEntries(Object.entries(m).flatMap(([v, names]) => [...names.map(n => [key(n), v]), [key(v), v]]))]));
+Object.assign(REV.kind, { svic: 'SW', ruter: 'RT' });
 
 export const cellText = (cell) => {
   const v = cell.value;
@@ -109,9 +111,9 @@ function parseDate(s) {
 // (izvoz iz ranije verzije ima i servere u listu Racunari).
 function sheetKind(ws, found) {
   const byName = Object.keys(SHEET).find(c => SHEET[c].some(n => key(n) === key(ws.name)));
-  if (byName) return byName === 'PC' ? null : byName;
+  if (byName) return manyKinds(byName) ? null : byName;
   if (found.kind || ['cpu', 'ram', 'os'].some(f => found[f])) return null;
-  return CATS.find(([c, kinds]) => !['PC', 'SR'].includes(c) && SPECS[kinds[0]].every(f => found[f]))?.[0] ?? null;
+  return CATS.find(([c, kinds]) => !['PC', 'SR'].includes(c) && SPECS[kinds[0]].length > 0 && SPECS[kinds[0]].every(f => found[f]))?.[0] ?? null;
 }
 
 // List rezervnih delova: po nazivu lista ili po kolonama (Naziv + Kolicina); null = nije list delova
@@ -130,7 +132,7 @@ function parseParts(ws, head) {
 
 // codes = oznake vrsta u ID-u te firme (za red bez vrste) -> { format: 'standard' | 'legacy' | null, rows, parts }
 export function parseWorkbook(wb, codes = {}) {
-  const byCode = Object.fromEntries(['LT', 'DT', 'SR'].map(k => [codes[k] || k, k]));
+  const byCode = Object.fromEntries(['LT', 'DT', 'SR', 'SW', 'RT', 'FW', 'AP', 'NT'].map(k => [codes[k] || k, k]));
   const all = [], parts = [];
   let format = null;
   for (const ws of wb.worksheets) {
@@ -143,6 +145,7 @@ export function parseWorkbook(wb, codes = {}) {
     if (!found.assetId || (!found.model && !found.holder && !found.uid)) continue;
     format = 'standard';
     const fixed = sheetKind(ws, found);
+    const net = SHEET.NET.some(n => key(n) === key(ws.name));
     ws.eachRow((r, n) => {
       if (n === 1) return;
       const raw = Object.fromEntries(Object.entries(found).map(([f, c]) => [f, cellText(r.getCell(c)).trim()]));
@@ -154,7 +157,7 @@ export function parseWorkbook(wb, codes = {}) {
         else delete out[f];
       }
       if (fixed) out.kind = fixed;
-      if (!out.kind) { const k = byCode[/^\d{6}([A-Z]+)-/i.exec(raw.assetId)?.[1].toUpperCase()]; if (k) out.kind = k; }
+      if (!out.kind) { const k = byCode[/^\d{6}([A-Z]+)-/i.exec(raw.assetId)?.[1].toUpperCase()]; if (k) out.kind = k; else if (net && !raw.uid) out.kind = 'NT'; }
       for (const f of DATES) if (f in raw) out[f] = raw[f] ? parseDate(raw[f]) : null;
       all.push(out);
     });
@@ -210,10 +213,12 @@ export function buildWorkbook(ExcelJS, data, lang, tab = null) {
     ['location', L ? 'Locations' : 'Lokacije', names('location')],
     ['department', L ? 'Departments' : 'Odeljenja', names('department')],
     ...(more.some(([, , k]) => k === 'parts') ? [['category', L ? 'Part categories' : 'Kategorije delova', [...new Set((data.parts || []).map(p => p.category).filter(Boolean))]]] : []),
-    ...(sheets.length ? Object.keys(ENUM) : []).map(f => [f, COLS.find(c => c[0] === f)[1 + L], Object.values(ENUM[f]).map(n => n[L])]),
+    // vrste: posebna lista za svaki list koji ih ima vise
+    ...sheets.filter(([, , cat]) => manyKinds(cat)).map(([, , cat]) => ['kind', `${COLS.find(c => c[0] === 'kind')[1 + L]} (${SHEET[cat][L]})`, CATS.find(c => c[0] === cat)[1].map(k => ENUM.kind[k][L]), cat]),
+    ...(sheets.length ? ['status', 'holderKind'] : []).map(f => [f, COLS.find(c => c[0] === f)[1 + L], Object.values(ENUM[f]).map(n => n[L])]),
   ];
   if (lists) lists.columns = LISTS.map(([, header]) => ({ header, width: 28 }));
-  if (lists) LISTS.forEach(([f, , vals], i) => {
+  if (lists) LISTS.forEach(([f, , vals, only], i) => {
     vals.forEach((v, n) => { lists.getCell(n + 2, i + 1).value = v; });
     const col = String.fromCharCode(65 + i);
     const strict = f in ENUM;   // osoba, lokacija i odeljenje mogu i novi; vrsta i status samo sa spiska
@@ -222,7 +227,8 @@ export function buildWorkbook(ExcelJS, data, lang, tab = null) {
       formulae: [`'${lists.name}'!$${col}$2:$${col}$${Math.max(vals.length + (strict ? 1 : 200), 2)}`],
       errorTitle: L ? 'Value not in the list' : 'Vrednost nije sa spiska', error: L ? 'Choose a value from the list.' : 'Izaberi vrednost sa spiska.',
     };
-    for (const [ws, cols] of filled) {
+    for (const [ws, cols, cat] of filled) {
+      if (only && cat !== only) continue;
       const c = cols.findIndex(x => x[0] === f) + 1;
       if (c) for (let r = 2; r <= rowsIn.get(ws); r++) ws.getCell(r, c).dataValidation = rule;
     }

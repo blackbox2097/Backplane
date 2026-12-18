@@ -2367,7 +2367,12 @@
       "SC": "Scanner",
       "MF": "Multifunction printer",
       "UP": "UPS",
-      "NS": "NAS"
+      "NS": "NAS",
+      "SW": "Switch",
+      "RT": "Router",
+      "FW": "Firewall",
+      "AP": "Access point",
+      "NT": "Other network equipment"
     },
     "holderKind": {
       "person": "Person",
@@ -2474,6 +2479,7 @@
       "MF": "Multifunction",
       "UP": "UPS",
       "NS": "NAS",
+      "NET": "Network devices",
       "SR": "Servers",
       "parts": "Spare parts",
       "licenses": "Licenses",
