@@ -315,7 +315,15 @@ async def _hv_power(srv: dict, restart: bool, vm_min: int) -> dict:
             await _start_again(api, srv, [i for i in asked if i not in left])
         raise StepError(_vm_list(f"VM-ovi se nisu ugasili za {vm_min} min, host je ostao upaljen", guests, left))
     t0 = time.time()
-    await api.host_power(srv, restart)
+    try:
+        await api.host_power(srv, restart)
+    except Exception as e:
+        if not restart:
+            raise
+        # host je odbio restart -- VM-ovi koje smo ugasili ne smeju da ostanu ugaseni
+        bad = await _start_again(api, srv, asked)
+        raise StepError(f"Host nije prihvatio restart: {e}"
+                        + (f". {_vm_list('VM-ovi nisu ponovo uključeni', guests, bad)}" if bad else ""))
     if not restart:
         await _wait_down(srv, use_ping)
         return {"vms": len(asked)}

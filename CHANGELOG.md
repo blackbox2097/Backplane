@@ -31,6 +31,8 @@ napraviti git tag `vX.Y.Z`.
   uvoz starog popisa. Uvoz prvo prikazuje pregled izmena i spornih redova.
 
 ### Ispravke
+- **Automatizacija, ESXi:** restart i gašenje hosta nisu radili na samostalnom ESXi-ju („The operation is not
+  supported on the object“). Ako host odbije restart, VM-ovi koji su pre toga ugašeni ponovo se uključuju. <!-- ESXI_PRIV_V1 -->
 - **Operateri:** forma za izmenu je dozvole za skripte, servere, SSH ključeve i mrežne uređaje prikazivala kao
   isključene, pa ih je čuvanje brisalo (greška od prevoda, i u 1.0.5). <!-- PERM_FORM_FIX -->
 

@@ -258,6 +258,33 @@ async def _with_host(server: dict, fn):
         raise EsxiConnectionError(_fault(e)) from e
 
 
+def _missing_privs(si, host, on) -> set[str]:
+    """ESXI_PRIV_V1: HasPrivilegeOnEntity postoji samo na vCenter-u -- sam ESXi vraca NotSupported
+    ("The operation is not supported on the object"), pa se tu prava citaju iz uloge naloga.
+    Uloga koja ne moze da se procita ne blokira korak: host svejedno sam odbija bez prava."""
+    content = si.RetrieveContent()
+    am = content.authorizationManager
+    if content.about.apiType == "VirtualCenter":
+        key = content.sessionManager.currentSession.key
+
+        def lacks(obj, privs):
+            return {p for p, ok in zip(privs, am.HasPrivilegeOnEntity(obj, key, privs)) if not ok}
+    else:
+        try:
+            roles = {r.roleId: set(r.privilege or []) for r in am.roleList or []}
+        except Exception as e:
+            logger.warning(f"ESXi uloge nisu procitane, prava se ne proveravaju: {_fault(e)}")
+            return set()
+
+        def lacks(obj, privs):
+            mine = [roles[i] for i in obj.effectiveRole or [] if i in roles]
+            return set(privs) - set().union(*mine) if mine else set()
+    missing = lacks(host, [_PRIV_HOST])
+    for vm in on:
+        missing |= lacks(vm, [_PRIV_OFF, _PRIV_ON])
+    return missing
+
+
 def _is_on(vm) -> bool:
     return str(vm.runtime.powerState) == "poweredOn"
 
@@ -266,16 +293,7 @@ async def power_info(server: dict) -> dict:
     def fn(si, host):
         from pyVmomi import vim
         on = [vm for vm in host.vm if _is_on(vm)]
-        content = si.RetrieveContent()
-        key = content.sessionManager.currentSession.key
-        am = content.authorizationManager
-        missing = set()
-        if not all(am.HasPrivilegeOnEntity(host, key, [_PRIV_HOST])):
-            missing.add(_PRIV_HOST)
-        for vm in on:
-            for p, ok in zip((_PRIV_OFF, _PRIV_ON), am.HasPrivilegeOnEntity(vm, key, [_PRIV_OFF, _PRIV_ON])):
-                if not ok:
-                    missing.add(p)
+        missing = _missing_privs(si, host, on)
         if missing:
             raise EsxiConnectionError(f"ESXi nalog nema pravo: {' + '.join(sorted(missing))}")
         auto = set()
@@ -334,7 +352,19 @@ async def host_power(server: dict, restart: bool):
         on = [vm.name for vm in host.vm if _is_on(vm)]
         if on:
             raise EsxiConnectionError(f"VM-ovi još rade: {', '.join(on)}")
-        (host.RebootHost_Task if restart else host.ShutdownHost_Task)(force=True)
+        task = (host.RebootHost_Task if restart else host.ShutdownHost_Task)(force=True)
+        # odbijena komanda se vidi tek u tasku; prekid veze ovde znaci da se host vec gasi
+        for _ in range(10):
+            try:
+                info = task.info
+                state, err = str(info.state), info.error
+            except Exception:
+                return
+            if state == "error":
+                raise EsxiConnectionError(_fault(err) if err else "Host je odbio komandu")
+            if state == "success":
+                return
+            time.sleep(1)
     await _with_host(server, fn)
 
 
