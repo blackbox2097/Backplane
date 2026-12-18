@@ -156,7 +156,9 @@ Svaka lista ima isti raspored:
 - **Široke forme** (`size="xl"`, dve kolone `grid grid-cols-1 lg:grid-cols-2 gap-5`) koriste se za
   entitete sa mnogo polja: server, mrežni uređaj, UPS, NAS. Ostalo ostaje na uskom modalu.
 - Polja: `label` iznad `input`. Srodna kratka polja idu dva u redu (`grid grid-cols-2 gap-3`).
-- Dugmad u podnožju modala, desno: `btn-secondary` „Otkaži“, pa `btn-primary` „Sačuvaj“. Za vreme
+- Dugmad u podnožju modala, desno: `btn-secondary` „Otkaži“, pa `btn-primary` „Sačuvaj“. Podnožje ne
+  skroluje: forma u zasebnoj komponenti šalje dugmad tamo kroz `<ModalFooter>` (sporedna akcija, npr.
+  „Test“, ide levo sa `mr-auto`) — MODAL_FOOTER_V1, zasad forma pravila automatizacije. Za vreme
   čuvanja dugme je onemogućeno i prikazuje `Spinner`.
 - **Greška sa servera** se prikazuje u formi kao `<Alert type="error">` sa
   `err.response?.data?.detail`. Backend zato vraća poruke na srpskom, razumljive korisniku.

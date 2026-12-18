@@ -14,7 +14,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Plus, Edit, Copy, Trash2, Zap, History, Search, Activity, FolderPlus, ArrowUp, ArrowDown, X, FlaskConical, Lock, Link2, Unlink } from 'lucide-react';
 import clsx from 'clsx';
-import { Table, Modal, Alert, Spinner, Empty, ConfirmDialog, Select, copyName, Switch, OrderedPicker } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
+import { Table, Modal, ModalFooter, Alert, Spinner, Empty, ConfirmDialog, Select, copyName, Switch, OrderedPicker } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
 import useAuthStore from '../../store/authStore';
 import api from '../../services/api';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -448,7 +448,8 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
   const [error, setError] = useState('');
   const errRef = useRef(null), planRef = useRef(null);
   // greska je na vrhu forme, plan "Test" na dnu -- forma sa vise koraka skroluje, pa se prikazu dovode u vidno polje
-  useEffect(() => { if (error) errRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [error]);
+  const showErr = () => errRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  useEffect(() => { if (error) showErr(); }, [error]);
   useEffect(() => { if (plan) planRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [plan]);
   const set = (k, v) => { setPlan(null); setForm(f => ({ ...f, [k]: v })); };
   const def = evDef(form.eventType);
@@ -523,7 +524,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
 
   const handleSave = async () => {
     const err = check();
-    if (err) { setError(err); return; }
+    if (err) { setError(err); showErr(); return; }
     setSaving(true); setError('');
     try {
       if (isEdit) await api.put(`/tenants/${tenantId}/automation-rules/${rule.id}`, payload());
@@ -537,7 +538,7 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
   };
   const handleTest = async () => {
     const err = check();
-    if (err) { setError(err); return; }
+    if (err) { setError(err); showErr(); return; }
     setTesting(true); setError(''); setPlan(null);
     try {
       const r = await api.post(`/tenants/${tenantId}/automation-rules/test`, { ...payload(), ruleId: rule?.id || null });
@@ -716,17 +717,15 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
         </div>
       </div>
       <div ref={planRef}>{plan && <TestPlan plan={plan} eventText={isChain && afterRule ? `${evLabel(CHAIN)}: ${afterRule.name} (${t(`automation.after.${form.afterResult}`)})` : evLabel(form.eventType)} />}</div>
-      <div className="flex justify-between gap-2 pt-2 border-t border-gray-800">
-        <button className="btn-secondary" onClick={handleTest} disabled={testing} title={t('automation.test.hint')}>
+      <ModalFooter>
+        <button className="btn-secondary mr-auto" onClick={handleTest} disabled={testing} title={t('automation.test.hint')}>
           {testing ? <Spinner size={14} /> : <FlaskConical size={14} />} {t('automation.test.button')}
         </button>
-        <div className="flex gap-2">
-          <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
-          <button className="btn-primary" onClick={handleSave} disabled={saving}>
-            {saving ? <Spinner size={14} /> : (isEdit ? t('common.save') : t('automation.form.create'))}
-          </button>
-        </div>
-      </div>
+        <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+        <button className="btn-primary" onClick={handleSave} disabled={saving}>
+          {saving ? <Spinner size={14} /> : (isEdit ? t('common.save') : t('automation.form.create'))}
+        </button>
+      </ModalFooter>
     </div>
   );
 });

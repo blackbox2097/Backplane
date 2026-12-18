@@ -1,7 +1,7 @@
 // src/components/ui/index.jsx
 // Zajednički UI komponente
 
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useContext } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, AlertCircle, CheckCircle, Info, XCircle, AlertTriangle, ChevronUp, ChevronDown, ChevronRight, ChevronsUpDown, Columns3, GripVertical } from 'lucide-react';
 import clsx from 'clsx';
@@ -352,7 +352,16 @@ export function Alert({ type = 'info', message, onClose }) {
 
 // ── Modal ─────────────────────────────────────────────────────────────────────
 // WIDE_FORMS_V1: size='xl' -> siroki modal (forme sa dve kolone)
+// MODAL_FOOTER_V1: podnozje je van dela koji skroluje. Forma koja sama drzi dugmad (stanje je u njoj)
+// salje ih tamo kroz <ModalFooter>, pa su stalno vidljiva i kod dugackih formi.
+const ModalFooterSlot = React.createContext(null);
+export function ModalFooter({ children }) {
+  const slot = useContext(ModalFooterSlot);
+  return slot && createPortal(children, slot);
+}
+
 export function Modal({ open, onClose, title, children, footer, size = 'lg' }) {
+  const [slot, setSlot] = useState(null);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -362,8 +371,10 @@ export function Modal({ open, onClose, title, children, footer, size = 'lg' }) {
           <h3 className="font-semibold text-gray-100">{title}</h3>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300">✕</button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="p-4 border-t border-gray-800 flex justify-end gap-2">{footer}</div>}
+        <div className="flex-1 overflow-y-auto p-4">
+          <ModalFooterSlot.Provider value={slot}>{children}</ModalFooterSlot.Provider>
+        </div>
+        <div ref={setSlot} className="p-4 border-t border-gray-800 flex flex-shrink-0 justify-end gap-2 empty:hidden">{footer}</div>
       </div>
     </div>
   );
