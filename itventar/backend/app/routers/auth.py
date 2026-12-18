@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from app.database import execute, fetch, fetchrow, fetchval
-from app.services import auth
+from app.services import auth, mfa
 from app.services.audit import log_event
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -12,6 +12,11 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 class LoginIn(BaseModel):
     username: str
     password: str
+
+
+class CodeIn(BaseModel):
+    challenge: str
+    code: str = ""
 
 
 class RefreshIn(BaseModel):
@@ -38,21 +43,69 @@ async def firms_for(user: dict) -> list[dict]:
            WHERE t.active AND ($2 OR ut.user_id IS NOT NULL) ORDER BY lower(t.name)""", user["id"], user["role"] == "admin")]
 
 
+async def signed_in(u, req: Request, **extra) -> dict:
+    await execute("UPDATE users SET last_login_at=NOW() WHERE id=$1", u["id"])
+    await log_event("auth.login", user_id=u["id"], username=u["username"], ip_address=ip(req), details=extra.pop("details", None))
+    return {"accessToken": auth.access_token(u), "refreshToken": await auth.new_session(u["id"]), "tenants": await firms_for(u),
+            "user": {"id": str(u["id"]), "username": u["username"], "fullName": u["full_name"], "role": u["role"], "language": u["language"]}, **extra}
+
+
 @router.post("/login")
 async def login(body: LoginIn, req: Request):
+    """Lozinka. Ako treba i drugi korak, umesto pristupa vraca {mfa: 'code' | 'setup', challenge}."""
     name = body.username.strip()[:100]
-    bad = await fetchval(
-        "SELECT COUNT(*) FROM audit_log WHERE action='auth.login_failed' AND username=lower($1) AND occurred_at > NOW() - INTERVAL '15 minutes'", name)
-    if bad >= 5:
-        raise HTTPException(429, "Previse neuspesnih pokusaja. Pokusaj ponovo za 15 minuta.")
-    u = await fetchrow("SELECT id, username, password_hash, full_name, role, language FROM users WHERE lower(username)=lower($1) AND active", name)
+    await mfa.attempt("password", name, ip(req))
+    u = await fetchrow("SELECT id, username, password_hash, full_name, role, language, totp_secret IS NOT NULL AS has_mfa FROM users WHERE lower(username)=lower($1) AND active", name)
     if not await auth.verify_password(body.password, u["password_hash"] if u else None):
         await log_event("auth.login_failed", username=name.lower(), ip_address=ip(req), success=False)
         raise HTTPException(401, "Pogresno korisnicko ime ili lozinka")
-    await execute("UPDATE users SET last_login_at=NOW() WHERE id=$1", u["id"])
-    await log_event("auth.login", user_id=u["id"], username=u["username"], ip_address=ip(req))
-    return {"accessToken": auth.access_token(u), "refreshToken": await auth.new_session(u["id"]), "tenants": await firms_for(u),
-            "user": {"id": str(u["id"]), "username": u["username"], "fullName": u["full_name"], "role": u["role"], "language": u["language"]}}
+    await mfa.clear("password", name, ip(req))
+    if u["has_mfa"] or await mfa.required(u["role"]):
+        return {"mfa": "code" if u["has_mfa"] else "setup", "challenge": auth.challenge(u)}
+    return await signed_in(u, req)
+
+
+async def _bad_code(u, req: Request):
+    await log_event("auth.login_failed", username=u["username"].lower(), ip_address=ip(req), success=False, error_message="2. korak")
+    raise HTTPException(400, "Kod nije ispravan")      # 401 = prijava je istekla, forma se vraca na lozinku
+
+
+@router.post("/login/code")
+async def login_code(body: CodeIn, req: Request):
+    u = await auth.from_challenge(body.challenge)
+    await mfa.attempt("code", u["username"], ip(req))
+    how = await mfa.check(u["id"], body.code)
+    if not how:
+        await _bad_code(u, req)
+    await mfa.clear("code", u["username"], ip(req))
+    if how == "recovery":
+        left = await fetchval("SELECT COUNT(*) FROM user_recovery WHERE user_id=$1", u["id"])
+        await log_event("auth.mfa_recovery", user_id=u["id"], username=u["username"], ip_address=ip(req))
+        return await signed_in(u, req, codesLeft=left)
+    return await signed_in(u, req)
+
+
+@router.post("/login/setup")
+async def login_setup(body: CodeIn, req: Request):
+    """Prvo podesavanje pri prijavi. Ko vec ima drugi korak, ovuda ne moze da ga zameni."""
+    u = await auth.from_challenge(body.challenge)
+    if u["has_mfa"]:
+        raise HTTPException(401, "Prijava je istekla, pocni ponovo")
+    return await mfa.start(u["id"], u["username"], auth.host(req))
+
+
+@router.post("/login/enable")
+async def login_enable(body: CodeIn, req: Request):
+    u = await auth.from_challenge(body.challenge)
+    if u["has_mfa"]:
+        raise HTTPException(401, "Prijava je istekla, pocni ponovo")
+    await mfa.attempt("code", u["username"], ip(req))
+    codes = await mfa.enable(u["id"], body.code)
+    if not codes:
+        await _bad_code(u, req)
+    await mfa.clear("code", u["username"], ip(req))
+    await log_event("auth.mfa_on", user_id=u["id"], username=u["username"], ip_address=ip(req))
+    return await signed_in(u, req, recoveryCodes=codes)
 
 
 @router.post("/refresh")
@@ -79,8 +132,10 @@ async def me(user=Depends(auth.get_current_user)):
 @router.post("/change-password")
 async def change_password(body: PasswordIn, req: Request, user=Depends(auth.get_current_user)):
     h = await fetchval("SELECT password_hash FROM users WHERE id=$1", user["id"])
+    await mfa.attempt("password", user["username"], ip(req))
     if not await auth.verify_password(body.currentPassword, h):
         raise HTTPException(400, "Trenutna lozinka nije ispravna")
+    await mfa.clear("password", user["username"], ip(req))
     await execute("UPDATE users SET password_hash=$2 WHERE id=$1", user["id"], await auth.hash_password(body.newPassword))
     await auth.drop_sessions(user["id"])   # ostali uredjaji se odjavljuju, a ovaj dobija novu sesiju
     await log_event("auth.password_change", user_id=user["id"], username=user["username"], ip_address=ip(req))

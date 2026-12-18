@@ -51,6 +51,33 @@ CREATE TABLE IF NOT EXISTS service_tokens (
     last_used_at  TIMESTAMPTZ
 );
 
+-- LOGIN_MFA_V1: drugi korak prijave. totp_secret je sifrovan (ENCRYPTION_KEY); totp_last = poslednji iskoriscen vremenski korak.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret     TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last       BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending    TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS user_recovery (       -- rezervni kodovi: samo otisak, iskoriscen se brise
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    code_hash  TEXT NOT NULL,
+    PRIMARY KEY (user_id, code_hash)
+);
+-- Pokusaji prijave u poslednjih sat vremena (blokada); uspeh ih brise.
+CREATE TABLE IF NOT EXISTS login_attempts (
+    id        BIGSERIAL   PRIMARY KEY,
+    kind      TEXT        NOT NULL,              -- password | code
+    username  TEXT        NOT NULL,
+    ip        TEXT        NOT NULL,
+    at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_attempts_user ON login_attempts (username, at);
+CREATE INDEX IF NOT EXISTS idx_attempts_ip   ON login_attempts (ip, at);
+-- Pravila za celu instalaciju (jedan red). mfa_all = drugi korak obavezan za sve, ne samo za administratore.
+CREATE TABLE IF NOT EXISTS app_policy (
+    one      BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (one),
+    mfa_all  BOOLEAN NOT NULL DEFAULT FALSE
+);
+INSERT INTO app_policy DEFAULT VALUES ON CONFLICT DO NOTHING;
+
 CREATE TABLE IF NOT EXISTS audit_log (
     id             BIGSERIAL   PRIMARY KEY,
     occurred_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -66,4 +93,4 @@ CREATE TABLE IF NOT EXISTS audit_log (
     error_message  TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_audit_time ON audit_log (occurred_at DESC);
-CREATE INDEX IF NOT EXISTS idx_audit_login ON audit_log (username, occurred_at) WHERE action = 'auth.login_failed';
+DROP INDEX IF EXISTS idx_audit_login;

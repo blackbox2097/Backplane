@@ -66,7 +66,15 @@
     "off": "Off",
     "allFirms": "all companies",
     "lastLogin": "Last login",
-    "deleteQ": "Delete the user “{{name}}”? Their log entries are kept."
+    "deleteQ": "Delete the user “{{name}}”? Their log entries are kept.",
+    "mfa": "Second step",
+    "mfaPending": "At next sign-in",
+    "mfaAll": "Two steps required for everyone",
+    "mfaAllQ": "All users will have to set up a code on their phone at the next sign-in. Anyone without it will be signed out within an hour. Continue?",
+    "mfaReset": "Reset the second step",
+    "mfaResetQ": "Reset the second step for “{{name}}”? Use this when a user loses the phone and the recovery codes. They are signed out everywhere, and until they set it up again, the password alone is enough. First make sure the request really comes from them.",
+    "mfaOn": "On",
+    "mfaOff": "Off"
   },
   "log": {
     "subtitle": "Who did what, over the last year",
@@ -92,7 +100,11 @@
       "auth": {
         "login": "Login",
         "login_failed": "Failed login",
-        "password_change": "Password changed"
+        "password_change": "Password changed",
+        "mfa_on": "Two-step sign-in turned on",
+        "mfa_off": "Two-step sign-in turned off",
+        "mfa_codes": "New recovery codes",
+        "mfa_recovery": "Signed in with a recovery code"
       },
       "firm": {
         "create": "Company added",
@@ -102,7 +114,8 @@
       "user": {
         "create": "User added",
         "update": "User changed",
-        "delete": "User deleted"
+        "delete": "User deleted",
+        "mfa_reset": "Second step reset"
       },
       "backup": {
         "auto": "Automatic backup",
@@ -112,7 +125,45 @@
       },
       "service": {
         "token": "Server Manager access"
+      },
+      "policy": {
+        "mfa_on": "Two steps required for everyone",
+        "mfa_off": "Two steps not required for everyone"
       }
     }
+  },
+  "mfa": {
+    "title": "Two-step sign-in",
+    "on": "On",
+    "off": "Off",
+    "required": "It is required for your account.",
+    "about": "Besides the password, signing in asks for a code from an app on your phone (Google Authenticator, Microsoft Authenticator, Aegis…). Someone who only learns the password cannot get in.",
+    "codesLeft": "Recovery codes left: {{n}}",
+    "turnOn": "Turn on",
+    "turnOff": "Turn off",
+    "next": "Continue",
+    "newCodes": "New recovery codes",
+    "newPhone": "Another phone",
+    "ask": {
+      "setup": "Confirm it is you, then scan the code with your phone. The current setup works until you enter the first code from the new phone.",
+      "codes": "The old recovery codes stop working.",
+      "disable": "Only the password will be needed to sign in."
+    },
+    "codeOrRecovery": "Code from the app or a recovery code",
+    "scan": "Scan this code with the authenticator app on your phone:",
+    "manual": "If you cannot scan it, enter it manually:",
+    "first": "Enter the six-digit code the app shows:",
+    "mustSetup": "Two-step sign-in is required for your account. You set it up once, it takes about a minute.",
+    "enterCode": "Enter the six-digit code from the app on your phone.",
+    "enterRecovery": "Enter one of your recovery codes. Each works only once.",
+    "useRecovery": "I do not have my phone, I have a recovery code",
+    "useCode": "I have a code from the app",
+    "back": "Back to sign-in",
+    "codesHint": "Save these recovery codes, they are shown only now. Each works once, for when your phone is not at hand. Do not keep them together with your password.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "save": "Save as a file",
+    "stored": "I saved them",
+    "storedEnter": "I saved them, continue"
   }
 }

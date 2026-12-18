@@ -9,6 +9,12 @@ EXACT = {
     "Pogresno korisnicko ime ili lozinka": ("Pogrešno korisničko ime ili lozinka", "Wrong username or password"),
     "Previse neuspesnih pokusaja. Pokusaj ponovo za 15 minuta.":
         ("Previše neuspešnih pokušaja. Pokušaj ponovo za 15 minuta.", "Too many failed attempts. Try again in 15 minutes."),
+    "Kod nije ispravan": (None, "The code is not correct"),
+    "Prijava je istekla, pocni ponovo": ("Prijava je istekla, počni ponovo", "The sign-in has expired, start again"),
+    "Podesavanje je isteklo, pocni ponovo": ("Podešavanje je isteklo, počni ponovo", "The setup has expired, start again"),
+    "Prijava u dva koraka nije ukljucena": ("Prijava u dva koraka nije uključena", "Two-step sign-in is not turned on"),
+    "Prijava u dva koraka je obavezna za tvoj nalog": (None, "Two-step sign-in is required for your account"),
+    "Svoj drugi korak menjas u meniju svog naloga": ("Svoj drugi korak menjaš u meniju svog naloga", "Change your own second step in your account menu"),
     "Lozinka mora imati najmanje 10 karaktera": (None, "The password must have at least 10 characters"),
     "Lozinka je predugacka (najvise 72 bajta)": ("Lozinka je predugačka (najviše 72 bajta)", "The password is too long (72 bytes at most)"),
     "Trenutna lozinka nije ispravna": (None, "The current password is not correct"),

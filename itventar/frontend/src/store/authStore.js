@@ -9,8 +9,8 @@ const EMPTY = { user: null, accessToken: null, refreshToken: null, tenants: [], 
 const useAuthStore = create(persist((set, get) => ({
   ...EMPTY,
 
-  login: async (username, password) => {
-    const { data } = await api.post('/auth/login', { username, password });
+  // odgovor prijave: pristup, ili { mfa, challenge } kad treba i drugi korak (pages/Login.jsx)
+  signIn: (data) => {
     set({ user: data.user, accessToken: data.accessToken, refreshToken: data.refreshToken, tenants: data.tenants, activeTenant: data.tenants[0] || null });
     i18n.changeLanguage(data.user.language);
   },

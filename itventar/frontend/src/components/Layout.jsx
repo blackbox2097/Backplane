@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Building2, ChevronDown, ClipboardList, Database, FileText, KeyRound, Languages, LogOut, Menu, Users, X } from 'lucide-react';
+import { Building2, ChevronDown, ClipboardList, Database, FileText, KeyRound, Languages, LogOut, Menu, ShieldCheck, Users, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import useAuthStore from '../store/authStore';
 import { LANGUAGES } from '../i18n';
 import { Select, useCardStagger, useDismiss } from './ui';
 import PasswordModal from './PasswordModal';
+import MfaModal from './Mfa';
 
 const ADMIN = [
   ['/admin/firms', Building2, 'nav.firms'],
@@ -21,6 +22,7 @@ export default function Layout({ children }) {
   const [side, setSide] = useState(false);
   const [menu, setMenu] = useState(false);
   const [pw, setPw] = useState(false);
+  const [mfa, setMfa] = useState(false);
   const menuRef = useRef(null);
   const mainRef = useRef(null);
   useDismiss(menu, () => setMenu(false), menuRef);
@@ -71,6 +73,9 @@ export default function Layout({ children }) {
               <button className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-gray-700/60" onClick={() => { setPw(true); setMenu(false); }}>
                 <KeyRound size={14} className="text-gray-500" /> {t('password.title')}
               </button>
+              <button className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-gray-700/60" onClick={() => { setMfa(true); setMenu(false); }}>
+                <ShieldCheck size={14} className="text-gray-500" /> {t('mfa.title')}
+              </button>
               <div className="flex items-center gap-2 px-3 py-2 border-t border-gray-700">
                 <Languages size={14} className="text-gray-500" /><span className="text-xs text-gray-500 flex-1">{t('nav.language')}</span>
                 {LANGUAGES.map(l => (
@@ -105,6 +110,7 @@ export default function Layout({ children }) {
         </main>
       </div>
       {pw && <PasswordModal onClose={() => setPw(false)} />}
+      {mfa && <MfaModal onClose={() => setMfa(false)} />}
     </div>
   );
 }

@@ -25,6 +25,12 @@ povezivanju; ako se kasnije promeni, veza staje. Posle reinstalacije servera otv
 - **Nadogradi**: pojavljuje se kad je na serveru instalirana novija verzija. Prvo se pravi backup, a ako ne uspe, vraća se
   prethodna verzija. **Nadogradi sve** ide redom i staje na prvoj grešci.
 - **Nova lozinka za administratora**: važi za administratora napravljenog uz klijenta. Drugom korisniku: `sudo itventar-ctl password <klijent> <korisnik>`.
+  Poništava i prijavu u dva koraka, pa služi i kad administrator izgubi telefon.
+- **Prijava u dva koraka**: administrator klijenta je podešava pri prvoj prijavi (kod iz aplikacije na telefonu i 10 rezervnih kodova).
+  Ostalima je uključuje sam korisnik ili je administrator propiše svima, na strani Korisnici. Na inventar koji se uređuje iz Server
+  Managera ne utiče.
+- **Pogrešni pokušaji**: posle 5 sa jedne adrese nalog je sa te adrese blokiran 15 minuta, a posle 20 cela adresa. Ostali sa iste adrese
+  rade normalno dok se ne dostigne 20.
 - **Arhiviraj**: aplikacija se sklanja, a podaci ostaju u arhivi na ITventar serveru. Vraćanje iz backup-a i trajno brisanje
   rade se samo na tom serveru (`itventar-ctl restore`, `purge`).
 

@@ -21,3 +21,4 @@ async def log_event(action, user_id=None, username=None, tenant_id=None, ip_addr
 async def cleanup(days: int):
     await execute("DELETE FROM audit_log WHERE occurred_at < NOW() - make_interval(days => $1)", days)
     await execute("DELETE FROM user_sessions WHERE expires_at < NOW()")
+    await execute("DELETE FROM login_attempts WHERE at < NOW() - INTERVAL '1 hour'")

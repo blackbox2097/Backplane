@@ -351,7 +351,7 @@ export function Alert({ type = 'info', message, onClose }) {
     <div ref={box} data-alert={type} className={clsx('flex items-start gap-3 border rounded-lg p-3 text-sm', cls)}>
       <Icon size={16} className="flex-shrink-0 mt-0.5" />
       <span className="flex-1">{message}</span>
-      {onClose && <button onClick={onClose} className="flex-shrink-0 opacity-60 hover:opacity-100">✕</button>}
+      {onClose && <button type="button" onClick={onClose} className="flex-shrink-0 opacity-60 hover:opacity-100">✕</button>}
     </div>
   );
 }

@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.database import execute, fetch, fetchval, get_pool
-from app.services import auth, backup
+from app.services import auth, backup, mfa
 from app.services.audit import log_event
 
 logger = logging.getLogger(__name__)
@@ -109,7 +109,7 @@ class UserIn(BaseModel):
 @router.get("/users")
 async def list_users(user=Depends(auth.require_admin)):
     return [dict(r) for r in await fetch(
-        """SELECT u.id, u.username, u.full_name AS "fullName", u.role, u.language, u.active, u.last_login_at AS "lastLoginAt",
+        """SELECT u.id, u.username, u.full_name AS "fullName", u.role, u.language, u.active, u.last_login_at AS "lastLoginAt", u.totp_secret IS NOT NULL AS mfa,
                   COALESCE((SELECT jsonb_agg(jsonb_build_object('tenantId', t.id, 'name', t.name, 'canEdit', ut.can_edit) ORDER BY lower(t.name))
                             FROM user_tenants ut JOIN tenants t ON t.id = ut.tenant_id WHERE ut.user_id = u.id), '[]') AS firms
            FROM users u ORDER BY u.role, lower(u.username)""")]
@@ -166,6 +166,39 @@ async def create_user(body: UserIn, req: Request, user=Depends(auth.require_admi
 async def update_user(uid: str, body: UserIn, req: Request, user=Depends(auth.require_admin)):
     await _save_user(uid, body, user)
     await _log("user.update", req, user, name=body.username.strip(), role=body.role, active=body.active, passwordChanged=bool(body.password))
+    return {"ok": True}
+
+
+@router.post("/users/{uid}/mfa-reset")
+async def mfa_reset(uid: str, req: Request, user=Depends(auth.require_admin)):
+    """Izgubljen telefon: pri sledecoj prijavi korisnik podesava drugi korak ispocetka (ako mu je obavezan)."""
+    if uid == user["id"]:
+        raise HTTPException(400, "Svoj drugi korak menjas u meniju svog naloga")
+    try:
+        name = await fetchval("SELECT username FROM users WHERE id=$1", uid)
+    except asyncpg.DataError:
+        name = None
+    if not name:
+        raise HTTPException(404, "Korisnik nije pronadjen")
+    await mfa.reset(uid)
+    await auth.drop_sessions(uid)
+    await _log("user.mfa_reset", req, user, name=name)
+    return {"ok": True}
+
+
+class PolicyIn(BaseModel):
+    mfaAll: bool
+
+
+@router.get("/policy")
+async def policy(user=Depends(auth.require_admin)):
+    return {"mfaAll": await fetchval("SELECT mfa_all FROM app_policy")}
+
+
+@router.put("/policy")
+async def set_policy(body: PolicyIn, req: Request, user=Depends(auth.require_admin)):
+    await execute("UPDATE app_policy SET mfa_all=$1", body.mfaAll)
+    await _log("policy.mfa_on" if body.mfaAll else "policy.mfa_off", req, user)
     return {"ok": True}
 
 

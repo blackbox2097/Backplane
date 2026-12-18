@@ -66,7 +66,15 @@
     "off": "Isključen",
     "allFirms": "sve firme",
     "lastLogin": "Poslednja prijava",
-    "deleteQ": "Obrisati korisnika „{{name}}“? Njegovi zapisi u dnevniku ostaju."
+    "deleteQ": "Obrisati korisnika „{{name}}“? Njegovi zapisi u dnevniku ostaju.",
+    "mfa": "Drugi korak",
+    "mfaPending": "Pri sledećoj prijavi",
+    "mfaAll": "Dva koraka obavezna za sve",
+    "mfaAllQ": "Svi korisnici će pri sledećoj prijavi morati da podese kod na telefonu. Ko ga još nema, biće odjavljen najkasnije za sat vremena. Nastaviti?",
+    "mfaReset": "Poništi drugi korak",
+    "mfaResetQ": "Poništiti drugi korak za „{{name}}“? Koristi ovo kad korisnik izgubi telefon i rezervne kodove. Odjavljuje se svuda, a dok ga ponovo ne podesi, za ulazak je dovoljna lozinka. Prvo proveri da to stvarno traži on.",
+    "mfaOn": "Uključen",
+    "mfaOff": "Nije uključen"
   },
   "log": {
     "subtitle": "Ko je šta radio, poslednjih godinu dana",
@@ -92,7 +100,11 @@
       "auth": {
         "login": "Prijava",
         "login_failed": "Neuspela prijava",
-        "password_change": "Promena lozinke"
+        "password_change": "Promena lozinke",
+        "mfa_on": "Prijava u dva koraka uključena",
+        "mfa_off": "Prijava u dva koraka isključena",
+        "mfa_codes": "Novi rezervni kodovi",
+        "mfa_recovery": "Prijava rezervnim kodom"
       },
       "firm": {
         "create": "Firma dodata",
@@ -102,7 +114,8 @@
       "user": {
         "create": "Korisnik dodat",
         "update": "Korisnik izmenjen",
-        "delete": "Korisnik obrisan"
+        "delete": "Korisnik obrisan",
+        "mfa_reset": "Drugi korak poništen"
       },
       "backup": {
         "auto": "Automatski backup",
@@ -112,7 +125,45 @@
       },
       "service": {
         "token": "Pristup za Server Manager"
+      },
+      "policy": {
+        "mfa_on": "Dva koraka obavezna za sve",
+        "mfa_off": "Dva koraka nisu obavezna za sve"
       }
     }
+  },
+  "mfa": {
+    "title": "Prijava u dva koraka",
+    "on": "Uključena",
+    "off": "Isključena",
+    "required": "Obavezna je za tvoj nalog.",
+    "about": "Pri prijavi se, uz lozinku, traži i kod iz aplikacije na telefonu (Google Authenticator, Microsoft Authenticator, Aegis…). Ko sazna samo lozinku, ne može da uđe.",
+    "codesLeft": "Preostalo rezervnih kodova: {{n}}",
+    "turnOn": "Uključi",
+    "turnOff": "Isključi",
+    "next": "Nastavi",
+    "newCodes": "Novi rezervni kodovi",
+    "newPhone": "Drugi telefon",
+    "ask": {
+      "setup": "Potvrdi da si to ti, pa skeniraj kod telefonom. Dosadašnje podešavanje važi dok ne upišeš prvi kod sa novog telefona.",
+      "codes": "Stari rezervni kodovi prestaju da važe.",
+      "disable": "Za prijavu će biti dovoljna samo lozinka."
+    },
+    "codeOrRecovery": "Kod iz aplikacije ili rezervni kod",
+    "scan": "Skeniraj ovaj kod aplikacijom za kodove na telefonu:",
+    "manual": "Ako ne možeš da skeniraš, upiši ručno:",
+    "first": "Upiši šestocifreni kod koji aplikacija prikaže:",
+    "mustSetup": "Za tvoj nalog je obavezna prijava u dva koraka. Podešava se jednom, traje oko minut.",
+    "enterCode": "Upiši šestocifreni kod iz aplikacije na telefonu.",
+    "enterRecovery": "Upiši jedan od rezervnih kodova. Svaki važi samo jednom.",
+    "useRecovery": "Nemam telefon, imam rezervni kod",
+    "useCode": "Imam kod iz aplikacije",
+    "back": "Nazad na prijavu",
+    "codesHint": "Sačuvaj ove rezervne kodove, prikazuju se samo sada. Svaki važi jednom, kad telefon nije pri ruci. Ne drži ih zajedno sa lozinkom.",
+    "copy": "Kopiraj",
+    "copied": "Kopirano",
+    "save": "Sačuvaj kao fajl",
+    "stored": "Sačuvao sam ih",
+    "storedEnter": "Sačuvao sam ih, nastavi"
   }
 }

@@ -1,5 +1,13 @@
 # Promene — ITventar
 
+## [0.8.0]
+
+- Prijava u dva koraka: uz lozinku i kod iz aplikacije na telefonu, sa 10 rezervnih kodova. Administratoru je obavezna i podešava je
+  pri prvoj sledećoj prijavi; ostali je uključuju sami, ili je administrator propiše svima.
+- Pogrešni pokušaji: posle 5 sa jedne adrese nalog je sa te adrese blokiran 15 minuta, a posle 20 cela adresa.
+- Izgubljen telefon: administrator poništava drugi korak na strani Korisnici. Nova lozinka sa servera poništava ga i administratoru.
+- Posle pogrešne lozinke Enter ponovo šalje prijavu; ranije je samo zatvarao poruku o grešci.
+
 ## [0.7.0]
 
 - Sledeće verzije stižu iz Server Managera, bez ručnog kopiranja paketa na ITventar server.

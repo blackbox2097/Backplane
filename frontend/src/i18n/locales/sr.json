@@ -2855,7 +2855,7 @@
       },
       "password": {
         "title": "Nova lozinka",
-        "msg": "Napraviti novu lozinku za administratora klijenta „{{name}}“? Stara prestaje da važi i odjavljuje se sa svih uređaja."
+        "msg": "Napraviti novu lozinku za administratora klijenta „{{name}}“? Stara prestaje da važi i odjavljuje se sa svih uređaja, a prijava u dva koraka se podešava ponovo (za izgubljen telefon)."
       },
       "archive": {
         "title": "Arhiviranje",

@@ -27,7 +27,7 @@ Aplikacija radi preko HTTP-a i namenjena je lokalnoj mreži. Ne objavljuj je dir
 | Šta | Kako |
 |---|---|
 | Vraćanje backup-a | `sudo itventar-restore <fajl.dump>` (bez fajla ispisuje šta postoji) |
-| Nova lozinka kad niko ne može da se prijavi | `sudo itventar-password admin` |
+| Nova lozinka kad niko ne može da se prijavi (poništava i drugi korak) | `sudo itventar-password admin` |
 | Stanje i poruke | `systemctl status itventar`, `journalctl -u itventar -n 50` |
 | Podešavanja | `/etc/itventar/itventar.env`, pa `sudo systemctl restart itventar` |
 | Backup-i | `/var/backups/itventar` — svake noći u 2:17, čuva se 14 automatskih; ručni se ne brišu sami |
@@ -55,7 +55,7 @@ sudo itventar-ctl new pekara --name "Pekara d.o.o."
 |---|---|
 | Spisak klijenata | `sudo itventar-ctl list` |
 | Gašenje i paljenje | `sudo itventar-ctl stop pekara`, `start pekara` |
-| Nova lozinka | `sudo itventar-ctl password pekara admin` |
+| Nova lozinka (poništava i drugi korak) | `sudo itventar-ctl password pekara admin` |
 | Backup odmah | `sudo itventar-ctl backup pekara` ili `--all` |
 | Vraćanje | `sudo itventar-ctl restore pekara <fajl>`; ako klijent ne postoji, pravi se |
 | Nadogradnja | iz Server Managera (Admin → ITventar), ili ručno: instaliraj nov paket, pa `sudo itventar-ctl upgrade pekara`, zatim `--all` |
@@ -64,7 +64,14 @@ sudo itventar-ctl new pekara --name "Pekara d.o.o."
 
 Sve je u `/opt/itventar`: `firme/` (podaci), `backup/` (svake noći u 3:10, čuva se 14) i `arhiva/`. Backup sadrži i ključ za
 šifrovane licence, pa ga čuvaj kao lozinku i kopiraj na drugu mašinu. Nadogradnja pravi backup, a ako ne uspe, vraća
-prethodnu verziju. Pre prijave u dva koraka ne objavljivati na internet.
+prethodnu verziju.
+
+### Prijava u dva koraka
+
+Administratoru je obavezna: pri prvoj prijavi skenira QR kod aplikacijom na telefonu i dobija 10 rezervnih kodova. Ostali je uključuju
+iz menija naloga, ili je administrator propiše svima (Korisnici → „Dva koraka obavezna za sve“). Kod zavisi od tačnog vremena na
+serveru, pa NTP mora da radi. Za izgubljen telefon i rezervne kodove: administrator poništava drugi korak korisniku na strani
+Korisnici, a samom administratoru ga poništava nova lozinka sa servera.
 
 ## Razvoj
 

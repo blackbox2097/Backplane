@@ -604,6 +604,11 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   polja koja vrsta nema. Nova vrsta: oba spiska, CHECK u `schema.sql`, prevodi i naziv na dokumentu (`T` u
   `inventory_docs.py`). Oznaka vrste u bazi je stalna, a oznaka u ID-u može da se promeni po tenantu (`inv_company.codes`).
 
+- **ITventar, prijava (LOGIN_MFA_V1)**, `itventar/backend/app/services/mfa.py`: posle lozinke `/auth/login` vraća pristup ili `{mfa, challenge}`;
+  challenge (10 min, vezan za heš lozinke) važi samo za `/auth/login/*`. Svaki pokušaj se upisuje u `login_attempts` **pre** provere, pa
+  ni istovremeni zahtevi ne prelaze granicu. TOTP tajna je šifrovana, rezervni kodovi su heširani, isti kod ne prolazi dvaput. Promene
+  na sopstvenom nalogu su u `/account/*`, jer `api.js` ne osvežava pristup za `/auth/*`. Veza iz Server Managera (token servisa) ne prolazi kroz ovo.
+
 - **Rezervni delovi (INVENTORY_PARTS_V1)**, `services/inventory_parts.py`: stanje (`inv_parts.quantity`) menja samo `move()`,
   koji upisuje i red u `inv_part_moves`. Redovi se samo dodaju, ne menjaju se i ne brišu. `min_qty` NULL = bez upozorenja.
 

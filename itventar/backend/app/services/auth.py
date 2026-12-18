@@ -14,6 +14,7 @@ from jose import JWTError, jwt
 
 from app.config import get_settings
 from app.database import execute, fetchrow
+from app.services import mfa
 
 bearer = HTTPBearer(auto_error=False)
 MIN_PASSWORD = 10
@@ -43,6 +44,33 @@ def access_token(user: dict) -> str:
     return jwt.encode({"sub": str(user["id"]), "exp": exp}, cfg.jwt_secret, algorithm="HS256")
 
 
+def _print(password_hash: str) -> str:
+    return hashlib.sha256(password_hash.encode()).hexdigest()[:24]
+
+
+def challenge(user: dict) -> str:
+    """Lozinka je tacna, ceka se drugi korak. Vazi 10 minuta i samo za /auth/login/*; nova lozinka ga ponistava."""
+    exp = datetime.now(timezone.utc) + timedelta(minutes=10)
+    return jwt.encode({"sub": str(user["id"]), "typ": "mfa", "pw": _print(user["password_hash"]), "exp": exp}, get_settings().jwt_secret, algorithm="HS256")
+
+
+async def from_challenge(token: str):
+    try:
+        c = jwt.decode(token or "", get_settings().jwt_secret, algorithms=["HS256"])
+    except JWTError:
+        c = {}
+    u = await fetchrow("SELECT id, username, password_hash, full_name, role, language, totp_secret IS NOT NULL AS has_mfa FROM users WHERE id=$1 AND active",
+                       c["sub"]) if c.get("typ") == "mfa" else None
+    if not u or _print(u["password_hash"]) != c["pw"]:
+        raise HTTPException(401, "Prijava je istekla, pocni ponovo")
+    return u
+
+
+def host(request: Request) -> str:
+    """Ime klijenta za aplikaciju na telefonu (npr. pekara.itventar.rs)."""
+    return (request.url.hostname or "ITventar")[:60]
+
+
 def _h(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
@@ -55,10 +83,11 @@ async def new_session(user_id) -> str:
 
 
 async def take_session(token: str):
-    """Refresh token vazi jednom: brise se i vraca korisnika."""
-    return await fetchrow(
+    """Refresh token vazi jednom: brise se i vraca korisnika. Ko mora da ima drugi korak, a nema ga, prijavljuje se ponovo."""
+    u = await fetchrow(
         """WITH s AS (DELETE FROM user_sessions WHERE token_hash=$1 AND expires_at > NOW() RETURNING user_id)
-           SELECT u.id, u.username, u.role FROM users u JOIN s ON s.user_id = u.id WHERE u.active""", _h(token or ""))
+           SELECT u.id, u.username, u.role, u.totp_secret IS NOT NULL AS has_mfa FROM users u JOIN s ON s.user_id = u.id WHERE u.active""", _h(token or ""))
+    return u if u and (u["has_mfa"] or not await mfa.required(u["role"])) else None
 
 
 async def drop_sessions(user_id):
@@ -67,8 +96,11 @@ async def drop_sessions(user_id):
 
 async def user_from_token(token: str | None) -> dict | None:
     try:
-        sub = jwt.decode(token or "", get_settings().jwt_secret, algorithms=["HS256"])["sub"]
+        c = jwt.decode(token or "", get_settings().jwt_secret, algorithms=["HS256"])
+        sub = c["sub"]
     except (JWTError, KeyError):
+        return None
+    if "typ" in c:       # nedovrsena prijava (challenge) nije pristup
         return None
     row = await fetchrow("SELECT id, username, role FROM users WHERE id=$1 AND active", sub)
     return {"id": str(row["id"]), "username": row["username"], "role": row["role"]} if row else None

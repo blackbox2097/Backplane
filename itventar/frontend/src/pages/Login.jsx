@@ -4,19 +4,42 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import useAuthStore from '../store/authStore';
 import { LANGUAGES } from '../i18n';
+import api from '../services/api';
+import { CodeInput, QrStep, RecoveryCodes, errText } from '../components/Mfa';
 import { Alert, Spinner } from '../components/ui';
 
 export default function Login() {
   const { t, i18n } = useTranslation();
-  const { login } = useAuthStore();
+  const { signIn } = useAuthStore();
   const [f, setF] = useState({ u: '', p: '' });
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // korak: null = lozinka, { kind: 'code' | 'setup', challenge, qr } = drugi korak, { kind: 'codes', data } = rezervni kodovi pre ulaska
+  const [step, setStep] = useState(null);
+  const [code, setCode] = useState('');
+  const [recovery, setRecovery] = useState(false);
+  const back = (msg = '') => { setStep(null); setCode(''); setRecovery(false); setF(p => ({ ...p, p: '' })); setError(msg); };
   const submit = async (e) => {
     e.preventDefault();
+    if (step?.kind === 'codes') { signIn(step.data); return; }
     setBusy(true); setError('');
-    try { await login(f.u, f.p); } catch (err) { setError(err.response?.data?.detail || t('common.error')); setBusy(false); }
+    try {
+      if (!step) {
+        const { data } = await api.post('/auth/login', { username: f.u, password: f.p });
+        if (!data.mfa) { signIn(data); return; }
+        const qr = data.mfa === 'setup' ? (await api.post('/auth/login/setup', { challenge: data.challenge })).data : null;
+        setStep({ kind: data.mfa, challenge: data.challenge, qr }); setCode('');
+      } else {
+        const { data } = await api.post(`/auth/login/${step.kind === 'setup' ? 'enable' : 'code'}`, { challenge: step.challenge, code });
+        if (!data.recoveryCodes) { signIn(data); return; }
+        setStep({ kind: 'codes', data });
+      }
+    } catch (err) {
+      setCode('');
+      if (step && err.response?.status === 401) back(errText(err, t)); else setError(errText(err, t));
+    }
+    setBusy(false);
   };
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-950 p-4">
@@ -28,6 +51,7 @@ export default function Login() {
         </div>
         <form onSubmit={submit} className="card space-y-4">
           {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+          {!step && <>
           <div><label className="label">{t('login.username')}</label>
             <input className="input" autoFocus autoComplete="username" value={f.u} onChange={e => setF({ ...f, u: e.target.value })} /></div>
           <div><label className="label">{t('login.password')}</label>
@@ -35,7 +59,18 @@ export default function Login() {
               <input className="input pr-10" type={show ? 'text' : 'password'} autoComplete="current-password" value={f.p} onChange={e => setF({ ...f, p: e.target.value })} />
               <button type="button" tabIndex={-1} className="absolute right-3 top-2.5 text-gray-500 hover:text-gray-300" onClick={() => setShow(v => !v)}>{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
             </div></div>
-          <button className="btn-primary w-full justify-center py-2.5" disabled={busy || !f.u || !f.p}>{busy ? <Spinner size={16} /> : t('login.submit')}</button>
+          </>}
+          {step?.kind === 'setup' && <><p className="text-sm text-gray-400">{t('mfa.mustSetup')}</p><QrStep data={step.qr} code={code} setCode={setCode} /></>}
+          {step?.kind === 'code' && (
+            <div className="space-y-3">
+              <p className="text-sm text-gray-400">{t(recovery ? 'mfa.enterRecovery' : 'mfa.enterCode')}</p>
+              <CodeInput key={recovery} recovery={recovery} value={code} onChange={setCode} autoFocus />
+              <button type="button" className="text-xs text-brand-400 hover:text-brand-300" onClick={() => { setRecovery(r => !r); setCode(''); }}>{t(recovery ? 'mfa.useCode' : 'mfa.useRecovery')}</button>
+            </div>
+          )}
+          {step?.kind === 'codes' && <RecoveryCodes codes={step.data.recoveryCodes} />}
+          <button className="btn-primary w-full justify-center py-2.5" disabled={busy || (!step ? !f.u || !f.p : step.kind !== 'codes' && !code)}>{busy ? <Spinner size={16} /> : t(step?.kind === 'codes' ? 'mfa.storedEnter' : 'login.submit')}</button>
+          {step && step.kind !== 'codes' && <button type="button" className="w-full text-center text-xs text-gray-500 hover:text-gray-300" onClick={() => back()}>{t('mfa.back')}</button>}
         </form>
         <div className="flex justify-center gap-1 mt-6">
           {LANGUAGES.map(l => <button key={l.code} type="button" title={l.label} onClick={() => i18n.changeLanguage(l.code)}

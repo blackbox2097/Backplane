@@ -2800,7 +2800,7 @@
       },
       "password": {
         "title": "New password",
-        "msg": "Create a new password for the administrator of “{{name}}”? The old one stops working and all devices are signed out."
+        "msg": "Create a new password for the administrator of “{{name}}”? The old one stops working, all devices are signed out, and two-step sign-in is set up again (for a lost phone)."
       },
       "archive": {
         "title": "Archive",

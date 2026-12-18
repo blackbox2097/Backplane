@@ -1,6 +1,6 @@
 # app/cli.py -- poslovi sa komandne linije (koristi ih install.sh i itventar-password)
 #   python -m app.cli init --firm "Naziv"   prva firma i administrator (samo ako nema korisnika)
-#   python -m app.cli password <korisnik>   nova nasumicna lozinka
+#   python -m app.cli password <korisnik>   nova nasumicna lozinka; ponistava i drugi korak prijave (izgubljen telefon)
 #   python -m app.cli token <ime>           pristup za Server Manager (ponistava prethodni)
 import argparse
 import asyncio
@@ -10,6 +10,7 @@ import sys
 from app.database import close_db, execute, fetchval, init_db
 from app.services.audit import log_event
 from app.services.auth import drop_sessions, hash_password, new_service_token
+from app.services.mfa import reset
 
 ALPHA = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
@@ -35,7 +36,8 @@ async def password(username: str):
     pw = new_password()
     await execute("UPDATE users SET password_hash=$2, active=TRUE WHERE id=$1", uid, await hash_password(pw))
     await drop_sessions(uid)
-    await execute("DELETE FROM audit_log WHERE action='auth.login_failed' AND username=lower($1) AND occurred_at > NOW() - INTERVAL '15 minutes'", username)
+    await reset(uid)
+    await execute("DELETE FROM login_attempts WHERE username=lower($1)", username)
     await log_event("user.update", username="root (server)", details={"name": username, "passwordChanged": True})
     print(pw)
 

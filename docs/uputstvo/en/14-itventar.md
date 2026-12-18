@@ -26,6 +26,12 @@ the first connection; if it changes later, the connection stops. After reinstall
 - **Upgrade**: shown when a newer version is installed on the server. A backup is made first, and the previous version is restored
   if the upgrade fails. **Upgrade all** goes one by one and stops at the first error.
 - **New password for the administrator**: applies to the administrator created with the client. For another user: `sudo itventar-ctl password <client> <user>`.
+  It also resets two-step sign-in, so it helps when the administrator loses the phone.
+- **Two-step sign-in**: the client's administrator sets it up at the first sign-in (a code from a phone app and 10 recovery codes).
+  Others turn it on themselves, or the administrator requires it for everyone on the Users page. It does not affect inventory edited
+  from Server Manager.
+- **Wrong attempts**: after 5 from one address, the account is blocked from that address for 15 minutes; after 20, the whole address is.
+  Others at the same address work normally until 20 is reached.
 - **Archive**: the application is put away, and the data stays in the archive on the ITventar server. Restoring from a backup and
   permanent deletion are done only on that server (`itventar-ctl restore`, `purge`).
 
