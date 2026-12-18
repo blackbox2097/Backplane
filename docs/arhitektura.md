@@ -638,6 +638,11 @@ fajlove, a `itventar/build.py` od njih i od `itventar/` pravi paket za instalaci
 - Poruke inventara idu u `services/inventory_messages.py`, a ne u `services/i18n.py`.
 - Tabele inventara su u `schema.sql` između oznaka `>>> INVENTAR` i `<<< INVENTAR`, i vezuju se samo za `tenants(id)`.
 - Posle izmene inventara pokrenuti `python3 itventar/build.py`; staje sa greškom ako je neko od ovih pravila prekršeno.
+- **Slanje na ITventar server (ITVENTAR_PUSH_V1):** svaki deploy Server Managera pokreće `python3 itventar/build.py --publish
+  /opt/servermanager/itventar`. Paket se pravi samo za novu verziju, pa uz svaku izmenu deljenog koda ide i nova
+  `itventar/backend/app/version.py`; inače skripta ispisuje upozorenje. Stranica Admin → ITventar šalje paket kroz SSH komandi
+  `itventar-ctl install`, koja uzima samo `backend/` i `frontend/` i sliku pravi po Dockerfile-u sa servera. Izmena u
+  `itventar/docker/` traži veći `HOST_API` u `itventar-ctl` i jednu ručnu instalaciju (`docker/install.sh`).
 
 ## 16. Pravila za izmene
 

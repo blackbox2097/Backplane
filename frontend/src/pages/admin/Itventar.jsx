@@ -1,6 +1,6 @@
 // src/pages/admin/Itventar.jsx -- ITVENTAR_HOST_V1 (17.12.2026): ITventar server i klijenti na njemu
 import React, { useCallback, useEffect, useState } from 'react';
-import { Archive, ArrowUpCircle, ClipboardList, Copy, DatabaseBackup, KeyRound, Link2, Play, Plus, RefreshCw, Settings, Square, Unlink } from 'lucide-react';
+import { Archive, ArrowUpCircle, ClipboardList, CloudUpload, Copy, DatabaseBackup, KeyRound, Link2, Play, Plus, RefreshCw, Settings, Square, Unlink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
@@ -204,6 +204,18 @@ export default function Itventar() {
     return !err;
   };
   const outdated = (list?.firms || []).filter(f => older(f.version, list.installed));
+  // ITVENTAR_PUSH_V1: verzija napravljena uz ovaj Server Manager, a nije na ITventar serveru
+  const fresh = list && data?.available && older(list.installed, data.available) ? data.available : null;
+  const update = async () => {
+    setBusy({ _server: 'update' }); setNote(''); setError('');
+    try { await api.post('/admin/itventar/update', null, LONG); } catch (e) {
+      setBusy({}); await load(); setError(e.response?.data?.detail || t('common.error')); return;
+    }
+    setBusy({});
+    const todo = list.firms.filter(f => older(f.version, fresh));
+    for (const f of todo) if (!await act(f.slug, 'upgrade')) return;
+    await load(); setNote(t('itventar.done.update', { version: fresh, n: todo.length }));
+  };
   const upgradeAll = async () => { for (const f of outdated) if (!await act(f.slug, 'upgrade')) break; };   // prva greska zaustavlja ostale
   const unlink = async (tn) => { try { await api.delete(`/admin/itventar/links/${tn.id}`); } catch (e) { setError(e.response?.data?.detail || t('common.error')); } load(); };
 
@@ -244,6 +256,7 @@ export default function Itventar() {
           <p className="text-sm text-gray-500">{list ? `${t('itventar.count', { count: list.firms.length })} · ${t('itventar.installed', { version: list.installed })}` : t('itventar.subtitle')}</p>
         </div>
         <div className="flex gap-2">
+          {fresh && list.hostApi && <button className="btn-primary" disabled={anyBusy} onClick={() => setAsk({ action: 'update' })}>{busy._server ? <Spinner size={14} /> : <CloudUpload size={15} />} {t(busy._server ? 'itventar.busy.update' : 'itventar.update', { version: fresh })}</button>}
           {outdated.length > 0 && <button className="btn-secondary" disabled={anyBusy} onClick={() => setAsk({ action: 'upgradeAll' })}><ArrowUpCircle size={15} /> {t('itventar.upgradeAll', { n: outdated.length })}</button>}
           {data.host && <button className="btn-secondary" title={t('itventar.refresh')} onClick={load}><RefreshCw size={15} /></button>}
           <button className="btn-secondary" title={t('itventar.settings')} onClick={() => setModal({ kind: 'host' })}><Settings size={15} /></button>
@@ -252,6 +265,7 @@ export default function Itventar() {
       </div>
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
       {note && <Alert type="success" message={note} onClose={() => setNote('')} />}
+      {fresh && !list.hostApi && <Alert type="info" message={t('itventar.firstManual', { version: fresh })} />}
       {!data.host || (!data.connected && !list) ? (
         <div className="card max-w-3xl"><HostForm data={data} onDone={load} /></div>
       ) : !list ? (!error && <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>) : list.firms.length === 0 ? (
@@ -270,8 +284,8 @@ export default function Itventar() {
       </Modal>
       <Modal open={modal?.kind === 'secret'} onClose={() => setModal(null)} title={t('itventar.access')}>{modal?.kind === 'secret' && <Secret r={modal.r} npmPort={npm} onClose={() => setModal(null)} />}</Modal>
       <ConfirmDialog open={!!ask} danger={['archive', 'stop'].includes(ask?.action)} title={ask ? t(`itventar.ask.${ask.action}.title`) : ''}
-        message={ask ? t(`itventar.ask.${ask.action}.msg`, { name: ask.firm?.name, tenant: ask.tenant?.name, version: list?.installed, n: outdated.length }) : ''}
-        onCancel={() => setAsk(null)} onConfirm={() => { const a = ask; setAsk(null); if (a.action === 'unlink') unlink(a.tenant); else if (a.action === 'upgradeAll') upgradeAll(); else act(a.firm.slug, a.action); }} />
+        message={ask ? t(`itventar.ask.${ask.action}.msg`, { name: ask.firm?.name, tenant: ask.tenant?.name, version: ask.action === 'update' ? fresh : list?.installed, n: ask.action === 'update' ? list?.firms.length : outdated.length }) : ''}
+        onCancel={() => setAsk(null)} onConfirm={() => { const a = ask; setAsk(null); if (a.action === 'unlink') unlink(a.tenant); else if (a.action === 'update') update(); else if (a.action === 'upgradeAll') upgradeAll(); else act(a.firm.slug, a.action); }} />
     </div>
   );
 }

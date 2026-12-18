@@ -21,6 +21,8 @@ the first connection; if it changes later, the connection stops. After reinstall
   once, together with the details for the NPM entry. The subdomain cannot be changed later.
 - **Stop / Start**: the data stays.
 - **Back up now**: in addition to the nightly backup, which runs on the ITventar server itself (3:10, 14 are kept).
+- **Update to …**: shown when a new Server Manager version came with a newer ITventar. One click sends the version to the ITventar
+  server and then upgrades all clients, one by one. The first error stops the rest.
 - **Upgrade**: shown when a newer version is installed on the server. A backup is made first, and the previous version is restored
   if the upgrade fails. **Upgrade all** goes one by one and stops at the first error.
 - **New password for the administrator**: applies to the administrator created with the client. For another user: `sudo itventar-ctl password <client> <user>`.

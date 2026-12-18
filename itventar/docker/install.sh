@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ITventar za vise klijenata na jednom Docker serveru. Pokrece se iz raspakovanog paketa:
 #     sudo ./docker/install.sh [--domain itventar.rs] [--port 26000] [--npm IP_ADRESA_NPM-a]
-# Ponovo, sa novijim paketom: pravi nove slike. Klijenti ostaju na staroj verziji do: sudo itventar-ctl upgrade --all
+# Sledece verzije salje Server Manager (itventar-ctl install); ponovo rucno samo kad to on javi. Klijenti ostaju na staroj verziji do: sudo itventar-ctl upgrade --all
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 die() { printf '\nGRESKA: %s\n' "$*" >&2; exit 1; }
@@ -21,6 +21,7 @@ docker image inspect postgres:16 >/dev/null 2>&1 || docker pull -q postgres:16
 echo "2/4 Skripta"
 install -d -m 755 "$BASE"; install -d -m 755 "$BASE/docker"
 install -m 644 docker/compose.yml "$BASE/docker/compose.yml"
+install -m 644 docker/Dockerfile "$BASE/docker/Dockerfile"     # po njemu itventar-ctl install pravi sledece verzije
 echo "$VER" > "$BASE/docker/VERSION"
 install -m 755 docker/itventar-ctl /usr/local/sbin/itventar-ctl
 

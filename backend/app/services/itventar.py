@@ -13,6 +13,7 @@ import logging
 import re
 import shlex
 import ssl
+from pathlib import Path
 from urllib.parse import quote
 
 import httpx
@@ -36,6 +37,7 @@ USER = "itventar-sm"
 MIN_VERSION = "0.6.0"          # najstariji ITventar ciji inventar ova verzija Server Managera ume da prikaze
 PERM = "perm_inventory_manage"
 MAX_BODY = 26 * 1024 * 1024
+PACKAGES = Path(__file__).resolve().parents[3] / "itventar"   # /opt/servermanager/itventar; puni ga itventar/build.py --publish
 
 
 class ItvError(Exception):
@@ -44,6 +46,12 @@ class ItvError(Exception):
 
 def ver(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", v or "0")[:3])
+
+
+def package() -> tuple[str, Path] | None:
+    """ITVENTAR_PUSH_V1: najnoviji paket ITventara napravljen uz ovaj Server Manager."""
+    have = [(p.stem[9:], p) for p in PACKAGES.glob("itventar-*.tgz") if re.fullmatch(r"itventar-\d+\.\d+\.\d+", p.stem)]
+    return max(have, key=lambda x: ver(x[0])) if have else None
 
 
 # ── SSH: upravljanje klijentima ───────────────────────────────────────────────
@@ -66,7 +74,7 @@ class _Remember(paramiko.MissingHostKeyPolicy):
         self.key = f"{key.get_name()} {key.get_base64()}"
 
 
-def _ssh(h: dict, cmd: str, timeout: int) -> tuple[str, str | None]:
+def _ssh(h: dict, cmd: str, timeout: int, data: bytes | None = None) -> tuple[str, str | None]:
     c = paramiko.SSHClient()
     seen = _Remember()
     if h["host_key"]:
@@ -79,7 +87,15 @@ def _ssh(h: dict, cmd: str, timeout: int) -> tuple[str, str | None]:
     try:
         c.connect(h["host"], port=h["ssh_port"], username=USER, pkey=paramiko.Ed25519Key.from_private_key(io.StringIO(decrypt(h["private_key"]))),
                   timeout=10, banner_timeout=15, auth_timeout=15, look_for_keys=False, allow_agent=False)
-        _, out, err = c.exec_command(cmd, timeout=timeout)
+        inp, out, err = c.exec_command(cmd, timeout=timeout)
+        if data is not None:
+            try:
+                inp.write(data)
+                inp.channel.shutdown_write()
+            except TimeoutError:
+                raise
+            except OSError:
+                pass      # druga strana je odbila pre kraja; razlog je u odgovoru
         text = out.read().decode(errors="replace")
         if not text.strip():
             text = json.dumps({"ok": False, "error": err.read().decode(errors="replace").strip()[-400:] or "prazan odgovor"})
@@ -88,17 +104,19 @@ def _ssh(h: dict, cmd: str, timeout: int) -> tuple[str, str | None]:
         raise ItvError("Kljuc ITventar servera se promenio. Ako si ga reinstalirao, ponovo sacuvaj adresu, pa proveri vezu.")
     except paramiko.AuthenticationException:
         raise ItvError("ITventar server ne prihvata kljuc -- pokreni na njemu prikazanu komandu")
+    except TimeoutError:
+        raise ItvError("ITventar server nije odgovorio na vreme. Ako je posao jos u toku, osvezi stranicu za koji minut.")
     except (paramiko.SSHException, OSError, EOFError) as e:
         raise ItvError(f"ITventar server nije dostupan: {e or type(e).__name__}")
     finally:
         c.close()
 
 
-async def ctl(*args: str, timeout: int = 60) -> dict:
+async def ctl(*args: str, timeout: int = 60, data: bytes | None = None) -> dict:
     h = await host_row()
     if not h["host"]:
         raise ItvError("ITventar server nije podesen")
-    text, key = await asyncio.get_running_loop().run_in_executor(None, _ssh, h, shlex.join(args), timeout)
+    text, key = await asyncio.get_running_loop().run_in_executor(None, _ssh, h, shlex.join(args), timeout, data)
     try:
         r = json.loads(text.strip().splitlines()[-1])
     except ValueError:
@@ -110,6 +128,16 @@ async def ctl(*args: str, timeout: int = 60) -> dict:
     if args[0] == "list" and (r.get("cert"), r.get("smPort")) != (h["cert"], h["https_port"]):
         await execute("UPDATE itventar_host SET cert=$1, https_port=$2", r.get("cert"), r.get("smPort"))
     return r
+
+
+async def push() -> dict:
+    """Salje paket ITventar serveru, koji od njega pravi novu sliku. Klijenti ostaju na svojoj verziji do nadogradnje."""
+    p = package()
+    if not p:
+        raise ItvError("Uz ovaj Server Manager nema paketa ITventara")
+    if not (await ctl("list")).get("hostApi"):      # skripta starija od 0.7.0 ne ume da primi paket
+        raise ItvError(f"Na ITventar serveru jednom instaliraj {p[0]} rucno (docker/install.sh); posle toga verzije stizu odavde")
+    return await ctl("install", timeout=290, data=await asyncio.to_thread(p[1].read_bytes))
 
 
 # ── HTTPS: inventar ───────────────────────────────────────────────────────────

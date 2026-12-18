@@ -1761,7 +1761,8 @@
         "start": "ITventar klijent upaljen",
         "backup": "Backup ITventar klijenta",
         "upgrade": "ITventar klijent nadograđen",
-        "archive": "ITventar klijent arhiviran"
+        "archive": "ITventar klijent arhiviran",
+        "update": "ITventar verzija poslata na server"
       }
     }
   },
@@ -2828,14 +2829,16 @@
       "stop": "gašenje…",
       "backup": "backup…",
       "password": "nova lozinka…",
-      "archive": "arhiviranje…"
+      "archive": "arhiviranje…",
+      "update": "šaljem i pravim novu verziju, traje do nekoliko minuta…"
     },
     "done": {
       "upgrade": "{{slug}}: nadograđen.",
       "start": "{{slug}}: upaljen.",
       "stop": "{{slug}}: ugašen.",
       "backup": "{{slug}}: backup je napravljen.",
-      "archive": "{{slug}}: arhiviran."
+      "archive": "{{slug}}: arhiviran.",
+      "update": "ITventar je ažuriran na {{version}}. Nadograđeno klijenata: {{n}}."
     },
     "ask": {
       "upgrade": {
@@ -2861,7 +2864,13 @@
       "unlink": {
         "title": "Prekid veze",
         "msg": "Prekinuti vezu tenanta „{{tenant}}“ sa klijentom „{{name}}“? Podaci ostaju u ITventaru, a inventar tog tenanta u Server Manageru biće prazan."
+      },
+      "update": {
+        "title": "Ažuriranje ITventara",
+        "msg": "Poslati verziju {{version}} na ITventar server i nadograditi sve klijente ({{n}}), jednog po jednog? Pre svakog se pravi backup, a ako nadogradnja ne uspe, vraća se prethodna verzija i ostali se ne diraju. Svaki klijent je nedostupan do minut."
       }
-    }
+    },
+    "update": "Ažuriraj na {{version}}",
+    "firstManual": "Spreman je ITventar {{version}}. Ovaj put ga instaliraj ručno na ITventar serveru (docker/install.sh); svaka sledeća verzija šalje se odavde, jednim klikom."
   }
 }

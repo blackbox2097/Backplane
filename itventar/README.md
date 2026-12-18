@@ -58,7 +58,7 @@ sudo itventar-ctl new pekara --name "Pekara d.o.o."
 | Nova lozinka | `sudo itventar-ctl password pekara admin` |
 | Backup odmah | `sudo itventar-ctl backup pekara` ili `--all` |
 | Vraćanje | `sudo itventar-ctl restore pekara <fajl>`; ako klijent ne postoji, pravi se |
-| Nadogradnja | instaliraj nov paket, pa `sudo itventar-ctl upgrade pekara`, zatim `--all` |
+| Nadogradnja | iz Server Managera (Admin → ITventar), ili ručno: instaliraj nov paket, pa `sudo itventar-ctl upgrade pekara`, zatim `--all` |
 | Veza sa Server Managerom | Admin → ITventar u Server Manageru ispisuje komandu `itventar-ctl authorize …`; potreban je pristup portovima 22 i 443 sa adrese Server Managera |
 | Kraj saradnje | `sudo itventar-ctl archive pekara`; trajno brisanje posle toga: `purge pekara --confirm pekara` |
 

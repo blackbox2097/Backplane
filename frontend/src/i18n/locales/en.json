@@ -1728,7 +1728,8 @@
         "start": "ITventar client started",
         "backup": "ITventar client backup",
         "upgrade": "ITventar client upgraded",
-        "archive": "ITventar client archived"
+        "archive": "ITventar client archived",
+        "update": "ITventar version sent to the server"
       }
     }
   },
@@ -2773,14 +2774,16 @@
       "stop": "stopping…",
       "backup": "backing up…",
       "password": "new password…",
-      "archive": "archiving…"
+      "archive": "archiving…",
+      "update": "sending and building the new version, up to a few minutes…"
     },
     "done": {
       "upgrade": "{{slug}}: upgraded.",
       "start": "{{slug}}: started.",
       "stop": "{{slug}}: stopped.",
       "backup": "{{slug}}: the backup is created.",
-      "archive": "{{slug}}: archived."
+      "archive": "{{slug}}: archived.",
+      "update": "ITventar was updated to {{version}}. Upgraded clients: {{n}}."
     },
     "ask": {
       "upgrade": {
@@ -2806,7 +2809,13 @@
       "unlink": {
         "title": "Unlink",
         "msg": "Unlink the tenant “{{tenant}}” from the client “{{name}}”? The data stays in ITventar, and the tenant's inventory in Server Manager will be empty."
+      },
+      "update": {
+        "title": "ITventar update",
+        "msg": "Send version {{version}} to the ITventar server and upgrade all clients ({{n}}), one by one? A backup is made before each one; if an upgrade fails, the previous version is restored and the remaining clients are left untouched. Each client is unavailable for up to a minute."
       }
-    }
+    },
+    "update": "Update to {{version}}",
+    "firstManual": "ITventar {{version}} is ready. This time install it manually on the ITventar server (docker/install.sh); every next version is sent from here with one click."
   }
 }

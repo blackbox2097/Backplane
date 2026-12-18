@@ -464,6 +464,9 @@ deploy_if_present() {
         info "Kopiram frontend..."
         cp -r "${SCRIPT_DIR}/frontend/dist/." "${APP_DIR}/frontend/dist/"
         chown -R "$APP_USER:$APP_USER" "${APP_DIR}/frontend"
+        # ITventar iz istog izvora; salje se na ITventar server sa stranice Admin -> ITventar
+        [[ ! -d "${SCRIPT_DIR}/frontend/node_modules" ]] || python3 "${SCRIPT_DIR}/itventar/build.py" --publish "${APP_DIR}/itventar" \
+            || warn "Paket ITventara nije napravljen (Server Manager radi i bez njega)"
     fi
 
     if [[ -d "${SCRIPT_DIR}/scripts" ]]; then

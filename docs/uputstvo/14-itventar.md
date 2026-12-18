@@ -20,6 +20,8 @@ povezivanju; ako se kasnije promeni, veza staje. Posle reinstalacije servera otv
   uz nju i podaci za unos u NPM. Poddomen se posle ne menja.
 - **Ugasi / Upali**: podaci ostaju.
 - **Backup odmah**: uz noćni, koji radi sam na ITventar serveru (3:10, čuva se 14).
+- **Ažuriraj na …**: pojavljuje se kad je uz novu verziju Server Managera stigao i noviji ITventar. Jednim klikom se verzija
+  šalje na ITventar server, a zatim se svi klijenti nadograđuju, jedan po jedan. Prva greška zaustavlja ostale.
 - **Nadogradi**: pojavljuje se kad je na serveru instalirana novija verzija. Prvo se pravi backup, a ako ne uspe, vraća se
   prethodna verzija. **Nadogradi sve** ide redom i staje na prvoj grešci.
 - **Nova lozinka za administratora**: važi za administratora napravljenog uz klijenta. Drugom korisniku: `sudo itventar-ctl password <klijent> <korisnik>`.

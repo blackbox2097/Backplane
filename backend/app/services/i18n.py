@@ -24,6 +24,8 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "ITventar server ne prihvata kljuc -- pokreni na njemu prikazanu komandu": ("ITventar server ne prihvata ključ — pokreni na njemu prikazanu komandu", "The ITventar server does not accept the key — run the displayed command on it"),
     "Kljuc ITventar servera se promenio. Ako si ga reinstalirao, ponovo sacuvaj adresu, pa proveri vezu.": ("Ključ ITventar servera se promenio. Ako si ga reinstalirao, ponovo sačuvaj adresu, pa proveri vezu.", "The ITventar server's key has changed. If you reinstalled it, save the address again and check the connection."),
     "ITventar je vratio neocekivan odgovor": ("ITventar je vratio neočekivan odgovor", "ITventar returned an unexpected response"),
+    "Uz ovaj Server Manager nema paketa ITventara": (None, "This Server Manager has no ITventar package"),
+    "ITventar server nije odgovorio na vreme. Ako je posao jos u toku, osvezi stranicu za koji minut.": ("ITventar server nije odgovorio na vreme. Ako je posao još u toku, osveži stranicu za koji minut.", "The ITventar server did not respond in time. If the job is still running, refresh the page in a minute."),
     "ITventar nije dostupan": (None, "ITventar is not available"),
     "ITventar ne prihvata pristup Server Managera -- povezi klijenta ponovo": ("ITventar ne prihvata pristup Server Managera — poveži klijenta ponovo", "ITventar rejects Server Manager's access — link the client again"),
     "ITventar ovog klijenta je ugasen ili se jos pokrece": ("ITventar ovog klijenta je ugašen ili se još pokreće", "This client's ITventar is stopped or still starting"),

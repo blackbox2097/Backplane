@@ -58,7 +58,7 @@ def _slug(s: str) -> str:
 async def overview(user=Depends(require_superadmin)):
     h = await itv.host_row()
     return {"host": h["host"], "port": h["ssh_port"], "connected": bool(h["host_key"] and h["cert"]), "hostKey": ssh_fingerprint(h["host_key"] or ""),
-            "command": f"sudo itventar-ctl authorize '{h['public_key']}'", "minVersion": itv.MIN_VERSION,
+            "command": f"sudo itventar-ctl authorize '{h['public_key']}'", "minVersion": itv.MIN_VERSION, "available": (itv.package() or (None,))[0],
             "tenants": [dict(r) for r in await fetch(
                 """SELECT t.id, t.name, t.color, l.slug, l.hostname FROM tenants t LEFT JOIN itventar_links l ON l.tenant_id = t.id
                    WHERE t.active OR l.slug IS NOT NULL ORDER BY lower(t.name)""")]}
@@ -82,6 +82,12 @@ async def firms(user=Depends(require_superadmin)):
         return await itv.ctl("list")
     except itv.ItvError as e:
         raise HTTPException(400, str(e))
+
+
+@router.post("/update")
+async def update(req: Request, user=Depends(require_superadmin)):
+    """ITVENTAR_PUSH_V1: nova verzija na ITventar server; klijente zatim nadogradjuje /firms/{slug}/upgrade."""
+    return await _do("update", req, user, itv.push(), name=(itv.package() or ("",))[0])
 
 
 @router.post("/firms", status_code=201)

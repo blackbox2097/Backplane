@@ -8,6 +8,7 @@
   sudo itventar-ctl backup <ime>|--all                    backup baze i kljuceva
   sudo itventar-ctl restore <ime> <fajl>                  vracanje; pravi klijenta ako ne postoji
   sudo itventar-ctl upgrade <ime>|--all                   prelazak na instaliranu verziju
+  sudo itventar-ctl install < itventar-X.Y.Z.tgz          nova verzija aplikacije (salje je Server Manager); klijenti se ne diraju
   sudo itventar-ctl archive <ime>                         sklanjanje klijenta; podaci se cuvaju u arhiva/
   sudo itventar-ctl purge <ime> --confirm <ime>           trajno brisanje ARHIVIRANOG klijenta
   sudo itventar-ctl authorize "<javni kljuc>"             dozvola Server Manageru (komandu daje stranica ITventar)
@@ -17,6 +18,7 @@
 """
 import argparse
 import fcntl
+import io
 import ipaddress
 import json
 import os
@@ -29,6 +31,7 @@ import sys
 import tarfile
 import tempfile
 import time
+import zlib
 from datetime import datetime
 from pathlib import Path
 
@@ -43,7 +46,11 @@ RESERVED = {"www", "mail", "api", "ns1", "ns2"}
 APP_UID = 10001
 SM_USER, SM_HOME = "itventar-sm", Path("/var/lib/itventar-sm")
 SM_PORT = 443                               # HTTPS samo za Server Manager, sopstveni sertifikat
-REMOTE = {"list", "new", "stop", "start", "password", "backup", "upgrade", "archive", "token"}   # bez restore, purge, setup
+REMOTE = {"list", "new", "stop", "start", "password", "backup", "upgrade", "archive", "token", "install"}   # bez restore, purge, setup
+# Menja se samo kad nova aplikacija trazi i novu skriptu, compose.yml, Dockerfile ili proxy. To se preko Server Managera
+# namerno ne prenosi (radi kao root): takvo izdanje se jednom instalira rucno, sa docker/install.sh.
+HOST_API = 1
+MAX_PACKAGE = 60 * 1024 * 1024
 
 
 class Fail(Exception):
@@ -337,7 +344,7 @@ def listing(a):
         out.append({"slug": f.slug, "name": f.meta.get("name"), "host": f.url(), "state": f.state(), "version": f.env["VERSION"], "createdAt": f.meta.get("createdAt"),
                     "size": du(f.dir), "lastBackup": datetime.fromtimestamp(b[-1].stat().st_mtime).astimezone().isoformat(timespec="seconds") if b else None})
     crt = BASE / "proxy/sm.crt"
-    return {"installed": installed(), "cert": crt.read_text() if crt.exists() else None, "smPort": SM_PORT, **conf(), "firms": out, "archived": sorted(p.name for p in ARCHIVE.iterdir() if p.is_dir())}
+    return {"installed": installed(), "hostApi": HOST_API, "cert": crt.read_text() if crt.exists() else None, "smPort": SM_PORT, **conf(), "firms": out, "archived": sorted(p.name for p in ARCHIVE.iterdir() if p.is_dir())}
 
 
 def stop(a):
@@ -490,6 +497,76 @@ def upgrade(a):
     return each(a, one)
 
 
+def vtuple(v: str) -> tuple:
+    if not re.fullmatch(r"\d{1,4}\.\d{1,4}\.\d{1,4}", v):
+        raise Fail(f"neispravna verzija '{v[:30]}'")
+    return tuple(int(x) for x in v.split("."))
+
+
+def unpack(data: bytes, to: Path) -> tuple[str, int]:
+    """Iz paketa uzima samo backend/ i frontend/ (obicni fajlovi) -> (verzija, HOST_API paketa)."""
+    total, api, names = 0, 1, set()
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+        for m in tar:
+            parts = Path(m.name).parts
+            if len(parts) < 2 or m.isdir():
+                continue
+            if ".." in parts or m.name.startswith("/") or not m.isreg():
+                raise Fail("paket nije ispravan")
+            total += m.size
+            if total > 5 * MAX_PACKAGE or len(names) > 5000:
+                raise Fail("paket je prevelik")
+            rel = Path(*parts[1:])
+            if rel.as_posix() == "docker/itventar-ctl":
+                x = re.search(rb"^HOST_API = (\d+)$", tar.extractfile(m).read(), re.M)
+                api = int(x.group(1)) if x else 1
+            if parts[1] not in ("backend", "frontend"):
+                continue
+            dest = to / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(tar.extractfile(m).read())
+            names.add(rel.as_posix())
+    if not {"backend/app/version.py", "backend/schema.sql", "backend/requirements.txt", "frontend/index.html"} <= names:
+        raise Fail("paket nije potpun")
+    v = re.search(r'^__version__ = "([^"]+)"$', (to / "backend/app/version.py").read_text(), re.M)
+    return (v.group(1) if v else ""), api
+
+
+def install(a):
+    """Nova verzija aplikacije: slika se pravi ovde, po Dockerfile-u koji je vec na serveru. Klijenti ostaju na staroj do 'upgrade'."""
+    data = sys.stdin.buffer.read(MAX_PACKAGE + 1)
+    if not data or len(data) > MAX_PACKAGE:
+        raise Fail("paket nije stigao ceo" if not data else "paket je prevelik")
+    was = installed()
+    with tempfile.TemporaryDirectory(dir=BASE) as t:
+        t = Path(t)
+        try:
+            to, api = unpack(data, t)
+        except (EOFError, tarfile.TarError, zlib.error, OSError) as e:
+            raise Fail(f"paket nije citav ({type(e).__name__})")
+        if api > HOST_API:
+            raise Fail(f"verzija {to} trazi i novu skriptu na ovom serveru -- instaliraj taj paket jednom rucno (docker/install.sh)")
+        if vtuple(to) <= vtuple(was):
+            if to == was:
+                return {"version": was, "before": was, "changed": False}
+            raise Fail(f"na serveru je vec novija verzija ({was})")
+        shutil.copyfile(SRC / "Dockerfile", t / "Dockerfile")
+        for d, ds, fs in os.walk(t):            # umask 077: aplikacija u kontejneru nije root
+            os.chmod(d, 0o755)
+            for x in fs:
+                os.chmod(Path(d) / x, 0o644)
+        say(f"Slika itventar:{to}...")
+        run("docker", "build", "-q", *os.environ.get("ITVENTAR_BUILD_ARGS", "--pull").split(), "-t", f"itventar:{to}", "-f", t / "Dockerfile", t)
+    run("docker", "tag", f"itventar-proxy:{was}", f"itventar-proxy:{to}")   # proxy se ne menja
+    write(SRC / "VERSION", to + "\n", 0o644)
+    keep = {to, was} | {f.env["VERSION"] for f in firms()}                  # slike koje vise niko ne koristi
+    for name in ("itventar", "itventar-proxy"):
+        for tag in run("docker", "images", name, "--format", "{{.Tag}}").stdout.split():
+            if tag not in keep:
+                run("docker", "rmi", f"{name}:{tag}", check=False)
+    return {"version": to, "before": was, "changed": True}
+
+
 def restore(a):
     f, src = Firm(a.slug), Path(a.file)
     if not src.is_file():
@@ -583,6 +660,7 @@ def main():
     s = p.add_subparsers(dest="cmd", required=True, metavar="komanda")
     c = s.add_parser("setup"); c.add_argument("--domain"); c.add_argument("--port", type=int); c.add_argument("--npm"); c.set_defaults(fn=setup)
     s.add_parser("list").set_defaults(fn=listing)
+    s.add_parser("install").set_defaults(fn=install)
     c = s.add_parser("new"); c.add_argument("slug"); c.add_argument("--name", required=True); c.add_argument("--admin", default="admin"); c.set_defaults(fn=new)
     c = s.add_parser("authorize"); c.add_argument("key"); c.set_defaults(fn=authorize)
     for n, fn in (("stop", stop), ("start", start), ("archive", archive), ("token", token)):

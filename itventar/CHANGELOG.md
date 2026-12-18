@@ -1,7 +1,8 @@
 # Promene — ITventar
 
-## [Neobjavljeno]
+## [0.7.0]
 
+- Sledeće verzije stižu iz Server Managera, bez ručnog kopiranja paketa na ITventar server.
 - Mrežni uređaji: nov tab za switch, router, firewall, access point i ostalu mrežnu opremu.
 - Excel: izvoz otvorenog taba ili celog inventara u jednom fajlu i uvoz rezervnih delova. Licence sa ključevima izvozi samo
   administrator, uz lozinku.

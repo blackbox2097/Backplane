@@ -2,11 +2,14 @@
 """Sklapa samostalno izdanje ITventar-a: zajednicki fajlovi iz Server Managera + itventar/.
 
     python3 itventar/build.py            -> itventar/release/itventar-<verzija>.tgz
+    python3 itventar/build.py --publish D -> isto, pa u D (odakle ga Server Manager salje na ITventar server); bez izmene ne radi nista
     python3 itventar/build.py --stage D  -> samo sklopljen izvor u folder D (za razvoj i testove)
 
 Koristi frontend/node_modules Server Managera (isti paketi), pa npm install nije potreban ako je vec uradjen.
 """
+import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -96,7 +99,26 @@ def check_keys(out: Path, keys: dict):
         sys.exit(f"GRESKA: kljuc postoji samo na jednom jeziku: {', '.join(sorted(d))}")
 
 
+def source_hash(src: Path) -> str:
+    """Otisak izvora aplikacije, da se vidi da li je paket sa istom verzijom stvarno isti."""
+    h = hashlib.sha256()
+    for root in (src / "backend", src / "frontend", HERE / "docker"):
+        for p in sorted(root.rglob("*")):
+            if p.is_file() and not {"node_modules", "__pycache__", "dist"} & set(p.parts):
+                h.update(f"{root.name}/{p.relative_to(root).as_posix()}\0".encode() + hashlib.sha256(p.read_bytes()).digest())
+    return h.hexdigest()
+
+
+def published(tgz: Path) -> str | None:
+    if not tgz.exists():
+        return None
+    with tarfile.open(tgz) as t:
+        m = next((x for x in t if x.name.count("/") == 1 and x.name.endswith("/SOURCE")), None)
+        return t.extractfile(m).read().decode().strip() if m else ""
+
+
 def main():
+    pub = Path(sys.argv[2]).resolve() if len(sys.argv) == 3 and sys.argv[1] == "--publish" else None
     if len(sys.argv) == 3 and sys.argv[1] == "--stage":
         out = Path(sys.argv[2]).resolve()
         stage(out)
@@ -110,6 +132,11 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         src = Path(tmp) / "src"
         stage(src)
+        sha = source_hash(src)
+        if pub and (old := published(pub / f"{name}.tgz")) is not None:
+            print(f"ITventar {ver}: bez izmena" if old == sha else
+                  f"UPOZORENJE: ITventar je izmenjen, a verzija je i dalje {ver} -- paket NIJE osvezen. Povecaj itventar/backend/app/version.py.")
+            return
         (src / "frontend/node_modules").symlink_to(SM / "frontend/node_modules")
         r = subprocess.run(["npx", "vite", "build"], cwd=src / "frontend", capture_output=True, text=True)
         if r.returncode:
@@ -122,11 +149,21 @@ def main():
         shutil.copytree(HERE / "docker", rel / "docker")
         for f in ("README.md", "CHANGELOG.md"):
             shutil.copy2(HERE / f, rel / f)
+        (rel / "SOURCE").write_text(sha + "\n")
         (HERE / "release").mkdir(exist_ok=True)
         tgz = HERE / "release" / f"{name}.tgz"
         with tarfile.open(tgz, "w:gz") as t:
             t.add(rel, arcname=name, filter=lambda i: (setattr(i, "uid", 0), setattr(i, "gid", 0), setattr(i, "uname", "root"), setattr(i, "gname", "root"), i)[-1])
     print(tgz)
+    if pub:
+        pub.mkdir(parents=True, exist_ok=True)
+        tmp = pub / f".{name}.novo"
+        shutil.copyfile(tgz, tmp)
+        os.chmod(tmp, 0o644)
+        tmp.replace(pub / tgz.name)
+        ours = sorted(pub.glob("itventar-*.tgz"), key=lambda p: [int(x) for x in re.findall(r"\d+", p.stem)])
+        for p in ours[:-2]:      # poslednja i prethodna
+            p.unlink()
 
 
 if __name__ == "__main__":
