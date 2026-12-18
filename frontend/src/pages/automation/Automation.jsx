@@ -759,10 +759,10 @@ function GroupForm({ tenantId, group, onSave, onClose }) {
             value={color} onChange={e => setColor(e.target.value)} />
         </F>
       </div>
-      <div className="flex justify-end gap-2 pt-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving}>{saving ? <Spinner size={14} /> : t('common.save')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

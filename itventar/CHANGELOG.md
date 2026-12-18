@@ -1,5 +1,9 @@
 # Promene — ITventar
 
+## [Neobjavljeno]
+
+- Forme: dugmad su stalno vidljiva u dnu prozora, a pri promeni sadržaja gornja ivica stoji i visina se menja animirano.
+
 ## [0.6.0]
 
 - Veza sa Server Managerom: klijenti se prave i održavaju iz njega, a inventar povezanog klijenta uređuje se na oba mesta.

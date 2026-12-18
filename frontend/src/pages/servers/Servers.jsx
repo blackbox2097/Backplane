@@ -6,7 +6,7 @@ import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
 import {
-  StatusBadge, Badge, MetricCell, DiskCell, Modal, ConfirmDialog,
+  StatusBadge, Badge, MetricCell, DiskCell, Modal, ModalFooter, ConfirmDialog,
   Alert, Spinner, Empty, Table, formatUptime, formatNetSpeed, exportToXlsx, Select, useRowFocus } from '../../components/ui';
 import { getServerColumns } from '../../utils/serverColumns';
 import { openWebProxy } from '../../utils/openWebProxy';
@@ -504,12 +504,12 @@ const ServerForm = memo(function ServerForm({ serverRef, tenantId, onSave, onClo
       </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? <Spinner size={14} /> : (isEdit ? t('common.saveChanges') : t('servers.add'))}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }, () => true);  // Drugi argument memo-a: uvek true = nikad ne re-renderuj zbog propa

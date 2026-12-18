@@ -244,23 +244,6 @@ function RackForm({ open, rack, roomId, tenantId, rooms, onClose, onSaved }) {
   );
 }
 
-function WideModal({ open, onClose, title, children, footer }) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="relative z-10 bg-gray-900 border border-gray-700 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between p-4 border-b border-gray-800">
-          <h3 className="font-semibold text-gray-100">{title}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300">✕</button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="p-4 border-t border-gray-800 flex items-center justify-end gap-2">{footer}</div>}
-      </div>
-    </div>
-  );
-}
-
 const CAND_GROUPS = [['network'], ['server'], ['ups'], ['nas']];   // I18N_V1: naziv u infra.candGroup.*
 const PASSIVE_TYPES = ['patch_panel', 'fiber_panel', 'cable_manager', 'shelf', 'blank', 'pdu', 'ups', 'server', 'nas', 'pc', 'nvr'];
 const PASSIVE_GROUPS = [
@@ -511,7 +494,7 @@ function DeviceForm({ open, device, preset, room, rooms, racks, devices, tenantI
   );
 
   return (
-    <WideModal open={open} onClose={onClose} title={isEdit ? t('infra.dev.editTitle', { name: device.name }) : t('infra.dev.addTitle')}
+    <Modal size="wide" open={open} onClose={onClose} title={isEdit ? t('infra.dev.editTitle', { name: device.name }) : t('infra.dev.addTitle')}
       footer={<>{placeBlock}<button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving}>{saving ? <Spinner /> : null} {t('common.save')}</button></>}>
       <div className="space-y-4">
@@ -575,7 +558,7 @@ function DeviceForm({ open, device, preset, room, rooms, racks, devices, tenantI
 
         {(isEdit || kind !== 'passive' || f.modelId) && common}
       </div>
-    </WideModal>
+    </Modal>
   );
 }
 

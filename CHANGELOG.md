@@ -31,7 +31,9 @@ napraviti git tag `vX.Y.Z`.
   uvoz starog popisa. Uvoz prvo prikazuje pregled izmena i spornih redova.
 
 ### Ispravke
-- **Automatizacija:** dugmad Test, Otkaži i Sačuvaj u formi pravila stalno su vidljiva u dnu prozora, bez skrolovanja. <!-- MODAL_FOOTER_V1 -->
+- **Forme:** dugmad (Otkaži, Sačuvaj…) su u svim formama stalno vidljiva u dnu prozora, a poruka o grešci se sama dovodi
+  u vidno polje. <!-- MODAL_FOOTER_V1 -->
+- **Forme:** kad se sadržaj promeni, gornja ivica prozora stoji, a visina se menja animirano, umesto da prozor skače. <!-- MODAL_RESIZE_V1 -->
 - **Automatizacija, ESXi:** restart i gašenje hosta nisu radili na samostalnom ESXi-ju („The operation is not
   supported on the object“). Ako host odbije restart, VM-ovi koji su pre toga ugašeni ponovo se uključuju. <!-- ESXI_PRIV_V1 -->
 - **Operateri:** forma za izmenu je dozvole za skripte, servere, SSH ključeve i mrežne uređaje prikazivala kao

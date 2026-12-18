@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Archive, ArrowUpCircle, ClipboardList, Copy, DatabaseBackup, KeyRound, Link2, Play, Plus, RefreshCw, Settings, Square, Unlink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
 
 const LONG = { timeout: 305000 };
 const STATE = { radi: 'green', ugasen: 'gray', 'pokrece se': 'yellow', greska: 'red' };
@@ -64,10 +64,10 @@ function HostForm({ data, onDone }) {
       </div>
       {msg && <Alert {...msg} />}
       {data.hostKey && <p className="text-xs text-gray-500 break-all">{t('itventar.hostKey')}: {data.hostKey}</p>}
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         {data.host && !changed && data.hostKey && <button className="btn-secondary" disabled={busy} title={t('itventar.forgetTitle')} onClick={() => check(true)}>{t('itventar.forget')}</button>}
         <button className="btn-primary" disabled={busy || !f.host.trim()} onClick={() => check(changed || !data.hostKey)}>{busy ? <Spinner size={14} /> : t(changed ? 'itventar.saveCheck' : 'itventar.check')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }
@@ -92,7 +92,7 @@ function Secret({ r, npmPort, onClose }) {
           <div>SSL: Let’s Encrypt, Force SSL</div>
         </div>
       )}
-      <div className="flex justify-end"><button className="btn-primary" onClick={onClose}>{t('common.close')}</button></div>
+      <ModalFooter><button className="btn-primary" onClick={onClose}>{t('common.close')}</button></ModalFooter>
     </div>
   );
 }
@@ -128,10 +128,10 @@ function NewForm({ tenants, domain, onDone, onClose }) {
       </div>
       <div><label className="label">{t('itventar.adminUser')}</label><input className="input" maxLength={50} value={f.admin} onChange={e => setF({ ...f, admin: e.target.value })} /></div>
       {busy && <p className="text-xs text-gray-500">{t('itventar.creating')}</p>}
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" disabled={busy || !f.name.trim() || !f.slug} onClick={save}>{busy ? <Spinner size={14} /> : t('itventar.create')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }
@@ -164,10 +164,10 @@ function LinkForm({ firm, tenants, onDone, onClose }) {
         <label className="label">{t('itventar.chooseFirm')}</label>
         <Select className="input" value={firmId} onChange={e => setFirmId(e.target.value)}><option value="">—</option>{choose.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
       </div>}
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" disabled={busy || !tenantId || (choose && !firmId)} onClick={save}>{busy ? <Spinner size={14} /> : t('itventar.link')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

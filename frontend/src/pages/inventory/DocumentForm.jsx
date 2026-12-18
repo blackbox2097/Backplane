@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { FileText, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Select, Spinner } from '../../components/ui';
+import { ModalFooter, Alert, Select, Spinner } from '../../components/ui';
 import { openPdf } from './documents';
 import { specList } from '../../utils/inventoryKinds';
 
@@ -55,10 +55,10 @@ export default function DocumentForm({ base, kind, device, devices, refs, compan
     <div className="space-y-4">
       {error && <Alert type="error" message={error} />}
       <Alert type="success" message={t('inventory.doc.created', { kind: t(`inventory.doc.${kind}`), number: doc.number })} />
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.close')}</button>
         <button className="btn-primary" onClick={pdf}><FileText size={15} /> {t('inventory.doc.open')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 
@@ -146,12 +146,12 @@ export default function DocumentForm({ base, kind, device, devices, refs, compan
           </div>
         </div>
       </div>
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving || !ids.length || !f.holder.trim() || !f.date}>
           {saving ? <Spinner size={14} /> : t('inventory.doc.create')}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

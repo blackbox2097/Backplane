@@ -136,6 +136,8 @@
                              transition: height 320ms cubic-bezier(0.2, 0.7, 0.2, 1); }
   .drawer-up { bottom: 0; }
   .drawer-down { top: 0; }
+  /* MODAL_RESIZE_V1: promena velicine prozora forme */
+  .modal-resize { transition: height 350ms cubic-bezier(0.2, 0.7, 0.2, 1), max-width 350ms cubic-bezier(0.2, 0.7, 0.2, 1); }
   .drawer-solid { @apply bg-gray-900 border-gray-800; background-image: none; box-shadow: 0 0 40px rgb(0 0 0 / 0.6); }
   .btn {
     @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium
@@ -228,7 +230,7 @@ tr[data-row-id] { scroll-margin-top: 6rem; }   /* ispod lepljive trake na vrhu s
 }
 .nav-collapse[data-open] { grid-template-rows: 1fr; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .nav-collapse, .drawer-up, .drawer-down { transition: none; }
+  .nav-collapse, .drawer-up, .drawer-down, .modal-resize { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .card, .dropdown-down, .dropdown-up, .dropdown-down > div > *, .dropdown-up > div > *, .badge-dot-blink { animation: none; }

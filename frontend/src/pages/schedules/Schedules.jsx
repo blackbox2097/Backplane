@@ -7,7 +7,7 @@ import { Plus, Trash2, Edit, Copy, Play, CalendarClock, Search, ShieldAlert, Lis
 import clsx from 'clsx';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Modal, ConfirmDialog, Alert, Spinner, Empty, Table, Select, copyName, Switch, OrderedPicker, useRowFocus } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
+import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table, Select, copyName, Switch, OrderedPicker, useRowFocus } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
 import ScheduleBuilder from '../../components/ScheduleBuilder';
 import HelpBox from '../../components/HelpBox';
 import ScheduleCalendar from './ScheduleCalendar';
@@ -235,12 +235,12 @@ function ScheduleForm({ tenantId, schedule, presetCategory, allowed, scripts, se
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? <Spinner size={14} /> : (isEdit ? t('common.saveChanges') : t('schedule.form.submit'))}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

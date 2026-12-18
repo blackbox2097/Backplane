@@ -4,7 +4,7 @@ import { Plus, Trash2, Key, Copy, Check } from 'lucide-react';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
 import {
-  Modal, ConfirmDialog, Alert, Spinner, Empty, Table, Select
+  Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table, Select
 } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import { dateLocale } from '../../i18n';
@@ -84,12 +84,12 @@ function SshKeyForm({ tenantId, onSave, onClose }) {
           spellCheck={false}
         />
       </div>
-      <div className="flex justify-end gap-2 pt-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? <Spinner size={14} /> : t('sshKeys.form.save')}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

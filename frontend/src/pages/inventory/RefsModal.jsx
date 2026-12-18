@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Check, GitMerge, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Modal, Select } from '../../components/ui';
+import { Alert, Modal, ModalFooter, Select } from '../../components/ui';
 
 const KINDS = ['person', 'place', 'location', 'department'];
 
@@ -30,7 +30,7 @@ function Codes({ base, codes, canManage, reload }) {
           </div>
         ))}
       </div>
-      {canManage && <div className="flex justify-end"><button className="btn-primary" onClick={save}>{t('common.save')}</button></div>}
+      {canManage && <ModalFooter><button className="btn-primary" onClick={save}>{t('common.save')}</button></ModalFooter>}
     </div>
   );
 }

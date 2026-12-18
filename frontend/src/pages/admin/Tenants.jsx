@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Shield } from 'lucide-react';
 import api from '../../services/api';
-import { Modal, ConfirmDialog, Alert, Spinner, Empty, Table } from '../../components/ui';
+import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 
 function TenantForm({ tenant, onSave, onClose }) {
@@ -58,12 +58,12 @@ function TenantForm({ tenant, onSave, onClose }) {
           <span className="text-sm text-gray-400">{form.color}</span>
         </div>
       </div>
-      <div className="flex justify-end gap-2 pt-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? <Spinner size={14} /> : (isEdit ? t('common.save') : t('admin.tenants.create'))}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

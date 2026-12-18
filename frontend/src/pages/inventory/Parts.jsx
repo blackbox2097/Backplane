@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
 import PurchaseStep, { Steps } from './PurchaseStep';
 import DeviceInput, { findDevice, today } from './DeviceInput';
@@ -98,10 +98,10 @@ function PartForm({ base, part, parts, refs, purchases, reload, onSave, onClose 
           </div>
         </div>
       </div>
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving || !f.name.trim()}>{saving ? <Spinner size={14} /> : t(buys ? 'inventory.step.next' : 'common.save')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }
@@ -155,10 +155,10 @@ function MoveForm({ base, part, start, devices, purchases, reload, onSave, onClo
         <label className="label">{t('inventory.f.notes')}</label>
         <input className="input" maxLength={200} value={f.note} onChange={e => set('note', e.target.value)} />
       </div>
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving || unknown || after == null || after < 0 || (f.kind !== 'count' && n < 1) || !f.day}>{saving ? <Spinner size={14} /> : t(f.kind === 'in' ? 'inventory.step.next' : 'common.save')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

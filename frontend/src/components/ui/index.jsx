@@ -341,8 +341,14 @@ export function Alert({ type = 'info', message, onClose }) {
     error:   { Icon: XCircle,      cls: 'bg-red-900/30 border-red-800 text-red-300'      },
   };
   const { Icon, cls } = map[type];
+  // MODAL_FOOTER_V1: greska je na vrhu forme, a dugmad su uvek vidljiva -- dovodi se u vidno polje
+  const box = useRef(null);
+  const inModal = !!useContext(ModalFooterSlot);
+  useEffect(() => {
+    if (inModal && type === 'error') box.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [inModal, type, message]);
   return (
-    <div className={clsx('flex items-start gap-3 border rounded-lg p-3 text-sm', cls)}>
+    <div ref={box} data-alert={type} className={clsx('flex items-start gap-3 border rounded-lg p-3 text-sm', cls)}>
       <Icon size={16} className="flex-shrink-0 mt-0.5" />
       <span className="flex-1">{message}</span>
       {onClose && <button onClick={onClose} className="flex-shrink-0 opacity-60 hover:opacity-100">✕</button>}
@@ -354,27 +360,60 @@ export function Alert({ type = 'info', message, onClose }) {
 // WIDE_FORMS_V1: size='xl' -> siroki modal (forme sa dve kolone)
 // MODAL_FOOTER_V1: podnozje je van dela koji skroluje. Forma koja sama drzi dugmad (stanje je u njoj)
 // salje ih tamo kroz <ModalFooter>, pa su stalno vidljiva i kod dugackih formi.
-const ModalFooterSlot = React.createContext(null);
+const ModalFooterSlot = React.createContext(undefined);   // undefined = forma nije u prozoru
 export function ModalFooter({ children }) {
   const slot = useContext(ModalFooterSlot);
+  if (slot === undefined) return <div className="flex justify-end gap-2">{children}</div>;
   return slot && createPortal(children, slot);
 }
 
-export function Modal({ open, onClose, title, children, footer, size = 'lg' }) {
+const MODAL_WIDTH = { lg: 'max-w-lg', wide: 'max-w-4xl', xl: 'max-w-5xl' };
+
+export function Modal({ open, ...props }) {
+  return open ? <ModalPanel {...props} /> : null;
+}
+
+// MODAL_RESIZE_V1: gornja ivica stoji, a visina glatko prati sadrzaj (ista kriva kao ExpandPanel).
+// Visina se upisuje pravo u DOM iz ResizeObserver-a: isti frejm, bez ponovnog crtanja forme.
+// center: kratki dijalozi ciji se sadrzaj ne menja (potvrde).
+function ModalPanel({ onClose, title, children, footer, size = 'lg', center = false }) {
   const [slot, setSlot] = useState(null);
-  if (!open) return null;
+  const panel = useRef(null), head = useRef(null), body = useRef(null), inner = useRef(null);
+  useLayoutEffect(() => {
+    if (!slot) return;
+    const parts = [head.current, inner.current, slot];
+    const fit = () => {
+      const want = parts.reduce((sum, el) => sum + Math.ceil(el.getBoundingClientRect().height), 2);   // 2 = ivice prozora
+      const max = Math.round(window.innerHeight * 0.9);
+      panel.current.style.height = `${Math.min(want, max)}px`;
+      body.current.style.overflowY = want > max ? 'auto' : 'hidden';      // bez trake za skrol dok raste
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    parts.forEach(el => ro.observe(el));
+    window.addEventListener('resize', fit);
+    // ista greska drugi put ne menja Alert, pa je klik u podnozju ponovo dovodi u vidno polje
+    // (DOM dogadjaj: React-ov bi iz portala isao kroz formu, ne kroz podnozje)
+    const showError = () => setTimeout(() => body.current?.querySelector('[data-alert="error"]')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+    slot.addEventListener('click', showError);
+    // prvo otvaranje odmah u punoj velicini, tek posle toga se promene animiraju
+    let raf = requestAnimationFrame(() => { raf = requestAnimationFrame(() => panel.current?.classList.add('modal-resize')); });
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit); cancelAnimationFrame(raf); };
+  }, [slot]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className={clsx('fixed inset-0 z-50 !m-0 flex justify-center px-4', center ? 'items-center' : 'items-start pt-[5vh]')}>
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className={`relative z-10 bg-gray-900 border border-gray-700 rounded-xl w-full ${size === 'xl' ? 'max-w-5xl' : 'max-w-lg'} max-h-[90vh] flex flex-col`}>
-        <div className="flex items-center justify-between p-4 border-b border-gray-800">
+      <div ref={panel} className={clsx('relative z-10 bg-gray-900 border border-gray-700 rounded-xl w-full flex flex-col overflow-hidden', MODAL_WIDTH[size])}>
+        <div ref={head} className="flex flex-shrink-0 items-center justify-between p-4 border-b border-gray-800">
           <h3 className="font-semibold text-gray-100">{title}</h3>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300">✕</button>
         </div>
-        <div className="flex-1 overflow-y-auto p-4">
-          <ModalFooterSlot.Provider value={slot}>{children}</ModalFooterSlot.Provider>
+        <div ref={body} className="flex-1 min-h-0">
+          <div ref={inner} className="p-4">
+            <ModalFooterSlot.Provider value={slot}>{children}</ModalFooterSlot.Provider>
+          </div>
         </div>
-        <div ref={setSlot} className="p-4 border-t border-gray-800 flex flex-shrink-0 justify-end gap-2 empty:hidden">{footer}</div>
+        <div ref={setSlot} className="p-4 border-t border-gray-800 flex flex-shrink-0 flex-wrap items-center justify-end gap-2 empty:hidden">{footer}</div>
       </div>
     </div>
   );
@@ -384,7 +423,7 @@ export function Modal({ open, onClose, title, children, footer, size = 'lg' }) {
 export function ConfirmDialog({ open, title, message, onConfirm, onCancel, danger }) {
   const { t } = useTranslation();   // I18N_V1
   return (
-    <Modal open={open} onClose={onCancel} title={title}
+    <Modal open={open} onClose={onCancel} title={title} center
       footer={<>
         <button className="btn-secondary" onClick={onCancel}>{t('common.cancel')}</button>
         <button className={danger ? 'btn-danger' : 'btn-primary'} onClick={onConfirm}>{t('common.confirm')}</button>

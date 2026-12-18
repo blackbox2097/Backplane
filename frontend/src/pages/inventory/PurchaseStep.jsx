@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { FileText, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Spinner } from '../../components/ui';
+import { ModalFooter, Alert, Spinner } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
 import { PurchaseFields, newPurchase, storePurchase } from './Purchases';
 
@@ -93,11 +93,11 @@ export default function PurchaseStep({ base, purchases, summary, prefill, memo, 
         <PurchaseFields f={f} setF={setF} file={file} setFile={setFile} cur={cur} vendors={[...new Set(purchases.map(p => p.vendor))]} onError={setError} />
         {!file && !cur?.fileName && <p className="text-xs text-yellow-400">{t('inventory.step.noFile')}</p>}
       </div>}
-      <div className="flex flex-wrap justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onBack} disabled={saving}>{t('inventory.step.back')}</button>
         {onNext && <button className="btn-secondary" onClick={() => save(true)} disabled={saving || !ready}>{t('inventory.step.saveNext')}</button>}
         <button className="btn-primary" onClick={() => save(false)} disabled={saving || !ready}>{saving ? <Spinner size={14} /> : t('common.save')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

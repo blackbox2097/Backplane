@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Eye, EyeOff, KeyRound, Pencil, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
 import PurchaseStep, { Steps } from './PurchaseStep';
 import DeviceInput, { findDevice, today } from './DeviceInput';
@@ -169,10 +169,10 @@ function LicenseForm({ base, lic, purchases, reload, onSave, onClose }) {
           </div>
         </div>
       </div>
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving || !f.name.trim()}>{saving ? <Spinner size={14} /> : t(lic ? 'common.save' : 'inventory.step.next')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }
@@ -213,10 +213,10 @@ function AssignForm({ base, lic, devices, refs, onSave, onClose }) {
         </div>
       </div>
       <div><label className="label">{t('inventory.doc.date')}</label><input className="input" type="date" value={f.day} onChange={e => setF({ ...f, day: e.target.value })} /></div>
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving || (!dev && !f.holder.trim()) || (!!f.device.trim() && !dev)}>{saving ? <Spinner size={14} /> : t('inventory.lic.assign')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Users as UsersIcon, Key } from 'lucide-react';
 import api from '../../services/api';
-import { Modal, ConfirmDialog, Alert, Spinner, Empty, Table, Select } from '../../components/ui';   // ALERTS_COLS_V1
+import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table, Select } from '../../components/ui';   // ALERTS_COLS_V1
 import clsx from 'clsx';
 import { Trans, useTranslation } from 'react-i18next';   // I18N_V1
 import { LANGUAGES } from '../../i18n';
@@ -163,12 +163,12 @@ function UserForm({ operator, tenants, onSave, onClose }) {
         )}
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? <Spinner size={14} /> : (isEdit ? t('admin.users.saveChanges') : t('admin.users.create'))}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }
@@ -207,12 +207,12 @@ function ChangePasswordForm({ operator, onSave, onClose }) {
         <input className="input" type="password" value={form.confirmPassword}
           onChange={e => setForm(f => ({ ...f, confirmPassword: e.target.value }))} />
       </div>
-      <div className="flex justify-end gap-2 pt-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? <Spinner size={14} /> : t('admin.users.changePw')}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

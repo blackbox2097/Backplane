@@ -10,7 +10,7 @@ import {
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
-import { Modal, ConfirmDialog, Alert, Spinner, Empty, MeterBar, Select, useClosing, ExpandPanel,
+import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, MeterBar, Select, useClosing, ExpandPanel,
   useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER, useRowFocus } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import msgT from '../../utils/msgText';   // I18N_V1
@@ -363,12 +363,12 @@ const UpsForm = memo(function UpsForm({ upsRef, tenantId, onSave, onClose }) {
       </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <ModalFooter>
         <button className="btn btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? <Spinner size={14} /> : (isEdit ? t('common.saveChanges') : t('ups.add'))}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }, () => true);

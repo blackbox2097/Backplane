@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Cable, Pencil, Unlink, ArrowRight } from 'lucide-react';
 import api from '../../services/api';
-import { Alert, Spinner, Select } from '../../components/ui';
+import { Alert, Modal, Spinner, Select } from '../../components/ui';
 import { CABLE_COLORS, cableHex } from '../../components/rack/Faceplate';
 import { loadModel, MODULE_TYPES, nicModel } from '../../components/rack/deviceModels';  // RACK_NIC_V1
 import PortStrip, { STATE_LABEL, STRIP_CLS } from '../../components/rack/PortStrip';
@@ -226,23 +226,6 @@ export function PortDetail({ tenantId, device, model, port, mapping, info, cable
 }
 
 // ── dijalog: novi kabl / izmena kabla ────────────────────────────────────────
-function Wide({ open, onClose, title, children, footer }) {
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="relative z-10 bg-gray-900 border border-gray-700 rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col">
-        <div className="flex items-center justify-between p-4 border-b border-gray-800">
-          <h3 className="font-semibold text-gray-100">{title}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300">✕</button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-4">{children}</div>
-        {footer && <div className="p-4 border-t border-gray-800 flex items-center justify-end gap-2">{footer}</div>}
-      </div>
-    </div>
-  );
-}
-
 /**
  * from  -- { deviceId, deviceName, port, side, portType }  (kraj od kog se krece)
  * edit  -- { cable, self, other } za izmenu postojeceg kabla (krajevi se ne menjaju)
@@ -343,7 +326,7 @@ export function CableDialog({ open, tenantId, room, from, edit, onClose, onSaved
     : dev && port ? `${dev.name} · ${portLabel(port)}${side === 'rear' ? ' (pozadi)' : ''}` : '…';
 
   return (
-    <Wide open={open} onClose={onClose} title={edit ? t('infra.cable.editTitle') : t('infra.cable.newTitle')}
+    <Modal size="wide" open={open} onClose={onClose} title={edit ? t('infra.cable.editTitle') : t('infra.cable.newTitle')}
       footer={<>
         <span className="flex-1 text-sm text-gray-400 font-mono truncate">{fromTxt} <span className="text-gray-600">→</span> {toTxt}</span>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
@@ -412,6 +395,6 @@ export function CableDialog({ open, tenantId, room, from, edit, onClose, onSaved
             <input className="input" value={f.notes || ''} onChange={e => setF(p => ({ ...p, notes: e.target.value }))} /></div>
         </div>
       </div>
-    </Wide>
+    </Modal>
   );
 }

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileText, FileUp, Link2, Pencil, Receipt, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, ConfirmDialog, Empty, Modal, Spinner, Table } from '../../components/ui';
+import { Alert, ConfirmDialog, Empty, Modal, ModalFooter, Spinner, Table } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
 import { openUrl } from './documents';
 import { today } from './DeviceInput';
@@ -126,10 +126,10 @@ function PurchaseForm({ base, purchase, vendors, reload, onClose }) {
         <label className="label">{t('inventory.f.notes')}</label>
         <textarea className="input h-20 resize-none" maxLength={4000} value={f.notes} onChange={e => setF({ ...f, notes: e.target.value })} />
       </div>
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving || !f.vendor.trim()}>{saving ? <Spinner size={14} /> : t('common.save')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }
@@ -174,10 +174,10 @@ function LinkForm({ base, purchase, onSave, onClose }) {
           </label>
         ))}
       </div>
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving || !picked.size}>{saving ? <Spinner size={14} /> : t('inventory.buy.link')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

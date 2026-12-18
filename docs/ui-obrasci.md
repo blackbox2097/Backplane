@@ -59,7 +59,7 @@ Kod frontenda je u `frontend/src/`. Stanje: verzija 1.0.5, decembar 2026.
 | `Badge` | Svaki drugi bedž: tip uređaja, način veze, stanje opcije |
 | `MeterBar`, `MetricCell`, `DiskCell` | CPU/RAM/disk. Boje: < 75 % zeleno, 75–89 % žuto, ≥ 90 % crveno (gradijent u boji stanja sa blagim sjajem; iste nijanse kao `green-400`/`yellow-400`/`red-400` u ostatku aplikacije). `status="ok|warn|bad"` za drugačije pragove (baterija UPS-a: < 50 % žuto, < 20 % crveno). `DiskCell` prikazuje sistemski disk i upozorava kad je neki drugi disk kritičan |
 | `Alert` | Poruka u stranici ili formi: `info`, `success`, `warning`, `error` |
-| `Modal` | Forme i detalji. `size="lg"` (podrazumevano, uzak) ili `size="xl"` (širok, dve kolone) |
+| `Modal` | Forme i detalji. `size="lg"` (podrazumevano, uzak), `"wide"` (rack i kablovi) ili `"xl"` (širok, dve kolone). Gornja ivica je fiksna, a visina animirano prati sadržaj (MODAL_RESIZE_V1) — ne praviti sopstvene prozore. `center` samo za kratke potvrde |
 | `ConfirmDialog` | Potvrda akcije; `danger` za brisanje |
 | `Empty` | Prazna lista: ikonica, naslov, podnaslov, opciono dugme |
 | `Table` | Sve liste (poglavlje 5) |
@@ -158,7 +158,7 @@ Svaka lista ima isti raspored:
 - Polja: `label` iznad `input`. Srodna kratka polja idu dva u redu (`grid grid-cols-2 gap-3`).
 - Dugmad u podnožju modala, desno: `btn-secondary` „Otkaži“, pa `btn-primary` „Sačuvaj“. Podnožje ne
   skroluje: forma u zasebnoj komponenti šalje dugmad tamo kroz `<ModalFooter>` (sporedna akcija, npr.
-  „Test“, ide levo sa `mr-auto`) — MODAL_FOOTER_V1, zasad forma pravila automatizacije. Za vreme
+  „Test“, ide levo sa `mr-auto`) — MODAL_FOOTER_V1. Ista forma van modala crta dugmad na mestu. Za vreme
   čuvanja dugme je onemogućeno i prikazuje `Spinner`.
 - **Greška sa servera** se prikazuje u formi kao `<Alert type="error">` sa
   `err.response?.data?.detail`. Backend zato vraća poruke na srpskom, razumljive korisniku.

@@ -6,7 +6,7 @@ import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
 import {
-  StatusBadge, Modal, ConfirmDialog,
+  StatusBadge, Modal, ModalFooter, ConfirmDialog,
   Alert, Spinner, Empty, formatNetSpeed, exportToXlsx, Select, useClosing, useColumnWidths, ColumnResizer, ExpandPanel, COL_SPACER, withSpacer, useRowFocus } from '../../components/ui';
 import { getNetworkDeviceColumns, DEVICE_TYPES, deviceTypeLabel } from '../../utils/networkDeviceColumns';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -206,12 +206,12 @@ const DeviceForm = memo(function DeviceForm({ deviceRef, tenantId, locations, on
       </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <ModalFooter>
         <button className="btn btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? <Spinner size={14} /> : (isEdit ? t('common.saveChanges') : t('network.add'))}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }, () => true);

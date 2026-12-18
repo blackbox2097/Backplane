@@ -4,7 +4,7 @@ import { Plus, Edit, Trash2, BookOpen, Play, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Modal, ConfirmDialog, Alert, Spinner, Empty, Table, Select } from '../../components/ui';
+import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table, Select } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import { dateLocale } from '../../i18n';
 
@@ -60,12 +60,12 @@ function ScriptForm({ script, tenantId, onSave, onClose }) {
         <textarea className="input font-mono text-xs h-56 resize-y" value={form.content}
           onChange={e => setForm(f => ({ ...f, content: e.target.value }))}
           placeholder="#!/bin/bash&#10;echo 'Hello'" /></div>
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? <Spinner size={14} /> : (isEdit ? t('common.save') : t('scripts.form.add'))}
         </button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }

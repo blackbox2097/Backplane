@@ -5,7 +5,7 @@ import {
   AlertTriangle, Loader2, KeyRound
 } from 'lucide-react';
 import api from '../../services/api';
-import { Modal, Alert, Spinner, ConfirmDialog, Badge } from '../../components/ui';
+import { Modal, ModalFooter, Alert, Spinner, ConfirmDialog, Badge } from '../../components/ui';
 import { Trans, useTranslation } from 'react-i18next';   // I18N_V1
 
 function formatSize(bytes) {
@@ -64,12 +64,12 @@ function PassphraseModal({ isSet, onClose, onDone }) {
           </div>
         </div>
         {p2 && p1 !== p2 && <p className="text-xs text-red-400">{t('admin.backup.pwMismatch')}</p>}
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalFooter>
           <button className="btn-secondary" onClick={onClose} disabled={saving}>{t('common.cancel')}</button>
           <button className="btn-primary" onClick={save} disabled={!valid || saving}>
             {saving ? <Spinner size={14} /> : t('common.save')}
           </button>
-        </div>
+        </ModalFooter>
       </div>
     </Modal>
   );
@@ -173,12 +173,12 @@ function RestoreModal({ backup, onClose, onDone }) {
               placeholder="RESTORE" autoComplete="off" />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <ModalFooter>
             <button className="btn-secondary" onClick={onClose} disabled={restoring}>{t('common.cancel')}</button>
             <button className="btn-danger" onClick={handleRestore} disabled={confirmText !== 'RESTORE' || (needsPass && !passphrase) || restoring}>
               {restoring ? <Spinner size={14} /> : t('admin.backup.restoreBtn')}
             </button>
-          </div>
+          </ModalFooter>
         </div>
       )}
     </Modal>

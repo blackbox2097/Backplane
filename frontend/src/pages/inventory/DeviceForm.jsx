@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Select, Spinner } from '../../components/ui';
+import { ModalFooter, Alert, Select, Spinner } from '../../components/ui';
 import PurchaseStep, { Steps } from './PurchaseStep';
 import { DATES, KINDS, SPECS, SPEC_FIELDS, STATUSES, SUGGEST } from '../../utils/inventoryKinds';
 
@@ -180,10 +180,10 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
           </div>
         </div>
       </div>
-      <div className="flex justify-end gap-2">
+      <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving}>{saving ? <Spinner size={14} /> : t(isEdit ? 'common.save' : 'inventory.step.next')}</button>
-      </div>
+      </ModalFooter>
     </div>
   );
 }
