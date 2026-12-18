@@ -10,9 +10,11 @@ import base64
 import io
 import json
 import logging
+import os
 import re
 import shlex
 import ssl
+import uuid
 from pathlib import Path
 from urllib.parse import quote
 
@@ -37,7 +39,12 @@ USER = "itventar-sm"
 MIN_VERSION = "0.6.0"          # najstariji ITventar ciji inventar ova verzija Server Managera ume da prikaze
 PERM = "perm_inventory_manage"
 MAX_BODY = 26 * 1024 * 1024
+BACKUP_API = 2                 # najstarija koja ume backup i vracanje odavde
+SELF_API = 3                   # od ove verzije skripta stize uz paket, pa rucna instalacija vise nije potrebna
 PACKAGES = Path(__file__).resolve().parents[3] / "itventar"   # /opt/servermanager/itventar; puni ga itventar/build.py --publish
+
+
+MANUAL = "Na ITventar serveru jednom instaliraj {v} rucno (docker/install.sh); posle toga verzije stizu odavde"
 
 
 class ItvError(Exception):
@@ -74,7 +81,8 @@ class _Remember(paramiko.MissingHostKeyPolicy):
         self.key = f"{key.get_name()} {key.get_base64()}"
 
 
-def _ssh(h: dict, cmd: str, timeout: int, data: bytes | None = None) -> tuple[str, str | None]:
+def _ssh(h: dict, cmd: str, timeout: int, data=None, save: Path | None = None) -> tuple[str, str | None]:
+    """data = bajtovi ili otvoren fajl za ulaz komande. save = izlaz komande ide u taj fajl, a odgovor je tada na stderr."""
     c = paramiko.SSHClient()
     seen = _Remember()
     if h["host_key"]:
@@ -90,13 +98,26 @@ def _ssh(h: dict, cmd: str, timeout: int, data: bytes | None = None) -> tuple[st
         inp, out, err = c.exec_command(cmd, timeout=timeout)
         if data is not None:
             try:
-                inp.write(data)
+                if isinstance(data, bytes):
+                    inp.write(data)
+                else:
+                    while b := data.read(1 << 18):
+                        inp.channel.sendall(b)
                 inp.channel.shutdown_write()
             except TimeoutError:
                 raise
             except OSError:
                 pass      # druga strana je odbila pre kraja; razlog je u odgovoru
-        text = out.read().decode(errors="replace")
+        if save:
+            with open(os.open(save, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+                while b := out.read(1 << 18):
+                    f.write(b)
+            if out.channel.recv_exit_status() == 0:
+                return err.read().decode(errors="replace"), seen.key
+            with open(save, "rb") as f:             # neuspela komanda na izlaz pise samo razlog
+                text = f.read(4096).decode(errors="replace")
+        else:
+            text = out.read().decode(errors="replace")
         if not text.strip():
             text = json.dumps({"ok": False, "error": err.read().decode(errors="replace").strip()[-400:] or "prazan odgovor"})
         return text, seen.key
@@ -112,11 +133,11 @@ def _ssh(h: dict, cmd: str, timeout: int, data: bytes | None = None) -> tuple[st
         c.close()
 
 
-async def ctl(*args: str, timeout: int = 60, data: bytes | None = None) -> dict:
+async def ctl(*args: str, timeout: int = 60, data=None, save: Path | None = None) -> dict:
     h = await host_row()
     if not h["host"]:
         raise ItvError("ITventar server nije podesen")
-    text, key = await asyncio.get_running_loop().run_in_executor(None, _ssh, h, shlex.join(args), timeout, data)
+    text, key = await asyncio.get_running_loop().run_in_executor(None, _ssh, h, shlex.join(args), timeout, data, save)
     try:
         r = json.loads(text.strip().splitlines()[-1])
     except ValueError:
@@ -130,13 +151,21 @@ async def ctl(*args: str, timeout: int = 60, data: bytes | None = None) -> dict:
     return r
 
 
+async def download(dest: Path, *args: str) -> dict:
+    """Komanda ciji je izlaz fajl (export)."""
+    try:
+        return await ctl(*args, timeout=290, save=dest)
+    except ItvError as e:
+        raise ItvError(MANUAL.format(v=(package() or ("",))[0])) if str(e) == "nedozvoljena komanda" else e
+
+
 async def push() -> dict:
     """Salje paket ITventar serveru, koji od njega pravi novu sliku. Klijenti ostaju na svojoj verziji do nadogradnje."""
     p = package()
     if not p:
         raise ItvError("Uz ovaj Server Manager nema paketa ITventara")
-    if not (await ctl("list")).get("hostApi"):      # skripta starija od 0.7.0 ne ume da primi paket
-        raise ItvError(f"Na ITventar serveru jednom instaliraj {p[0]} rucno (docker/install.sh); posle toga verzije stizu odavde")
+    if ((await ctl("list")).get("hostApi") or 0) < SELF_API:
+        raise ItvError(MANUAL.format(v=p[0]))
     return await ctl("install", timeout=290, data=await asyncio.to_thread(p[1].read_bytes))
 
 
@@ -160,10 +189,10 @@ async def _http() -> tuple[str, httpx.AsyncClient]:
     return f"https://{h['host']}:{h['https_port']}", _client[1]
 
 
-async def call(hostname: str, token: str, method: str, path: str, *, user: str = "", edit: bool = False, confirmed: bool = False, headers: dict | None = None, content: bytes | None = None) -> httpx.Response:
+async def call(hostname: str, token: str, method: str, path: str, *, user: str = "", edit: bool = False, confirmed: bool = False, headers: dict | None = None, content: bytes | None = None, timeout=httpx.USE_CLIENT_DEFAULT) -> httpx.Response:
     base, c = await _http()
     try:
-        r = await c.request(method, base + path, content=content, headers={**(headers or {}), "Host": hostname, "Authorization": f"Bearer {token}",
+        r = await c.request(method, base + path, content=content, timeout=timeout, headers={**(headers or {}), "Host": hostname, "Authorization": f"Bearer {token}",
                                                                            "X-Acting-User": quote(user), "X-Can-Edit": "1" if edit else "0", "X-Confirmed": "1" if confirmed else "0"})
     except httpx.HTTPError as e:
         logger.warning(f"ITventar {hostname}: {type(e).__name__} {e}")
@@ -185,45 +214,60 @@ async def info(hostname: str, token: str) -> dict:
     return d
 
 
-async def has_inventory(tid: str) -> bool:
-    return await fetchval("""SELECT EXISTS (SELECT 1 FROM inv_devices WHERE tenant_id=$1 AND deleted_at IS NULL) OR EXISTS (SELECT 1 FROM inv_parts WHERE tenant_id=$1 AND deleted_at IS NULL)
-                             OR EXISTS (SELECT 1 FROM inv_licenses WHERE tenant_id=$1 AND deleted_at IS NULL) OR EXISTS (SELECT 1 FROM inv_purchases WHERE tenant_id=$1 AND deleted_at IS NULL)""", tid)
+async def access(slug: str) -> tuple[str, str]:
+    """(adresa, token) klijenta: od postojece veze, ili nov token ako klijent jos nije povezan."""
+    old = await fetchrow("SELECT hostname, token FROM itventar_links WHERE slug=$1 LIMIT 1", slug)
+    if old:
+        return old["hostname"], decrypt(old["token"])
+    try:
+        r = await ctl("token", slug)
+    except ItvError as e:
+        raise ItvError("ITventar ovog klijenta je stara verzija -- prvo ga nadogradi") if "invalid choice" in str(e) else e
+    return r["host"], r["token"]
 
 
-async def link(tid: str, slug: str, remote: str | None = None) -> dict:
-    """Vraca {linked} ili {choose: [...]} kad ITventar tog klijenta ima vise firmi."""
+async def companies(slug: str) -> list[dict]:
+    """INVENTORY_FIRMS_V1: firme klijenta i tenant koji svaku vidi."""
+    links = await fetch("SELECT l.tenant_id, l.remote_tenant_id, l.main, t.name, t.color FROM itventar_links l JOIN tenants t ON t.id=l.tenant_id WHERE l.slug=$1", slug)
+    main, own = next((l for l in links if l["main"]), None), {str(l["remote_tenant_id"]): l for l in links if not l["main"]}
+    out = []
+    for f in (await info(*await access(slug)))["firms"]:
+        l = own.get(f["id"]) or main
+        out.append({**f, "tenant": {"id": str(l["tenant_id"]), "name": l["name"], "color": l["color"]} if l else None, "own": f["id"] in own, "first": bool(main) and str(main["remote_tenant_id"]) == f["id"]})
+    return out
+
+
+async def link(tid: str, slug: str, remote: str | None = None, *, user: str = "", lang: str = "sr") -> dict:
+    """Prvi tenant klijenta dobija sve njegove firme (main); svaki sledeci samo izabranu firmu (remote). Ako tenant vec ima inventar,
+    prvo ga prenosi (itventar_transfer.py). Vraca {linked, moved} ili {choose: [...]} kad treba izabrati firmu u koju ide prenos."""
+    from app.services import itventar_transfer as move      # ono koristi ovaj modul
     if not await fetchval("SELECT 1 FROM tenants WHERE id=$1", tid):
         raise ItvError("Tenant nije pronadjen")
     if await fetchval("SELECT 1 FROM itventar_links WHERE tenant_id=$1", tid):
         raise ItvError("Tenant je vec povezan sa ITventarom")
-    if await has_inventory(tid):
-        raise ItvError("Tenant vec ima inventar u Server Manageru -- prenos postojeceg inventara jos nije podrzan")
-    old = await fetchrow("SELECT hostname, token FROM itventar_links WHERE slug=$1 LIMIT 1", slug)
-    if old:                       # drugi tenant istog klijenta: isti pristup
-        hostname, token = old["hostname"], decrypt(old["token"])
-    else:
-        try:
-            r = await ctl("token", slug)
-        except ItvError as e:
-            raise ItvError("ITventar ovog klijenta je stara verzija -- prvo ga nadogradi") if "invalid choice" in str(e) else e
-        hostname, token = r["host"], r["token"]
-    firms = (await info(hostname, token))["firms"]
-    taken = {str(r["remote_tenant_id"]) for r in await fetch("SELECT remote_tenant_id FROM itventar_links WHERE slug=$1", slug)}
-    free = [f for f in firms if f["id"] not in taken]
+    hostname, token = await access(slug)
+    d = await info(hostname, token)
+    links = await fetch("SELECT remote_tenant_id, main FROM itventar_links WHERE slug=$1", slug)
+    main = not any(l["main"] for l in links)
+    taken = {str(l["remote_tenant_id"]) for l in links}
+    free = [f for f in d["firms"] if f["id"] not in taken]
     if not free:
         raise ItvError("Sve firme ovog klijenta su vec povezane")
-    if not remote and len(free) > 1:
+    if not remote and len(free) > 1 and (not main or await move.has_inventory(tid)):
         return {"choose": free}
     pick = next((f for f in free if f["id"] == (remote or free[0]["id"])), None)
-    if not pick:
+    if not pick or (not main and not remote):
         raise ItvError("Firma nije pronadjena u ITventaru")
-    await execute("INSERT INTO itventar_links (tenant_id, slug, hostname, remote_tenant_id, token) VALUES ($1,$2,$3,$4,$5)", tid, slug, hostname, pick["id"], encrypt(token))
-    return {"linked": pick}
+    moved = await move.connect(tid, slug, hostname, token, pick["id"], d["version"], user, lang, main)
+    for (x,) in [(tid,), *await fetch("SELECT tenant_id FROM itventar_links WHERE slug=$1 AND tenant_id<>$2", slug, tid)]:
+        create_bg_task(ws_manager.broadcast("inventory", {"tenantId": str(x)}, tenant_id=str(x)))
+    return {"linked": pick, "moved": moved, "main": main}
 
 
 class ItventarForward:
     """ASGI sloj ispred aplikacije: inventar povezanog tenanta ide u ITventar, sve ostalo prolazi nedirnuto."""
-    PATH = re.compile(r"/api/tenants/([0-9a-fA-F-]{36})/inventory(/.*)?")
+    # /firms/<id> = firma klijenta (INVENTORY_FIRMS_V1); bez toga firma koja se prva otvara
+    PATH = re.compile(r"/api/tenants/([0-9a-fA-F-]{36})(?:/firms/([0-9a-fA-F-]{36}))?/inventory(/.*)?")
     # ITventar je dostupan sa interneta: sve osim podataka i PDF-a se odbija, da HTML ne bi dospeo u sesiju Server Managera
     TYPES = {"application/json", "application/pdf"}
     KEEP = ("content-type", "content-disposition", "cache-control", "x-content-type-options")
@@ -243,24 +287,46 @@ class ItventarForward:
             return await self.app(scope, receive, send)
         req = Request(scope, receive)
         try:
-            res = await self.forward(req, m[1], m[2] or "", row)
+            res = await self.forward(req, m[1], (m[2] or "").lower(), m[3] or "", row)
         except HTTPException as e:
             res = JSONResponse({"detail": translate(e.detail, lang_of(req))}, e.status_code)
         except ItvError as e:         # ne 502/503: to frontend cita kao pad samog Server Managera
             res = JSONResponse({"detail": translate(str(e), lang_of(req))}, 424)
         await res(scope, receive, send)
 
-    async def forward(self, req: Request, tid: str, rest: str, row) -> Response:
+    async def owner(self, slug: str, firm: str):
+        """Tenant koji vidi tu firmu: onaj kome je dodeljena, inace glavni tenant klijenta."""
+        return await fetchval("SELECT tenant_id FROM itventar_links WHERE slug=$1 AND (main OR remote_tenant_id=$2) ORDER BY main LIMIT 1", slug, firm)
+
+    async def may_edit(self, tid, user) -> bool:
+        try:
+            await check_tenant_perm(str(tid), user, PERM)
+            return True
+        except HTTPException:
+            return False
+
+    async def firms(self, tid: str, user, row) -> Response:
+        """Firme koje ovaj tenant vidi (mine), i ostale u koje korisnik sme da prenosi."""
+        out = []
+        for f in (await info(row["hostname"], decrypt(row["token"])))["firms"]:
+            o = await self.owner(row["slug"], f["id"])
+            mine, edit = str(o) == tid.lower(), o is not None and await self.may_edit(o, user)
+            if mine or edit:
+                out.append({"id": f["id"], "name": f["name"], "mine": mine, "edit": edit, "first": f["id"] == str(row["remote_tenant_id"])})
+        return JSONResponse(out, headers={"X-ITventar": row["hostname"]})
+
+    async def forward(self, req: Request, tid: str, firm: str, rest: str, row) -> Response:
         kind, _, token = req.headers.get("authorization", "").partition(" ")
         if kind.lower() != "bearer" or not token:
             raise HTTPException(403, "Not authenticated")
         user = await get_current_user(HTTPAuthorizationCredentials(scheme=kind, credentials=token))
         await check_tenant_perm(tid, user)
-        try:
-            await check_tenant_perm(tid, user, PERM)
-            edit = True
-        except HTTPException:
-            edit = False
+        edit = await self.may_edit(tid, user)
+        if rest == "/firms" and req.method == "GET":
+            return await self.firms(tid, user, row)
+        if firm and firm != str(row["remote_tenant_id"]) and str(await self.owner(row["slug"], firm)) != tid.lower():
+            raise HTTPException(403, "Nemate pristup ovoj firmi")
+        firm = firm or str(row["remote_tenant_id"])
         body = bytearray()
         async for part in req.stream():
             body += part
@@ -275,9 +341,19 @@ class ItventarForward:
                 raise HTTPException(400, "Lozinka tvog naloga nije ispravna")
             await confirm_admin(user, password if isinstance(password, str) else "")
             confirmed, body = True, json.dumps(data).encode()
+        others = []
+        if rest == "/move" and req.method == "POST":     # i u firmi u koju se prenosi korisnik mora da ima dozvolu
+            try:
+                to = str(uuid.UUID(str(json.loads(bytes(body)).get("to"))))
+            except (ValueError, AttributeError, TypeError):
+                raise HTTPException(400, "Izaberi drugu firmu")
+            o = await self.owner(row["slug"], to)
+            if not o or not await self.may_edit(o, user):
+                raise HTTPException(403, "Nemate dozvolu za izmene u toj firmi")
+            others = [str(o)]
         raw = req.scope.get("raw_path", b"").split(b"?")[0].decode("latin-1")
         tail = raw.split("/inventory", 1)[1] if "/inventory" in raw else quote(rest)
-        path = f"/api/tenants/{row['remote_tenant_id']}/inventory{tail}" + (f"?{req.url.query}" if req.url.query else "")
+        path = f"/api/tenants/{firm}/inventory{tail}" + (f"?{req.url.query}" if req.url.query else "")
         r = await call(row["hostname"], decrypt(row["token"]), req.method, path, user=user["username"], edit=edit, confirmed=confirmed, content=bytes(body) or None,
                        headers={k: req.headers[k] for k in ("content-type", "accept-language", "x-file-name") if k in req.headers})
         if r.status_code in (404, 405) and r.text in ('{"detail":"Not Found"}', '{"detail":"Method Not Allowed"}'):   # ruta ne postoji
@@ -285,5 +361,6 @@ class ItventarForward:
         if r.content and r.headers.get("content-type", "").split(";")[0].strip().lower() not in self.TYPES:
             raise ItvError("ITventar je vratio neocekivan odgovor")
         if req.method != "GET" and r.is_success and req.query_params.get("check") != "true":
-            create_bg_task(ws_manager.broadcast("inventory", {"tenantId": tid}, tenant_id=tid))
+            for x in {tid, *others}:
+                create_bg_task(ws_manager.broadcast("inventory", {"tenantId": x}, tenant_id=x))
         return Response(r.content, r.status_code, headers={**{k: r.headers[k] for k in self.KEEP if k in r.headers}, "X-ITventar": row["hostname"]})

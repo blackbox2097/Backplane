@@ -78,6 +78,23 @@ CREATE TABLE IF NOT EXISTS app_policy (
 );
 INSERT INTO app_policy DEFAULT VALUES ON CONFLICT DO NOTHING;
 
+-- INVENTORY_TRANSFER_V1 (0.9.0): prijem inventara iz Server Managera. transfers = poslednji uspeo prenos po firmi (name =
+-- koji inventar), transfer_parts = primljeni delovi do zavrsetka.
+CREATE TABLE IF NOT EXISTS transfers (
+    tenant_id  UUID        PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    name       TEXT        NOT NULL,
+    counts     JSONB       NOT NULL,
+    at         TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS transfer_parts (
+    tenant_id  UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    seq        INTEGER     NOT NULL,
+    tbl        TEXT        NOT NULL,
+    rows       TEXT        NOT NULL,
+    at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (tenant_id, seq)
+);
+
 CREATE TABLE IF NOT EXISTS audit_log (
     id             BIGSERIAL   PRIMARY KEY,
     occurred_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),

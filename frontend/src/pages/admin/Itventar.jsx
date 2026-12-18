@@ -1,7 +1,8 @@
 // src/pages/admin/Itventar.jsx -- ITVENTAR_HOST_V1 (17.12.2026): ITventar server i klijenti na njemu
 import React, { useCallback, useEffect, useState } from 'react';
-import { Archive, ArrowUpCircle, ClipboardList, CloudUpload, Copy, DatabaseBackup, KeyRound, Link2, Play, Plus, RefreshCw, Settings, Square, Unlink } from 'lucide-react';
+import { ArrowUpCircle, Building2, ClipboardList, CloudUpload, Copy, DatabaseBackup, KeyRound, Link2, Play, Plus, RefreshCw, Settings, Square, Trash2, Unlink } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
 
@@ -77,6 +78,7 @@ function Secret({ r, npmPort, onClose }) {
   return (
     <div className="space-y-4">
       {r.host && <Alert type="success" message={t('itventar.created', { name: r.name })} />}
+      {r.moved && <Alert type="success" message={t('itventar.moved', { items: items(t, r.moved) })} />}
       {r.linkError && <Alert type="error" message={`${t('itventar.linkFailed')} ${r.linkError}`} />}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
         {r.host && <><dt className="text-gray-500">{t('itventar.address')}</dt><dd className="text-gray-200">{r.host}</dd></>}
@@ -95,6 +97,13 @@ function Secret({ r, npmPort, onClose }) {
       <ModalFooter><button className="btn-primary" onClick={onClose}>{t('common.close')}</button></ModalFooter>
     </div>
   );
+}
+
+// INVENTORY_TRANSFER_V1: sta ce biti preneto, odnosno sta je preneto
+const items = (t, inv) => Object.entries(inv || {}).filter(([, n]) => n > 0).map(([k, n]) => t(`itventar.items.${k}`, { count: n })).join(', ');
+function MoveNote({ tenant }) {
+  const { t } = useTranslation();
+  return tenant?.inventory ? <Alert type="info" message={t('itventar.moveNote', { items: items(t, tenant.inventory) })} /> : null;
 }
 
 function NewForm({ tenants, domain, onDone, onClose }) {
@@ -127,6 +136,7 @@ function NewForm({ tenants, domain, onDone, onClose }) {
         <p className="text-xs text-gray-500 mt-1">{t('itventar.subdomainHint')}</p>
       </div>
       <div><label className="label">{t('itventar.adminUser')}</label><input className="input" maxLength={50} value={f.admin} onChange={e => setF({ ...f, admin: e.target.value })} /></div>
+      <MoveNote tenant={tenants.find(x => x.id === f.tenantId)} />
       {busy && <p className="text-xs text-gray-500">{t('itventar.creating')}</p>}
       <ModalFooter>
         <button className="btn-secondary" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
@@ -141,13 +151,14 @@ function LinkForm({ firm, tenants, onDone, onClose }) {
   const [tenantId, setTenantId] = useState('');
   const [choose, setChoose] = useState(null);
   const [firmId, setFirmId] = useState('');
+  const tn = tenants.find(x => x.id === tenantId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const save = async () => {
     setBusy(true); setError('');
     try {
       const { data } = await api.post(`/admin/itventar/firms/${firm.slug}/link`, { tenantId, firmId: firmId || null }, LONG);
-      if (data.choose) { setChoose(data.choose); setBusy(false); } else onDone();
+      if (data.choose) { setChoose(data.choose); setBusy(false); } else onDone(data.moved);
     } catch (e) { setError(e.response?.data?.detail || t('common.error')); setBusy(false); }
   };
   return (
@@ -160,13 +171,94 @@ function LinkForm({ firm, tenants, onDone, onClose }) {
           <option value="">—</option>{tenants.filter(x => !x.slug).map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
         </Select>
       </div>
+      <MoveNote tenant={tn} />
+      {busy && tn?.inventory && <p className="text-xs text-gray-500">{t('itventar.moving')}</p>}
       {choose && <div>
         <label className="label">{t('itventar.chooseFirm')}</label>
         <Select className="input" value={firmId} onChange={e => setFirmId(e.target.value)}><option value="">—</option>{choose.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
       </div>}
       <ModalFooter>
-        <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
-        <button className="btn-primary" disabled={busy || !tenantId || (choose && !firmId)} onClick={save}>{busy ? <Spinner size={14} /> : t('itventar.link')}</button>
+        <button className="btn-secondary" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
+        <button className="btn-primary" disabled={busy || !tenantId || (choose && !firmId)} onClick={save}>{busy ? <Spinner size={14} /> : t(tn?.inventory ? 'itventar.moveLink' : 'itventar.link')}</button>
+      </ModalFooter>
+    </div>
+  );
+}
+
+// INVENTORY_FIRMS_V1: firme povezanog klijenta. Glavni tenant vidi sve; firma moze da se dodeli i tenantu kome pripada.
+function Companies({ firm, tenants, onChanged, onUnlink }) {
+  const { t } = useTranslation();
+  const [list, setList] = useState(null);
+  const [give, setGive] = useState(null);       // { id, tenantId }
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+  const load = useCallback(() => api.get(`/admin/itventar/firms/${firm.slug}/companies`, LONG).then(r => setList(r.data), e => { setList([]); setMsg({ type: 'error', message: e.response?.data?.detail || t('common.error') }); }), [firm.slug, t]);
+  useEffect(() => { load(); }, [load]);
+  const run = async (fn) => {
+    setBusy(true); setMsg(null);
+    try { const r = await fn(); setGive(null); if (r?.data?.moved) setMsg({ type: 'success', message: t('itventar.moved', { items: items(t, r.data.moved) }) }); await load(); onChanged(); } catch (e) { setMsg({ type: 'error', message: e.response?.data?.detail || t('common.error') }); }
+    setBusy(false);
+  };
+  const free = tenants.filter(x => !x.slug);
+  const main = tenants.find(x => x.slug === firm.slug && x.main);
+  return (
+    <div className="space-y-3">
+      {msg && <Alert {...msg} />}
+      <p className="text-sm text-gray-400">{main ? t('itventar.firms.hint', { tenant: main.name }) : t('itventar.firms.noMain')}</p>
+      {!list ? <Spinner size={18} className="text-brand-500" /> : (
+        <div className="border border-gray-800 rounded-lg divide-y divide-gray-800/60">
+          {list.map(f => (
+            <div key={f.id} className="px-3 py-2.5 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0"><div className="text-sm text-gray-200">{f.name}</div>{f.devices != null && <div className="text-xs text-gray-500">{t('itventar.items.devices', { count: f.devices })}</div>}</div>
+                <div className="flex items-center gap-2 text-sm text-gray-400">
+                  {f.tenant ? <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: f.tenant.color }} />{f.tenant.name}</span> : <span className="text-yellow-400">{t('itventar.firms.nobody')}</span>}
+                  {f.own ? <button className="btn-secondary py-1 text-xs" disabled={busy} onClick={() => run(() => api.delete(`/admin/itventar/links/${f.tenant.id}`))}>{t('itventar.firms.back')}</button>
+                    : !f.first && <button className="btn-secondary py-1 text-xs" disabled={busy || !free.length} onClick={() => setGive(give?.id === f.id ? null : { id: f.id, tenantId: '' })}>{t('itventar.firms.give')}</button>}
+                </div>
+              </div>
+              {give?.id === f.id && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    <Select className="input flex-1" value={give.tenantId} onChange={e => setGive({ ...give, tenantId: e.target.value })}><option value="">{t('itventar.firms.pick')}</option>{free.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
+                    <button className="btn-primary" disabled={busy || !give.tenantId} onClick={() => run(() => api.post(`/admin/itventar/firms/${firm.slug}/link`, { tenantId: give.tenantId, firmId: f.id }, LONG))}>{busy ? <Spinner size={14} /> : t('itventar.firms.giveBtn')}</button>
+                  </div>
+                  <MoveNote tenant={free.find(x => x.id === give.tenantId)} />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {main && <ModalFooter><button className="btn-secondary" disabled={busy} onClick={() => onUnlink(main)}><Unlink size={14} /> {t('itventar.unlink')}</button></ModalFooter>}
+    </div>
+  );
+}
+
+// ITVENTAR_DELETE_V1: klijent ili stavka arhive; potvrda je upisano ime
+function DeleteForm({ slug, name, tenants, onDone, onClose }) {
+  const { t } = useTranslation();
+  const base = slug.split('_')[0];
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const go = async () => {
+    setBusy(true); setError('');
+    try { onDone((await api.post(`/admin/itventar/firms/${slug}/delete`, { confirm: text }, LONG)).data); } catch (e) { setError(e.response?.data?.detail || t('common.error')); setBusy(false); }
+  };
+  const ready = text.trim() === base;
+  return (
+    <div className="space-y-4" onKeyDown={e => { if (e.key === 'Enter' && ready && !busy) go(); }}>
+      {error && <Alert type="error" message={`${t('itventar.del.failed')} ${error}`} />}
+      <p className="text-sm text-gray-300">{t(slug === base ? 'itventar.del.text' : 'itventar.del.textArchive', { name })}</p>
+      {tenants.length > 0 && <p className="text-sm text-yellow-400">{t('itventar.del.tenants', { names: tenants.map(x => x.name).join(', ') })}</p>}
+      <p className="text-sm text-gray-400">{t('itventar.del.backup')}</p>
+      <div><label className="label">{t('itventar.del.type', { slug: base })}</label>
+        <input className="input" autoFocus autoComplete="off" spellCheck={false} value={text} onChange={e => setText(e.target.value)} /></div>
+      {busy && <p className="text-xs text-gray-500">{t('itventar.del.busy')}</p>}
+      <ModalFooter>
+        <button className="btn-secondary" disabled={busy} onClick={onClose}>{t('common.cancel')}</button>
+        <button className="btn-danger" disabled={busy || !ready} onClick={go}>{busy ? <Spinner size={14} /> : t('itventar.del.btn')}</button>
       </ModalFooter>
     </div>
   );
@@ -206,6 +298,7 @@ export default function Itventar() {
   const outdated = (list?.firms || []).filter(f => older(f.version, list.installed));
   // ITVENTAR_PUSH_V1: verzija napravljena uz ovaj Server Manager, a nije na ITventar serveru
   const fresh = list && data?.available && older(list.installed, data.available) ? data.available : null;
+  const manual = list && (list.hostApi || 0) < data.hostApi;      // i skripta na ITventar serveru je stara; ona se ne menja odavde
   const update = async () => {
     setBusy({ _server: 'update' }); setNote(''); setError('');
     try { await api.post('/admin/itventar/update', null, LONG); } catch (e) {
@@ -219,6 +312,12 @@ export default function Itventar() {
   const upgradeAll = async () => { for (const f of outdated) if (!await act(f.slug, 'upgrade')) break; };   // prva greska zaustavlja ostale
   const unlink = async (tn) => { try { await api.delete(`/admin/itventar/links/${tn.id}`); } catch (e) { setError(e.response?.data?.detail || t('common.error')); } load(); };
 
+  const dropOriginal = async (tn) => {
+    setNote('');
+    try { await api.delete(`/admin/itventar/links/${tn.id}/original`); setNote(t('itventar.done.original', { tenant: tn.name })); } catch (e) { await load(); setError(e.response?.data?.detail || t('common.error')); return; }
+    load();
+  };
+
   if (!data) return error ? <Alert type="error" message={error} /> : <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>;
   const linked = (slug) => data.tenants.filter(x => x.slug === slug);
   const anyBusy = Object.keys(busy).length > 0;
@@ -226,22 +325,22 @@ export default function Itventar() {
     { key: 'name', label: t('itventar.client'), render: f => <div><div className="text-gray-200">{f.name}</div><div className="text-xs text-gray-500">{f.host}</div></div> },
     { key: 'state', label: t('itventar.state'), render: f => (busy[f.slug] ? <span className="inline-flex items-center gap-2 text-sm text-gray-400"><Spinner size={13} />{t(`itventar.busy.${busy[f.slug]}`)}</span> : <Badge color={STATE[f.state] || 'gray'}>{t(`itventar.states.${f.state.replace(' ', '_')}`)}</Badge>) },
     { key: 'tenant', label: t('itventar.tenant'), sortable: false, render: f => (linked(f.slug).length ? linked(f.slug).map(x => (
-      <div key={x.id} className="flex items-center gap-1.5 text-sm"><span className="w-2.5 h-2.5 rounded-full" style={{ background: x.color }} />{x.name}
-        <button className="btn-ghost py-0.5 px-1.5" title={t('itventar.unlink')} onClick={() => setAsk({ action: 'unlink', firm: f, tenant: x })}><Unlink size={12} /></button></div>
+      <div key={x.id} className="flex items-center gap-1.5 text-sm"><span className="w-2.5 h-2.5 rounded-full" style={{ background: x.color }} />{x.name}{!x.main && <span className="text-xs text-gray-600">{t('itventar.firms.single')}</span>}
+        <button className="btn-ghost py-0.5 px-1.5" title={t('itventar.unlink')} onClick={() => setAsk({ action: x.inventory ? 'unlinkOriginal' : 'unlink', firm: f, tenant: x })}><Unlink size={12} /></button></div>
     )) : <span className="text-gray-600">—</span>) },
     { key: 'version', label: t('itventar.version'), render: f => <span className={older(f.version, data.minVersion) ? 'text-red-400' : older(f.version, list.installed) ? 'text-yellow-400' : ''}>{f.version}</span> },
     { key: 'size', label: t('itventar.size'), render: f => `${Math.max(1, Math.round(f.size / 1048576))} MB` },
-    { key: 'lastBackup', label: t('itventar.lastBackup'), render: f => when(f.lastBackup) || <span className="text-yellow-400">{t('itventar.never')}</span> },
+    { key: 'lastBackup', label: t('itventar.lastBackup'), render: f => (data.backups[f.slug] ? <span className={data.backupProblems[f.slug] || data.backupProblems['*'] ? 'text-red-400' : ''} title={data.backupProblems[f.slug] || data.backupProblems['*']}>{when(data.backups[f.slug])}</span> : <span className="text-yellow-400">{t('itventar.never')}</span>) },
     { key: 'actions', label: '', sortable: false, render: f => {
       const b = (action, Icon, onClick, cls = '') => <button className={`btn-ghost py-1 px-2 disabled:opacity-30 ${cls}`} disabled={anyBusy} title={t(`itventar.act.${action}`)} onClick={onClick}><Icon size={14} /></button>;
       return (
         <div className="flex justify-end">
           {older(f.version, list.installed) && b('upgrade', ArrowUpCircle, () => setAsk({ action: 'upgrade', firm: f }), 'text-yellow-400')}
           {f.state === 'ugasen' ? b('start', Play, () => act(f.slug, 'start')) : b('stop', Square, () => setAsk({ action: 'stop', firm: f }))}
-          {b('link', Link2, () => setModal({ kind: 'link', firm: f }))}
-          {b('backup', DatabaseBackup, () => act(f.slug, 'backup'))}
+          {b(linked(f.slug).length ? 'firms' : 'link', linked(f.slug).length ? Building2 : Link2, () => setModal({ kind: linked(f.slug).some(x => x.main) ? 'firms' : 'link', firm: f }))}
+          {(list.hostApi || 0) >= 2 && b('backup', DatabaseBackup, () => act(f.slug, 'backup'))}
           {b('password', KeyRound, () => setAsk({ action: 'password', firm: f }))}
-          {b('archive', Archive, () => setAsk({ action: 'archive', firm: f }), 'text-red-500 hover:text-red-400')}
+          {!manual && b('delete', Trash2, () => setModal({ kind: 'delete', slug: f.slug, name: f.name }), 'text-red-500 hover:text-red-400')}
         </div>
       );
     } },
@@ -255,17 +354,18 @@ export default function Itventar() {
           <h1 className="text-lg font-semibold text-gray-100">{t('itventar.title')}</h1>
           <p className="text-sm text-gray-500">{list ? `${t('itventar.count', { count: list.firms.length })} · ${t('itventar.installed', { version: list.installed })}` : t('itventar.subtitle')}</p>
         </div>
-        <div className="flex gap-2">
-          {fresh && list.hostApi && <button className="btn-primary" disabled={anyBusy} onClick={() => setAsk({ action: 'update' })}>{busy._server ? <Spinner size={14} /> : <CloudUpload size={15} />} {t(busy._server ? 'itventar.busy.update' : 'itventar.update', { version: fresh })}</button>}
+        <div className="flex flex-wrap justify-end gap-2">
+          {fresh && !manual && <button className="btn-primary" disabled={anyBusy} onClick={() => setAsk({ action: 'update' })}>{busy._server ? <Spinner size={14} /> : <CloudUpload size={15} />} {t(busy._server ? 'itventar.busy.update' : 'itventar.update', { version: fresh })}</button>}
           {outdated.length > 0 && <button className="btn-secondary" disabled={anyBusy} onClick={() => setAsk({ action: 'upgradeAll' })}><ArrowUpCircle size={15} /> {t('itventar.upgradeAll', { n: outdated.length })}</button>}
           {data.host && <button className="btn-secondary" title={t('itventar.refresh')} onClick={load}><RefreshCw size={15} /></button>}
           <button className="btn-secondary" title={t('itventar.settings')} onClick={() => setModal({ kind: 'host' })}><Settings size={15} /></button>
+          {data.host && <Link className="btn-secondary" to="/admin/backup?tab=itventar"><DatabaseBackup size={15} /> {t('itvBackup.open')}</Link>}
           {list && <button className="btn-primary" disabled={anyBusy} onClick={() => setModal({ kind: 'new' })}><Plus size={15} /> {t('itventar.new')}</button>}
         </div>
       </div>
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
       {note && <Alert type="success" message={note} onClose={() => setNote('')} />}
-      {fresh && !list.hostApi && <Alert type="info" message={t('itventar.firstManual', { version: fresh })} />}
+      {manual && data.available && <Alert type="info" message={t('itventar.firstManual', { version: data.available })} />}
       {!data.host || (!data.connected && !list) ? (
         <div className="card max-w-3xl"><HostForm data={data} onDone={load} /></div>
       ) : !list ? (!error && <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>) : list.firms.length === 0 ? (
@@ -273,19 +373,42 @@ export default function Itventar() {
       ) : (
         <div className="card p-0 overflow-hidden"><Table resizeKey="itventar" columns={columns} rows={list.firms.map(f => ({ ...f, id: f.slug }))} /></div>
       )}
-      {list?.archived?.length > 0 && <p className="text-xs text-gray-600">{t('itventar.archived')}: {list.archived.join(', ')}</p>}
+      {list && data.tenants.filter(x => x.slug && x.inventory).map(x => (
+        <div key={x.id} className="card flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-72">
+            <div className="text-sm text-gray-200">{t('itventar.oldCopy.title', { tenant: x.name })}</div>
+            <p className="text-sm text-gray-500 mt-0.5">{t('itventar.oldCopy.text', { when: new Date(x.linkedAt).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'numeric', year: 'numeric' }), items: items(t, x.inventory) })}</p>
+          </div>
+          <button className="btn-secondary" disabled={anyBusy} onClick={() => setAsk({ action: 'original', tenant: x })}><Trash2 size={14} /> {t('itventar.oldCopy.delete')}</button>
+        </div>
+      ))}
+      {list?.archived?.length > 0 && (
+        <div className="card space-y-1.5">
+          <div className="text-sm text-gray-400">{t('itventar.archived')}</div>
+          {list.archived.map(a => (
+            <div key={a} className="flex items-center justify-between gap-2 text-sm text-gray-300">{a}
+              {!manual && <button className="btn-ghost py-1 px-2 text-red-500 hover:text-red-400" disabled={anyBusy} title={t('itventar.act.delete')} onClick={() => setModal({ kind: 'delete', slug: a, name: a })}><Trash2 size={14} /></button>}</div>
+          ))}
+        </div>
+      )}
 
       <Modal open={modal?.kind === 'host'} onClose={() => setModal(null)} size="xl" title={t('itventar.settings')}>{modal?.kind === 'host' && <HostForm data={data} onDone={load} />}</Modal>
       <Modal open={modal?.kind === 'new'} onClose={() => setModal(null)} title={t('itventar.new')}>
         {modal?.kind === 'new' && <NewForm tenants={data.tenants} domain={list?.domain || 'itventar.rs'} onClose={() => setModal(null)} onDone={r => { setModal({ kind: 'secret', r }); load(); }} />}
       </Modal>
       <Modal open={modal?.kind === 'link'} onClose={() => setModal(null)} title={modal?.firm ? `${t('itventar.link')}: ${modal.firm.name}` : ''}>
-        {modal?.kind === 'link' && <LinkForm firm={modal.firm} tenants={data.tenants} onClose={() => setModal(null)} onDone={() => { setModal(null); load(); }} />}
+        {modal?.kind === 'link' && <LinkForm firm={modal.firm} tenants={data.tenants} onClose={() => setModal(null)} onDone={(moved) => { setModal(null); if (moved) setNote(t('itventar.moved', { items: items(t, moved) })); load(); }} />}
+      </Modal>
+      <Modal open={modal?.kind === 'firms'} onClose={() => setModal(null)} size="lg" title={modal?.firm ? t('itventar.firms.title', { name: modal.firm.name }) : ''}>
+        {modal?.kind === 'firms' && <Companies firm={modal.firm} tenants={data.tenants} onChanged={load} onUnlink={x => { setModal(null); setAsk({ action: x.inventory ? 'unlinkOriginal' : 'unlink', firm: modal.firm, tenant: x }); }} />}
+      </Modal>
+      <Modal open={modal?.kind === 'delete'} onClose={() => setModal(null)} title={modal?.kind === 'delete' ? t('itventar.del.title', { name: modal.name }) : ''}>
+        {modal?.kind === 'delete' && <DeleteForm slug={modal.slug} name={modal.name} tenants={linked(modal.slug)} onClose={() => setModal(null)} onDone={() => { setNote(t('itventar.del.done', { name: modal.name })); setModal(null); load(); }} />}
       </Modal>
       <Modal open={modal?.kind === 'secret'} onClose={() => setModal(null)} title={t('itventar.access')}>{modal?.kind === 'secret' && <Secret r={modal.r} npmPort={npm} onClose={() => setModal(null)} />}</Modal>
-      <ConfirmDialog open={!!ask} danger={['archive', 'stop'].includes(ask?.action)} title={ask ? t(`itventar.ask.${ask.action}.title`) : ''}
-        message={ask ? t(`itventar.ask.${ask.action}.msg`, { name: ask.firm?.name, tenant: ask.tenant?.name, version: ask.action === 'update' ? fresh : list?.installed, n: ask.action === 'update' ? list?.firms.length : outdated.length }) : ''}
-        onCancel={() => setAsk(null)} onConfirm={() => { const a = ask; setAsk(null); if (a.action === 'unlink') unlink(a.tenant); else if (a.action === 'update') update(); else if (a.action === 'upgradeAll') upgradeAll(); else act(a.firm.slug, a.action); }} />
+      <ConfirmDialog open={!!ask} danger={['stop', 'original'].includes(ask?.action)} title={ask ? t(`itventar.ask.${ask.action}.title`) : ''}
+        message={ask ? t(`itventar.ask.${ask.action}.msg`, { name: ask.firm?.name, tenant: ask.tenant?.name, items: items(t, ask.tenant?.inventory), version: ask.action === 'update' ? fresh : list?.installed, n: ask.action === 'update' ? list?.firms.length : outdated.length }) : ''}
+        onCancel={() => setAsk(null)} onConfirm={() => { const a = ask; setAsk(null); if (a.action.startsWith('unlink')) unlink(a.tenant); else if (a.action === 'original') dropOriginal(a.tenant); else if (a.action === 'update') update(); else if (a.action === 'upgradeAll') upgradeAll(); else act(a.firm.slug, a.action); }} />
     </div>
   );
 }

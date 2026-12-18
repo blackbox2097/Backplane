@@ -1786,6 +1786,14 @@ ALTER TABLE inv_devices DROP CONSTRAINT IF EXISTS inv_devices_kind_check;
 ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_kind_check CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS', 'SW', 'RT', 'FW', 'AP', 'NT'));
 -- oznake vrsta u ID-u koje se razlikuju od podrazumevanih, npr. {"LT": "NB"}
 ALTER TABLE inv_company ADD COLUMN IF NOT EXISTS codes JSONB NOT NULL DEFAULT '{}';
+
+-- ── INVENTORY_FIRMS_V1 (18.12.2026): prenos iz firme u firmu (services/inventory_firms.py) ──
+-- Stari zapis ostaje kao status 'moved' (licenca: moved_out); moved_firm = druga firma, moved_peer = zapis u njoj.
+ALTER TABLE inv_devices  ADD COLUMN IF NOT EXISTS moved_firm TEXT, ADD COLUMN IF NOT EXISTS moved_on DATE, ADD COLUMN IF NOT EXISTS moved_peer UUID;
+ALTER TABLE inv_licenses ADD COLUMN IF NOT EXISTS moved_firm TEXT, ADD COLUMN IF NOT EXISTS moved_on DATE, ADD COLUMN IF NOT EXISTS moved_peer UUID,
+                         ADD COLUMN IF NOT EXISTS moved_out BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE inv_devices DROP CONSTRAINT IF EXISTS inv_devices_status_check;
+ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_status_check CHECK (status IN ('assigned', 'free', 'service', 'retired', 'moved'));
 -- <<< INVENTAR
 
 -- ── ITVENTAR_HOST_V1 (17.12.2026): ITventar server (Docker) i tenanti ciji inventar vodi ITventar ──
@@ -1809,4 +1817,32 @@ CREATE TABLE IF NOT EXISTS itventar_links (
     created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (slug, remote_tenant_id)
 );
+-- INVENTORY_FIRMS_V1 (18.12.2026): main = tenant vidi sve firme klijenta osim onih dodeljenih drugim tenantima (ostali redovi:
+-- jedna firma = remote_tenant_id; kod main je to firma koja se prva otvara). Postojece veze: najstarija po klijentu postaje main.
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'itventar_links' AND column_name = 'main') THEN
+        ALTER TABLE itventar_links ADD COLUMN main BOOLEAN NOT NULL DEFAULT FALSE;
+        UPDATE itventar_links l SET main = TRUE WHERE tenant_id = (SELECT tenant_id FROM itventar_links x WHERE x.slug = l.slug ORDER BY created_at, tenant_id LIMIT 1);
+    END IF;
+END $$;
+CREATE UNIQUE INDEX IF NOT EXISTS itventar_links_one_main ON itventar_links (slug) WHERE main;
 GRANT SELECT, INSERT, UPDATE, DELETE ON itventar_host, itventar_links TO servermanager;
+
+-- INVENTORY_TRANSFER_V1 (18.12.2026): inventar povezanog tenanta vodi ITventar, pa se original ovde vise ne menja. Okidac ide posle
+-- trg_*_rev (redosled po imenu), koji ceka bravu prenosa; tako i izmena zapoceta tokom prenosa vidi vezu. Promene koje pravi sama
+-- baza (brisanje tenanta) prolaze.
+CREATE OR REPLACE FUNCTION inv_linked() RETURNS trigger AS $$
+BEGIN
+    IF pg_trigger_depth() = 1 AND EXISTS (SELECT 1 FROM itventar_links WHERE tenant_id = NEW.tenant_id) THEN
+        RAISE EXCEPTION 'itventar_linked';
+    END IF;
+    RETURN NEW;
+END $$ LANGUAGE plpgsql;
+DO $$
+DECLARE t TEXT;
+BEGIN
+    FOREACH t IN ARRAY ARRAY['inv_refs', 'inv_devices', 'inv_assignments', 'inv_documents', 'inv_company', 'inv_parts', 'inv_part_moves', 'inv_licenses', 'inv_license_assignments', 'inv_purchases', 'inv_purchase_files'] LOOP
+        EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_zz_linked ON %I', t, t);
+        EXECUTE format('CREATE TRIGGER trg_%s_zz_linked BEFORE INSERT OR UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION inv_linked()', t, t);
+    END LOOP;
+END $$;

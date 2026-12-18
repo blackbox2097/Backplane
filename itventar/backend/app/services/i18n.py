@@ -5,6 +5,14 @@ from app.services.inventory_messages import EXACT as _INV, PATTERNS as _INV_P
 
 EXACT = {
     **_INV,
+    # -- prenos iz Server Managera
+    "ITventar ovog klijenta je stara verzija -- prvo ga nadogradi": ("ITventar ovog klijenta je stara verzija — prvo ga nadogradi", "This client's ITventar is an old version — upgrade it first"),
+    "Firma u ITventaru vec ima podatke -- prenos je moguc samo u praznu firmu": ("Firma u ITventaru već ima podatke — prenos je moguć samo u praznu firmu", "The company in ITventar already has data — the transfer is only possible into an empty company"),
+    "Neispravan prenos": (None, "Invalid transfer"),
+    "Prenos nije potpun -- pokreni ga ponovo": ("Prenos nije potpun — pokreni ga ponovo", "The transfer is incomplete — run it again"),
+    "Preneti podaci se ne slazu sa originalom -- nista nije upisano": ("Preneti podaci se ne slažu sa originalom — ništa nije upisano", "The transferred data does not match the original — nothing was written"),
+    "Ovaj inventar vec postoji u drugoj firmi istog ITventara": ("Ovaj inventar već postoji u drugoj firmi istog ITventara", "This inventory already exists in another company of the same ITventar"),
+    "Prenos nije uspeo -- nista nije upisano": ("Prenos nije uspeo — ništa nije upisano", "The transfer failed — nothing was written"),
     "Prijava je istekla": (None, "The session has expired"),
     "Pogresno korisnicko ime ili lozinka": ("Pogrešno korisničko ime ili lozinka", "Wrong username or password"),
     "Previse neuspesnih pokusaja. Pokusaj ponovo za 15 minuta.":

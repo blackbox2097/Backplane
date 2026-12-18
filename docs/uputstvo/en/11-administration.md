@@ -97,3 +97,20 @@ Models are added as definitions in the application code (`backend/app/device_mod
 device has no matching model, tell the application administrator, with the device model and a
 picture of the front panel. Model names in the library are written as the model definitions have
 them (some passive models have Serbian names).
+
+### ITventar clients
+
+The second part of the **Backup** page, shown when an ITventar server is set up. Client backups are stored in Server Manager, so they remain
+usable even if the ITventar server is lost.
+
+- **Automatic**, every night after 2:30; the last 14 per client are kept. If the third attempt (half an hour apart) also fails, an email is
+  sent to superadmins with an email address, or, if there are none, to the alert recipients of the linked tenant.
+- **Manual**: **Backup now** here, or on the ITventar page (10 are kept).
+- **Restore** replaces all data of the client, including users and passwords, and asks for your account password. The current state is saved
+  first, marked "before restore" (5 are kept), and the link to Server Manager is renewed automatically.
+- **A client that is not on the server** (archived, or a new ITventar server) is created again from the backup, at the same address, and
+  linked to the tenant it was linked to. For a new server: install ITventar, enter its address on the ITventar page, then restore the clients
+  one by one.
+- A file can be **downloaded** and **uploaded**. Restoring on another Server Manager installation needs the backup password that was valid when
+  the backup was created.
+- A backup from a newer ITventar version cannot be restored until the client is upgraded.

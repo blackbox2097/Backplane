@@ -4,8 +4,10 @@ import {
   Database, Download, Trash2, Upload, RotateCcw,
   AlertTriangle, Loader2, KeyRound
 } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
 import { Modal, ModalFooter, Alert, Spinner, ConfirmDialog, Badge } from '../../components/ui';
+import ItventarBackups from './ItventarBackups';
 import { Trans, useTranslation } from 'react-i18next';   // I18N_V1
 
 function formatSize(bytes) {
@@ -185,7 +187,7 @@ function RestoreModal({ backup, onClose, onDone }) {
   );
 }
 
-export default function Backup() {
+function ServerBackups() {
   const { t } = useTranslation();   // I18N_V1
   const [backups, setBackups] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -274,14 +276,7 @@ export default function Backup() {
   };
 
   return (
-    <div className="space-y-4 max-w-2xl">
-      <div>
-        <h1 className="text-lg font-semibold text-gray-100 flex items-center gap-2">
-          <Database size={18} /> {t('admin.backup.title')}
-        </h1>
-        <p className="text-sm text-gray-500">{t('admin.backup.subtitle')}</p>
-      </div>
-
+    <div className="space-y-4">
       {error   && <Alert type="error"   message={error}   onClose={() => setError('')} />}
       {success && <Alert type="success" message={success} onClose={() => setSuccess('')} />}
 
@@ -391,6 +386,31 @@ export default function Backup() {
         onConfirm={() => handleDelete(delConfirm.filename)}
         onCancel={() => setDelConfirm(null)}
       />
+    </div>
+  );
+}
+
+// ITVENTAR_BACKUP_V1: drugi deo strane su backup-i ITventar klijenata (samo kad je ITventar server podesen ili postoje fajlovi)
+export default function Backup() {
+  const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const [itv, setItv] = useState(false);
+  useEffect(() => { api.get('/admin/itventar').then(r => setItv(!!r.data.host || Object.keys(r.data.backups || {}).length > 0), () => {}); }, []);
+  const tab = itv && params.get('tab') === 'itventar' ? 'itventar' : 'sm';
+  return (
+    <div className="space-y-4 max-w-2xl">
+      <div>
+        <h1 className="text-lg font-semibold text-gray-100 flex items-center gap-2">
+          <Database size={18} /> {t('admin.backup.title')}
+        </h1>
+        <p className="text-sm text-gray-500">{t(tab === 'sm' ? 'admin.backup.subtitle' : 'itvBackup.subtitle')}</p>
+      </div>
+      {itv && (
+        <div className="flex gap-2">
+          {['sm', 'itventar'].map(x => <button key={x} className={`${tab === x ? 'btn-primary' : 'btn-secondary'} py-1.5`} onClick={() => setParams(x === 'sm' ? {} : { tab: x }, { replace: true })}>{t(`itvBackup.tab.${x}`)}</button>)}
+        </div>
+      )}
+      {tab === 'sm' ? <ServerBackups /> : <ItventarBackups />}
     </div>
   );
 }

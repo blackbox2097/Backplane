@@ -1,6 +1,7 @@
 # app/routers/inventory.py -- INVENTORY_V1 (16.12.2026): inventar opreme (pravila su u services/inventory.py)
 import asyncio
 import json
+import uuid
 from urllib.parse import quote, unquote
 from datetime import date
 
@@ -9,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from app.database import get_pool, fetch
-from app.services import inventory as inv, inventory_docs as docs, inventory_licenses as lic, inventory_parts as parts, inventory_purchases as buy
+from app.services import inventory as inv, inventory_docs as docs, inventory_firms as firms, inventory_licenses as lic, inventory_parts as parts, inventory_purchases as buy
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, confirm_admin, get_current_user
 from app.services.bgtasks import create_bg_task
@@ -161,6 +162,23 @@ async def delete_device(tid: str, did: str, req: Request, baseRev: int | None = 
         await c.execute("UPDATE inv_license_assignments SET released_on=GREATEST(CURRENT_DATE, assigned_on), updated_at=NOW() WHERE device_id=$1 AND released_on IS NULL", did)
     await _log("inventory.delete", tid, req, user, did, name=_title(d), holder=d["holder"])
     return {"ok": True}
+
+
+@router.post("/move")
+async def move_to_firm(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    """INVENTORY_FIRMS_V1: prenos u drugu firmu; potrebna je dozvola za izmene u obe. body: to, devices, licenses, parts."""
+    try:
+        to = str(uuid.UUID(str(body.get("to"))))
+    except ValueError:
+        raise HTTPException(400, "Izaberi drugu firmu")
+    await check_tenant_perm(tid, user, PERM)
+    await check_tenant_perm(to, user, PERM)
+    async with _tx() as c:
+        r = await firms.move(c, tid, to, body, user.get("username"))
+    names = ", ".join(r["items"][:20]) + (" …" if len(r["items"]) > 20 else "")
+    await _log("inventory.move_out", tid, req, user, None, name=f"{names} → {r['to']}")
+    await _log("inventory.move_in", to, req, user, None, name=f"{names} ← {r['from']}")
+    return r
 
 
 @router.post("/import")

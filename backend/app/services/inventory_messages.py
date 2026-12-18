@@ -1,6 +1,12 @@
 # app/services/inventory_messages.py -- prevodi poruka inventara (srpski sa kvacicama, engleski)
 # Zajednicki za Server Manager i ITventar (itventar/shared.txt). Oblik je isti kao u services/i18n.py.
 EXACT: dict[str, tuple[str | None, str]] = {
+    # -- prenos iz firme u firmu (INVENTORY_FIRMS_V1)
+    "Uredjaj je prenet u drugu firmu i vise se ne menja": ("Uređaj je prenet u drugu firmu i više se ne menja", "The device was transferred to another company and can no longer be changed"),
+    "Licenca je preneta u drugu firmu i vise se ne menja": ("Licenca je preneta u drugu firmu i više se ne menja", "The license was transferred to another company and can no longer be changed"),
+    "Izaberi drugu firmu": (None, "Choose another company"),
+    "Izaberi sta se prenosi": ("Izaberi šta se prenosi", "Choose what to transfer"),
+    "Previse stavki odjednom": ("Previše stavki odjednom", "Too many items at once"),
     "Uredjaj nije pronadjen": ("Uređaj nije pronađen", "Device not found"),
     "Naziv je obavezan": (None, "The name is required"),
     "Tekst je predugacak": ("Tekst je predugačak", "The text is too long"),
@@ -69,6 +75,8 @@ PATTERNS = [
     (r"Isti fajl je vec sacuvan uz nabavku (.+)", "Isti fajl je već sačuvan uz nabavku {0}", "The same file is already saved with the purchase {0}"),
     (r"Na stanju je samo (\d+)", "Na stanju je samo {0}", "Only {0} in stock"),
     # INVENTORY_DOCS_V1
+    (r"Uredjaj (.+) nije slobodan -- prvo ga razduzi", "Uređaj {0} nije slobodan — prvo ga razduži", "Device {0} is not free — return it first"),
+    (r"Licenca (.+) ima zauzeta mesta -- prvo ih oslobodi", "Licenca {0} ima zauzeta mesta — prvo ih oslobodi", "License {0} has seats in use — release them first"),
     (r"Uredjaj (.+) je otpisan", "Uređaj {0} je otpisan", "Device {0} is retired"),
     (r"Uredjaj (.+) je zaduzen na drugog korisnika -- prvo ga razduzi", "Uređaj {0} je zadužen na drugog korisnika — prvo ga razduži", "Device {0} is assigned to another user — return it first"),
     (r"Uredjaj (.+) nije zaduzen na ovog korisnika", "Uređaj {0} nije zadužen na ovog korisnika", "Device {0} is not assigned to this user"),

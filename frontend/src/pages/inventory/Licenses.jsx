@@ -1,6 +1,6 @@
 // src/pages/inventory/Licenses.jsx -- INVENTORY_LICENSES_V1 (17.12.2026): licence za softver
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, Eye, EyeOff, KeyRound, Pencil, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
+import { ArrowRightLeft, Copy, Eye, EyeOff, KeyRound, Pencil, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
@@ -222,7 +222,7 @@ function AssignForm({ base, lic, devices, refs, onSave, onClose }) {
 }
 
 // form: null | { lic? } -- otvara je i dugme "Dodaj licencu" iz zaglavlja stranice
-export default function Licenses({ base, rows, all, purchases, refs, devices, Holder, canManage, reload, form, setForm, onError, addButton }) {
+export default function Licenses({ base, rows, all, purchases, refs, devices, Holder, canManage, reload, form, setForm, onError, onMove, addButton }) {
   const { t } = useTranslation();
   const [assign, setAssign] = useState(null);
   const [del, setDel] = useState(null);
@@ -235,7 +235,7 @@ export default function Licenses({ base, rows, all, purchases, refs, devices, Ho
     if (err) onError(err);
   };
   const columns = [
-    { key: 'name', label: t('inventory.f.name'), render: l => <div><div>{l.name}</div>{l.manufacturer && <div className="text-xs text-gray-500">{l.manufacturer}</div>}</div> },
+    { key: 'name', label: t('inventory.f.name'), render: l => <div><div className={l.movedOut ? 'text-gray-500' : ''}>{l.name}</div>{l.movedFirm && <div className="text-xs text-gray-500">{t(l.movedOut ? 'inventory.firm.licTo' : 'inventory.firm.licFrom', { firm: l.movedFirm, day: fmtDay(l.movedOn) })}</div>}{l.manufacturer && <div className="text-xs text-gray-500">{l.manufacturer}</div>}</div> },
     { key: 'used', label: t('inventory.lic.seatsCol'), render: l => { const v = l.seats == null ? l.used : `${l.used} / ${l.seats}`; return isOver(l) ? <Badge color="red">{v}</Badge> : v; } },
     { key: 'vendor', label: t('inventory.f.vendor'), render: l => l.vendor || DASH },
     { key: 'purchasedOn', label: t('inventory.f.purchasedOn'), render: l => fmtDay(l.purchasedOn) || DASH },
@@ -244,8 +244,9 @@ export default function Licenses({ base, rows, all, purchases, refs, devices, Ho
     )) },
     ...(canManage ? [{ key: 'actions', label: '', sortable: false, render: l => (
       <div className="flex justify-end">
-        <button className="btn-ghost py-1 px-2" title={t('inventory.lic.assign')} onClick={() => setAssign(l)}><UserPlus size={14} /></button>
-        <button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setForm({ lic: l })}><Pencil size={14} /></button>
+        {!l.movedOut && <><button className="btn-ghost py-1 px-2" title={t('inventory.lic.assign')} onClick={() => setAssign(l)}><UserPlus size={14} /></button>
+        {onMove && <button className="btn-ghost py-1 px-2" title={t('inventory.firm.move')} onClick={() => onMove(l)}><ArrowRightLeft size={14} /></button>}
+        <button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setForm({ lic: l })}><Pencil size={14} /></button></>}
         <button className="btn-ghost py-1 px-2 text-red-500 hover:text-red-400" title={t('common.delete')} onClick={() => setDel(l)}><Trash2 size={14} /></button>
       </div>
     ) }] : []),

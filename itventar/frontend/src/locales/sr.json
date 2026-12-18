@@ -129,6 +129,9 @@
       "policy": {
         "mfa_on": "Dva koraka obavezna za sve",
         "mfa_off": "Dva koraka nisu obavezna za sve"
+      },
+      "inventory": {
+        "transfer": "Inventar preuzet iz Server Managera"
       }
     }
   },

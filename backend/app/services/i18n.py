@@ -31,7 +31,23 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "ITventar ovog klijenta je ugasen ili se jos pokrece": ("ITventar ovog klijenta je ugašen ili se još pokreće", "This client's ITventar is stopped or still starting"),
     "ITventar ovog klijenta je stara verzija -- prvo ga nadogradi": ("ITventar ovog klijenta je stara verzija — prvo ga nadogradi", "This client's ITventar is an old version — upgrade it first"),
     "Tenant je vec povezan sa ITventarom": ("Tenant je već povezan sa ITventarom", "The tenant is already linked to ITventar"),
-    "Tenant vec ima inventar u Server Manageru -- prenos postojeceg inventara jos nije podrzan": ("Tenant već ima inventar u Server Manageru — prenos postojećeg inventara još nije podržan", "The tenant already has an inventory in Server Manager — transferring an existing inventory is not supported yet"),
+    # ITVENTAR_DELETE_V1, INVENTORY_FIRMS_V1
+    "Upisano ime se ne poklapa": (None, "The name you typed does not match"),
+    "Klijent vise ne postoji na ITventar serveru": ("Klijent više ne postoji na ITventar serveru", "The client no longer exists on the ITventar server"),
+    "Nemate pristup ovoj firmi": (None, "You do not have access to this company"),
+    "Nemate dozvolu za izmene u toj firmi": (None, "You are not allowed to make changes in that company"),
+    "Firma nije pronadjena": ("Firma nije pronađena", "Company not found"),
+    # ITVENTAR_BACKUP_V1
+    "Backup fajl nije ispravan": (None, "The backup file is not valid"),
+    "Backup sa ITventar servera nije potpun": (None, "The backup from the ITventar server is incomplete"),
+    "Backup sa ITventar servera nije stigao ceo": (None, "The backup from the ITventar server did not arrive completely"),
+    "Ovaj backup je sa druge instalacije i ne sadrzi njen kljuc, pa ne moze da se vrati ovde": ("Ovaj backup je sa druge instalacije i ne sadrži njen ključ, pa ne može da se vrati ovde", "This backup comes from another installation and does not contain its key, so it cannot be restored here"),
+    "Upisi backup lozinku koja je vazila kad je backup napravljen": ("Upiši backup lozinku koja je važila kad je backup napravljen", "Enter the backup password that was valid when the backup was created"),
+    # INVENTORY_TRANSFER_V1
+    "ITventar nema potvrdu ovog prenosa -- stara kopija nije obrisana": ("ITventar nema potvrdu ovog prenosa — stara kopija nije obrisana", "ITventar has no record of this transfer — the old copy was not deleted"),
+    "Inventar se upravo menja -- probaj ponovo za koji trenutak": ("Inventar se upravo menja — probaj ponovo za koji trenutak", "The inventory is being changed right now — try again in a moment"),
+    "Inventar je u medjuvremenu prebacen u ITventar -- osvezi stranicu": ("Inventar je u međuvremenu prebačen u ITventar — osveži stranicu", "The inventory has been moved to ITventar in the meantime — refresh the page"),
+    "Tenant nije povezan sa ITventarom": (None, "The tenant is not linked to ITventar"),
     "Sve firme ovog klijenta su vec povezane": ("Sve firme ovog klijenta su već povezane", "All companies of this client are already linked"),
     "Firma nije pronadjena u ITventaru": ("Firma nije pronađena u ITventaru", "Company not found in ITventar"),
     "Nepoznata greska na ITventar serveru": ("Nepoznata greška na ITventar serveru", "Unknown error on the ITventar server"),
@@ -290,6 +306,9 @@ WORDS: dict[str, tuple[str | None, str]] = {
 # poruke sa promenljivim delom: regex nad srpskom porukom -> (srpski sablon, engleski sablon)
 # {0}, {1}... su grupe iz regexa; {w0} je grupa 0 prevedena preko WORDS
 _P = [
+    (r"Na ITventar serveru jednom instaliraj (.*) rucno \(docker/install\.sh\); posle toga verzije stizu odavde", "Na ITventar serveru jednom instaliraj {0} ručno (docker/install.sh); posle toga verzije stižu odavde", "Install {0} manually once on the ITventar server (docker/install.sh); after that, versions arrive from here"),
+    (r"Backup nije sacuvan u Server Manageru: (.+)", "Backup nije sačuvan u Server Manageru: {0}", "The backup was not saved in Server Manager: {0}"),
+    (r"backup je iz novije verzije \((.+)\) nego sto je ovde \((.+)\) -- prvo nadogradi", "Backup je iz novije verzije ({0}) nego što je na ITventar serveru ({1}) — prvo nadogradi", "The backup is from a newer version ({0}) than the one on the ITventar server ({1}) — upgrade first"),
     (r"Lanac bi napravio petlju: (.+)", "Lanac bi napravio petlju: {0}", "The chain would form a loop: {0}"),
     (r"Lanac moze imati najvise (\d+) pravila", "Lanac može imati najviše {0} pravila", "A chain can have at most {0} rules"),
     (r"Pravila iza ovog u lancu koriste resurs dogadjaja, prvo izmeni njih: (.+)", "Pravila iza ovog u lancu koriste resurs događaja, prvo izmeni njih: {0}", "Rules after this one in the chain use the event resource, change them first: {0}"),

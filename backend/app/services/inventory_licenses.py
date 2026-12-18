@@ -13,6 +13,7 @@ TEXTS = {"name": "name", "manufacturer": "manufacturer", "vendor": "vendor", "no
 DATES = {"purchasedOn": "purchased_on", "expiresOn": "expires_on"}
 RENEWAL = ("none", "month", "year")
 FIELDS = (*TEXTS, *DATES, "seats", "renewal")
+MOVED = "Licenca je preneta u drugu firmu i vise se ne menja"
 # LICENSE_RENEWAL_V1: kod automatskog obnavljanja je expires_on bilo koji datum obnavljanja, a nextOn se racuna pri citanju
 # (od pocetnog datuma, pa 31. ostaje 31. i posle februara). Licenca koja se sama obnavlja nikad ne istice: buduca
 # upozorenja smeju da gledaju samo renewal = 'none'.
@@ -24,6 +25,7 @@ SELECT = f"""
            {NEXT} AS "nextOn", s.notes,
            s.key_enc IS NOT NULL AS "hasKey", s.updated_at AS "updatedAt", s.rev,
            s.purchase_id AS "purchaseId", concat_ws(' · ', b.vendor, b.number) AS purchase,
+           s.moved_out AS "movedOut", s.moved_firm AS "movedFirm", s.moved_on AS "movedOn",
            (SELECT COUNT(*) FROM inv_license_assignments a WHERE a.license_id = s.id AND a.released_on IS NULL) AS used
     FROM inv_licenses s LEFT JOIN inv_purchases b ON b.id = s.purchase_id WHERE s.tenant_id = $1 AND s.deleted_at IS NULL"""
 ASSIGNED = """
@@ -51,6 +53,8 @@ async def save(conn, tid: str, data: dict, lid: str | None = None, *, base_rev: 
     old = await get(conn, tid, lid) if lid else None
     if old and base_rev is not None and old["rev"] != base_rev:
         raise inv.Conflict("Licenca je u medjuvremenu promenjena -- otvori je ponovo")
+    if old and old["movedOut"]:
+        raise InvError(MOVED)
     new = {k: (old or {}).get(k) for k in FIELDS}
     for k in FIELDS:
         if k not in data:
@@ -114,6 +118,8 @@ async def assign(conn, tid: str, lid: str, body: dict, username: str | None) -> 
     d = await inv.get(conn, tid, did) if did else None
     if did and not d:
         raise InvError("Uredjaj nije pronadjen")
+    if s["movedOut"] or (d and d["status"] == "moved"):
+        raise InvError(MOVED if s["movedOut"] else inv.MOVED)
     h = inv.normalize({k: body.get(k) for k in ("holder", "holderKind")})
     if not did and not h["holder"]:
         raise InvError("Izaberi uredjaj, osobu ili mesto")

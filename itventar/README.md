@@ -60,10 +60,11 @@ sudo itventar-ctl new pekara --name "Pekara d.o.o."
 | Vraćanje | `sudo itventar-ctl restore pekara <fajl>`; ako klijent ne postoji, pravi se |
 | Nadogradnja | iz Server Managera (Admin → ITventar), ili ručno: instaliraj nov paket, pa `sudo itventar-ctl upgrade pekara`, zatim `--all` |
 | Veza sa Server Managerom | Admin → ITventar u Server Manageru ispisuje komandu `itventar-ctl authorize …`; potreban je pristup portovima 22 i 443 sa adrese Server Managera |
-| Kraj saradnje | `sudo itventar-ctl archive pekara`; trajno brisanje posle toga: `purge pekara --confirm pekara` |
+| Kraj saradnje | Obriši u Server Manageru (čuva poslednji backup), ili `sudo itventar-ctl delete pekara --confirm pekara`; `archive pekara` samo sklanja |
 
 Sve je u `/opt/itventar`: `firme/` (podaci), `backup/` (svake noći u 3:10, čuva se 14) i `arhiva/`. Backup sadrži i ključ za
-šifrovane licence, pa ga čuvaj kao lozinku i kopiraj na drugu mašinu. Nadogradnja pravi backup, a ako ne uspe, vraća
+šifrovane licence, pa ga čuvaj kao lozinku. Ako je povezan Server Manager, on svake noći povlači kopiju i iz njega se vraća
+(Admin → Backup); bez njega kopiraj folder na drugu mašinu. Nadogradnja pravi backup, a ako ne uspe, vraća
 prethodnu verziju.
 
 ### Prijava u dva koraka

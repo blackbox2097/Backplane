@@ -62,6 +62,8 @@ async def lifespan(app: FastAPI):
     start_nas()
     from app.services.notify import start as start_notify_digest
     start_notify_digest()
+    from app.services.itventar_backup import start as start_itventar_backup   # ITVENTAR_BACKUP_V1
+    start_itventar_backup()
     # PATCHING_V1: azuriranja koja rade na serverima -- nastavi pracenje posle restarta
     from app.services.patching import recover as recover_patching
     await recover_patching()
@@ -116,6 +118,17 @@ async def _i18n_validation(request, exc):
         if isinstance(msg, str) and msg.startswith("Value error, "):
             e["msg"] = _tr(msg[len("Value error, "):], lang)
     return await request_validation_exception_handler(request, exc)
+
+
+# INVENTORY_TRANSFER_V1: izmena zapoceta dok se inventar prebacivao u ITventar
+from asyncpg import RaiseError as _RaiseError
+
+
+@app.exception_handler(_RaiseError)
+async def _itventar_linked(request, exc):
+    if "itventar_linked" not in str(exc):
+        raise exc
+    return await _i18n_http_exception(request, _StarletteHTTPException(409, "Inventar je u medjuvremenu prebacen u ITventar -- osvezi stranicu"))
 
 
 import time as _diag_time

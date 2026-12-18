@@ -142,6 +142,8 @@ async def create(conn, tid: str, body: dict, username: str | None) -> dict:
         mine = (d["holder"] or "").lower() == base["holder"].lower() and d["holderKind"] == base["holderKind"]
         it = {**_item(d, c["language"]), "prev": {k: d[k] for k in ("status", "location", "department")}}
         if kind == "issue":
+            if d["status"] == "moved":
+                raise InvError(inv.MOVED)
             if d["status"] == "retired":
                 raise InvError(f"Uredjaj {_label(d)} je otpisan")
             if d["holder"] and not mine:

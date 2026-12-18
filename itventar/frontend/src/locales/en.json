@@ -129,6 +129,9 @@
       "policy": {
         "mfa_on": "Two steps required for everyone",
         "mfa_off": "Two steps not required for everyone"
+      },
+      "inventory": {
+        "transfer": "Inventory received from Server Manager"
       }
     }
   },

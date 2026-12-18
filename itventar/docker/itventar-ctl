@@ -6,9 +6,11 @@
   sudo itventar-ctl stop|start <ime>                      gasenje i paljenje (podaci ostaju)
   sudo itventar-ctl password <ime> [korisnik]             nova lozinka
   sudo itventar-ctl backup <ime>|--all                    backup baze i kljuceva
-  sudo itventar-ctl restore <ime> <fajl>                  vracanje; pravi klijenta ako ne postoji
+  sudo itventar-ctl restore <ime> <fajl>|-                vracanje; pravi klijenta ako ne postoji (- = fajl stize na ulaz)
+  sudo itventar-ctl export <ime> > fajl.tar               backup, pa isti fajl na izlaz (povlaci ga Server Manager)
   sudo itventar-ctl upgrade <ime>|--all                   prelazak na instaliranu verziju
   sudo itventar-ctl install < itventar-X.Y.Z.tgz          nova verzija aplikacije (salje je Server Manager); klijenti se ne diraju
+  sudo itventar-ctl delete <ime> --confirm <ime>          TRAJNO brisanje klijenta ili arhive, sa svim backup-ima na ovom serveru
   sudo itventar-ctl archive <ime>                         sklanjanje klijenta; podaci se cuvaju u arhiva/
   sudo itventar-ctl purge <ime> --confirm <ime>           trajno brisanje ARHIVIRANOG klijenta
   sudo itventar-ctl authorize "<javni kljuc>"             dozvola Server Manageru (komandu daje stranica ITventar)
@@ -18,6 +20,7 @@
 """
 import argparse
 import fcntl
+import hashlib
 import io
 import ipaddress
 import json
@@ -46,11 +49,13 @@ RESERVED = {"www", "mail", "api", "ns1", "ns2"}
 APP_UID = 10001
 SM_USER, SM_HOME = "itventar-sm", Path("/var/lib/itventar-sm")
 SM_PORT = 443                               # HTTPS samo za Server Manager, sopstveni sertifikat
-REMOTE = {"list", "new", "stop", "start", "password", "backup", "upgrade", "archive", "token", "install"}   # bez restore, purge, setup
-# Menja se samo kad nova aplikacija trazi i novu skriptu, compose.yml, Dockerfile ili proxy. To se preko Server Managera
-# namerno ne prenosi (radi kao root): takvo izdanje se jednom instalira rucno, sa docker/install.sh.
-HOST_API = 1
+REMOTE = {"list", "new", "stop", "start", "password", "backup", "upgrade", "archive", "token", "install", "export", "restore", "delete"}   # bez purge, setup; restore samo sa ulaza
+# Povecava se kad izdanje menja bilo sta u docker/ (skriptu, compose.yml, Dockerfile, proxy); samo tada se i to instalira.
+# 2 (0.9.1) = export i restore sa ulaza: backup i vracanje iz Server Managera.
+# 3 (0.10.0) = brisanje klijenta; od nje i skripta stize preko Server Managera: install tada pokrece docker/install.sh paketa.
+HOST_API = 3
 MAX_PACKAGE = 60 * 1024 * 1024
+MAX_BACKUP = 20 * 1024 ** 3
 
 
 class Fail(Exception):
@@ -401,7 +406,8 @@ def remote():
         args = shlex.split(os.environ.get("SSH_ORIGINAL_COMMAND", ""))
     except ValueError:
         args = []
-    if not args or args[0] not in REMOTE:
+    # restore sa putanjom bi preko mreze citao bilo koji fajl ovog servera
+    if not args or args[0] not in REMOTE or (args[0] == "restore" and (len(args) != 3 or args[2] != "-")):
         print(json.dumps({"ok": False, "error": "nedozvoljena komanda"}))
         sys.exit(1)
     os.execv("/usr/bin/sudo", ["sudo", "-n", "/usr/local/sbin/itventar-ctl", "--json", *args])
@@ -468,6 +474,50 @@ def backup(a):
     return each(a, one)
 
 
+def archived(name: str) -> Path | None:
+    p = ARCHIVE / name
+    return p if re.fullmatch(r"[a-z0-9-]+_\d{8}_\d{6}", name) and p.is_dir() else None
+
+
+def delete(a):
+    """Sve o klijentu na ovom serveru, ili jednu arhivu. Server Manager pre toga povuce backup."""
+    if a.confirm != a.slug.split("_")[0]:
+        raise Fail(f"za trajno brisanje dodaj: --confirm {a.slug.split('_')[0]}")
+    old = archived(a.slug)
+    if old:
+        shutil.rmtree(old)
+        return {"slug": a.slug}
+    f = Firm(a.slug).must()
+    detach(f)
+    f.compose("down", "-t", "10")
+    shutil.rmtree(f.dir)
+    if (BACKUPS / f.slug).exists():
+        shutil.rmtree(BACKUPS / f.slug)
+    return {"slug": f.slug}
+
+
+def export(a):
+    """Isto sto i backup, a fajl se posle salje na stdout (main, van brave). Otvoren je odmah, pa ga ciscenje starih ne dira."""
+    old = archived(a.slug)
+    if old:
+        p = max(old.glob("*.arhiva_*.tar"), default=None)
+        if not p:
+            raise Fail(f"u arhivi {a.slug} nema backup-a")
+        return {"slug": a.slug, "file": p.name, "size": p.stat().st_size, "_stream": open(p, "rb")}
+    d = backup(argparse.Namespace(slug=a.slug, all=False))["done"][0]
+    return {**d, "file": Path(d["file"]).name, "_stream": open(d["file"], "rb")}
+
+
+def send(out: dict):
+    f, h = out.pop("_stream"), hashlib.sha256()
+    with f:
+        while b := f.read(1 << 20):
+            h.update(b)
+            sys.stdout.buffer.write(b)
+    sys.stdout.buffer.flush()
+    say(json.dumps({"ok": True, **out, "sha256": h.hexdigest()}, ensure_ascii=False))
+
+
 def upgrade(a):
     to = installed()
 
@@ -520,7 +570,7 @@ def unpack(data: bytes, to: Path) -> tuple[str, int]:
             if rel.as_posix() == "docker/itventar-ctl":
                 x = re.search(rb"^HOST_API = (\d+)$", tar.extractfile(m).read(), re.M)
                 api = int(x.group(1)) if x else 1
-            if parts[1] not in ("backend", "frontend"):
+            if parts[1] not in ("backend", "frontend", "docker"):
                 continue
             dest = to / rel
             dest.parent.mkdir(parents=True, exist_ok=True)
@@ -544,17 +594,21 @@ def install(a):
             to, api = unpack(data, t)
         except (EOFError, tarfile.TarError, zlib.error, OSError) as e:
             raise Fail(f"paket nije citav ({type(e).__name__})")
-        if api > HOST_API:
-            raise Fail(f"verzija {to} trazi i novu skriptu na ovom serveru -- instaliraj taj paket jednom rucno (docker/install.sh)")
         if vtuple(to) <= vtuple(was):
             if to == was:
                 return {"version": was, "before": was, "changed": False}
             raise Fail(f"na serveru je vec novija verzija ({was})")
-        shutil.copyfile(SRC / "Dockerfile", t / "Dockerfile")
+        if api <= HOST_API:
+            shutil.copyfile(SRC / "Dockerfile", t / "Dockerfile")
         for d, ds, fs in os.walk(t):            # umask 077: aplikacija u kontejneru nije root
             os.chmod(d, 0o755)
             for x in fs:
                 os.chmod(Path(d) / x, 0o644)
+        if api > HOST_API:                      # menja se i docker/: isto sto i rucna instalacija, i ova skripta
+            r = subprocess.run(["bash", str(t / "docker/install.sh")], env={**os.environ, "ITVENTAR_LOCKED": "1"}, stdin=subprocess.DEVNULL, capture_output=True, text=True)
+            if r.returncode or "INSTALL OK" not in r.stdout:
+                raise Fail("instalacija nije uspela: " + (r.stderr.strip() or r.stdout.strip())[-500:])
+            return {"version": to, "before": was, "changed": True}
         say(f"Slika itventar:{to}...")
         run("docker", "build", "-q", *os.environ.get("ITVENTAR_BUILD_ARGS", "--pull").split(), "-t", f"itventar:{to}", "-f", t / "Dockerfile", t)
     run("docker", "tag", f"itventar-proxy:{was}", f"itventar-proxy:{to}")   # proxy se ne menja
@@ -569,11 +623,21 @@ def install(a):
 
 def restore(a):
     f, src = Firm(a.slug), Path(a.file)
-    if not src.is_file():
+    if a.file != "-" and not src.is_file():
         raise Fail(f"nema fajla {src}")
     with tempfile.TemporaryDirectory(dir=BASE) as t:
         t, env, meta = Path(t), {}, {}
         dump = t / "baza.dump"
+        if a.file == "-":
+            src, size = t / "ulaz", 0
+            with open(src, "wb") as o:
+                while b := sys.stdin.buffer.read(1 << 20):
+                    size += len(b)
+                    if size > MAX_BACKUP:
+                        raise Fail("backup je prevelik")
+                    o.write(b)
+            if not tarfile.is_tarfile(src):
+                raise Fail("backup nije stigao ceo")
         if tarfile.is_tarfile(src):
             with tarfile.open(src) as tar:
                 for n in ("baza.dump", "firma.json", "kljuc.env"):
@@ -589,6 +653,9 @@ def restore(a):
         else:
             shutil.copyfile(src, dump)      # .dump sa stranice Backup u samoj aplikaciji; kljuc ostaje sadasnji
         fresh = not f.dir.exists()
+        now = installed() if fresh else f.must().env["VERSION"]
+        if meta.get("version") and vtuple(meta["version"]) > vtuple(now):
+            raise Fail(f"backup je iz novije verzije ({meta['version']}) nego sto je ovde ({now}) -- prvo nadogradi")
         if fresh:
             prepare(f, env, {"name": meta.get("name") or f.slug, "admin": meta.get("admin") or "admin"})
         safe = None
@@ -663,27 +730,32 @@ def main():
     s.add_parser("install").set_defaults(fn=install)
     c = s.add_parser("new"); c.add_argument("slug"); c.add_argument("--name", required=True); c.add_argument("--admin", default="admin"); c.set_defaults(fn=new)
     c = s.add_parser("authorize"); c.add_argument("key"); c.set_defaults(fn=authorize)
-    for n, fn in (("stop", stop), ("start", start), ("archive", archive), ("token", token)):
+    for n, fn in (("stop", stop), ("start", start), ("archive", archive), ("token", token), ("export", export)):
         c = s.add_parser(n); c.add_argument("slug"); c.set_defaults(fn=fn)
     for n, fn in (("backup", backup), ("upgrade", upgrade)):
         c = s.add_parser(n); c.add_argument("slug", nargs="?"); c.add_argument("--all", action="store_true"); c.set_defaults(fn=fn)
     c = s.add_parser("password"); c.add_argument("slug"); c.add_argument("user", nargs="?"); c.set_defaults(fn=password)
     c = s.add_parser("restore"); c.add_argument("slug"); c.add_argument("file"); c.set_defaults(fn=restore)
+    c = s.add_parser("delete"); c.add_argument("slug"); c.add_argument("--confirm", default=""); c.set_defaults(fn=delete)
     c = s.add_parser("purge"); c.add_argument("slug"); c.add_argument("--confirm", default=""); c.set_defaults(fn=purge)
     a = p.parse_args()
     if os.geteuid():
         sys.exit("pokreni sa sudo")
+    for k in ("SLUG", "VERSION", "SUBNET", "DB_PASS", "PG_ADMIN_PASS", "JWT_SECRET", "ENCRYPTION_KEY"):
+        os.environ.pop(k, None)                      # docker compose bi ih uzeo ispred .env fajla klijenta
     os.umask(0o077)
     try:
         with open(BASE / ".lock", "w") as lock:
-            if a.cmd != "list":
+            if a.cmd != "list" and not os.environ.get("ITVENTAR_LOCKED"):     # install.sh pokrenut iz install: brava je vec uzeta
                 fcntl.flock(lock, fcntl.LOCK_EX)     # jedna izmena u jednom trenutku
             out = a.fn(a)
     except (Fail, OSError, ValueError, tarfile.TarError) as e:
         if a.json:
             print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
         sys.exit(1 if a.json else f"GRESKA: {e}")
-    if a.json:
+    if "_stream" in out:
+        send(out)
+    elif a.json:
         print(json.dumps({"ok": True, **out}, ensure_ascii=False))
     elif a.cmd == "list":
         print(f"verzija {out['installed']}, domen {out.get('domain')}, port {out.get('port')}, NPM {', '.join(out.get('npm') or []) or 'nije podesen'}")

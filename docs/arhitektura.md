@@ -604,6 +604,25 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   polja koja vrsta nema. Nova vrsta: oba spiska, CHECK u `schema.sql`, prevodi i naziv na dokumentu (`T` u
   `inventory_docs.py`). Oznaka vrste u bazi je stalna, a oznaka u ID-u može da se promeni po tenantu (`inv_company.codes`).
 
+- **Backup ITventar klijenata (ITVENTAR_BACKUP_V1)**, `services/itventar_backup.py`: `itventar-ctl export` šalje tar na stdout, a odgovor sa
+  sha256 na stderr (`_ssh(save=…)`); u Server Manageru postaje `*.itvbak` u `BACKUP_DIR/itventar`, sa ključem klijenta šifrovanim ključem Server
+  Managera i tim ključem zaštićenim backup lozinkom. Vraćanje: `itventar-ctl restore <ime> -` (preko SSH-a samo sa ulaza, nikad putanja), pa
+  nov token, jer je stari deo vraćene baze. `nightly()` ide na pola sata i gleda ko nema današnji fajl, pa preživi restart. `BACKUP_API` i
+  `SELF_API` u `services/itventar.py` su najstarije skripte (`HOST_API` u `itventar-ctl`) koje to umeju.
+
+- **Firme klijenta (INVENTORY_FIRMS_V1)**: `itventar_links.main` = tenant vidi sve firme klijenta osim onih koje imaju svoj red. Firma je deo adrese,
+  `/api/tenants/<tenant>/firms/<firma>/inventory/…`, a `ItventarForward.owner()` proverava da li je sme videti; `/inventory/firms` daje spisak.
+  Prenos je `services/inventory_firms.py`: stari zapis dobija status `moved` (licenca `moved_out`) i `inv.save()` ga odbija, a `moved_peer` povezuje
+  dve strane, pa vraćanje oživljava stari zapis. Dozvolu u ciljnoj firmi proverava ruter, a za povezane tenante `ItventarForward`.
+- **Izmene u `itventar/docker/`**: povećaj `HOST_API` u `itventar-ctl`; tada `install` pokreće `docker/install.sh` iz paketa, pa i skripta stiže iz Server
+  Managera. Bez toga se te izmene ne instaliraju. Server Manager time praktično ima root na ITventar serveru (Ivanova odluka, 18.12.2026).
+
+- **Prenos inventara u ITventar (INVENTORY_TRANSFER_V1)**: šalje `services/itventar_transfer.py`, prima `itventar/backend/app/services/transfer.py`,
+  a redosled tabela i otisak su u deljenom `inventory_transfer.py` (**nova `inv_` tabela mora u `TABLES`**). Redovi idu kao JSON u delovima do
+  8 MB, odlažu se u `transfer_parts`, a `finish` ih upisuje jednom transakcijom i potvrđuje samo ako se otisci svih tabela slažu. UUID-ovi
+  ostaju; menjaju se `tenant_id`, `rev` i `key_enc` (šifruje se ključem ITventara). Dok traje, transakcija drži bravu inventara tenanta. Posle
+  povezivanja okidač `inv_linked` odbija izmene originala. Ime prenosa je `tenant:najveći rev`, pa se isti inventar ne šalje dvaput.
+
 - **ITventar, prijava (LOGIN_MFA_V1)**, `itventar/backend/app/services/mfa.py`: posle lozinke `/auth/login` vraća pristup ili `{mfa, challenge}`;
   challenge (10 min, vezan za heš lozinke) važi samo za `/auth/login/*`. Svaki pokušaj se upisuje u `login_attempts` **pre** provere, pa
   ni istovremeni zahtevi ne prelaze granicu. TOTP tajna je šifrovana, rezervni kodovi su heširani, isti kod ne prolazi dvaput. Promene

@@ -1,5 +1,20 @@
 # Promene — ITventar
 
+## [0.10.0]
+
+- Više firmi: prikaz „Sve firme“ i prenos slobodnih uređaja, rezervnih delova i licenci iz firme u firmu. U staroj ostaje zapis sa istorijom.
+- Docker: `itventar-ctl delete` trajno briše klijenta. **Poslednja ručna instalacija**: od ove verzije i izmene u `docker/` stižu iz Server Managera.
+
+## [0.9.1]
+
+- Docker: backup klijenta može da povuče i vrati Server Manager (`itventar-ctl export` i `restore <ime> -`). **Menja se i skripta na serveru, pa
+  se ova verzija instalira ručno** (`docker/install.sh`).
+- Backup iz novije verzije se odbija umesto da se vrati u stariju aplikaciju.
+
+## [0.9.0]
+
+- Prima ceo postojeći inventar iz Server Managera pri povezivanju, sa istorijom, dokumentima, ključevima licenci i računima.
+
 ## [0.8.0]
 
 - Prijava u dva koraka: uz lozinku i kod iz aplikacije na telefonu, sa 10 rezervnih kodova. Administratoru je obavezna i podešava je

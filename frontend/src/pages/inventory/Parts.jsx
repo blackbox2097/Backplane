@@ -1,6 +1,6 @@
 // src/pages/inventory/Parts.jsx -- INVENTORY_PARTS_V1 (17.12.2026): rezervni delovi po kolicini
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowUpFromLine, Package, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ArrowRightLeft, ArrowUpFromLine, Package, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
@@ -164,7 +164,7 @@ function MoveForm({ base, part, start, devices, purchases, reload, onSave, onClo
 }
 
 // form: null | { part? } -- otvara je i dugme "Dodaj deo" iz zaglavlja stranice
-export default function Parts({ base, rows, parts, purchases, refs, devices, canManage, reload, form, setForm, onError, addButton }) {
+export default function Parts({ base, rows, parts, purchases, refs, devices, canManage, reload, form, setForm, onError, onMove, addButton }) {
   const { t } = useTranslation();
   const [mv, setMv] = useState(null);     // { part, kind }
   const [del, setDel] = useState(null);
@@ -187,6 +187,7 @@ export default function Parts({ base, rows, parts, purchases, refs, devices, can
       <div className="flex justify-end">
         <button className="btn-ghost py-1 px-2" title={t('inventory.part.kind.in')} onClick={() => setMv({ part: p, kind: 'in' })}><ArrowDownToLine size={14} /></button>
         <button className="btn-ghost py-1 px-2 disabled:opacity-30" disabled={!p.quantity} title={t('inventory.part.kind.out')} onClick={() => setMv({ part: p, kind: 'out' })}><ArrowUpFromLine size={14} /></button>
+        {onMove && <button className="btn-ghost py-1 px-2 disabled:opacity-30" disabled={!p.quantity} title={t('inventory.firm.move')} onClick={() => onMove(p)}><ArrowRightLeft size={14} /></button>}
         <button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setForm({ part: p })}><Pencil size={14} /></button>
         <button className="btn-ghost py-1 px-2 text-red-500 hover:text-red-400" title={t('common.delete')} onClick={() => setDel(p)}><Trash2 size={14} /></button>
       </div>

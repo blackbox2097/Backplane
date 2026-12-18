@@ -8,6 +8,7 @@ const EMPTY = { user: null, accessToken: null, refreshToken: null, tenants: [], 
 
 const useAuthStore = create(persist((set, get) => ({
   ...EMPTY,
+  multiFirm: true,      // deljena strana Inventar: firme su tenants, a ne spisak sa /inventory/firms (Server Manager)
 
   // odgovor prijave: pristup, ili { mfa, challenge } kad treba i drugi korak (pages/Login.jsx)
   signIn: (data) => {

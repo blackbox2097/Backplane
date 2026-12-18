@@ -93,8 +93,10 @@ async def move(conn, tid: str, pid: str, body: dict, username: str | None) -> tu
     if note and len(note) > 200:
         raise InvError("Tekst je predugacak")
     did = body.get("deviceId") or None if kind == "out" else None
-    if did and not await inv.get(conn, tid, did):
-        raise InvError("Uredjaj nije pronadjen")
+    if did:
+        d = await inv.get(conn, tid, did)
+        if not d or d["status"] == "moved":
+            raise InvError(inv.MOVED if d else "Uredjaj nije pronadjen")
     bid = body.get("purchaseId") or None if kind == "in" else None
     if bid:
         await buy.get(conn, tid, bid)

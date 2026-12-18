@@ -20,7 +20,7 @@ the first connection; if it changes later, the connection stops. After reinstall
 - **New client**: name, subdomain and administrator. If you choose a tenant, it is linked right away. The password is shown only
   once, together with the details for the NPM entry. The subdomain cannot be changed later.
 - **Stop / Start**: the data stays.
-- **Back up now**: in addition to the nightly backup, which runs on the ITventar server itself (3:10, 14 are kept).
+- **Backup now**: a copy of the client is stored in Server Manager. It is also created automatically every night; see [Backup](11-administration.md#itventar-clients).
 - **Update to …**: shown when a new Server Manager version came with a newer ITventar. One click sends the version to the ITventar
   server and then upgrades all clients, one by one. The first error stops the rest.
 - **Upgrade**: shown when a newer version is installed on the server. A backup is made first, and the previous version is restored
@@ -32,8 +32,10 @@ the first connection; if it changes later, the connection stops. After reinstall
   from Server Manager.
 - **Wrong attempts**: after 5 from one address, the account is blocked from that address for 15 minutes; after 20, the whole address is.
   Others at the same address work normally until 20 is reached.
-- **Archive**: the application is put away, and the data stays in the archive on the ITventar server. Restoring from a backup and
-  permanent deletion are done only on that server (`itventar-ctl restore`, `purge`).
+- **Delete**: permanently deletes the client from the ITventar server (application, database and the backups there), after you type its name.
+  A final backup is created first and stored in Server Manager; if it fails, nothing is deleted. The client can be created again from it
+  (Admin → Backup).
+- **Companies**: the client's companies and the tenant that sees each one; see [Several companies](#several-companies).
 
 ## Inventory of a linked tenant
 
@@ -41,8 +43,34 @@ The **Inventory** tab of a linked tenant works directly on the client's ITventar
 is no copy: a change is visible on both sides right away, and the client sees your changes in the log marked “(Server Manager)”.
 Operator permissions apply as before.
 
-- A tenant that already has an inventory in Server Manager cannot be linked yet.
 - If the client's ITventar is stopped, that tenant's inventory is not available; the rest of Server Manager works normally.
-- **Unlink** deletes nothing in ITventar. The tenant's inventory in Server Manager is empty afterwards.
+- **Unlink** deletes nothing in ITventar. That tenant's inventory in Server Manager is empty afterwards; if it was transferred and the original
+  was not deleted, the original from the day of the transfer is shown again.
+
+### Several companies
+
+One tenant is linked to the whole client. When the client adds another company, it appears by itself in the company selector on the Inventory tab.
+
+- **All companies** shows the devices of all companies in one list; a click opens the device in its company.
+- **Transfer** moves free devices (and those in service), spare parts by quantity, and licenses without seats in use to another company of the
+  same client. A "transferred" record stays in the old company, with the history, documents and invoice, and can no longer be changed; find it
+  with the status filter. If the device returns later, the same record continues. If the asset ID is taken in the new company, a new one is
+  assigned. Permission to make changes is needed in both.
+- If a company has its own tenant, assign it there: Admin → ITventar → **Companies** → **Assign to another tenant**. Then only that tenant sees it.
+
+For branches and warehouses of the same company use locations and departments; a separate company is for a different legal entity, with its own
+header on the forms.
+
+### Transferring an existing inventory
+
+If the chosen tenant already has an inventory in Server Manager, it is transferred automatically, both when linking and with a new client.
+
+- Everything is transferred: devices, assignment history, handover and return forms, spare parts with stock changes, licenses with keys,
+  purchases with invoices, lists, company details and type codes. The change log stays in Server Manager's logs.
+- The company in ITventar must be empty, and the client's ITventar at least 0.9.0. The transfer is confirmed only when the content matches on
+  both sides; otherwise nothing is written and the tenant stays unlinked.
+- The old copy stays in Server Manager, hidden and locked for changes. It is shown below the client list, with the button **Delete the old
+  copy**. It is deleted only after ITventar confirms that it received exactly that inventory.
+- If you unlink and link the same tenant again, nothing is transferred twice.
 
 All actions on this page are logged.

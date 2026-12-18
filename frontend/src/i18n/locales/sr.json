@@ -1749,7 +1749,9 @@
         "purchase_items": "Stavke nabavke izmenjene",
         "purchase_file": "Račun dodat uz nabavku",
         "purchase_file_delete": "Račun uklonjen sa nabavke",
-        "license_keys_export": "Izvezeni ključevi licenci"
+        "license_keys_export": "Izvezeni ključevi licenci",
+        "move_out": "Preneto u drugu firmu",
+        "move_in": "Stiglo iz druge firme"
       },
       "itventar": {
         "host": "Adresa ITventar servera izmenjena",
@@ -1762,7 +1764,14 @@
         "backup": "Backup ITventar klijenta",
         "upgrade": "ITventar klijent nadograđen",
         "archive": "ITventar klijent arhiviran",
-        "update": "ITventar verzija poslata na server"
+        "update": "ITventar verzija poslata na server",
+        "transfer": "Inventar prenet u ITventar",
+        "original": "Stara kopija inventara obrisana posle prenosa",
+        "restore": "ITventar klijent vraćen iz backup-a",
+        "backup_upload": "Backup ITventar klijenta otpremljen",
+        "backup_download": "Backup ITventar klijenta preuzet",
+        "backup_delete": "Backup ITventar klijenta obrisan",
+        "delete": "ITventar klijent obrisan"
       }
     }
   },
@@ -2401,7 +2410,8 @@
       "assigned": "Zadužen",
       "free": "Slobodan",
       "service": "Na servisu",
-      "retired": "Otpisan"
+      "retired": "Otpisan",
+      "moved": "Prenet"
     },
     "kind": {
       "LT": "Laptop",
@@ -2752,6 +2762,29 @@
       "keysFile": "sa kljucevima",
       "unreadable": "(ne može da se pročita)",
       "failed": "Izvoz nije uspeo"
+    },
+    "firm": {
+      "one": "Firma",
+      "all": "Sve firme",
+      "allHint": "klik otvara uređaj u njegovoj firmi",
+      "back": "Nazad na firmu",
+      "move": "Prenesi u drugu firmu",
+      "moveBtn": "Prenesi",
+      "to": "U firmu",
+      "moved": "Preneto u firmu {{to}}: {{items}}",
+      "renamed": "Broj nalepnice je u novoj firmi već zauzet, pa je dodeljen nov:",
+      "released": "Oslobođeno mesta licenci: {{n}}",
+      "stock": "Na stanju: {{n}}",
+      "noFree": "Nema slobodnih uređaja",
+      "returnFirst": "Uređaj je zadužen — prvo ga razduži",
+      "deviceHint": "Prenose se samo slobodni uređaji i oni na servisu. U novoj firmi uređaj je slobodan, sa istim podacima. Ovde ostaje zapis „prenet“, sa istorijom, dokumentima i računom. Ako mu je dodeljena licenca, mesto se oslobađa.",
+      "partHint": "Ovde se upisuje izlaz, a u novoj firmi ulaz. Ako tamo nema takvog dela, dodaje se.",
+      "licHint": "Licenca prelazi zajedno sa ključem. Ovde ostaje zapis bez ključa, a račun uz njega.",
+      "licUsed": "Licenca ima zauzeta mesta ({{n}}). Prvo ih oslobodi.",
+      "wentTo": "Prenet u firmu {{firm}}, {{day}}",
+      "cameFrom": "Stigao iz firme {{firm}}, {{day}}",
+      "licTo": "Preneta u firmu {{firm}}, {{day}}",
+      "licFrom": "Stigla iz firme {{firm}}, {{day}}"
     }
   },
   "itventar": {
@@ -2773,7 +2806,7 @@
     "never": "nema",
     "refresh": "Osveži",
     "settings": "ITventar server",
-    "archived": "U arhivi na serveru",
+    "archived": "Ranije arhivirani klijenti na ITventar serveru",
     "states": {
       "radi": "Radi",
       "ugasen": "Ugašen",
@@ -2810,7 +2843,7 @@
     "passwordOnce": "Lozinka se prikazuje samo sada. Klijent treba da je promeni posle prve prijave.",
     "npmTitle": "Unos u NPM-u, kad klijent treba da bude dostupan sa interneta:",
     "link": "Poveži sa tenantom",
-    "linkHint": "Tab Inventar tog tenanta radiće direktno nad ITventarom ovog klijenta. Tenant ne sme već da ima inventar u Server Manageru.",
+    "linkHint": "Tab Inventar tog tenanta radiće direktno nad ITventarom ovog klijenta, sa svim njegovim firmama.",
     "chooseFirm": "Firma u ITventaru",
     "unlink": "Prekini vezu",
     "upgradeAll": "Nadogradi sve ({{n}})",
@@ -2821,7 +2854,8 @@
       "link": "Poveži sa tenantom",
       "backup": "Backup odmah",
       "password": "Nova lozinka za administratora",
-      "archive": "Arhiviraj"
+      "delete": "Obriši",
+      "firms": "Firme"
     },
     "busy": {
       "upgrade": "nadogradnja…",
@@ -2829,16 +2863,15 @@
       "stop": "gašenje…",
       "backup": "backup…",
       "password": "nova lozinka…",
-      "archive": "arhiviranje…",
       "update": "šaljem i pravim novu verziju, traje do nekoliko minuta…"
     },
     "done": {
       "upgrade": "{{slug}}: nadograđen.",
       "start": "{{slug}}: upaljen.",
       "stop": "{{slug}}: ugašen.",
-      "backup": "{{slug}}: backup je napravljen.",
-      "archive": "{{slug}}: arhiviran.",
-      "update": "ITventar je ažuriran na {{version}}. Nadograđeno klijenata: {{n}}."
+      "backup": "{{slug}}: backup je sačuvan u Server Manageru (Admin → Backup).",
+      "update": "ITventar je ažuriran na {{version}}. Nadograđeno klijenata: {{n}}.",
+      "original": "Stara kopija inventara tenanta {{tenant}} je obrisana."
     },
     "ask": {
       "upgrade": {
@@ -2857,10 +2890,6 @@
         "title": "Nova lozinka",
         "msg": "Napraviti novu lozinku za administratora klijenta „{{name}}“? Stara prestaje da važi i odjavljuje se sa svih uređaja, a prijava u dva koraka se podešava ponovo (za izgubljen telefon)."
       },
-      "archive": {
-        "title": "Arhiviranje",
-        "msg": "Arhivirati „{{name}}“? Aplikacija se gasi i sklanja, veza sa tenantom se prekida, a svi podaci ostaju u arhivi na ITventar serveru. Trajno brisanje se radi samo na samom serveru."
-      },
       "unlink": {
         "title": "Prekid veze",
         "msg": "Prekinuti vezu tenanta „{{tenant}}“ sa klijentom „{{name}}“? Podaci ostaju u ITventaru, a inventar tog tenanta u Server Manageru biće prazan."
@@ -2868,9 +2897,97 @@
       "update": {
         "title": "Ažuriranje ITventara",
         "msg": "Poslati verziju {{version}} na ITventar server i nadograditi sve klijente ({{n}}), jednog po jednog? Pre svakog se pravi backup, a ako nadogradnja ne uspe, vraća se prethodna verzija i ostali se ne diraju. Svaki klijent je nedostupan do minut."
+      },
+      "original": {
+        "title": "Brisanje stare kopije",
+        "msg": "Obrisati staru kopiju inventara tenanta „{{tenant}}“ ({{items}})? Pre brisanja se još jednom proverava da je ITventar primio baš ovaj inventar. Inventar u ITventaru se ne dira."
+      },
+      "unlinkOriginal": {
+        "title": "Prekid veze",
+        "msg": "Prekinuti vezu tenanta „{{tenant}}“ sa klijentom „{{name}}“? ITventar zadržava sve podatke. U Server Manageru se ponovo prikazuje original sa dana prenosa ({{items}}), bez kasnijih izmena."
       }
     },
     "update": "Ažuriraj na {{version}}",
-    "firstManual": "Spreman je ITventar {{version}}. Ovaj put ga instaliraj ručno na ITventar serveru (docker/install.sh); svaka sledeća verzija šalje se odavde, jednim klikom."
+    "firstManual": "ITventar {{version}} menja i skriptu na ITventar serveru. Instaliraj ga ručno (docker/install.sh), poslednji put: od ove verzije i skripta stiže odavde, na isto dugme.",
+    "items": {
+      "devices_one": "{{count}} uređaj",
+      "devices_few": "{{count}} uređaja",
+      "devices_other": "{{count}} uređaja",
+      "parts_one": "{{count}} rezervni deo",
+      "parts_few": "{{count}} rezervna dela",
+      "parts_other": "{{count}} rezervnih delova",
+      "licenses_one": "{{count}} licenca",
+      "licenses_few": "{{count}} licence",
+      "licenses_other": "{{count}} licenci",
+      "purchases_one": "{{count}} nabavka",
+      "purchases_few": "{{count}} nabavke",
+      "purchases_other": "{{count}} nabavki",
+      "documents_one": "{{count}} dokument",
+      "documents_few": "{{count}} dokumenta",
+      "documents_other": "{{count}} dokumenata"
+    },
+    "moveNote": "Tenant već ima inventar: {{items}}. Automatski se prenosi u ITventar, sa celom istorijom, ključevima licenci, računima i podacima firme, i proverava da je sve stiglo. Firma u ITventaru mora da bude prazna.",
+    "moving": "Prenos je u toku. Ako nešto ne bude u redu, ništa se neće upisati.",
+    "moveLink": "Prenesi i poveži",
+    "moved": "Preneto i provereno: {{items}}.",
+    "oldCopy": {
+      "title": "{{tenant}}: stara kopija inventara u Server Manageru",
+      "text": "Prenos {{when}} je uspeo, a sadržaj je automatski proveren. Server Manager i klijent sada rade sa inventarom u ITventaru. Ova kopija se više ne koristi ({{items}}).",
+      "delete": "Obriši staru kopiju"
+    },
+    "firms": {
+      "title": "Firme klijenta {{name}}",
+      "hint": "Tenant „{{tenant}}“ u tabu Inventar vidi sve firme ovog klijenta, i nove čim ih klijent doda. Ako neka firma ima svoj tenant, dodeli je njemu.",
+      "noMain": "Nijedan tenant trenutno ne vidi sve firme ovog klijenta.",
+      "nobody": "nije povezana",
+      "back": "Vrati glavnom tenantu",
+      "give": "Dodeli drugom tenantu",
+      "pick": "Izaberi tenant",
+      "giveBtn": "Dodeli",
+      "single": "(jedna firma)"
+    },
+    "del": {
+      "title": "Brisanje: {{name}}",
+      "text": "Klijent „{{name}}“ se trajno briše sa ITventar servera: aplikacija, baza i svi backup-i na tom serveru. Adresa prestaje da radi.",
+      "textArchive": "Arhiva „{{name}}“ se trajno briše sa ITventar servera.",
+      "tenants": "Prekida se veza sa: {{names}}. Njihov inventar posle toga neće biti dostupan u Server Manageru.",
+      "backup": "Pre brisanja se pravi poslednji backup i čuva u Server Manageru (Admin → Backup), odakle klijent može ponovo da se napravi. Ako backup ne uspe, ništa se ne briše.",
+      "type": "Za potvrdu upiši: {{slug}}",
+      "btn": "Obriši trajno",
+      "busy": "Pravim poslednji backup, pa brišem…",
+      "failed": "Nije obrisano.",
+      "done": "„{{name}}“ je obrisan. Poslednji backup je u Admin → Backup."
+    }
+  },
+  "itvBackup": {
+    "tab": {
+      "sm": "Server Manager",
+      "itventar": "ITventar klijenti"
+    },
+    "open": "Backup-i",
+    "subtitle": "Backup-i klijenata, sačuvani u Server Manageru",
+    "gone": "nije na serveru",
+    "info": "Svake noći posle 2:30 prave se automatski; čuva se poslednjih {{auto}} po klijentu. Ručnih se čuva {{manual}}, a stanja pre vraćanja {{pre}}. U fajlu je sve: inventar, računi, korisnici i licence. Poslednji backup obrisanog klijenta se ne čisti sam.",
+    "noneSub": "Prvi automatski backup stiže najkasnije sledeće noći.",
+    "kind": {
+      "auto": "automatski",
+      "manual": "ručni",
+      "pre": "pre vraćanja",
+      "final": "poslednji, pred brisanje"
+    },
+    "restore": "Vrati",
+    "restoreTitle": "Vraćanje: {{name}}",
+    "restoreBtn": "Vrati klijenta",
+    "from": "Stanje od {{when}}, verzija {{version}}.",
+    "warn": "Svi trenutni podaci ovog klijenta zamenjuju se stanjem iz backup-a, zajedno sa korisnicima i lozinkama. Trenutno stanje se pre toga automatski sačuva, pa i njega možeš da vratiš. Klijent je nedostupan do minut.",
+    "warnNew": "Ovog klijenta nema na ITventar serveru. Biće ponovo napravljen iz backup-a, na istoj adresi i sa istim korisnicima, i povezan sa tenantom sa kojim je bio.",
+    "otherKey": "Backup je sa druge instalacije Server Managera, pa je potrebna njena backup lozinka.",
+    "restoring": "Vraćanje je u toku, traje do nekoliko minuta. Ne zatvaraj stranicu.",
+    "done": "„{{name}}“ je vraćen. Prethodno stanje je u spisku, sa oznakom „pre vraćanja“.",
+    "doneNew": "„{{name}}“ je ponovo napravljen iz backup-a.",
+    "doneNoLink": "„{{name}}“ je vraćen, ali veza sa tenantom nije obnovljena: {{why}}. Prekini vezu i poveži ponovo na strani ITventar.",
+    "delMsg": "Obrisati backup klijenta „{{name}}“ od {{when}}?",
+    "serverDown": "ITventar server nije dostupan, pa se vide samo sačuvani fajlovi.",
+    "nightFailed": "Noćni backup nije uspeo: {{why}}"
   }
 }

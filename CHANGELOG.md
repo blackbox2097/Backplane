@@ -26,6 +26,13 @@ napraviti git tag `vX.Y.Z`.
 - **ITventar se ažurira iz Server Managera**: nova verzija stiže uz svaki update, a jedan klik je šalje na ITventar server i
   nadograđuje klijente. <!-- ITVENTAR_PUSH_V1 -->
 - **ITventar: prijava u dva koraka** i blokada posle pogrešnih pokušaja. Nova lozinka administratora poništava i drugi korak. <!-- LOGIN_MFA_V1 -->
+- **Prenos postojećeg inventara u ITventar** pri povezivanju: sve, sa istorijom, ključevima licenci i računima. Stara kopija ostaje u
+  Server Manageru dok se ne obriše. <!-- INVENTORY_TRANSFER_V1 -->
+- **Backup ITventar klijenata u Server Manageru** (Admin → Backup): svake noći i na dugme, vraćanje jednim klikom, i na nov ITventar server,
+  i mejl kad noćni backup ne uspe. Traži ITventar 0.9.1, koji se jednom instalira ručno. <!-- ITVENTAR_BACKUP_V1 -->
+- **Više firmi po klijentu**: povezan tenant vidi sve firme klijenta, i nove, sa prikazom „Sve firme“ i **prenosom** uređaja, delova i licenci iz
+  firme u firmu. <!-- INVENTORY_FIRMS_V1 -->
+- **Brisanje ITventar klijenta** umesto arhiviranja: uz upis imena i poslednji backup u Server Manageru. <!-- ITVENTAR_DELETE_V1 -->
 - **Excel za ceo inventar**: izvoz otvorenog taba ili svega u jednom fajlu, uvoz rezervnih delova (promenjena količina se upisuje
   kao popis), a licence sa ključevima samo superadmin, uz lozinku. Delovi imaju i filter po kategoriji. <!-- INVENTORY_EXCEL_V2 -->
 - **Revers i razduženje** u PDF-u, sa logom i adresom firme, za jedan ili više uređaja. Izdavanje samo menja

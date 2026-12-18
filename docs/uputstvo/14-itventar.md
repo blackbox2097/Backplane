@@ -19,7 +19,7 @@ povezivanju; ako se kasnije promeni, veza staje. Posle reinstalacije servera otv
 - **Nov klijent**: naziv, poddomen i administrator. Ako izabereš tenant, odmah se i povezuje. Lozinka se prikazuje samo jednom, a
   uz nju i podaci za unos u NPM. Poddomen se posle ne menja.
 - **Ugasi / Upali**: podaci ostaju.
-- **Backup odmah**: uz noćni, koji radi sam na ITventar serveru (3:10, čuva se 14).
+- **Backup odmah**: kopija klijenta se čuva u Server Manageru. Automatski se pravi i svake noći; vidi [Backup](11-administracija.md#itventar-klijenti).
 - **Ažuriraj na …**: pojavljuje se kad je uz novu verziju Server Managera stigao i noviji ITventar. Jednim klikom se verzija
   šalje na ITventar server, a zatim se svi klijenti nadograđuju, jedan po jedan. Prva greška zaustavlja ostale.
 - **Nadogradi**: pojavljuje se kad je na serveru instalirana novija verzija. Prvo se pravi backup, a ako ne uspe, vraća se
@@ -31,8 +31,9 @@ povezivanju; ako se kasnije promeni, veza staje. Posle reinstalacije servera otv
   Managera ne utiče.
 - **Pogrešni pokušaji**: posle 5 sa jedne adrese nalog je sa te adrese blokiran 15 minuta, a posle 20 cela adresa. Ostali sa iste adrese
   rade normalno dok se ne dostigne 20.
-- **Arhiviraj**: aplikacija se sklanja, a podaci ostaju u arhivi na ITventar serveru. Vraćanje iz backup-a i trajno brisanje
-  rade se samo na tom serveru (`itventar-ctl restore`, `purge`).
+- **Obriši**: trajno briše klijenta sa ITventar servera (aplikaciju, bazu i tamošnje backup-e), uz upis njegovog imena. Pre toga se pravi
+  poslednji backup i čuva u Server Manageru; ako on ne uspe, ništa se ne briše. Iz njega klijent može ponovo da se napravi (Admin → Backup).
+- **Firme**: spisak firmi klijenta i tenant koji svaku vidi; vidi [Više firmi](#više-firmi).
 
 ## Inventar povezanog tenanta
 
@@ -40,8 +41,32 @@ Tab **Inventar** povezanog tenanta radi direktno nad ITventarom klijenta, a pore
 izmena se odmah vidi na obe strane, a tvoje izmene klijent u dnevniku vidi sa oznakom „(Server Manager)“. Dozvole operatera važe kao i do
 sada.
 
-- Tenant koji već ima inventar u Server Manageru za sada ne može da se poveže.
 - Ako je ITventar klijenta ugašen, inventar tog tenanta nije dostupan; ostatak Server Managera radi normalno.
-- **Prekini vezu** ne briše ništa u ITventaru. Inventar tog tenanta u Server Manageru je posle toga prazan.
+- **Prekini vezu** ne briše ništa u ITventaru. Inventar tog tenanta u Server Manageru je posle toga prazan, a ako je bio prenet i
+  stara kopija nije obrisana, ponovo se vidi stanje sa dana prenosa.
+
+### Više firmi
+
+Jedan tenant se povezuje sa celim klijentom. Kad klijent doda još jednu firmu, ona se u tabu Inventar sama pojavljuje u izboru firme.
+
+- **Sve firme** prikazuje uređaje svih firmi u jednoj listi; klik otvara uređaj u njegovoj firmi.
+- **Prenesi** seli slobodne uređaje (i one na servisu), rezervne delove po količini i licence bez zauzetih mesta u drugu firmu istog klijenta.
+  U staroj firmi ostaje zapis „prenet“ sa istorijom, dokumentima i računom, i više se ne menja; vidi se kroz filter statusa. Ako se uređaj
+  kasnije vrati, nastavlja se taj isti zapis. Ako je broj nalepnice u novoj firmi zauzet, dodeljuje se nov. Potrebna je dozvola za izmene u obe.
+- Ako neka firma ima svoj tenant, dodeli je njemu: Admin → ITventar → **Firme** → **Dodeli drugom tenantu**. Tada je vidi samo on.
+
+Za poslovnice i magacine iste firme koristi lokacije i odeljenja; zasebna firma je za drugo pravno lice, sa svojim zaglavljem na reversu.
+
+### Prenos postojećeg inventara
+
+Ako izabrani tenant već ima inventar u Server Manageru, on se prenosi automatski, i pri povezivanju i uz novog klijenta.
+
+- Prenosi se sve: uređaji, istorija zaduženja, reversi i razduženja, rezervni delovi sa promenama stanja, licence sa ključevima, nabavke sa
+  računima, spiskovi, podaci firme i oznake vrsta. Dnevnik izmena ostaje u logovima Server Managera.
+- Firma u ITventaru mora da bude prazna, a ITventar klijenta bar 0.9.0. Prenos se potvrđuje tek kad se sadržaj na obe strane slaže; u
+  suprotnom se ništa ne upisuje i tenant ostaje nepovezan.
+- U Server Manageru ostaje stara kopija, sakrivena i zaključana za izmene. Vidi se ispod spiska klijenata, sa dugmetom **Obriši staru
+  kopiju**. Briše se tek kad ITventar potvrdi da je primio baš taj inventar.
+- Ako prekineš vezu i ponovo povežeš isti tenant, ništa se ne prenosi dvaput.
 
 Sve radnje na ovoj stranici upisuju se u logove.

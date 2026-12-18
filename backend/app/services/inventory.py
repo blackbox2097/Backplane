@@ -29,6 +29,8 @@ FIELDS = (*TEXTS, "kind", "status", "holder", "holderKind", "location", "departm
 ASSET_RE = re.compile(r"^(\d{6})([A-Z]{1,6})-(\d{3,})$", re.I)
 MAX_ROWS = 5000
 
+MOVED = "Uredjaj je prenet u drugu firmu i vise se ne menja"     # status 'moved' daje samo services/inventory_firms.py
+
 SELECT = """
     SELECT d.id, d.asset_id AS "assetId", d.kind, d.status, h.name AS holder, h.kind AS "holderKind",
            l.name AS location, p.name AS department, d.manufacturer, d.model,
@@ -36,7 +38,8 @@ SELECT = """
            d.screen_size AS "screenSize", d.resolution, d.print_tech AS "printTech", d.color, d.paper, d.toner,
            d.scan_type AS "scanType", d.power, d.battery_type AS "batteryType", d.battery_on AS "batteryOn", d.bays,
            d.purchase_id AS "purchaseId", concat_ws(' · ', b.vendor, b.number) AS purchase,
-           d.entered_on AS "enteredOn", d.notes, d.created_at AS "createdAt", d.updated_at AS "updatedAt", d.rev
+           d.entered_on AS "enteredOn", d.notes, d.created_at AS "createdAt", d.updated_at AS "updatedAt", d.rev,
+           d.moved_firm AS "movedFirm", d.moved_on AS "movedOn"
     FROM inv_devices d
     LEFT JOIN inv_refs h ON h.id = d.holder_id
     LEFT JOIN inv_refs l ON l.id = d.location_id
@@ -163,6 +166,8 @@ async def save(conn, tid: str, data: dict, did: str | None = None, *, imported=F
     old = await get(conn, tid, did, lock=True) if did else None
     if did and not old:
         raise InvError("Uredjaj nije pronadjen")
+    if old and old["status"] == "moved":
+        raise InvError(MOVED)
     if old and base_rev is not None and old["rev"] != base_rev:
         raise Conflict("Uredjaj je u medjuvremenu promenjen")
     new = resolve(old, normalize(data))
@@ -259,6 +264,8 @@ async def run_import(conn, tid: str, rows: list[dict], apply: bool) -> list[dict
                 raise InvError("Uredjaj je promenjen posle pregleda")
             if old:
                 res["rev"] = old["rev"]
+                if old["status"] == "moved":
+                    raise InvError(MOVED)
                 if old["id"] in seen_dev:
                     raise InvError("Isti uredjaj postoji vise puta u fajlu")
                 seen_dev.add(old["id"])

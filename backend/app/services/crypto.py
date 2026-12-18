@@ -22,7 +22,7 @@ def encrypt(plaintext: str) -> str | None:
             base64.b64encode(ct[:-16]).decode())
 
 
-def decrypt(ciphertext: str) -> str | None:
+def decrypt(ciphertext: str, hex_key: str | None = None) -> str | None:
     if not ciphertext:
         return None
     parts = ciphertext.split("::")
@@ -31,7 +31,7 @@ def decrypt(ciphertext: str) -> str | None:
     iv  = base64.b64decode(parts[0])
     tag = base64.b64decode(parts[1])
     ct  = base64.b64decode(parts[2])
-    return AESGCM(_key()).decrypt(iv, ct + tag, None).decode()
+    return AESGCM(bytes.fromhex(hex_key) if hex_key else _key()).decrypt(iv, ct + tag, None).decode()
 
 
 def ssh_fingerprint(pub: str) -> str | None:

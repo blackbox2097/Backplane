@@ -1,6 +1,6 @@
 // src/pages/inventory/Inventory.jsx -- INVENTORY_V1 (16.12.2026): inventar opreme po tenantu; INVENTORY_KINDS_V1: tab po vrsti
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Plus, Search, Boxes, Pencil, Trash2, Copy, Upload, ListTree, User, MapPin, FileText, Building2, Undo2 } from 'lucide-react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { ArrowRightLeft, Plus, Search, Boxes, Layers, Pencil, Trash2, Copy, Upload, ListTree, User, MapPin, FileText, Building2, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import ws from '../../services/ws';
@@ -17,11 +17,14 @@ import CompanyModal from './CompanyModal';
 import Parts, { Moves, isLow } from './Parts';   // INVENTORY_PARTS_V1
 import Licenses, { DeviceLicenses } from './Licenses';   // INVENTORY_LICENSES_V1
 import Purchases, { fmtSize } from './Purchases';   // INVENTORY_PURCHASES_V1
+import MoveModal, { canMove } from './MoveModal';   // INVENTORY_FIRMS_V1
+import AllFirms from './AllFirms';
 import { openPdf, openUrl } from './documents';
 import { buildWorkbook } from '../../utils/inventoryXlsx';
 import { CATS, DATES, SPECS, STATUSES, catOf, fmtDay, manyKinds, specList } from '../../utils/inventoryKinds';
 
-export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow', retired: 'gray' };
+export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow', retired: 'gray', moved: 'gray' };
+const GONE = ['retired', 'moved'];      // ne broje se i podrazumevano se ne vide
 const DASH = <span className="text-gray-600">—</span>;
 
 export function Holder({ name, kind }) {
@@ -30,7 +33,7 @@ export function Holder({ name, kind }) {
   return <span className="inline-flex items-center gap-1.5"><Icon size={13} className="text-gray-500 flex-shrink-0" />{name}</span>;
 }
 
-function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, onError }) {
+function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, onMove, onError }) {
   const { t } = useTranslation();
   const [hist, setHist] = useState(null);
   useEffect(() => {
@@ -48,10 +51,12 @@ function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, on
           ? <button className="text-brand-400 hover:text-brand-300" title={t('inventory.buy.openFile')} onClick={() => openUrl(`${base}/purchases/${buy.id}/file`).catch(() => onError(t('inventory.doc.pdfError')))}>{device.purchase}</button>
           : <span className="text-gray-200">{device.purchase}</span>}</div>
         <div>{t('inventory.f.notes')}: {device.notes ? <span className="text-gray-200 whitespace-pre-line">{device.notes}</span> : DASH}</div>
-        {canManage && device.status !== 'retired' && (
-          <div className="flex gap-2 pt-1.5">
+        {device.movedFirm && <div className="text-gray-300">{t(device.status === 'moved' ? 'inventory.firm.wentTo' : 'inventory.firm.cameFrom', { firm: device.movedFirm, day: fmtDay(device.movedOn) })}</div>}
+        {canManage && !GONE.includes(device.status) && (
+          <div className="flex flex-wrap gap-2 pt-1.5">
             <button className="btn-secondary py-1 px-2.5 text-xs" onClick={() => onDoc('issue', device)}><FileText size={13} /> {t('inventory.doc.issueThis')}</button>
             {device.holder && <button className="btn-secondary py-1 px-2.5 text-xs" onClick={() => onDoc('return', device)}><Undo2 size={13} /> {t('inventory.doc.returnThis')}</button>}
+            {onMove && <button className="btn-secondary py-1 px-2.5 text-xs" disabled={!canMove(device)} title={canMove(device) ? undefined : t('inventory.firm.returnFirst')} onClick={() => onMove(device)}><ArrowRightLeft size={13} /> {t('inventory.firm.move')}</button>}
           </div>
         )}
       </div>
@@ -81,10 +86,25 @@ function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, on
 
 export default function Inventory() {
   const { t, i18n } = useTranslation();
-  const { activeTenant, hasPerm, user } = useAuthStore();
+  const { activeTenant, tenants, hasPerm, user, multiFirm, setActiveTenant } = useAuthStore();
   const tenantId = activeTenant?.id;
   const canManage = hasPerm('perm_inventory_manage');
-  const base = `/tenants/${tenantId}/inventory`;
+  // INVENTORY_FIRMS_V1: u ITventaru (multiFirm) firma = activeTenant, bira se u zaglavlju aplikacije. U Server Manageru povezan tenant
+  // vidi sve firme klijenta: spisak daje /firms, a izabrana je deo adrese.
+  const [pick, setPick] = useState({});           // { tenant, id }
+  const [remoteFirms, setRemoteFirms] = useState({});   // { tenant, list }
+  const firmId = pick.tenant === tenantId ? pick.id : '';
+  const baseOf = (id) => (multiFirm ? `/tenants/${id}/inventory` : `/tenants/${tenantId}${id ? `/firms/${id}` : ''}/inventory`);
+  const base = baseOf(multiFirm ? tenantId : firmId);
+  const firms = multiFirm ? tenants.map(f => ({ id: f.id, name: f.name, mine: true, edit: user?.role === 'admin' || !!f.perm_inventory_manage })) : remoteFirms.tenant === tenantId ? remoteFirms.list : [];
+  const firmNow = multiFirm ? tenantId : firmId || firms.find(f => f.first)?.id || '';
+  const myFirms = firms.filter(f => f.mine);
+  const targets = firms.filter(f => f.edit && f.id !== firmNow);
+  const openFirm = (id) => (multiFirm ? setActiveTenant(tenants.find(f => f.id === id)) : setPick({ tenant: tenantId, id }));
+  const [allFirms, setAllFirms] = useState(false);
+  const [moving, setMoving] = useState(null);     // null | { device? } | { part } | { lic }
+  const baseRef = useRef(base);
+  baseRef.current = base;
 
   const [devices, setDevices] = useState([]);
   const [refs, setRefs] = useState([]);
@@ -117,7 +137,7 @@ export default function Inventory() {
     if (!tenantId) return;
     try {
       const [d, r, dc, co, pa, li, pu] = await Promise.all(['devices', 'refs', 'documents', 'company', 'parts', 'licenses', 'purchases'].map(x => api.get(`${base}/${x}`)));
-      if (useAuthStore.getState().activeTenant?.id !== tenantId) return;   // tenant promenjen u medjuvremenu
+      if (baseRef.current !== base) return;   // tenant ili firma promenjeni u medjuvremenu
       setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setRemote(co.headers['x-itventar'] || ''); setParts(pa.data); setLicenses(li.data); setPurchases(pu.data); if (silent !== true) setError('');
     } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
@@ -132,6 +152,13 @@ export default function Inventory() {
     return () => { clearTimeout(timer); off.forEach(f => f()); };
   }, [load, tenantId]);
 
+  useEffect(() => {
+    if (!remote || multiFirm) return undefined;
+    let off = false;
+    api.get(`/tenants/${tenantId}/inventory/firms`).then(r => !off && setRemoteFirms({ tenant: tenantId, list: r.data }), () => {});
+    return () => { off = true; };
+  }, [remote, tenantId, multiFirm]);
+
   // izmene samog klijenta ne stizu kroz nas WebSocket, pa se povezan inventar osvezava povremeno
   useEffect(() => {
     if (!remote) return undefined;
@@ -144,10 +171,10 @@ export default function Inventory() {
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return devices.filter(d => {
-      if (status === 'active' ? d.status === 'retired' : status && d.status !== status) return false;
+      if (status === 'active' ? GONE.includes(d.status) : status && d.status !== status) return false;
       if (kind && catOf(d.kind) === catOf(kind) && d.kind !== kind) return false;
       if (location && d.location !== location) return false;
-      if (noBuy && d.purchaseId) return false;
+      if (noBuy && (d.purchaseId || d.movedFirm)) return false;      // racun prenetog je u drugoj firmi
       const text = [d.assetId, d.holder, d.location, d.department, d.manufacturer, d.model, d.serialNumber, ...specList(d, t), d.purchase, d.notes]
         .filter(Boolean).join(' ').toLowerCase();
       return words.every(w => text.includes(w));
@@ -155,7 +182,7 @@ export default function Inventory() {
   }, [devices, status, kind, location, noBuy, query, t]);
   const inTab = useMemo(() => devices.filter(d => catOf(d.kind) === tab), [devices, tab]);
   const rows = useMemo(() => shown.filter(d => catOf(d.kind) === tab), [shown, tab]);
-  const tabCount = (k) => (k === 'docs' ? docs.length : k === 'parts' ? parts.length : k === 'licenses' ? licenses.length : k === 'purchases' ? purchases.length : devices.filter(d => catOf(d.kind) === k && d.status !== 'retired').length);
+  const tabCount = (k) => (k === 'docs' ? docs.length : k === 'parts' ? parts.length : k === 'licenses' ? licenses.filter(l => !l.movedOut).length : k === 'purchases' ? purchases.length : devices.filter(d => catOf(d.kind) === k && !GONE.includes(d.status)).length);
   const nLow = parts.filter(isLow).length;
   const partRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -169,7 +196,7 @@ export default function Inventory() {
   const licRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return licenses.filter(l => {
-      if (noBuy && l.purchaseId) return false;
+      if (noBuy && (l.purchaseId || l.movedFirm)) return false;
       const text = [l.name, l.manufacturer, l.vendor, l.notes].filter(Boolean).join(' ').toLowerCase();
       return words.every(w => text.includes(w));
     });
@@ -196,13 +223,15 @@ export default function Inventory() {
   const exportXlsx = async (scope, extra) => {
     const ExcelJS = (await import('exceljs')).default;
     const data = scope === 'all' ? { devices, parts, licenses, purchases, docs } : { devices: rows, parts: partRows, licenses: licRows, purchases: buyRows, docs: docRows, ...extra };
+    data.devices = data.devices.filter(d => d.status !== 'moved');      // preneti su sada u drugoj firmi
+    data.licenses = data.licenses.filter(l => !l.movedOut);
     const buf = await buildWorkbook(ExcelJS, { ...data, refs }, i18n.language === 'sr' ? 'sr' : 'en', scope === 'all' ? null : tab).xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     const a = document.createElement('a');
     const now = new Date();
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(x => String(x).padStart(2, '0')).join('-');
     a.href = url;
-    a.download = `${[t('inventory.fileName'), activeTenant.name, ...(scope === 'all' ? [] : [t(`inventory.tab.${tab}`)]), ...(extra ? [t('inventory.exp.keysFile')] : [])].map(x => x.replace(/[^\p{L}\p{N}]+/gu, '_')).join('_')}_${day}.xlsx`;
+    a.download = `${[t('inventory.fileName'), myFirms.find(f => f.id === firmNow)?.name || activeTenant.name, ...(scope === 'all' ? [] : [t(`inventory.tab.${tab}`)]), ...(extra ? [t('inventory.exp.keysFile')] : [])].map(x => x.replace(/[^\p{L}\p{N}]+/gu, '_')).join('_')}_${day}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -236,8 +265,8 @@ export default function Inventory() {
       : (cat ? SPECS[cat[1][0]] : []).map(k => ({ key: k, label: t(`inventory.f.${k}`), render: d => (DATES.includes(k) ? fmtDay(d[k]) : d[k]) || DASH }))),
     ...(canManage ? [{ key: 'actions', label: '', sortable: false, render: d => (
       <div className="flex justify-end">
-        <button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setForm({ device: d })}><Pencil size={14} /></button>
-        <button className="btn-ghost py-1 px-2" title={t('inventory.copy')} onClick={() => setForm({ device: d, copy: true })}><Copy size={14} /></button>
+        {d.status !== 'moved' && <><button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setForm({ device: d })}><Pencil size={14} /></button>
+        <button className="btn-ghost py-1 px-2" title={t('inventory.copy')} onClick={() => setForm({ device: d, copy: true })}><Copy size={14} /></button></>}
         <button className="btn-ghost py-1 px-2 text-red-500 hover:text-red-400" title={t('common.delete')} onClick={() => setDelConfirm(d)}><Trash2 size={14} /></button>
       </div>
     ) }] : []),
@@ -249,11 +278,17 @@ export default function Inventory() {
   const refsButton = <button className="btn-secondary" title={t('inventory.refs.title')} onClick={() => setModal('refs')}><ListTree size={15} /></button>;
   const importButton = <button className="btn-secondary flex-shrink-0" onClick={() => setModal('import')}><Upload size={15} /> {t('inventory.import')}</button>;
 
+  const moveButton = canManage && targets.length > 0 && <button className="btn-secondary flex-shrink-0" title={t('inventory.firm.move')} onClick={() => setMoving({})}><ArrowRightLeft size={15} /> {t('inventory.firm.moveBtn')}</button>;
+
   const tabRows = { parts: partRows, licenses: licRows, purchases: buyRows, docs: docRows }[tab] || rows;
   const isAdmin = ['superadmin', 'admin'].includes(user?.role);   // superadmin u Server Manageru, administrator u ITventaru
   const exportMenu = <ExportMenu base={base} tabName={t(`inventory.tab.${tab}`)} tabCount={tabRows.length} fillable={cat ? !inTab.length : tab === 'parts' && !parts.length} onExport={exportXlsx} onError={setError}
     total={devices.length + parts.length + licenses.length + purchases.length + docs.length} licenses={tab === 'licenses' && isAdmin && licRows.some(l => l.hasKey) ? licRows : null} />;
 
+  if (allFirms && myFirms.length > 1) return (
+    <AllFirms firms={myFirms} baseOf={baseOf} statusColor={STATUS_COLOR} Holder={Holder} onClose={() => setAllFirms(false)}
+      onOpen={(id, d) => { setAllFirms(false); openFirm(id); setTab(catOf(d.kind)); setKind(''); setStatus(GONE.includes(d.status) ? '' : 'active'); setQuery(d.assetId || d.serialNumber || [d.manufacturer, d.model].filter(Boolean).join(' ')); }} />
+  );
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 sticky top-0 z-10 py-2 page-bar">
@@ -265,10 +300,16 @@ export default function Inventory() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {myFirms.length > 1 && <>
+            {!multiFirm && <Select className="input py-1.5 text-sm w-48 glass" title={t('inventory.firm.one')} value={firmNow} onChange={e => openFirm(e.target.value)}>
+              {myFirms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </Select>}
+            <button className="btn-secondary" onClick={() => setAllFirms(true)}><Layers size={15} /> {t('inventory.firm.all')}</button>
+          </>}
           {cat && <>
           <Select className="input py-1.5 text-sm w-40 glass" value={status} onChange={e => setStatus(e.target.value)}>
             <option value="active">{t('inventory.filter.active')}</option>
-            {STATUSES.map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
+            {[...STATUSES, ...(devices.some(d => d.status === 'moved') ? ['moved'] : [])].map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
             <option value="">{t('inventory.filter.allStatuses')}</option>
           </Select>
           {manyKinds(tab) && <Select className="input py-1.5 text-sm w-36 glass" value={cat[1].includes(kind) ? kind : ''} onChange={e => setKind(e.target.value)}>
@@ -292,6 +333,7 @@ export default function Inventory() {
               value={query} onChange={e => setQuery(e.target.value)} />
           </div>
           {cat ? <>
+          {moveButton}
           {refsButton}
           {exportMenu}
           {canManage && <>{importButton}{addButton}</>}
@@ -314,9 +356,9 @@ export default function Inventory() {
       <HelpBox topic="inventory" />
 
       {tab === 'parts' ? (
-        <Parts base={base} purchases={purchases} rows={partRows} parts={parts} refs={refs} devices={devices} canManage={canManage} reload={load} form={partForm} setForm={setPartForm} onError={setError} addButton={canManage && addPart} />
+        <Parts onMove={targets.length > 0 ? part => setMoving({ part }) : null} base={base} purchases={purchases} rows={partRows} parts={parts} refs={refs} devices={devices} canManage={canManage} reload={load} form={partForm} setForm={setPartForm} onError={setError} addButton={canManage && addPart} />
       ) : tab === 'licenses' ? (
-        <Licenses base={base} purchases={purchases} rows={licRows} all={licenses} refs={refs} devices={devices} Holder={Holder} canManage={canManage} reload={load} form={licForm} setForm={setLicForm} onError={setError} addButton={canManage && addLic} />
+        <Licenses onMove={targets.length > 0 ? lic => setMoving({ lic }) : null} base={base} purchases={purchases} rows={licRows} all={licenses} refs={refs} devices={devices} Holder={Holder} canManage={canManage} reload={load} form={licForm} setForm={setLicForm} onError={setError} addButton={canManage && addLic} />
       ) : tab === 'purchases' ? (
         <Purchases base={base} rows={buyRows} all={purchases} licenses={licenses} canManage={canManage} reload={load} form={buyForm} setForm={setBuyForm} onError={setError} addButton={canManage && addBuy} />
       ) : tab === 'docs' ? (
@@ -328,7 +370,7 @@ export default function Inventory() {
         <Empty icon={Search} title={t('inventory.noMatch')} />
       ) : (
         <div className="card p-0 overflow-hidden">
-          <Table key={tab} resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} />} />
+          <Table key={tab} resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} onMove={targets.length > 0 ? device => setMoving({ device }) : null} />} />
         </div>
       )}
 
@@ -342,6 +384,7 @@ export default function Inventory() {
       {modal === 'company' && <CompanyModal base={base} company={company} onSaved={setCompany} onClose={() => setModal(null)} />}
       {modal === 'refs' && <RefsModal base={base} refs={refs} codes={company?.codes} canManage={canManage} reload={load} onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal base={base} codes={company?.codes} onDone={load} onClose={() => setModal(null)} />}
+      {moving && <MoveModal base={base} what={moving} targets={targets} devices={devices} onDone={load} onClose={() => setMoving(null)} />}
       <ConfirmDialog open={!!delConfirm} danger title={t('inventory.deleteTitle')}
         message={t('inventory.deleteMsg', { name: delConfirm?.assetId || delConfirm?.model || '—' })}
         onConfirm={remove} onCancel={() => setDelConfirm(null)} />

@@ -1716,7 +1716,9 @@
         "purchase_items": "Purchase items changed",
         "purchase_file": "Invoice added to purchase",
         "purchase_file_delete": "Invoice removed from purchase",
-        "license_keys_export": "License keys exported"
+        "license_keys_export": "License keys exported",
+        "move_out": "Transferred to another company",
+        "move_in": "Arrived from another company"
       },
       "itventar": {
         "host": "ITventar server address changed",
@@ -1729,7 +1731,14 @@
         "backup": "ITventar client backup",
         "upgrade": "ITventar client upgraded",
         "archive": "ITventar client archived",
-        "update": "ITventar version sent to the server"
+        "update": "ITventar version sent to the server",
+        "transfer": "Inventory transferred to ITventar",
+        "original": "Old inventory copy deleted after the transfer",
+        "restore": "ITventar client restored from a backup",
+        "backup_upload": "ITventar client backup uploaded",
+        "backup_download": "ITventar client backup downloaded",
+        "backup_delete": "ITventar client backup deleted",
+        "delete": "ITventar client deleted"
       }
     }
   },
@@ -2357,7 +2366,8 @@
       "assigned": "Assigned",
       "free": "Free",
       "service": "In service",
-      "retired": "Retired"
+      "retired": "Retired",
+      "moved": "Transferred"
     },
     "kind": {
       "LT": "Laptop",
@@ -2698,6 +2708,29 @@
       "keysFile": "with keys",
       "unreadable": "(cannot be read)",
       "failed": "The export failed"
+    },
+    "firm": {
+      "one": "Company",
+      "all": "All companies",
+      "allHint": "click opens the device in its company",
+      "back": "Back to the company",
+      "move": "Transfer to another company",
+      "moveBtn": "Transfer",
+      "to": "To company",
+      "moved": "Transferred to {{to}}: {{items}}",
+      "renamed": "The asset ID is already taken in the new company, so a new one was assigned:",
+      "released": "License seats released: {{n}}",
+      "stock": "In stock: {{n}}",
+      "noFree": "No free devices",
+      "returnFirst": "The device is assigned — return it first",
+      "deviceHint": "Only free devices and those in service can be transferred. In the new company the device is free, with the same data. A “transferred” record stays here, with the history, documents and invoice. If a license is assigned to it, the seat is released.",
+      "partHint": "A withdrawal is recorded here and a receipt in the new company. If there is no such part there, it is added.",
+      "licHint": "The license moves together with its key. A record without the key stays here, along with the invoice.",
+      "licUsed": "The license has seats in use ({{n}}). Release them first.",
+      "wentTo": "Transferred to {{firm}}, {{day}}",
+      "cameFrom": "Came from {{firm}}, {{day}}",
+      "licTo": "Transferred to {{firm}}, {{day}}",
+      "licFrom": "Came from {{firm}}, {{day}}"
     }
   },
   "itventar": {
@@ -2718,7 +2751,7 @@
     "never": "none",
     "refresh": "Refresh",
     "settings": "ITventar server",
-    "archived": "Archived on the server",
+    "archived": "Previously archived clients on the ITventar server",
     "states": {
       "radi": "Running",
       "ugasen": "Stopped",
@@ -2755,7 +2788,7 @@
     "passwordOnce": "The password is shown only now. The client should change it after the first login.",
     "npmTitle": "NPM entry, when the client should be reachable from the internet:",
     "link": "Link to tenant",
-    "linkHint": "The tenant's Inventory tab will work directly on this client's ITventar. The tenant must not already have an inventory in Server Manager.",
+    "linkHint": "The Inventory tab of that tenant will work directly on this client’s ITventar, with all its companies.",
     "chooseFirm": "Company in ITventar",
     "unlink": "Unlink",
     "upgradeAll": "Upgrade all ({{n}})",
@@ -2766,7 +2799,8 @@
       "link": "Link to tenant",
       "backup": "Back up now",
       "password": "New password for the administrator",
-      "archive": "Archive"
+      "delete": "Delete",
+      "firms": "Companies"
     },
     "busy": {
       "upgrade": "upgrading…",
@@ -2774,16 +2808,15 @@
       "stop": "stopping…",
       "backup": "backing up…",
       "password": "new password…",
-      "archive": "archiving…",
       "update": "sending and building the new version, up to a few minutes…"
     },
     "done": {
       "upgrade": "{{slug}}: upgraded.",
       "start": "{{slug}}: started.",
       "stop": "{{slug}}: stopped.",
-      "backup": "{{slug}}: the backup is created.",
-      "archive": "{{slug}}: archived.",
-      "update": "ITventar was updated to {{version}}. Upgraded clients: {{n}}."
+      "backup": "{{slug}}: the backup is saved in Server Manager (Admin → Backup).",
+      "update": "ITventar was updated to {{version}}. Upgraded clients: {{n}}.",
+      "original": "The old inventory copy of {{tenant}} was deleted."
     },
     "ask": {
       "upgrade": {
@@ -2802,10 +2835,6 @@
         "title": "New password",
         "msg": "Create a new password for the administrator of “{{name}}”? The old one stops working, all devices are signed out, and two-step sign-in is set up again (for a lost phone)."
       },
-      "archive": {
-        "title": "Archive",
-        "msg": "Archive “{{name}}”? The application is stopped and put away, the tenant link is removed, and all data stays in the archive on the ITventar server. Permanent deletion is done only on the server itself."
-      },
       "unlink": {
         "title": "Unlink",
         "msg": "Unlink the tenant “{{tenant}}” from the client “{{name}}”? The data stays in ITventar, and the tenant's inventory in Server Manager will be empty."
@@ -2813,9 +2842,92 @@
       "update": {
         "title": "ITventar update",
         "msg": "Send version {{version}} to the ITventar server and upgrade all clients ({{n}}), one by one? A backup is made before each one; if an upgrade fails, the previous version is restored and the remaining clients are left untouched. Each client is unavailable for up to a minute."
+      },
+      "original": {
+        "title": "Delete the old copy",
+        "msg": "Delete the old inventory copy of tenant “{{tenant}}” ({{items}})? Before deletion, ITventar is checked once more to confirm it received exactly this inventory. The inventory in ITventar is not touched."
+      },
+      "unlinkOriginal": {
+        "title": "Unlink",
+        "msg": "Unlink tenant “{{tenant}}” from client “{{name}}”? ITventar keeps all data. Server Manager will show the original from the day of the transfer again ({{items}}), without later changes."
       }
     },
     "update": "Update to {{version}}",
-    "firstManual": "ITventar {{version}} is ready. This time install it manually on the ITventar server (docker/install.sh); every next version is sent from here with one click."
+    "firstManual": "ITventar {{version}} also changes the script on the ITventar server. Install it manually (docker/install.sh) for the last time: from this version on, the script arrives from here too, with the same button.",
+    "items": {
+      "devices_one": "{{count}} device",
+      "devices_other": "{{count}} devices",
+      "parts_one": "{{count}} spare part",
+      "parts_other": "{{count}} spare parts",
+      "licenses_one": "{{count}} license",
+      "licenses_other": "{{count}} licenses",
+      "purchases_one": "{{count}} purchase",
+      "purchases_other": "{{count}} purchases",
+      "documents_one": "{{count}} document",
+      "documents_other": "{{count}} documents"
+    },
+    "moveNote": "The tenant already has an inventory: {{items}}. It is transferred to ITventar automatically, with its full history, license keys, invoices and company details, and verified on arrival. The company in ITventar must be empty.",
+    "moving": "The transfer is running. If anything is wrong, nothing will be written.",
+    "moveLink": "Transfer and link",
+    "moved": "Transferred and verified: {{items}}.",
+    "oldCopy": {
+      "title": "{{tenant}}: old inventory copy in Server Manager",
+      "text": "The transfer on {{when}} succeeded and the content was verified automatically. Server Manager and the client now work with the inventory in ITventar. This copy is no longer used ({{items}}).",
+      "delete": "Delete the old copy"
+    },
+    "firms": {
+      "title": "Companies of {{name}}",
+      "hint": "Tenant “{{tenant}}” sees all companies of this client in the Inventory tab, including new ones as soon as the client adds them. If a company has its own tenant, assign it there.",
+      "noMain": "No tenant currently sees all companies of this client.",
+      "nobody": "not linked",
+      "back": "Return to the main tenant",
+      "give": "Assign to another tenant",
+      "pick": "Choose a tenant",
+      "giveBtn": "Assign",
+      "single": "(one company)"
+    },
+    "del": {
+      "title": "Delete: {{name}}",
+      "text": "The client “{{name}}” is permanently deleted from the ITventar server: the application, the database and all backups on that server. The address stops working.",
+      "textArchive": "The archive “{{name}}” is permanently deleted from the ITventar server.",
+      "tenants": "It is unlinked from: {{names}}. Their inventory will no longer be available in Server Manager.",
+      "backup": "A final backup is created first and stored in Server Manager (Admin → Backup), from which the client can be created again. If the backup fails, nothing is deleted.",
+      "type": "Type to confirm: {{slug}}",
+      "btn": "Delete permanently",
+      "busy": "Creating the final backup, then deleting…",
+      "failed": "Not deleted.",
+      "done": "“{{name}}” was deleted. The final backup is in Admin → Backup."
+    }
+  },
+  "itvBackup": {
+    "tab": {
+      "sm": "Server Manager",
+      "itventar": "ITventar clients"
+    },
+    "open": "Backups",
+    "subtitle": "Client backups, stored in Server Manager",
+    "gone": "not on the server",
+    "info": "Created automatically every night after 2:30; the last {{auto}} per client are kept. {{manual}} manual ones are kept, and {{pre}} states from before a restore. The file holds everything: inventory, invoices, users and licenses. The final backup of a deleted client is never cleaned up automatically.",
+    "noneSub": "The first automatic backup arrives next night at the latest.",
+    "kind": {
+      "auto": "automatic",
+      "manual": "manual",
+      "pre": "before restore",
+      "final": "final, before deletion"
+    },
+    "restore": "Restore",
+    "restoreTitle": "Restore: {{name}}",
+    "restoreBtn": "Restore the client",
+    "from": "State from {{when}}, version {{version}}.",
+    "warn": "All current data of this client is replaced with the state from the backup, including users and passwords. The current state is saved automatically first, so you can restore that too. The client is unavailable for up to a minute.",
+    "warnNew": "This client is not on the ITventar server. It will be created again from the backup, at the same address and with the same users, and linked to the tenant it was linked to.",
+    "otherKey": "The backup comes from another Server Manager installation, so its backup password is needed.",
+    "restoring": "The restore is running, it can take a few minutes. Do not close the page.",
+    "done": "“{{name}}” was restored. The previous state is in the list, marked “before restore”.",
+    "doneNew": "“{{name}}” was created again from the backup.",
+    "doneNoLink": "“{{name}}” was restored, but the link to the tenant was not renewed: {{why}}. Unlink it and link it again on the ITventar page.",
+    "delMsg": "Delete the backup of client “{{name}}” from {{when}}?",
+    "serverDown": "The ITventar server is not available, so only saved files are shown.",
+    "nightFailed": "The nightly backup failed: {{why}}"
   }
 }
