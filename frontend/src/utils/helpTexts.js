@@ -45,7 +45,7 @@ export const HELP = {
       '**Nabavke:** račun u PDF-u se čuva jednom, a na njega se vezuje sve što je kupljeno (uređaji, licence, rezervni delovi). Pri unosu je nabavka drugi korak: izaberi postojeću, dodaj novu ili označi da nema računa. Naknadno se vezuje u tabu Nabavke.',
       'Otpisani uređaji su sakriveni dok ih ne izabereš u filteru. **Brisanje** je samo za pogrešan unos.',
       '**Revers i razduženje** se izdaju u tabu Dokumenti ili iz otvorenog reda uređaja. Dokument sam menja zaduženje, a PDF ostaje isti i kad se uređaj kasnije izmeni.',
-      '**Excel:** izvoz ima po jedan list za svaku vrstu opreme. Izvezeni fajl možeš da izmeniš i uvezeš nazad. Uvoz prvo pokaže šta je novo, a šta se menja. Prazna ćelija briše taj podatak, kolona koje nema ga ne dira, a uređaj kog nema u fajlu ostaje kakav jeste.',
+      '**Excel:** izvozi se samo otvoreni tab ili ceo inventar, sa po jednim listom za svaki tab. Kod rezervnih delova se promenjena količina uvozi kao popis. Izvezeni fajl možeš da izmeniš i uvezeš nazad. Uvoz prvo pokaže šta je novo, a šta se menja. Prazna ćelija briše taj podatak, kolona koje nema ga ne dira, a uređaj kog nema u fajlu ostaje kakav jeste.',
       'Osobe su samo spisak i nisu nalozi aplikacije. Dupla ili pogrešno napisana imena spoji u **Spiskovima**.',
     ],
   },

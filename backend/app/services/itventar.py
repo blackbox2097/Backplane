@@ -25,7 +25,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from app.database import execute, fetch, fetchrow, fetchval
-from app.services.auth import check_tenant_perm, get_current_user
+from app.services.auth import check_tenant_perm, confirm_admin, get_current_user
 from app.services.bgtasks import create_bg_task
 from app.services.crypto import decrypt, encrypt
 from app.services.i18n import lang_of, translate
@@ -132,11 +132,11 @@ async def _http() -> tuple[str, httpx.AsyncClient]:
     return f"https://{h['host']}:{h['https_port']}", _client[1]
 
 
-async def call(hostname: str, token: str, method: str, path: str, *, user: str = "", edit: bool = False, headers: dict | None = None, content: bytes | None = None) -> httpx.Response:
+async def call(hostname: str, token: str, method: str, path: str, *, user: str = "", edit: bool = False, confirmed: bool = False, headers: dict | None = None, content: bytes | None = None) -> httpx.Response:
     base, c = await _http()
     try:
         r = await c.request(method, base + path, content=content, headers={**(headers or {}), "Host": hostname, "Authorization": f"Bearer {token}",
-                                                                           "X-Acting-User": quote(user), "X-Can-Edit": "1" if edit else "0"})
+                                                                           "X-Acting-User": quote(user), "X-Can-Edit": "1" if edit else "0", "X-Confirmed": "1" if confirmed else "0"})
     except httpx.HTTPError as e:
         logger.warning(f"ITventar {hostname}: {type(e).__name__} {e}")
         raise ItvError("ITventar nije dostupan")
@@ -238,11 +238,22 @@ class ItventarForward:
             body += part
             if len(body) > MAX_BODY:
                 raise HTTPException(413, "Fajl je prevelik (najvise 5 MB)")
+        confirmed = False
+        if rest == "/licenses/keys":     # INVENTORY_EXCEL_V2: lozinku proverava Server Manager i ne salje je dalje
+            try:
+                data = json.loads(bytes(body))
+                password = data.pop("password", "")
+            except (ValueError, AttributeError, TypeError):
+                raise HTTPException(400, "Lozinka tvog naloga nije ispravna")
+            await confirm_admin(user, password if isinstance(password, str) else "")
+            confirmed, body = True, json.dumps(data).encode()
         raw = req.scope.get("raw_path", b"").split(b"?")[0].decode("latin-1")
         tail = raw.split("/inventory", 1)[1] if "/inventory" in raw else quote(rest)
         path = f"/api/tenants/{row['remote_tenant_id']}/inventory{tail}" + (f"?{req.url.query}" if req.url.query else "")
-        r = await call(row["hostname"], decrypt(row["token"]), req.method, path, user=user["username"], edit=edit, content=bytes(body) or None,
+        r = await call(row["hostname"], decrypt(row["token"]), req.method, path, user=user["username"], edit=edit, confirmed=confirmed, content=bytes(body) or None,
                        headers={k: req.headers[k] for k in ("content-type", "accept-language", "x-file-name") if k in req.headers})
+        if r.status_code in (404, 405) and r.text in ('{"detail":"Not Found"}', '{"detail":"Method Not Allowed"}'):   # ruta ne postoji
+            raise ItvError("ITventar ovog klijenta je stara verzija -- prvo ga nadogradi")
         if r.content and r.headers.get("content-type", "").split(";")[0].strip().lower() not in self.TYPES:
             raise ItvError("ITventar je vratio neocekivan odgovor")
         if req.method != "GET" and r.is_success and req.query_params.get("check") != "true":

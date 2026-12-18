@@ -1,6 +1,6 @@
 // src/pages/inventory/Inventory.jsx -- INVENTORY_V1 (16.12.2026): inventar opreme po tenantu; INVENTORY_KINDS_V1: tab po vrsti
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Plus, Search, Boxes, Pencil, Trash2, Copy, Download, Upload, ListTree, User, MapPin, FileText, Building2, Undo2 } from 'lucide-react';
+import { Plus, Search, Boxes, Pencil, Trash2, Copy, Upload, ListTree, User, MapPin, FileText, Building2, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import ws from '../../services/ws';
@@ -10,6 +10,7 @@ import HelpBox from '../../components/HelpBox';
 import DeviceForm from './DeviceForm';
 import RefsModal from './RefsModal';
 import ImportModal from './ImportModal';
+import ExportMenu from './ExportMenu';   // INVENTORY_EXCEL_V2
 import DocumentForm from './DocumentForm';   // INVENTORY_DOCS_V1
 import Documents from './Documents';
 import CompanyModal from './CompanyModal';
@@ -80,7 +81,7 @@ function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, on
 
 export default function Inventory() {
   const { t, i18n } = useTranslation();
-  const { activeTenant, hasPerm } = useAuthStore();
+  const { activeTenant, hasPerm, user } = useAuthStore();
   const tenantId = activeTenant?.id;
   const canManage = hasPerm('perm_inventory_manage');
   const base = `/tenants/${tenantId}/inventory`;
@@ -100,6 +101,7 @@ export default function Inventory() {
   const [docs, setDocs] = useState([]);
   const [parts, setParts] = useState([]);
   const [lowOnly, setLowOnly] = useState(false);
+  const [category, setCategory] = useState('');   // filter delova
   const [noBuy, setNoBuy] = useState(false);      // INVENTORY_NOBUY_V1: samo stavke koje nisu vezane za nabavku
   const [licenses, setLicenses] = useState([]);
   const [purchases, setPurchases] = useState([]);
@@ -120,7 +122,7 @@ export default function Inventory() {
     } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
-  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLicenses([]); setPurchases([]); setLowOnly(false); setNoBuy(false); setLocation(''); load(); }, [load]);
+  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLicenses([]); setPurchases([]); setLowOnly(false); setCategory(''); setNoBuy(false); setLocation(''); load(); }, [load]);
 
   // INVENTORY_LIVE_V1: izmena drugog korisnika (ili drugog taba) osvezava listu; i posle prekida veze
   useEffect(() => {
@@ -158,11 +160,12 @@ export default function Inventory() {
   const partRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return parts.filter(p => {
-      if ((lowOnly && !isLow(p)) || (location && p.location !== location)) return false;
+      if ((lowOnly && !isLow(p)) || (category && p.category !== category) || (location && p.location !== location)) return false;
       const text = [p.name, p.category, p.manufacturer, p.partNumber, p.serialNumber, p.location, p.notes].filter(Boolean).join(' ').toLowerCase();
       return words.every(w => text.includes(w));
     });
-  }, [parts, query, location, lowOnly]);
+  }, [parts, query, location, lowOnly, category]);
+  const categories = useMemo(() => [...new Set(parts.map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'sr')), [parts]);
   const licRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return licenses.filter(l => {
@@ -189,15 +192,17 @@ export default function Inventory() {
   const counts = useMemo(() => Object.fromEntries(STATUSES.map(s => [s, inTab.filter(d => d.status === s).length])), [inTab]);
   const filtered = !!(query.trim() || (kind && tab === 'PC') || location || noBuy || status !== 'active');
 
-  const exportXlsx = async () => {
+  // scope 'tab' = otvoreni tab prema filterima, 'all' = sve, bez filtera
+  const exportXlsx = async (scope, extra) => {
     const ExcelJS = (await import('exceljs')).default;
-    const buf = await buildWorkbook(ExcelJS, shown, refs, i18n.language === 'sr' ? 'sr' : 'en').xlsx.writeBuffer();
+    const data = scope === 'all' ? { devices, parts, licenses, purchases, docs } : { devices: rows, parts: partRows, licenses: licRows, purchases: buyRows, docs: docRows, ...extra };
+    const buf = await buildWorkbook(ExcelJS, { ...data, refs }, i18n.language === 'sr' ? 'sr' : 'en', scope === 'all' ? null : tab).xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
     const a = document.createElement('a');
     const now = new Date();
     const day = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(x => String(x).padStart(2, '0')).join('-');
     a.href = url;
-    a.download = `${t('inventory.fileName')}_${activeTenant.name.replace(/[^\p{L}\p{N}]+/gu, '_')}_${day}.xlsx`;
+    a.download = `${[t('inventory.fileName'), activeTenant.name, ...(scope === 'all' ? [] : [t(`inventory.tab.${tab}`)]), ...(extra ? [t('inventory.exp.keysFile')] : [])].map(x => x.replace(/[^\p{L}\p{N}]+/gu, '_')).join('_')}_${day}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -244,6 +249,11 @@ export default function Inventory() {
   const refsButton = <button className="btn-secondary" title={t('inventory.refs.title')} onClick={() => setModal('refs')}><ListTree size={15} /></button>;
   const importButton = <button className="btn-secondary flex-shrink-0" onClick={() => setModal('import')}><Upload size={15} /> {t('inventory.import')}</button>;
 
+  const tabRows = { parts: partRows, licenses: licRows, purchases: buyRows, docs: docRows }[tab] || rows;
+  const isAdmin = ['superadmin', 'admin'].includes(user?.role);   // superadmin u Server Manageru, administrator u ITventaru
+  const exportMenu = <ExportMenu base={base} tabName={t(`inventory.tab.${tab}`)} tabCount={tabRows.length} fillable={cat ? !inTab.length : tab === 'parts' && !parts.length} onExport={exportXlsx} onError={setError}
+    total={devices.length + parts.length + licenses.length + purchases.length + docs.length} licenses={tab === 'licenses' && isAdmin && licRows.some(l => l.hasKey) ? licRows : null} />;
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 sticky top-0 z-10 py-2 page-bar">
@@ -266,7 +276,11 @@ export default function Inventory() {
             {cat[1].map(k => <option key={k} value={k}>{t(`inventory.kind.${k}`)}</option>)}
           </Select>}
           </>}
-          {tab === 'parts' && (nLow > 0 || lowOnly) && <button className={lowOnly ? 'btn-primary' : 'btn-secondary'} onClick={() => setLowOnly(v => !v)}>{t('inventory.part.lowOnly')}</button>}
+          {tab === 'parts' && <Select className="input py-1.5 text-sm w-40 glass" value={category} onChange={e => setCategory(e.target.value)}>
+            <option value="">{t('inventory.filter.allCategories')}</option>
+            {categories.map(c => <option key={c} value={c}>{c}</option>)}
+          </Select>}
+          {tab === 'parts' && <button className={lowOnly ? 'btn-primary' : 'btn-secondary'} disabled={!nLow && !lowOnly} title={t('inventory.part.minHint')} onClick={() => setLowOnly(v => !v)}>{t('inventory.part.lowOnly')}</button>}
           {(cat || tab === 'licenses') && <button className={noBuy ? 'btn-primary' : 'btn-secondary'} title={t('inventory.filter.noBuyTitle')} onClick={() => setNoBuy(v => !v)}>{t('inventory.filter.noBuy')}</button>}
           {(cat || tab === 'parts') && <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
             <option value="">{t('inventory.filter.allLocations')}</option>
@@ -279,13 +293,13 @@ export default function Inventory() {
           </div>
           {cat ? <>
           {refsButton}
-          <button className="btn-secondary" title={t(devices.length ? 'inventory.exportTitle' : 'inventory.template')} onClick={exportXlsx}><Download size={15} /></button>
+          {exportMenu}
           {canManage && <>{importButton}{addButton}</>}
-          </> : tab === 'parts' ? <>{refsButton}{canManage && addPart}</> : tab === 'licenses' ? <>{refsButton}{canManage && addLic}</> : tab === 'purchases' ? <>{canManage && addBuy}</> : canManage && <>
+          </> : tab === 'parts' ? <>{refsButton}{exportMenu}{canManage && <>{importButton}{addPart}</>}</> : tab === 'licenses' ? <>{refsButton}{exportMenu}{canManage && addLic}</> : tab === 'purchases' ? <>{exportMenu}{canManage && addBuy}</> : <>{exportMenu}{canManage && <>
             <button className="btn-secondary" title={t('inventory.company.title')} onClick={() => setModal('company')}><Building2 size={15} /></button>
             <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
             <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
-          </>}
+          </>}</>}
         </div>
       </div>
 

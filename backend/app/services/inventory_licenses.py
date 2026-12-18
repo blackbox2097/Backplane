@@ -133,3 +133,15 @@ async def release(conn, tid: str, lid: str, aid: str) -> dict:
         raise InvError("Dodela nije pronadjena")
     await conn.execute("UPDATE inv_license_assignments SET released_on=GREATEST(CURRENT_DATE, assigned_on), updated_at=NOW() WHERE id=$1", aid)
     return {"name": s["name"], "to": " · ".join(x for x in (r["assetId"] or r["device"], r["holder"]) if x)}
+
+
+async def all_keys(conn, tid: str, ids: list[str]) -> list[dict]:
+    """INVENTORY_EXCEL_V2: kljucevi za izvoz. Kljuc koji ne moze da se desifruje vraca se kao None."""
+    out = []
+    for r in await conn.fetch("SELECT id, key_enc FROM inv_licenses WHERE tenant_id=$1 AND id = ANY($2::uuid[]) AND deleted_at IS NULL AND key_enc IS NOT NULL", tid, ids):
+        try:
+            key = decrypt(r["key_enc"])
+        except Exception:
+            key = None
+        out.append({"id": str(r["id"]), "key": key})
+    return out

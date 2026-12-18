@@ -1,4 +1,5 @@
 # app/services/auth.py
+import asyncio
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -71,6 +72,14 @@ def require_superadmin(user: dict = Depends(get_current_user)) -> dict:
     if user["role"] != "superadmin":
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Samo superadmin moze ovo")
     return user
+
+
+async def confirm_admin(user: dict, password: str):
+    """INVENTORY_EXCEL_V2: osetljiva radnja -- samo superadmin, uz ponovo upisanu lozinku. Isti potpis ima ITventar."""
+    require_superadmin(user)
+    row = await fetchrow("SELECT password_hash FROM users WHERE id=$1", user["id"])
+    if not row or not await asyncio.to_thread(verify_password, password or "", row["password_hash"] or ""):
+        raise HTTPException(400, "Lozinka tvog naloga nije ispravna")
 
 
 async def check_tenant_perm(tenant_id: str, user: dict, perm: str | None = None):

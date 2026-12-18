@@ -1715,7 +1715,8 @@
         "purchase_delete": "Purchase deleted",
         "purchase_items": "Purchase items changed",
         "purchase_file": "Invoice added to purchase",
-        "purchase_file_delete": "Invoice removed from purchase"
+        "purchase_file_delete": "Invoice removed from purchase",
+        "license_keys_export": "License keys exported"
       },
       "itventar": {
         "host": "ITventar server address changed",
@@ -2333,8 +2334,6 @@
     "saveError": "Saving failed",
     "countFiltered": "{{shown}} of {{total}}",
     "searchTitle": "ID, person, place, location, model, serial number, configuration, notes",
-    "exportTitle": "Export all equipment types to Excel, according to the filters (can be edited and imported back)",
-    "template": "Download empty Excel tables to fill in",
     "emptyTitle": "The inventory is empty",
     "emptySubtitle": "Add a device or import an Excel file. The export button now gives an empty table to fill in.",
     "noMatch": "No devices match the filters",
@@ -2350,7 +2349,8 @@
       "allKinds": "All types",
       "allLocations": "All locations",
       "noBuy": "No purchase",
-      "noBuyTitle": "Only items not linked to a purchase"
+      "noBuyTitle": "Only items not linked to a purchase",
+      "allCategories": "All categories"
     },
     "status": {
       "assigned": "Assigned",
@@ -2430,7 +2430,7 @@
     },
     "imp": {
       "title": "Import from Excel",
-      "intro": "Choose an .xlsx file: an export from this application, a filled-in empty table or the old computer list. A preview is shown first; nothing is saved until you confirm. Devices missing from the file stay as they are.",
+      "intro": "Choose an .xlsx file: an export from this application, a filled-in empty table or the old computer list. A preview is shown first; nothing is saved until you confirm. Devices and parts missing from the file stay as they are.",
       "choose": "Choose a file",
       "notXlsx": "The file could not be read. An Excel file (.xlsx) is required.",
       "unknownFormat": "The columns were not recognized. Download the table with the export button and fill it in.",
@@ -2445,8 +2445,10 @@
       "showAll": "All rows ({{n}})",
       "showCheck": "To check ({{n}})",
       "showUpdate": "Changes only ({{n}})",
-      "apply_one": "Import {{count}} device",
-      "apply_other": "Import {{count}} devices"
+      "apply_one": "Import {{count}} item",
+      "apply_other": "Import {{count}} items",
+      "qty": "quantity {{n}}",
+      "oldItventar": "This client's ITventar is an old version and cannot import spare parts. Upgrade it first."
     },
     "warn": {
       "noAssetId": "No ID",
@@ -2670,7 +2672,26 @@
       "noFile": "No PDF chosen, so the purchase will be saved without an invoice.",
       "added": "Added: {{name}}. Enter the next one."
     },
-    "remoteTitle": "The data is in the client's ITventar: {{host}}"
+    "remoteTitle": "The data is in the client's ITventar: {{host}}",
+    "exp": {
+      "title": "Export to Excel",
+      "tab": "This tab only: {{tab}}",
+      "tabHint": "According to the filters, rows: {{n}}",
+      "all": "Entire inventory",
+      "allHint": "Everything in one file, one sheet per tab, without filters and license keys",
+      "emptyHint": "An empty table to fill in",
+      "keys": "Licenses with keys…",
+      "keysHint": "Administrator only, password required",
+      "keysTitle": "Export licenses with keys",
+      "keysWarn": "Anyone who opens the file will be able to read the keys. The export is recorded in the logs. Delete the file after use.",
+      "keysOk": "I understand and want the file with readable keys",
+      "password": "Your account password",
+      "keysRun_one": "Export {{count}} license",
+      "keysRun_other": "Export {{count}} licenses",
+      "keysFile": "with keys",
+      "unreadable": "(cannot be read)",
+      "failed": "The export failed"
+    }
   },
   "itventar": {
     "title": "ITventar",

@@ -10,7 +10,7 @@ const COLOR = { new: 'green', update: 'blue', same: 'gray', error: 'red' };
 
 export default function ImportModal({ base, codes, onDone, onClose }) {
   const { t } = useTranslation();
-  const [file, setFile] = useState(null);       // { name, format, rows }
+  const [file, setFile] = useState(null);       // { name, format, rows, parts }
   const [res, setRes] = useState(null);         // odgovor pregleda
   const [skip, setSkip] = useState(() => new Set());
   const [show, setShow] = useState('all');
@@ -32,7 +32,8 @@ export default function ImportModal({ base, codes, onDone, onClose }) {
         parsed = parseWorkbook(wb, codes);
       } catch { throw new Error(t('inventory.imp.notXlsx')); }
       if (!parsed.format) throw new Error(t('inventory.imp.unknownFormat'));
-      const { data } = await api.post(`${base}/import`, { rows: parsed.rows, apply: false });
+      const { data } = await api.post(`${base}/import`, { rows: parsed.rows, parts: parsed.parts, apply: false });
+      if (parsed.parts.length && data.parts == null) throw new Error(t('inventory.imp.oldItventar'));   // ITventar bez uvoza delova
       setFile({ name: f.name, ...parsed }); setRes(data);
       setShow(data.rows.some(r => r.error || r.warnings.length) ? 'check' : 'all');
     } catch (err) { setError(err.response?.data?.detail || err.message); }
@@ -43,9 +44,10 @@ export default function ImportModal({ base, codes, onDone, onClose }) {
   const apply = async () => {
     const want = new Set(picked.map(r => r.row));
     const revs = Object.fromEntries(picked.map(r => [r.row, r.rev]));   // INVENTORY_REV_V1: stanje iz pregleda
+    const pick = (list) => list.filter(r => want.has(r.row)).map(r => ({ ...r, baseRev: revs[r.row] ?? null }));
     setBusy(true); setError('');
     try {
-      const { data } = await api.post(`${base}/import`, { rows: file.rows.filter(r => want.has(r.row)).map(r => ({ ...r, baseRev: revs[r.row] ?? null })), apply: true });
+      const { data } = await api.post(`${base}/import`, { rows: pick(file.rows), parts: pick(file.parts), apply: true });
       setDone(data.counts); onDone();
     } catch (err) { setError(err.response?.data?.detail || t('inventory.saveError')); }
     setBusy(false);
@@ -102,10 +104,10 @@ export default function ImportModal({ base, codes, onDone, onClose }) {
                     <tr key={r.row} className="border-t border-gray-800/60 align-top text-gray-300">
                       <td className="p-2">{can && <input type="checkbox" checked={!skip.has(r.row)} onChange={() => setSkip(p => { const n = new Set(p); if (!n.delete(r.row)) n.add(r.row); return n; })} />}</td>
                       <td className="p-2 text-gray-500 whitespace-nowrap">{r.row}</td>
-                      <td className="p-2 whitespace-nowrap">{r.assetId || '—'}</td>
+                      <td className="p-2 whitespace-nowrap">{(r.part ? r.partNumber : r.assetId) || '—'}</td>
                       <td className="p-2">{r.holder || '—'}</td>
-                      <td className="p-2">{r.model || '—'}</td>
-                      <td className="p-2 whitespace-nowrap">{r.status ? t(`inventory.status.${r.status}`) : '—'}</td>
+                      <td className="p-2">{(r.part ? [r.manufacturer, r.name].filter(Boolean).join(' · ') : r.model) || '—'}</td>
+                      <td className="p-2 whitespace-nowrap">{r.part && r.quantity != null ? t('inventory.imp.qty', { n: r.quantity }) : r.status ? t(`inventory.status.${r.status}`) : '—'}</td>
                       <td className="p-2 space-y-0.5">
                         <div><Badge color={COLOR[r.action]}>{t(`inventory.imp.${r.action}`)}</Badge></div>
                         {r.error && <div className="text-red-400">{r.error}</div>}

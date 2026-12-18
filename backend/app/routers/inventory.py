@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from app.database import get_pool, fetch
 from app.services import inventory as inv, inventory_docs as docs, inventory_licenses as lic, inventory_parts as parts, inventory_purchases as buy
 from app.services.audit import log_event
-from app.services.auth import check_tenant_perm, get_current_user
+from app.services.auth import check_tenant_perm, confirm_admin, get_current_user
 from app.services.bgtasks import create_bg_task
 from app.services.i18n import lang_of, translate
 from app.services.ws_manager import ws_manager
@@ -31,7 +31,8 @@ class RefEdit(BaseModel):
 
 
 class ImportIn(BaseModel):
-    rows: list[dict]
+    rows: list[dict] = []
+    parts: list[dict] = []      # INVENTORY_EXCEL_V2: list Rezervni delovi
     apply: bool = False
 
 
@@ -166,10 +167,12 @@ async def delete_device(tid: str, did: str, req: Request, baseRev: int | None = 
 async def import_devices(tid: str, body: ImportIn, req: Request, user=Depends(get_current_user)):
     """apply=false: samo pregled (nista se ne upisuje). apply=true: sve ili nista; red sa greskom prekida uvoz."""
     await check_tenant_perm(tid, user, PERM)
-    if not body.rows or len(body.rows) > inv.MAX_ROWS:
-        raise HTTPException(400, "Fajl nema redova za uvoz" if not body.rows else "Fajl ima previse redova")
-    async with _tx(tid) as c:
+    total = len(body.rows) + len(body.parts)
+    if not total or total > inv.MAX_ROWS:
+        raise HTTPException(400, "Fajl nema redova za uvoz" if not total else "Fajl ima previse redova")
+    async with _tx(tid, dry=not body.apply) as c:
         res = await inv.run_import(c, tid, body.rows, body.apply)
+        res += await parts.run_import(c, tid, body.parts, user.get("username"))
         if body.apply and any(r["error"] for r in res):
             raise inv.InvError("Uvoz nije uradjen: neki redovi imaju gresku. Ponovo otvori fajl")
     for r in res:
@@ -177,7 +180,7 @@ async def import_devices(tid: str, body: ImportIn, req: Request, user=Depends(ge
     n = {a: sum(r["action"] == a for r in res) for a in ("new", "update", "same", "error")}
     if body.apply and n["new"] + n["update"]:
         await _log("inventory.import", tid, req, user, None, added=n["new"], updated=n["update"])
-    return {"rows": res, "counts": n}
+    return {"rows": res, "counts": n, "parts": len(body.parts)}   # parts: po tome interfejs zna da server ume i delove
 
 
 # ── rezervni delovi (INVENTORY_PARTS_V1, pravila u services/inventory_parts.py) ──
@@ -302,6 +305,23 @@ async def license_key(tid: str, lid: str, req: Request, user=Depends(get_current
     await log_event("inventory.license_key", user_id=user["id"], username=user.get("username"), tenant_id=tid, ip_address=req.client.host if req.client else None,
                     resource_type="inventory", resource_id=lid, details={"name": name})
     return Response(json.dumps({"key": key}), media_type="application/json", headers={"Cache-Control": "no-store"})
+
+
+class KeysIn(BaseModel):
+    password: str = ""
+    ids: list[str]
+
+
+@router.post("/licenses/keys")
+async def license_keys(tid: str, body: KeysIn, req: Request, user=Depends(get_current_user)):
+    """INVENTORY_EXCEL_V2: kljucevi za izvoz u Excel. Samo administrator, uz ponovo upisanu lozinku; ostaje u dnevniku."""
+    await check_tenant_perm(tid, user, PERM)
+    await confirm_admin(user, body.password)
+    async with _tx() as c:
+        keys = await lic.all_keys(c, tid, body.ids)
+    await log_event("inventory.license_keys_export", user_id=user["id"], username=user.get("username"), tenant_id=tid, ip_address=req.client.host if req.client else None,
+                    resource_type="inventory", resource_id=None, details={"name": str(len(keys))})
+    return Response(json.dumps(keys), media_type="application/json", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/licenses/{lid}/assignments")

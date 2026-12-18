@@ -28,6 +28,9 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Deo nije pronadjen": ("Deo nije pronađen", "Part not found"),
     "Deo je u medjuvremenu promenjen -- otvori ga ponovo": ("Deo je u međuvremenu promenjen — otvori ga ponovo", "The part was changed in the meantime — open it again"),
     "Kolicina mora biti ceo broj": ("Količina mora biti ceo broj, veći od nule", "The quantity must be a whole number greater than zero"),
+    "Kolicina i minimum moraju biti celi brojevi, nula ili vise": ("Količina i minimum moraju biti celi brojevi, nula ili više", "The quantity and the minimum must be whole numbers, zero or more"),
+    "Isti deo postoji vise puta u fajlu": ("Isti deo postoji više puta u fajlu", "The same part appears more than once in the file"),
+    "Deo je promenjen posle pregleda": (None, "The part was changed after the preview"),
     "Nepoznata vrsta promene": (None, "Unknown kind of change"),
     # -- licence (INVENTORY_LICENSES_V1)
     "Licenca nije pronadjena": ("Licenca nije pronađena", "License not found"),

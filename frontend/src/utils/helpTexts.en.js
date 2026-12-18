@@ -45,7 +45,7 @@ export const HELP_EN = {
       '**Purchases:** a PDF invoice is stored once, and everything bought is linked to it (devices, licenses, spare parts). When adding an item, the purchase is the second step: choose an existing one, add a new one or mark that there is no invoice. Items can be linked later in the Purchases tab.',
       'Retired devices are hidden until you choose them in the filter. **Deleting** is only for wrong entries.',
       '**Handovers and returns** are issued in the Documents tab or from an open device row. The document changes the assignment by itself, and the PDF stays the same even if the device is edited later.',
-      '**Excel:** the export has one sheet per equipment type. You can edit an exported file and import it back. The import first shows what is new and what changes. An empty cell clears the value, a missing column leaves it alone, and a device missing from the file stays as it is.',
+      '**Excel:** export only the open tab or the entire inventory, with one sheet per tab. A changed spare part quantity is imported as a stock count. You can edit an exported file and import it back. The import first shows what is new and what changes. An empty cell clears the value, a missing column leaves it alone, and a device missing from the file stays as it is.',
       'People are only a list and are not application accounts. Merge duplicate or misspelled names in the **Lists**.',
     ],
   },

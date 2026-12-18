@@ -12,6 +12,7 @@ EXACT = {
     "Lozinka mora imati najmanje 10 karaktera": (None, "The password must have at least 10 characters"),
     "Lozinka je predugacka (najvise 72 bajta)": ("Lozinka je predugačka (najviše 72 bajta)", "The password is too long (72 bytes at most)"),
     "Trenutna lozinka nije ispravna": (None, "The current password is not correct"),
+    "Lozinka tvog naloga nije ispravna": (None, "Your account password is not correct"),
     "Samo administrator moze ovo": ("Samo administrator može ovo", "Only an administrator can do this"),
     "Nemate pristup ovoj firmi": (None, "You do not have access to this company"),
     "Nemate dozvolu za izmene": (None, "You do not have permission to make changes"),

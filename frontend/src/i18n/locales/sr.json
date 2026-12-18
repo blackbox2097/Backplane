@@ -1748,7 +1748,8 @@
         "purchase_delete": "Nabavka obrisana",
         "purchase_items": "Stavke nabavke izmenjene",
         "purchase_file": "Račun dodat uz nabavku",
-        "purchase_file_delete": "Račun uklonjen sa nabavke"
+        "purchase_file_delete": "Račun uklonjen sa nabavke",
+        "license_keys_export": "Izvezeni ključevi licenci"
       },
       "itventar": {
         "host": "Adresa ITventar servera izmenjena",
@@ -2377,8 +2378,6 @@
     "saveError": "Čuvanje nije uspelo",
     "countFiltered": "{{shown}} od {{total}}",
     "searchTitle": "ID, osoba, mesto, lokacija, model, serijski broj, konfiguracija, napomena",
-    "exportTitle": "Izvezi sve vrste opreme u Excel, prema filterima (može da se izmeni i uveze nazad)",
-    "template": "Preuzmi prazne Excel tabele za popunjavanje",
     "emptyTitle": "Inventar je prazan",
     "emptySubtitle": "Dodaj uređaj ili uvezi Excel. Dugme za izvoz sada daje praznu tabelu za popunjavanje.",
     "noMatch": "Nema uređaja za izabrane filtere",
@@ -2394,7 +2393,8 @@
       "allKinds": "Sve vrste",
       "allLocations": "Sve lokacije",
       "noBuy": "Bez nabavke",
-      "noBuyTitle": "Samo stavke koje nisu vezane za nabavku"
+      "noBuyTitle": "Samo stavke koje nisu vezane za nabavku",
+      "allCategories": "Sve kategorije"
     },
     "status": {
       "assigned": "Zadužen",
@@ -2475,7 +2475,7 @@
     },
     "imp": {
       "title": "Uvoz iz Excela",
-      "intro": "Izaberi .xlsx fajl: izvoz iz ove aplikacije, popunjenu praznu tabelu ili stari popis računara. Prvo se prikazuje pregled; ništa se ne upisuje dok ne potvrdiš. Uređaji kojih nema u fajlu ostaju kako jesu.",
+      "intro": "Izaberi .xlsx fajl: izvoz iz ove aplikacije, popunjenu praznu tabelu ili stari popis računara. Prvo se prikazuje pregled; ništa se ne upisuje dok ne potvrdiš. Uređaji i delovi kojih nema u fajlu ostaju kako jesu.",
       "choose": "Izaberi fajl",
       "notXlsx": "Fajl ne može da se pročita. Potreban je Excel fajl (.xlsx).",
       "unknownFormat": "Kolone nisu prepoznate. Preuzmi tabelu dugmetom za izvoz i popuni je.",
@@ -2490,9 +2490,11 @@
       "showAll": "Svi redovi ({{n}})",
       "showCheck": "Za proveru ({{n}})",
       "showUpdate": "Samo izmene ({{n}})",
-      "apply_one": "Uvezi {{count}} uređaj",
-      "apply_few": "Uvezi {{count}} uređaja",
-      "apply_other": "Uvezi {{count}} uređaja"
+      "apply_one": "Uvezi {{count}} stavku",
+      "apply_few": "Uvezi {{count}} stavke",
+      "apply_other": "Uvezi {{count}} stavki",
+      "qty": "stanje {{n}}",
+      "oldItventar": "ITventar ovog klijenta je stara verzija i ne ume da uveze rezervne delove. Prvo ga nadogradi."
     },
     "warn": {
       "noAssetId": "Nema ID",
@@ -2723,7 +2725,27 @@
       "noFile": "PDF nije izabran, pa će nabavka biti sačuvana bez računa.",
       "added": "Dodato: {{name}}. Unesi sledeći komad."
     },
-    "remoteTitle": "Podaci su u ITventaru klijenta: {{host}}"
+    "remoteTitle": "Podaci su u ITventaru klijenta: {{host}}",
+    "exp": {
+      "title": "Izvezi u Excel",
+      "tab": "Samo ovaj tab: {{tab}}",
+      "tabHint": "Prema filterima, redova: {{n}}",
+      "all": "Ceo inventar",
+      "allHint": "Sve u jednom fajlu, po listovima, bez filtera i bez ključeva licenci",
+      "emptyHint": "Prazna tabela za popunjavanje",
+      "keys": "Licence sa ključevima…",
+      "keysHint": "Samo administrator, uz lozinku",
+      "keysTitle": "Izvoz licenci sa ključevima",
+      "keysWarn": "U fajlu će ključevi biti čitljivi svakome ko ga otvori. Izvoz ostaje upisan u logovima. Posle upotrebe obriši fajl.",
+      "keysOk": "Razumem i preuzimam fajl sa čitljivim ključevima",
+      "password": "Lozinka tvog naloga",
+      "keysRun_one": "Izvezi {{count}} licencu",
+      "keysRun_few": "Izvezi {{count}} licence",
+      "keysRun_other": "Izvezi {{count}} licenci",
+      "keysFile": "sa kljucevima",
+      "unreadable": "(ne može da se pročita)",
+      "failed": "Izvoz nije uspeo"
+    }
   },
   "itventar": {
     "title": "ITventar",

@@ -98,7 +98,9 @@ The **Spare parts** tab tracks parts by quantity: name, category, manufacturer a
   only those parts. An empty minimum means no warning. No email is sent.
 - Enter a part tracked by serial number as a separate item with a quantity of 1.
 
-Spare parts are not included in the Excel export and import, or in handovers.
+- **Filters:** category, location and search. “Below minimum” is disabled while no part is below its minimum.
+
+Spare parts are included in the Excel export and import, but not in handovers.
 
 ## Licenses
 
@@ -117,7 +119,7 @@ and notes. There are no expiry warnings.
 - The **key** is encrypted in the database. Only users with the Managing the inventory permission can see it, by clicking the
   eye icon, and every view is logged. Deleting the license permanently deletes the key.
 
-Licenses are not included in the Excel export and import, or in handovers.
+Licenses can be exported to Excel but not imported, and they are not included in handovers.
 
 ## Purchases
 
@@ -136,11 +138,20 @@ Invoices are stored in the database, so they are included in every backup. The t
 
 ## Excel
 
-**Export** saves all equipment types according to the filters (not only the open tab). While the inventory is empty, the
-same button gives empty tables to fill in. The file has:
+**Export** (the down arrow) offers two options:
+
+- **This tab only** — what is currently shown, according to the filters and the search.
+- **Entire inventory** — everything in one file, one sheet per tab: equipment, spare parts, licenses, purchases and documents.
+  Filters do not apply, so retired devices are included.
+
+In the Licenses tab a superadmin (an administrator in ITventar) also has **Licenses with keys**. It requires a confirmation and the
+password of their account, and the export is recorded in the logs. Other exports contain no keys. While the inventory is empty, the
+export gives empty tables to fill in. The file has:
 
 - **one sheet per type** (Computers, Monitors…) — one device per row, with drop-down lists. The hidden last column “Key” links the row to the
   device and should not be changed.
+- **Spare parts** — one part per row, with the current quantity and the same hidden key.
+- **Licenses, Purchases, Documents** — for reading only; the import skips them.
 - **Lists** — the names used by the drop-down lists.
 
 **Import** reads an exported or filled-in file (including exports from the earlier version, with one sheet), as well as the old computer list (columns “Ime Prezime / Lokacija”,
@@ -151,6 +162,9 @@ same button gives empty tables to fill in. The file has:
 - The type is taken from the sheet name, so do not rename the sheets.
 - An empty cell clears the value. A column missing from the file changes nothing. A device missing from the file
   stays.
+- **Spare parts:** the quantity of a new part is its starting stock. If it differs for an existing part, a **Stock count** is
+  recorded, so the history shows who changed the stock and when. An empty quantity changes nothing. For a stocktake, export the
+  table, enter the counted quantities and import it back; if there were any moves in the meantime, make a new export first.
 - A device is recognized by its key, then by its ID. The ID may be changed in an exported file.
 
 In the old list, combined data is split automatically: “slobodan” in the name becomes the status and the name next

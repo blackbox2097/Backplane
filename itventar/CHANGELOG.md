@@ -2,6 +2,9 @@
 
 ## [Neobjavljeno]
 
+- Excel: izvoz otvorenog taba ili celog inventara u jednom fajlu i uvoz rezervnih delova. Licence sa ključevima izvozi samo
+  administrator, uz lozinku.
+- Rezervni delovi: filter po kategoriji.
 - Forme: dugmad su stalno vidljiva u dnu prozora, a pri promeni sadržaja gornja ivica stoji i visina se menja animirano.
 
 ## [0.6.0]

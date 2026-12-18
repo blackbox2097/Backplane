@@ -594,6 +594,10 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
 - **Excel** se čita i pravi u pregledaču (`utils/inventoryXlsx.js`, stari popis `inventoryLegacy.js`), a server
   dobija redove. `POST …/inventory/import` sa `apply: false` samo proverava; sa `apply: true` upisuje sve u
   jednoj transakciji ili ništa.
+- **Excel V2 (INVENTORY_EXCEL_V2):** isti zahtev nosi i `parts` (list Rezervni delovi); drugačija količina ide kroz `move()` kao
+  `count`. Odgovor ima polje `parts`, po kome interfejs zna da server ume delove (stariji ITventar ih nema). Licence, nabavke i
+  dokumenti se samo izvoze. Ključeve daje samo `POST …/licenses/keys`, uz `confirm_admin()` (uloga + lozinka); za povezan tenant
+  to proverava `ItventarForward`, lozinku ne šalje dalje i javlja `X-Confirmed: 1`.
 
 - **Vrste opreme (INVENTORY_KINDS_V1):** svi uređaji su u `inv_devices`, a vrsta određuje koja polja ima: `SPECS` u
   `services/inventory.py` i isti spisak u `utils/inventoryKinds.js` (`CATS` = tabovi i listovi u Excelu). Server briše

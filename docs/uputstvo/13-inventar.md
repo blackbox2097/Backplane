@@ -100,7 +100,9 @@ Tab **Rezervni delovi** vodi delove po količini: naziv, kategorija, proizvođa�
   te delove. Prazan minimum znači da nema upozorenja. Mejl se ne šalje.
 - Deo koji se prati po serijskom broju unesi kao zasebnu stavku sa količinom 1.
 
-Rezervni delovi nisu deo izvoza i uvoza u Excel i ne idu na revers.
+- **Filteri:** kategorija, lokacija i pretraga. „Ispod minimuma“ je neaktivno dok nijedan deo nije ispod svog minimuma.
+
+Rezervni delovi ulaze u izvoz i uvoz u Excel, a ne idu na revers.
 
 ## Licence
 
@@ -117,7 +119,7 @@ Upozorenja na istek nema.
 - **Ključ** je u bazi šifrovan. Vidi ga samo ko ima dozvolu Upravljanje inventarom, klikom na oko, i svaki prikaz se upisuje u
   logove. Brisanjem licence ključ se trajno briše.
 
-Licence nisu deo izvoza i uvoza u Excel i ne idu na revers.
+Licence mogu da se izvezu u Excel, ali ne i da se uvezu, i ne idu na revers.
 
 ## Nabavke
 
@@ -136,11 +138,20 @@ Računi su u bazi, pa ulaze u svaki backup. Koliko ukupno zauzimaju piše u vrhu
 
 ## Excel
 
-**Izvoz** snima sve vrste opreme, prema filterima (ne samo otvoreni tab). Dok je inventar prazan, isto dugme daje
-prazne tabele za popunjavanje. Fajl ima:
+**Izvoz** (strelica nadole) nudi dve mogućnosti:
+
+- **Samo ovaj tab** — ono što se trenutno vidi, prema filterima i pretrazi.
+- **Ceo inventar** — sve u jednom fajlu, po listovima: oprema, rezervni delovi, licence, nabavke i dokumenti. Filteri ne važe, pa
+  ulaze i otpisani uređaji.
+
+U tabu Licence superadmin (u ITventaru administrator) ima i **Licence sa ključevima**. Potrebno je da potvrdi i upiše lozinku svog
+naloga, a izvoz ostaje u logovima. U ostalim izvozima ključeva nema. Dok je inventar prazan, izvoz daje prazne tabele za
+popunjavanje. Fajl ima:
 
 - **po jedan list za svaku vrstu** (Računari, Monitori…) — jedan uređaj po redu, sa padajućim listama. Sakrivena poslednja kolona „Oznaka“ povezuje red sa
   uređajem i ne treba je menjati.
+- **Rezervni delovi** — jedan deo po redu, sa trenutnim stanjem i istom sakrivenom oznakom.
+- **Licence, Nabavke, Dokumenti** — samo za pregled; uvoz ih preskače.
 - **Spiskovi** — nazivi iz kojih se liste pune.
 
 **Uvoz** čita izvezen ili popunjen fajl (i izvoz iz ranije verzije, sa jednim listom), kao i stari popis računara (kolone „Ime Prezime / Lokacija“, „ID
@@ -150,6 +161,9 @@ Računara“…). Prvo prikazuje pregled; ništa se ne upisuje dok ne potvrdiš:
 - Žuta upozorenja su redovi koje treba proveriti: nema ID, neuobičajen ID, nije sigurno ko koristi uređaj…
 - Vrsta se uzima po nazivu lista, pa ne menjaj nazive listova.
 - Prazna ćelija briše taj podatak. Kolona koje nema u fajlu ne menja ništa. Uređaj kog nema u fajlu ostaje.
+- **Rezervni delovi:** količina novog dela je početno stanje. Ako je kod postojećeg dela drugačija, upisuje se **Popis**, pa se u
+  istoriji vidi ko je i kada promenio stanje. Prazna količina ne menja ništa. Za popis magacina izvezi tabelu, upiši prebrojano i
+  uvezi je nazad; ako je u međuvremenu bilo ulaza ili izlaza, prvo napravi nov izvoz.
 - Uređaj se prepoznaje po oznaci, pa po ID-u. ID sme da se promeni u izvezenom fajlu.
 
 Kod starog popisa se spojeni podaci razdvajaju sami: „slobodan“ iz imena postaje status, a ime uz njega raniji

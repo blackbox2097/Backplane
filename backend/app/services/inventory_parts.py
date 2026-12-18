@@ -103,3 +103,50 @@ async def move(conn, tid: str, pid: str, body: dict, username: str | None) -> tu
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)""", tid, pid, kind, delta, after, _day(body.get("day")), did, bid, note, username)
     await conn.execute("UPDATE inv_parts SET quantity=$2, updated_at=NOW() WHERE id=$1", pid, after)
     return await get(conn, tid, pid), delta
+
+
+def _key(d: dict) -> tuple:
+    return tuple((clean(d.get(k)) or "").lower() for k in ("name", "manufacturer", "partNumber", "serialNumber", "location"))
+
+
+async def run_import(conn, tid: str, rows: list[dict], username: str | None) -> list[dict]:
+    """INVENTORY_EXCEL_V2: uvoz iz lista Rezervni delovi; red = {row, uid?, baseRev?, ...FIELDS, quantity?}. Trazi se po uid (kolona
+    Oznaka), pa po nazivu, proizvodjacu, oznakama i mestu. Kolicina novog dela je pocetno stanje (ulaz), a drugacija kolicina
+    postojeceg se upisuje kao popis. Prazna kolicina = ne menja se. Uvek upisuje: za pregled pozivalac ponistava transakciju."""
+    have = [dict(r) for r in await conn.fetch(SELECT, tid)]
+    by_uid, by_key = {str(p["id"]): p for p in have}, {_key(p): p for p in reversed(have)}
+    seen, new_keys, out = set(), set(), []
+    for raw in rows:
+        res = {"row": raw.get("row"), "part": True, "warnings": [], "changes": [], "error": None, "rev": None, "action": "error",
+               **{k: clean(raw.get(k)) for k in ("name", "manufacturer", "partNumber")}}
+        out.append(res)
+        try:
+            old = by_uid.get(str(raw.get("uid") or "")) or by_key.get(_key(raw))
+            if "baseRev" in raw and raw["baseRev"] != (old["rev"] if old else None):
+                raise InvError("Deo je promenjen posle pregleda")
+            if (old["id"] in seen) if old else (_key(raw) in new_keys):
+                raise InvError("Isti deo postoji vise puta u fajlu")
+            try:
+                qty = _int(raw.get("quantity"))
+                _int(raw.get("minQty"))
+            except InvError:
+                raise InvError("Kolicina i minimum moraju biti celi brojevi, nula ili vise")
+            data = {k: raw[k] for k in FIELDS if k in raw}
+            if old:
+                seen.add(old["id"])
+                res["rev"] = old["rev"]
+                if (clean(data.get("location")) or "").lower() == (old["location"] or "").lower():
+                    data.pop("location", None)   # ista stavka spiska
+                p, res["changes"] = await save(conn, tid, data, str(old["id"]))
+                if qty is not None and qty != old["quantity"]:
+                    await move(conn, tid, str(old["id"]), {"kind": "count", "quantity": qty, "note": "Excel"}, username)
+                    res["changes"].append({"field": "quantity", "old": old["quantity"], "new": qty})
+                res.update({k: p[k] for k in ("name", "manufacturer", "partNumber")}, quantity=old["quantity"] if qty is None else qty,
+                           action="update" if res["changes"] else "same")
+            else:
+                new_keys.add(_key(raw))
+                p, _ = await save(conn, tid, {**data, "quantity": qty}, username=username)
+                res.update(quantity=p["quantity"], action="new")
+        except InvError as e:
+            res["error"] = str(e)
+    return out
