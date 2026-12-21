@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';   // MENU_DISMISS_V1
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
-  Server, Activity, Terminal, BookOpen, Users,
+  CalendarDays, Server, Activity, Terminal, BookOpen, Users,
   ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages
 } from 'lucide-react';
 import clsx from 'clsx';
@@ -18,6 +18,7 @@ import HelpBox from '../HelpBox';
 // I18N_V1: label je kljuc prevoda (nav.*); id grupe je stari srpski naziv, da zapamceno stanje ostane.
 const nav = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'nav.dashboard' },
+  { to: '/calendar', icon: CalendarDays, label: 'nav.calendar' },   // GLOBAL_CAL_V1: svi tenanti
   { id: 'Serveri', label: 'nav.servers', icon: Server, items: [
     { to: '/servers',    icon: List,     label: 'nav.serverList' },
     { to: '/monitoring', icon: Activity, label: 'nav.monitoring' },
@@ -208,7 +209,7 @@ export default function Layout({ children }) {
 
   const isSuperadmin = user?.role === 'superadmin';
   const location = useLocation();
-  const hideTenantSelector = location.pathname === '/dashboard' || location.pathname.startsWith('/admin');
+  const hideTenantSelector = ['/dashboard', '/calendar'].includes(location.pathname) || location.pathname.startsWith('/admin');
 
   // Osvezi listu tenanata (korisno kad superadmin doda novi tenant)
   const refreshTenants = async () => {

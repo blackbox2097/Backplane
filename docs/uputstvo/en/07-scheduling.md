@@ -17,8 +17,21 @@ belongs to one category:
   - when the pointer rests on a day, the runs of that day are shown
   - past runs have an outcome (successful, error, running, cancelled), future ones are “scheduled”
   - clicking a past run opens the result of that execution
+  - a schedule that runs more than 12 times a day is shown as one item (e.g. ×48), above the hours in the weekly view
 
-Actions in the list:
+### Calendar of all tenants
+
+The **Calendar** page in the main menu shows the schedules of all tenants you have access to, regardless of the
+selected tenant:
+- in the monthly view each schedule is a square; when the pointer rests on a day, the names, times and outcomes are shown
+- the color marks the tenant (changed in Admin → Tenants), and the icon the outcome or, for future runs, the type (script or patching)
+- clicking a tenant above the calendar shows only that one; several can be selected
+- **×N** means that the schedule runs N times that day
+- a red border marks an overlap of a script and patching on the same server
+- clicking a day opens its runs, and **Open schedule** leads to the schedule in its tenant
+
+### Actions in the list
+
 - **Run now** — works even when the schedule is paused
 - **Pause / Activate** — a paused schedule does not run, but stays saved
 - **Edit**, **Delete**

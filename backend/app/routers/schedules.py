@@ -3,6 +3,7 @@
 # (script | patch). Zamenjuje stari /schedules (samo skripte) i /patching/schedules.
 # Pregled je dozvoljen svakom ko vidi tenant; izmena trazi dozvolu kategorije.
 import json
+from itertools import groupby
 from datetime import datetime
 
 import asyncpg
@@ -19,6 +20,7 @@ router = APIRouter(prefix="/api/tenants", tags=["schedules"])
 
 MANAGE_PERM = {"script": "perm_scripts_manage", "patch": "perm_servers_manage"}
 RUN_PERM = {"script": "perm_scripts_run", "patch": "perm_servers_manage"}
+FREQUENT = 12      # vise planiranih termina dnevno = jedna stavka u kalendaru (isto u ScheduleCalendar.jsx)
 CATEGORY_LABEL = {"script": "Skripte", "patch": "Patching"}
 
 
@@ -290,13 +292,23 @@ async def delete_schedule(tid: str, sid: str, req: Request, user=Depends(get_cur
 async def occurrences(tid: str, start: datetime, end: datetime, category: str | None = None,
                       user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)
+    start, end = calendar_range(start, end)
+    return {**await tenant_occurrences(tid, start, end, category if category in core.CATEGORIES else None),
+            "now": core.now_local().isoformat()}
+
+
+def calendar_range(start: datetime, end: datetime) -> tuple[datetime, datetime]:
     if start.tzinfo is None:
         start = start.replace(tzinfo=core.tz())
     if end.tzinfo is None:
         end = end.replace(tzinfo=core.tz())
     if end <= start or (end - start).days > 62:
         raise HTTPException(400, "Opseg mora biti izmedju 1 dana i 62 dana")
-    cat = category if category in core.CATEGORIES else None
+    return start, end
+
+
+async def tenant_occurrences(tid: str, start: datetime, end: datetime, cat: str | None = None) -> dict:
+    """Termini jednog tenanta za kalendar (Zakazivanje) i globalni kalendar (routers/calendar.py)."""
     from datetime import timedelta
     from app.services import patch_schedule as ps
     now = core.now_local()
@@ -321,10 +333,19 @@ async def occurrences(tid: str, start: datetime, end: datetime, category: str | 
         if not r["active"]:
             continue
         try:
-            occ = core.occurrences(r["cron_expression"], r["run_once_at"], max(start, now), end, limit=500)
+            occ = core.occurrences(r["cron_expression"], r["run_once_at"], max(start, now), end, limit=20000)
         except ValueError:
             continue
-        for t in occ:
+        # cest raspored (npr. na 5 min): jedna stavka po danu sa brojem termina, umesto stotina
+        single = []
+        for _, day in groupby(occ, key=lambda t: t.astimezone(core.tz()).date()):
+            day = list(day)
+            if len(day) > FREQUENT:
+                items.append({"scheduleId": str(r["id"]), "at": day[0].isoformat(), "lastAt": day[-1].isoformat(),
+                              "count": len(day), "endsAt": None, "state": "planned"})
+            else:
+                single += day
+        for t in single:
             items.append({"scheduleId": str(r["id"]), "at": t.isoformat(),
                           "endsAt": (t + timedelta(minutes=int(d.get("duration_min") or 180))).isoformat()
                                     if r["category"] == "patch" else None,
@@ -344,7 +365,7 @@ async def occurrences(tid: str, start: datetime, end: datetime, category: str | 
                       "name": x["schedule_name"], "serverName": x["server_name"],
                       "executionId": str(x["execution_id"]) if x["execution_id"] else None,
                       "summary": summary})
-    return {"schedules": by_id, "items": items, "now": now.isoformat()}
+    return {"schedules": by_id, "items": items}
 
 
 @router.get("/{tid}/schedule-runs")

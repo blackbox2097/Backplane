@@ -34,7 +34,8 @@ Verzija: **1.1.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
   serveru), tvrdi timeout.
 - Patching (Debian/Ubuntu, Windows): provera, izbor paketa, primena, restart, odobrenje
   superadmina po serveru, politike po tenantu i serveru.
-- Objedinjeno zakazivanje (skripte i patching) sa kalendarom, bez pisanja cron izraza.
+- Objedinjeno zakazivanje (skripte i patching) sa kalendarom, bez pisanja cron izraza; globalni
+  kalendar za sve tenante.
 - Automatizacija: pravila na događaje cele aplikacije, sa koracima (skripta, čekanje, webhook, mejl,
   restart i gašenje servera, restart kontejnera, provera ažuriranja), grupama i ulančavanjem.
 

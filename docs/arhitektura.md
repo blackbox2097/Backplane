@@ -402,6 +402,9 @@ kao `snmp.py`).
 - Jedna tabela `schedules` za sve kategorije i zajednička istorija `schedule_runs`.
 - `schedules.py` je jezgro: parser crona, registracija u APScheduler, „jednom“ (`run_once_at`),
   računanje narednih termina (i za kalendar), oporavak posle restarta.
+- Kalendar: `tenant_occurrences()` u `routers/schedules.py` daje termine jednog tenanta, a `/api/calendar`
+  (`routers/calendar.py`) spaja sve tenante kojima korisnik ima pristup. Više od 12 planiranih termina istog rasporeda u danu
+  stiže kao jedna stavka (`count`, `lastAt`). Oba kalendara crta `ScheduleCalendar.jsx`.
 - Kategorije i izvršioci:
   - `script` → `scheduler.py` — pokretanje skripte, mejl po podešavanju rasporeda
   - `patch` → `patch_schedule.py` — politike patchinga

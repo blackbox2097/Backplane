@@ -9,7 +9,13 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+### Kalendar (nova stranica)
+- **Kalendar** u glavnom meniju: zakazane skripte i patching svih tenanata kojima korisnik ima pristup, po mesecu ili nedelji,
+  sa izborom tenanata i vrste. Boja označava tenant. <!-- GLOBAL_CAL_V1 -->
+
 ### Ispravke
+- **Zakazivanje, kalendar:** česti rasporedi (npr. na 5 ili 30 minuta) nestajali su posle 500 termina i zatrpavali nedeljni prikaz.
+  Sada su jedna stavka po danu, sa brojem izvršavanja. <!-- GLOBAL_CAL_V1 -->
 - **Inventar:** prelazak sa tenanta povezanog sa ITventarom na nepovezanog ostavljao je potpuno praznu stranicu do
   osvežavanja. Nepoznat API put sada vraća grešku 404, a ne početnu stranicu. <!-- INVENTORY_SWITCH_FIX -->
 

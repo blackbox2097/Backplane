@@ -152,6 +152,8 @@ app.include_router(monitoring.router)
 app.include_router(operations.router)
 app.include_router(terminal.router)
 app.include_router(schedules.router)
+from app.routers import calendar as calendar_router   # GLOBAL_CAL_V1
+app.include_router(calendar_router.router)
 app.include_router(alerts.router)
 app.include_router(logs.router)
 app.include_router(backup.router)

@@ -3,6 +3,16 @@
 // **tekst** = podebljano. Osnova i za korisnicku dokumentaciju.
 
 export const HELP = {
+  calendar: {   // GLOBAL_CAL_V1
+    title: 'Kako radi kalendar?',
+    items: [
+      'Svaka kockica je jedan raspored tog dana. Zadrži pokazivač na danu da vidiš nazive i vremena.',
+      'Prikazuje zakazane skripte i patching svih tenanata kojima imaš pristup. Boja označava tenant, a menja se u Admin → Tenanti.',
+      'Klik na tenant prikazuje samo njega; možeš da izabereš i više njih. „Svi tenanti“ poništava izbor.',
+      'Klik na dan otvara termine tog dana. Prošli termini imaju ishod, a „Otvori zakazivanje“ vodi do rasporeda u njegovom tenantu.',
+      '**×N** znači da se isti raspored tog dana izvršava N puta.',
+    ],
+  },
   schedules: {
     title: 'Kako radi zakazivanje?',
     items: [

@@ -85,7 +85,8 @@
     "backup": "Backup",
     "version": "Application version",
     "inventory": "Inventory",
-    "itventar": "ITventar"
+    "itventar": "ITventar",
+    "calendar": "Calendar"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1272,8 +1273,15 @@
       "editSchedule": "Edit schedule",
       "deleted": "The schedule has since been deleted.",
       "noServer": "No server was included.",
-      "execNotFound": "Execution not found."
+      "execNotFound": "Execution not found.",
+      "open": "Open schedule"
     }
+  },
+  "calendar": {
+    "title": "Calendar",
+    "subtitle": "Schedules of all tenants in one place",
+    "tenants": "Tenants",
+    "allTenants": "All tenants"
   },
   "patching": {
     "title": "Patching",

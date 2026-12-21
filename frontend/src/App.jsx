@@ -27,6 +27,7 @@ import Automation from './pages/automation/Automation';
 import NetworkDevices from './pages/network/NetworkDevices';
 import UpsDevices from './pages/ups/UpsDevices';
 import NasDevices from './pages/nas/NasDevices';   // NAS_V1
+import Calendar from './pages/calendar/Calendar';   // GLOBAL_CAL_V1
 import Inventory from './pages/inventory/Inventory';   // INVENTORY_V1
 import DeviceModels from './pages/rack/DeviceModels';
 import Sites from './pages/infra/Sites';
@@ -63,6 +64,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
       <Route path="/dashboard"     element={<Page component={Dashboard}  />} />
+      <Route path="/calendar"      element={<Page component={Calendar}   />} />
       <Route path="/monitoring"    element={<Page component={Monitoring} />} />
       <Route path="/servers"       element={<Page component={Servers}    />} />
       <Route path="/servers/:serverId/terminal" element={<Page component={TerminalPage} />} />

@@ -12,7 +12,7 @@ korenu projekta. Uputstvo na engleskom je u `docs/uputstvo/en/`.
 4. [UPS](04-ups.md) — NUT i ViewPower, statusi, hitna obaveštenja
 5. [Skripte i izvršavanje](05-skripte-i-izvrsavanje.md) — biblioteka skripti, pokretanje, otkazivanje
 6. [Patching](06-patching.md) — provera, primena, restart, odobrenje, politike
-7. [Zakazivanje](07-zakazivanje.md) — rasporedi skripti i patchinga, kalendar, pravila politika
+7. [Zakazivanje](07-zakazivanje.md) — rasporedi skripti i patchinga, kalendar jednog i svih tenanata, pravila politika
 8. [Automatizacija](08-automatizacija.md) — pravila koja pokreću skripte na događaje
 9. [Alarmi, mejlovi i logovi](09-alarmi-i-logovi.md) — primaoci, prekidači, zbirni mejl, logovi
 10. [Lokacije i rackovi](10-lokacije-i-rackovi.md) — lokacije, prostorije, rackovi, pečovanje

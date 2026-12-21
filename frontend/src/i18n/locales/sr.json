@@ -85,7 +85,8 @@
     "backup": "Backup",
     "version": "Verzija aplikacije",
     "inventory": "Inventar",
-    "itventar": "ITventar"
+    "itventar": "ITventar",
+    "calendar": "Kalendar"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1302,8 +1303,15 @@
       "editSchedule": "Uredi raspored",
       "deleted": "Raspored je u međuvremenu obrisan.",
       "noServer": "Nijedan server nije bio obuhvaćen.",
-      "execNotFound": "Izvršavanje nije pronađeno."
+      "execNotFound": "Izvršavanje nije pronađeno.",
+      "open": "Otvori zakazivanje"
     }
+  },
+  "calendar": {
+    "title": "Kalendar",
+    "subtitle": "Zakazivanja svih tenanata na jednom mestu",
+    "tenants": "Tenanti",
+    "allTenants": "Svi tenanti"
   },
   "patching": {
     "title": "Patching",

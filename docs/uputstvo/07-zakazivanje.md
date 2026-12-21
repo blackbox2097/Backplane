@@ -17,8 +17,21 @@ Svaki raspored pripada jednoj kategoriji:
   - kada se pokazivač zadrži na danu, vide se termini tog dana
   - prošli termini imaju ishod (uspešno, greška, u toku, otkazano), budući su „zakazano“
   - klik na prošli termin otvara rezultat tog izvršavanja
+  - raspored koji se izvršava više od 12 puta dnevno prikazan je kao jedna stavka (npr. ×48), u nedelji iznad satnice
 
-Akcije u listi:
+### Kalendar svih tenanata
+
+Stranica **Kalendar** u glavnom meniju prikazuje zakazivanja svih tenanata kojima imaš pristup, bez obzira na
+izabrani tenant:
+- u mesecu je svaki raspored kockica; kad se pokazivač zadrži na danu, vide se nazivi, vremena i ishodi
+- boja označava tenant (menja se u Admin → Tenanti), a ikonica ishod ili, za buduće termine, vrstu (skripta ili patching)
+- klik na tenant iznad kalendara prikazuje samo njega; može da se izabere i više njih
+- **×N** znači da se raspored tog dana izvršava N puta
+- crveni okvir označava preklapanje skripte i patchinga na istom serveru
+- klik na dan otvara termine tog dana, a **Otvori zakazivanje** vodi do rasporeda u njegovom tenantu
+
+### Akcije u listi
+
 - **Pokreni odmah** — radi i kada je raspored pauziran
 - **Pauziraj / Aktiviraj** — pauziran raspored se ne izvršava, ali ostaje sačuvan
 - **Uredi**, **Obriši**
