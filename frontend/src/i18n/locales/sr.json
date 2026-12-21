@@ -128,6 +128,15 @@
     "error": "Greška pri prijavi"
   },
   "ui": {
+    "pick": "Izaberi",
+    "today": "Danas",
+    "clear": "Obriši",
+    "hour": "Sat",
+    "minute": "Minut",
+    "prevMonth": "Prethodni mesec",
+    "nextMonth": "Sledeći mesec",
+    "prevYear": "Prethodna godina",
+    "nextYear": "Sledeća godina",
     "diskCritical": "Drugi disk je kritičan — pogledaj detalje",
     "resizeColumn": "Prevuci za širinu · dupli klik: najmanja širina",
     "resetColumns": "Vrati podrazumevane širine kolona",

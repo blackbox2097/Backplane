@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { useDismiss } from '../ui';
 import { fmtWhen, relTime } from '../../utils/scheduleText';
+import { fmtDate } from '../../utils/dates';   // H24_V1
 
 const POLL_MS = 60000;
 
@@ -38,7 +39,6 @@ export default function Bell({ className }) {
 
   const read = async (id) => { try { await api.post('/calendar/alerts/read', { id }); } catch {} load(); };
   const go = (x) => { setOpen(false); if (x.unread) read(x.id); navigate(`/calendar?day=${x.occ}`); };
-  const day = (s) => s.split('-').reverse().map(Number).join('.') + '.';
 
   return (
     <>
@@ -60,7 +60,7 @@ export default function Bell({ className }) {
                 <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: x.color || '#94a3b8' }} />
                 <span className="min-w-0 flex-1">
                   <span className={clsx('block text-sm break-words', x.unread ? 'text-gray-100 font-medium' : 'text-gray-300', x.done && 'line-through')}>{x.title}</span>
-                  <span className="block text-xs text-gray-400">{x.allDay ? `${day(x.occ)} · ${t('calendar.item.allDay')}` : `${fmtWhen(x.at)} · ${relTime(x.at)}`}</span>
+                  <span className="block text-xs text-gray-400">{x.allDay ? `${fmtDate(x.occ)} · ${t('calendar.item.allDay')}` : `${fmtWhen(x.at)} · ${relTime(x.at)}`}</span>
                   <span className="block text-xs text-gray-500">{x.tenant || t('calendar.item.onlyMe')}</span>
                 </span>
                 {x.unread && <span className="w-2 h-2 rounded-full bg-brand-500 mt-1.5 flex-shrink-0" />}

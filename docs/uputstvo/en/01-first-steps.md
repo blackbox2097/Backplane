@@ -17,8 +17,10 @@ The interface is available in **English** (default) and **Serbian**. The languag
 user menu (EN / SR) or on the login page. It is saved per user, so it applies on every computer. The
 superadmin can also set the language of an operator (Admin → Operators).
 
-- The date and time format is the same in both languages (`9. 12. 2026. 14:05`); only the names of
-  days and months follow the language.
+- Dates are always `21.12.2026` and times `14:05` (24-hour), whatever the language of the application or the
+  browser. Only the names of days and months follow the language.
+- Dates and times can be typed (`2112` or `930` also work) or picked from the pop-up. The up and down arrows change
+  the day, or the hour or minute.
 - Error messages, warning reasons (e.g. “CPU 95% (threshold 90%)”) and patching diagnoses are shown
   in the language of the user, also for older records.
 - Emails are sent in the language chosen for each recipient (chapter “Alerts, emails and logs”).

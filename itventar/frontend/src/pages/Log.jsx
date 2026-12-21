@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CheckCircle, Search, XCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
-import { dateLocale } from '../i18n';
+import { fmtDateTime } from '../utils/dates';
 import { Alert, Spinner } from '../components/ui';
 
 const val = (t, f, v) => (v == null || v === '' ? '—' : ['status', 'kind', 'holderKind', 'renewal'].includes(f) ? t(`inventory.${f}.${v}`) : String(v));
@@ -48,7 +48,7 @@ export default function Log() {
                 <div className="text-xs text-gray-500 break-words">{text(t, l)}</div>
               </div>
               <div className="text-xs text-gray-600 text-right whitespace-nowrap">
-                <div>{new Date(l.at).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' })}</div>
+                <div>{fmtDateTime(l.at)}</div>
                 <div>{[l.username, l.ip].filter(Boolean).join(' · ')}</div>
               </div>
             </div>

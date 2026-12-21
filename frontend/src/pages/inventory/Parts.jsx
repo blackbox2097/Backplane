@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDownToLine, ArrowRightLeft, ArrowUpFromLine, Package, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table, DateInput } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
 import PurchaseStep, { Steps } from './PurchaseStep';
 import DeviceInput, { findDevice, today } from './DeviceInput';
@@ -146,7 +146,7 @@ function MoveForm({ base, part, start, devices, purchases, reload, onSave, onClo
         </div>
         <div>
           <label className="label">{t('inventory.doc.date')}</label>
-          <input className="input" type="date" max={today()} value={f.day} onChange={e => set('day', e.target.value)} />
+          <DateInput required max={today()} value={f.day} onChange={e => set('day', e.target.value)} />
         </div>
       </div>
       {after != null && <p className={after < 0 ? 'text-xs text-red-400' : 'text-xs text-gray-500'}>{after < 0 ? t('inventory.part.tooMany', { n: part.quantity }) : t('inventory.part.result', { from: part.quantity, to: after })}</p>}

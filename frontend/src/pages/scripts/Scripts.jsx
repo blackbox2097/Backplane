@@ -6,7 +6,7 @@ import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
 import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table, Select } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import { dateLocale } from '../../i18n';
+import { fmtDate } from '../../utils/dates';   // H24_V1
 
 function ScriptForm({ script, tenantId, onSave, onClose }) {
   const isEdit = !!script?.id;
@@ -152,7 +152,7 @@ export default function Scripts() {
             { key: 'os_type', label: t('scripts.col.os'), render: s => (
               <span className="badge-gray">{s.os_type === 'linux' ? '🐧 Linux' : s.os_type === 'windows' ? '🪟 Windows' : t('common.both')}</span>
             )},
-            { key: 'created', label: t('scripts.col.created'), render: s => <span className="text-xs text-gray-600">{new Date(s.created_at).toLocaleDateString(dateLocale())}</span> },
+            { key: 'created', label: t('scripts.col.created'), render: s => <span className="text-xs text-gray-600">{fmtDate(s.created_at)}</span> },
             { key: 'created_by', label: t('scripts.col.author'), render: s => <span className="text-xs text-gray-500">{s.created_by_name || '—'}</span> },
             { key: 'actions', label: '', render: s => (
               <div className="flex gap-1">

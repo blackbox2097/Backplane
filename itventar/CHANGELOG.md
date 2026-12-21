@@ -1,5 +1,10 @@
 # Promene — ITventar
 
+## [0.15.0]
+
+- Datum je svuda `21.12.2026`, a vreme `14:05` (24 sata), bez obzira na jezik aplikacije i pregledača. Polja za datum imaju svoj prozorčić
+  za izbor, a može i da se kuca.
+
 ## [0.14.2]
 
 - Usklađeno sa Server Managerom; u radu kod klijenta nema promena.

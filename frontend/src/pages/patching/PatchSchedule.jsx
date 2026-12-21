@@ -8,9 +8,10 @@ import api from '../../services/api';
 import { Alert, Spinner, Empty } from '../../components/ui';
 import HelpBox from '../../components/HelpBox';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import i18n, { dateLocale } from '../../i18n';
+import i18n from '../../i18n';
 import { relTime as schedRelTime } from '../../utils/scheduleText';
 import msgT from '../../utils/msgText';   // I18N_V1
+import { fmtShort } from '../../utils/dates';   // H24_V1
 
 // I18N_V1: ACTION_LABEL je kljuc -> tekst (prevod), relTime iz utils/scheduleText (jedna implementacija)
 export const ACTION_LABEL = new Proxy({}, { get: (_, a) => i18n.t(`schedule.action.${String(a)}`) });
@@ -39,7 +40,7 @@ export function RunsTab({ tenantId }) {
           <div key={r.id} className="border-b border-gray-800/60">
             <button className="w-full flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-gray-800/40 text-left" onClick={() => setOpen(isOpen ? null : r.id)}>
               {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-              <span className="text-gray-200 w-40">{new Date(r.started_at || r.occurrence).toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="text-gray-200 w-40">{fmtShort(r.started_at || r.occurrence)}</span>
               <span className="text-gray-300 flex-1">{r.schedule_name}{r.server_name ? <span className="text-gray-500"> · {r.server_name}</span> : ''}{r.manual ? <span className="text-gray-500"> · {t('common.manual')}</span> : ''}</span>
               <span className="text-xs text-gray-400">
                 {r.status === 'running' ? <span className="text-blue-300">{t('patching.runsTab.running')}</span> : r.status === 'queued' ? <span className="text-blue-300">{t('patching.runsTab.queued')}</span>

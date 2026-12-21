@@ -84,7 +84,7 @@ async def _mail(it: dict, u: dict, occ, start: datetime, end: datetime):
     from app.services.notify import send_email
     en = u["language"] != "sr"
     tz = core.tz()
-    d = lambda x: f"{x.day}.{x.month}.{x.year}."   # noqa: E731
+    d = lambda x: f"{x:%d.%m.%Y}"   # noqa: E731
     if it["start_time"] is None:
         last = occ + timedelta(days=it["days"] - 1)
         when = d(occ) + (f" – {d(last)}" if last != occ else "")

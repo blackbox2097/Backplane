@@ -6,10 +6,10 @@ import React, { memo, useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { dateLocale } from '../../i18n';
 import { MeterBar, Spinner, StatusBadge } from '../../components/ui';
 import fmtBytes from '../../utils/fmtBytes';
 import msgT from '../../utils/msgText';
+import { fmtShort } from '../../utils/dates';   // H24_V1
 
 const DASH = <span className="text-gray-600">—</span>;
 const TH = ({ children, r }) => <th className={`py-1.5 px-2 font-medium text-gray-500 ${r ? 'text-right' : 'text-left'}`}>{children}</th>;
@@ -110,7 +110,7 @@ export default memo(function ServerSysInfo({ tenantId, serverId, osType, usage }
           {row(software)}
         </div>
         <div className="flex items-center gap-1 text-gray-600 whitespace-nowrap">
-          {data.collectedAt && t('servers.sys.readAt', { when: new Date(data.collectedAt).toLocaleString(dateLocale(), { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }) })}
+          {data.collectedAt && t('servers.sys.readAt', { when: fmtShort(data.collectedAt) })}
           {button}
         </div>
       </div>

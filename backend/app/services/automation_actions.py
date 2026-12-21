@@ -70,7 +70,7 @@ async def template_vars(rule: dict, ev: dict, lang: str) -> dict:
     now = core.now_local()
     msg = f"[{tname}] {evl}" + (f": {res}" if res else "") + (f" ({val})" if val else "")
     return {"event": evl, "resource": res, "value": val, "tenant": tname, "rule": rule.get("name") or "",
-            "time": f"{now.day}. {now.month}. {now.year}. {now:%H:%M:%S}", "message": msg}
+            "time": f"{now:%d.%m.%Y %H:%M:%S}", "message": msg}
 
 
 def render(tpl: str, values: dict, esc=None) -> str:

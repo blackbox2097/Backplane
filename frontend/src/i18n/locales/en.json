@@ -128,6 +128,15 @@
     "error": "Sign-in error"
   },
   "ui": {
+    "pick": "Choose",
+    "today": "Today",
+    "clear": "Clear",
+    "hour": "Hour",
+    "minute": "Minute",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year",
     "diskCritical": "Another disk is critical — see details",
     "resizeColumn": "Drag to resize · double-click: minimum width",
     "resetColumns": "Reset default column widths",

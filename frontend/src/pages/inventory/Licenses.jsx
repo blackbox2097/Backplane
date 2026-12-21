@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRightLeft, Copy, Eye, EyeOff, KeyRound, Pencil, RefreshCw, Trash2, UserPlus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table, DateInput } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
 import PurchaseStep, { Steps } from './PurchaseStep';
 import DeviceInput, { findDevice, today } from './DeviceInput';
@@ -121,7 +121,8 @@ function LicenseForm({ base, lic, purchases, reload, onSave, onClose }) {
   const input = (k, props = {}) => (
     <div>
       <label className="label">{t(`inventory.f.${k}`)}</label>
-      <input className="input" maxLength={200} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} {...props} />
+      {k === 'purchasedOn' ? <DateInput value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} {...props} />
+       : <input className="input" maxLength={200} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} {...props} />}
     </div>
   );
   if (step === 2) return (
@@ -149,7 +150,7 @@ function LicenseForm({ base, lic, purchases, reload, onSave, onClose }) {
         </div>
         <div className="space-y-3">
           {input('seats', { type: 'number', min: 1, step: 1, placeholder: t('inventory.lic.seatsPh') })}
-          {input('purchasedOn', { type: 'date' })}
+          {input('purchasedOn')}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">{t('inventory.f.renewal')}</label>
@@ -159,7 +160,7 @@ function LicenseForm({ base, lic, purchases, reload, onSave, onClose }) {
             </div>
             <div>
               <label className="label">{t(f.renewal === 'none' ? 'inventory.lic.expires' : 'inventory.lic.next')}</label>
-              <input className="input" type="date" value={f.expiresOn} onChange={e => setF({ ...f, expiresOn: e.target.value })} />
+              <DateInput value={f.expiresOn} onChange={e => setF({ ...f, expiresOn: e.target.value })} />
             </div>
           </div>
           <p className="text-xs text-gray-500">{t(f.renewal === 'none' ? 'inventory.lic.expiresHint' : 'inventory.lic.nextHint')}</p>
@@ -212,7 +213,7 @@ function AssignForm({ base, lic, devices, refs, onSave, onClose }) {
           </Select>
         </div>
       </div>
-      <div><label className="label">{t('inventory.doc.date')}</label><input className="input" type="date" value={f.day} onChange={e => setF({ ...f, day: e.target.value })} /></div>
+      <div><label className="label">{t('inventory.doc.date')}</label><DateInput required value={f.day} onChange={e => setF({ ...f, day: e.target.value })} /></div>
       <ModalFooter>
         <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button className="btn-primary" onClick={save} disabled={saving || (!dev && !f.holder.trim()) || (!!f.device.trim() && !dev)}>{saving ? <Spinner size={14} /> : t('inventory.lic.assign')}</button>

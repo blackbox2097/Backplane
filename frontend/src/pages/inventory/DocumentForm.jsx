@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { FileText, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { ModalFooter, Alert, Select, Spinner } from '../../components/ui';
+import { ModalFooter, Alert, Select, Spinner, DateInput } from '../../components/ui';
 import { openPdf } from './documents';
 import { specList } from '../../utils/inventoryKinds';
 
@@ -104,7 +104,7 @@ export default function DocumentForm({ base, kind, device, devices, refs, compan
           )}
           <div>
             <label className="label">{t('inventory.doc.date')}</label>
-            <input type="date" className="input" max={today()} value={f.date} onChange={e => set('date', e.target.value)} />
+            <DateInput required max={today()} value={f.date} onChange={e => set('date', e.target.value)} />
           </div>
           {issue ? <div>
             <div className="grid grid-cols-2 gap-3">{ref('location')}{ref('department')}</div>

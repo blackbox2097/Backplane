@@ -14,12 +14,13 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Plus, Edit, Copy, Trash2, Zap, History, Search, Activity, FolderPlus, ArrowUp, ArrowDown, X, FlaskConical, Lock, Link2, Unlink } from 'lucide-react';
 import clsx from 'clsx';
-import { Table, Modal, ModalFooter, Alert, Spinner, Empty, ConfirmDialog, Select, copyName, Switch, OrderedPicker } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
+import { Table, Modal, ModalFooter, Alert, Spinner, Empty, ConfirmDialog, Select, copyName, Switch, OrderedPicker, TimeInput } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
 import useAuthStore from '../../store/authStore';
 import api from '../../services/api';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import i18n, { dateLocale } from '../../i18n';
+import i18n from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
+import { fmtShort, fmtTime } from '../../utils/dates';   // H24_V1
 
 // katalog (popunjava se pri ucitavanju stranice)
 let CAT = { events: [], resources: [], actions: [], defaultMaxWait: 30, defaultMaxPerHour: 10, maxSteps: 20 };
@@ -634,9 +635,9 @@ const RuleForm = React.memo(function RuleForm({ tenantId, rule, scripts, servers
                   ))}
                 </div>
                 <div className="flex items-center gap-2">
-                  <input type="time" className="input w-32" value={form.from} onChange={e => set('from', e.target.value || '00:00')} />
+                  <TimeInput className="w-32" value={form.from} onChange={e => set('from', e.target.value)} />
                   <span className="text-gray-500">–</span>
-                  <input type="time" className="input w-32" value={form.to} onChange={e => set('to', e.target.value || '00:00')} />
+                  <TimeInput className="w-32" value={form.to} onChange={e => set('to', e.target.value)} />
                 </div>
                 <p className="text-xs text-gray-600">{t('automation.form.windowHint')}</p>
               </div>
@@ -831,7 +832,7 @@ const reasonText = (r) => {
   if (x.startsWith('script: ')) return i18n.t('automation.evt.reason.script', { name: msgT(x.slice(8)) });
   return i18n.t(`automation.evt.reason.${x}`, { defaultValue: msgT(x) });
 };
-const hm = (iso) => new Date(iso).toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' });
+const hm = (iso) => fmtTime(iso);
 // server u ishodu koraka uz kratak podatak: broj azuriranja, trajanje restarta, "vec ugasen" (AUTO_POWER_V1)
 const detailShort = (d) => {
   const x = d.updates != null ? i18n.t('automation.step.updates', { count: d.updates })
@@ -878,7 +879,7 @@ function EventsTab({ tenantId, eventFilter, hasText }) {
         columns={[
           { key: 'time', label: t('automation.evt.col.time'), sortValue: e => e.occurred_at, render: e => (
             <span className="text-xs text-gray-400 whitespace-nowrap">
-              {new Date(e.occurred_at).toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              {fmtShort(e.occurred_at, true)}
             </span>
           )},
           { key: 'event', label: t('automation.evt.col.event'), sortValue: e => evLabel(e.event_type), render: e => (

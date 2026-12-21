@@ -13,9 +13,9 @@ import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, MeterBar, for
   useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER, useRowFocus } from '../../components/ui';
 import AreaHistory, { CHART_COLORS, RangePicker } from '../../components/charts/AreaHistory';   // NAS_HIST_V1
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import { dateLocale } from '../../i18n';
 import fmtBytes from '../../utils/fmtBytes';
 import msgT from '../../utils/msgText';   // I18N_V1
+import { fmtDate, fmtDateTime } from '../../utils/dates';   // H24_V1
 
 // I18N_V1: label je kljuc prevoda (status.*)
 export const NAS_STATUS = {
@@ -460,7 +460,7 @@ const NasDetails = memo(function NasDetails({ n, defaults, tenantId }) {
                 <td className="py-1.5 px-2 w-40">{p.capacity_pct != null ? (
                   <div className="flex items-center gap-2"><div className="w-24"><MeterBar value={p.capacity_pct} /></div>{Math.round(p.capacity_pct)}%</div>)
                   : p.assigned ? <span className="text-gray-500">{t('nas.d.assigned')}</span> : dash}</td>
-                <td className="py-1.5 px-2 text-gray-400">{p.scrub?.end ? new Date(p.scrub.end).toLocaleDateString(dateLocale()) : dash}
+                <td className="py-1.5 px-2 text-gray-400">{p.scrub?.end ? fmtDate(p.scrub.end) : dash}
                   {p.scrub?.errors ? <span className="text-red-400">{t('nas.d.scrubErrors', { count: p.scrub.errors })}</span> : ''}</td>
               </tr>
             ))}
@@ -499,7 +499,7 @@ const NasDetails = memo(function NasDetails({ n, defaults, tenantId }) {
               <div key={a.id} className="flex gap-2 items-start">
                 <span className={a.level === 'WARNING' ? 'badge-yellow' : 'badge-red'}>{a.level}</span>
                 <span className="text-gray-300 whitespace-pre-line">{a.text}</span>
-                <span className="text-gray-600 whitespace-nowrap">{a.one_shot ? t('nas.d.event') : t('nas.d.active')}{a.at ? ` · ${new Date(a.at).toLocaleString(dateLocale())}` : ''}</span>
+                <span className="text-gray-600 whitespace-nowrap">{a.one_shot ? t('nas.d.event') : t('nas.d.active')}{a.at ? ` · ${fmtDateTime(a.at)}` : ''}</span>
               </div>
             ))}
           </div>

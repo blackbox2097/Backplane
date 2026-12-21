@@ -33,6 +33,10 @@ napraviti git tag `vX.Y.Z`.
   raspored koji instalira na svim serverima, a neke je preskakao, postaje raspored za servere koje je i do sada obuhvatao; „Samo
   provera“ počinje da važi za sve. <!-- PATCH_PLAIN_V1 -->
 
+### Datum i vreme
+- Svuda `21.12.2026` i `14:05` (24 sata), bez obzira na jezik aplikacije i pregledača: u prikazu, u poljima za unos, u mejlovima
+  i u izvozu logova. Polja za datum i vreme imaju svoj prozorčić za izbor, a može i da se kuca. <!-- H24_V1 -->
+
 ### Ispravke
 - **Zakazivanje, kalendar:** česti rasporedi (npr. na 5 ili 30 minuta) nestajali su posle 500 termina i zatrpavali nedeljni prikaz.
   Sada su jedna stavka po danu, sa brojem izvršavanja. <!-- GLOBAL_CAL_V1 -->

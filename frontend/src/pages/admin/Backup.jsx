@@ -9,6 +9,7 @@ import api from '../../services/api';
 import { Modal, ModalFooter, Alert, Spinner, ConfirmDialog, Badge } from '../../components/ui';
 import ItventarBackups from './ItventarBackups';
 import { Trans, useTranslation } from 'react-i18next';   // I18N_V1
+import { fmtDateTime } from '../../utils/dates';   // H24_V1
 
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -134,7 +135,7 @@ function RestoreModal({ backup, onClose, onDone }) {
           <div className="text-sm">
             <p className="text-gray-400 mb-1">{t('admin.backup.file')}</p>
             <p className="font-mono text-xs text-gray-300">{backup.filename}</p>
-            <p className="text-xs text-gray-600">{new Date(backup.createdAt).toLocaleString('sr')} · {formatSize(backup.sizeBytes)}{backup.appVersion ? ` · v${backup.appVersion}` : ''}</p>
+            <p className="text-xs text-gray-600">{fmtDateTime(backup.createdAt)} · {formatSize(backup.sizeBytes)}{backup.appVersion ? ` · v${backup.appVersion}` : ''}</p>
           </div>
 
           {backup.format === 'dump' && (
@@ -292,7 +293,7 @@ function ServerBackups() {
           </p>
           <p className="text-xs text-gray-500">
             {t('admin.backup.bpwDesc')}
-            {keySettings?.updatedAt ? `${t('admin.backup.changed', { when: new Date(keySettings.updatedAt).toLocaleString('sr') })}${keySettings.updatedBy ? ` (${keySettings.updatedBy})` : ''}` : ''}
+            {keySettings?.updatedAt ? `${t('admin.backup.changed', { when: fmtDateTime(keySettings.updatedAt) })}${keySettings.updatedBy ? ` (${keySettings.updatedBy})` : ''}` : ''}
           </p>
         </div>
         <button className="btn-secondary" onClick={() => setPassOpen(true)}>
@@ -340,7 +341,7 @@ function ServerBackups() {
                 <div className="min-w-0">
                   <p className="text-sm text-gray-300 font-mono truncate">{b.filename}</p>
                   <p className="text-xs text-gray-600 flex items-center gap-2">
-                    <span>{new Date(b.createdAt).toLocaleString('sr')} · {formatSize(b.sizeBytes)}{b.appVersion ? ` · v${b.appVersion}` : ''}</span>
+                    <span>{fmtDateTime(b.createdAt)} · {formatSize(b.sizeBytes)}{b.appVersion ? ` · v${b.appVersion}` : ''}</span>
                     <KeyBadge b={b} />
                   </p>
                 </div>

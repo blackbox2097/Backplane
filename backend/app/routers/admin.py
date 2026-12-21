@@ -234,6 +234,7 @@ async def export_audit(
 ):
     import csv, io
     from fastapi.responses import StreamingResponse
+    from app.services.schedules import tz
 
     cond, params = build_audit_filter(
         prefix="a", tenant_id=tenantId, action=action, user_id=userId,
@@ -251,7 +252,7 @@ async def export_audit(
     writer.writerow(["Vreme", "Akcija", "Korisnik", "Tenant", "Resurs tip", "Resurs ID", "Uspesno", "Greska", "Detalji"])
     for r in rows:
         writer.writerow([
-            r["occurred_at"].isoformat() if r["occurred_at"] else "",
+            f"{r['occurred_at'].astimezone(tz()):%d.%m.%Y %H:%M:%S}" if r["occurred_at"] else "",
             r["action"], r["username"] or "", r["tenant_name"] or "",
             r["resource_type"] or "", r["resource_id"] or "",
             "DA" if r["success"] else "NE", r["error_message"] or "", r["details"] or "",

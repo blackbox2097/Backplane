@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { ModalFooter, Alert, Select, Spinner } from '../../components/ui';
+import { ModalFooter, Alert, Select, Spinner, DateInput } from '../../components/ui';
 import PurchaseStep, { Steps } from './PurchaseStep';
 import { DATES, KINDS, SPECS, SPEC_FIELDS, STATUSES, SUGGEST, fieldKey, unique } from '../../utils/inventoryKinds';
 
@@ -102,7 +102,8 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
   const input = (k, props = {}) => (
     <div>
       <label className="label">{t(fieldKey(f.kind, k))}</label>
-      <input className="input" value={f[k]} maxLength={200} onChange={e => set(k, e.target.value)} {...props} />
+      {DATES.includes(k) ? <DateInput value={f[k]} onChange={e => set(k, e.target.value)} />
+        : <input className="input" value={f[k]} maxLength={200} onChange={e => set(k, e.target.value)} {...props} />}
     </div>
   );
   const pick = (k, kinds, props = {}) => (
@@ -115,7 +116,7 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
 
   const spec = (k) => (   // INVENTORY_KINDS_V1: polja koja ima izabrana vrsta
     <div key={k}>
-      {input(k, DATES.includes(k) ? { type: 'date' } : SUGGEST.includes(k) ? { list: `inv-${k}`, autoComplete: 'off' } : {})}
+      {input(k, SUGGEST.includes(k) ? { list: `inv-${k}`, autoComplete: 'off' } : {})}
       {SUGGEST.includes(k) && <datalist id={`inv-${k}`}>{t(`inventory.sug.${k}`).split('|').map(x => <option key={x} value={x} />)}</datalist>}
     </div>
   );
@@ -148,7 +149,7 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
                 {KINDS.map(k => <option key={k} value={k}>{t(`inventory.kind.${k}`)}</option>)}
               </Select>
             </div>
-            {input('enteredOn', { type: 'date' })}
+            {input('enteredOn')}
           </div>
           {input('assetId', { onChange: e => { setAutoId(false); set('assetId', e.target.value); } })}
           {f.kind === 'BR' ? <div className="grid grid-cols-2 gap-3">

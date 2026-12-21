@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { FileText, Search, Download, ChevronDown, ChevronUp, Filter, X } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../../services/api';
-import { Spinner, Empty, Select } from '../../components/ui';
+import { Spinner, Empty, Select, DateInput } from '../../components/ui';
 import { LogRow } from '../servers/Logs';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 
@@ -176,11 +176,11 @@ export default function AdminLogs() {
             </div>
             <div>
               <label className="label">{t('logs.dateFrom')}</label>
-              <input className="input" type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
+              <DateInput value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
             </div>
             <div>
               <label className="label">{t('logs.dateTo')}</label>
-              <input className="input" type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} />
+              <DateInput value={dateTo} onChange={e => setDateTo(e.target.value)} />
             </div>
             {activeFilterCount > 0 && (
               <button className="btn-ghost text-xs col-span-2 md:col-span-5 justify-center" onClick={clearFilters}>

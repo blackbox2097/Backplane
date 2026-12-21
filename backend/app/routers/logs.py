@@ -75,12 +75,13 @@ async def export_logs(
     query, params = _build_query(tid, action, userId, success, search, dateFrom, dateTo, 5000, 0)
     rows = await fetch(query, *params)
 
+    from app.services.schedules import tz
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(["Vreme", "Akcija", "Korisnik", "Resurs tip", "Resurs ID", "Uspesno", "Greska", "Detalji"])
     for r in rows:
         writer.writerow([
-            r["occurred_at"].isoformat() if r["occurred_at"] else "",
+            f"{r['occurred_at'].astimezone(tz()):%d.%m.%Y %H:%M:%S}" if r["occurred_at"] else "",
             r["action"], r["username"] or "", r["resource_type"] or "",
             r["resource_id"] or "", "DA" if r["success"] else "NE",
             r["error_message"] or "", r["details"] or "",

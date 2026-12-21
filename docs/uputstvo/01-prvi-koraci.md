@@ -17,8 +17,10 @@ Interfejs je na **engleskom** (podrazumevano) i **srpskom**. Jezik se bira u kor
 (EN / SR) ili na stranici za prijavu. Pamti se po korisniku, pa važi na svakom računaru. Superadmin
 može da podesi i jezik operatera (Admin → Operateri).
 
-- Format datuma i vremena je isti na oba jezika (`9. 12. 2026. 14:05`); po jeziku se menjaju samo
-  nazivi dana i meseci.
+- Datum je svuda `21.12.2026`, a vreme `14:05` (24 sata), bez obzira na jezik aplikacije i pregledača. Po
+  jeziku se menjaju samo nazivi dana i meseci.
+- Datum i vreme se kucaju (može i `2112` ili `930`) ili biraju iz prozorčića. Strelice gore i dole menjaju dan,
+  odnosno sat ili minut.
 - Poruke o greškama, razlozi upozorenja (npr. „CPU 95% (prag 90%)“) i dijagnoze patchinga
   prikazuju se na jeziku korisnika, i za starije zapise.
 - Mejlovi se šalju na jeziku izabranom za svakog primaoca (poglavlje „Alarmi, mejlovi i logovi“).

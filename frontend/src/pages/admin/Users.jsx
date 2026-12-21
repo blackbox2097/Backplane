@@ -6,6 +6,7 @@ import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table, Select
 import clsx from 'clsx';
 import { Trans, useTranslation } from 'react-i18next';   // I18N_V1
 import { LANGUAGES } from '../../i18n';
+import { fmtDate } from '../../utils/dates';   // H24_V1
 
 const PERMS = [
   // I18N_V1: naziv dozvole u admin.users.perm.<key>
@@ -290,7 +291,7 @@ export default function Users() {
               )},
               { key: 'last_login', label: t('admin.users.colLastLogin'), render: u => (
                 <span className="text-xs text-gray-600">
-                  {u.last_login_at ? new Date(u.last_login_at).toLocaleDateString('sr') : '—'}
+                  {fmtDate(u.last_login_at)}
                 </span>
               )},
               { key: 'actions', label: '', render: u => (

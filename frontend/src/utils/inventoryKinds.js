@@ -1,5 +1,6 @@
 // src/utils/inventoryKinds.js -- INVENTORY_KINDS_V1 (17.12.2026): vrste opreme, tabovi i polja svake vrste
 // Nova vrsta: ovde, SPECS u backend/app/services/inventory.py, CHECK u schema.sql i prevodi (inventory.kind / cat / f).
+import { fmtDate } from './dates';
 const PC = ['cpu', 'ram', 'disk', 'os'];
 const PRINT = ['printTech', 'color', 'paper', 'toner'];
 export const SPECS = {
@@ -27,7 +28,7 @@ export const STATUSES = ['assigned', 'free', 'service', 'retired'];
 export const SPEC_FIELDS = [...new Set(Object.values(SPECS).flat())];
 
 // datum bez vremena: 2026-12-16 -> 16. 12. 2026. (isti oblik na oba jezika, bez pomeranja zbog vremenske zone)
-export const fmtDay = (d) => (d ? String(d).slice(0, 10).split('-').reverse().map(Number).join('. ') + '.' : null);
+export const fmtDay = (d) => (d ? fmtDate(String(d).slice(0, 10)) : null);
 
 const UNIT = { screenSize: () => '"', power: () => ' VA', bays: t => ` ${t('inventory.baysUnit')}` };   // samo uz go broj
 const PRE = { toner: () => 'toner ', imei: () => 'IMEI ', extension: t => `${t('inventory.extShort')} ` };

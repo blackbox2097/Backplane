@@ -305,7 +305,8 @@ Interfejs je na engleskom (podrazumevano) i srpskom (I18N_V1, `i18next` + `react
 - Promenljivi deo: `t('dashboard.by', { name })` sa `{{name}}` u tekstu.
 - Množina: `t('dashboard.serverCount', { count })` i ključevi `_one` / `_few` / `_other` (srpski
   ima tri oblika: 1 server, 2 servera, 5 servera; engleski `_one` / `_other`).
-- Datumi: format je **isti na oba jezika** — `toLocaleString(dateLocale())` (uvek `sr-Latn-RS`).
+- Datumi i vreme: samo kroz `utils/dates.js` (`fmtDate` 21.12.2026, `fmtDateTime`, `fmtTime`, `fmtShort`), a unos kroz `DateInput`,
+  `TimeInput` i `DateTimeInput` iz `components/ui`. Ne `toLocaleString` ni `<input type="date|time">`: prate pregledač i daju AM/PM.
   Kad se ispisuju nazivi dana ili meseca (`weekday` / `month: 'long'|'short'`), koristi se
   `nameLocale()` (`sr-Latn-RS` ili `en-GB`).
 - Nazivi koji su isti na oba jezika (Online, Offline, Dashboard, UPS, NAS, Switch/Router) ipak

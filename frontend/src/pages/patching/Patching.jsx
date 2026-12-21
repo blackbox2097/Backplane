@@ -12,16 +12,10 @@ import useAuthStore from '../../store/authStore';
 import { Modal, Alert, Spinner, Empty, ConfirmDialog, useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER } from '../../components/ui';
 import { RunsTab, ServerPolicyTab, ACTION_LABEL, relTime } from './PatchSchedule';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import { dateLocale } from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
+import { fmtDateTime } from '../../utils/dates';   // H24_V1
 
 const OS_LABEL = { debian: 'Debian/Ubuntu', rhel: 'RHEL/Fedora', alpine: 'Alpine', windows: 'Windows' };
-
-function fmtTime(v) {
-  if (!v) return '—';
-  const d = new Date(v);
-  return d.toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-}
 
 // \r u apt izlazu ("Reading database ... 35%") -- prikazi samo poslednji deo linije
 function cleanOutput(text) {
@@ -92,7 +86,7 @@ function RebootBox({ run, server, onAction, busy, canManage, isSuperadmin }) {
   );
   const doneLine = rs === 'done' && (
     <div className="flex items-center gap-2 text-xs text-green-400">
-      <CheckCircle2 size={13} /> {t('patching.rb.done', { at: fmtTime(run.reboot_done_at), sec: run.reboot_downtime_sec })}
+      <CheckCircle2 size={13} /> {t('patching.rb.done', { at: fmtDateTime(run.reboot_done_at), sec: run.reboot_downtime_sec })}
     </div>
   );
   const failLine = rs === 'failed' && (
@@ -211,10 +205,10 @@ function RunView({ run, server, liveText, onAction, busy, canManage, isSuperadmi
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-400">
         <span className="text-gray-200 font-medium text-sm">{runLabel(t, run.status)}</span>
         {run.os_family && <span>{OS_LABEL[run.os_family] || run.os_family}</span>}
-        <span>{t('patching.rv.check', { at: fmtTime(run.check_done_at || run.created_at) })}{run.checked_by_name ? ` (${run.checked_by_name})` : ''}</span>
+        <span>{t('patching.rv.check', { at: fmtDateTime(run.check_done_at || run.created_at) })}{run.checked_by_name ? ` (${run.checked_by_name})` : ''}</span>
         {run.requested_by_name && <span>{t('patching.rv.requested', { name: run.requested_by_name })}</span>}
         {run.approved_by_name && <span>{t('patching.rv.approved', { name: run.approved_by_name })}</span>}
-        {run.completed_at && ['completed', 'failed'].includes(run.status) && <span>{t('patching.rv.finished', { at: fmtTime(run.completed_at) })}</span>}
+        {run.completed_at && ['completed', 'failed'].includes(run.status) && <span>{t('patching.rv.finished', { at: fmtDateTime(run.completed_at) })}</span>}
       </div>
 
       <RebootBox run={run} server={server} onAction={onAction} busy={busy} canManage={canManage} isSuperadmin={isSuperadmin} />
@@ -389,7 +383,7 @@ function ServerPanel({ server, eff, tenantId, onClose, canManage, isSuperadmin, 
                 {history.map(h => (
                   <tr key={h.id} className="border-t border-gray-800/60 hover:bg-gray-800/40 cursor-pointer"
                     onClick={async () => { const { data } = await api.get(`/tenants/${tenantId}/patching/runs/${h.id}`); setViewRun(data); }}>
-                    <td className="p-2 text-gray-300">{fmtTime(h.started_at || h.created_at)}</td>
+                    <td className="p-2 text-gray-300">{fmtDateTime(h.started_at || h.created_at)}</td>
                     <td className="p-2">{runLabel(tr, h.status)}</td>
                     <td className="p-2 text-gray-400">{h.selected ? `${h.selected.length}/${(h.packages || []).length}` : (h.packages || []).length}</td>
                     <td className="p-2 text-gray-400">{h.approved_by_name || h.requested_by_name || h.checked_by_name || '—'}</td>
@@ -569,8 +563,8 @@ export default function Patching() {
                       </div>
                     );
                   })()}</td>
-                  <td className="py-2.5 px-3 text-xs text-gray-400"><div data-cw="checked" className="w-max">{fmtTime(s.check_done_at)}</div></td>
-                  <td className="py-2.5 px-3 text-xs text-gray-400"><div data-cw="patched" className="w-max">{fmtTime(s.last_patched_at)}</div></td>
+                  <td className="py-2.5 px-3 text-xs text-gray-400"><div data-cw="checked" className="w-max">{fmtDateTime(s.check_done_at)}</div></td>
+                  <td className="py-2.5 px-3 text-xs text-gray-400"><div data-cw="patched" className="w-max">{fmtDateTime(s.last_patched_at)}</div></td>
                   <td />
                   <td className="py-2.5 px-3 text-right" onClick={e => e.stopPropagation()}>
                     {canManage && (

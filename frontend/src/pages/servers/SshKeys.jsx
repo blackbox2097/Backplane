@@ -7,7 +7,7 @@ import {
   Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table, Select
 } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import { dateLocale } from '../../i18n';
+import { fmtDate } from '../../utils/dates';   // H24_V1
 
 function SshKeyForm({ tenantId, onSave, onClose }) {
   const { t } = useTranslation();
@@ -197,7 +197,7 @@ export default function SshKeys() {
                 <span className="text-xs text-gray-500">{t('sshKeys.usedOn', { count: k.usage_count })}</span>
               )},
               { key: 'created', label: t('sshKeys.col.added'),      render: k => (
-                <span className="text-xs text-gray-600">{new Date(k.created_at).toLocaleDateString(dateLocale())}</span>
+                <span className="text-xs text-gray-600">{fmtDate(k.created_at)}</span>
               )},
               ...(canManage ? [{
                 key: 'actions', label: '', render: k => (

@@ -5,13 +5,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner, Table } from '../../components/ui';
+import { fmtDate, fmtDateTime } from '../../utils/dates';   // H24_V1
 
 const LONG = { timeout: 305000 };
 const STATE = { radi: 'green', ugasen: 'gray', 'pokrece se': 'yellow', greska: 'red' };
 const ver = (v) => (v || '0').split('.').map(Number);
 const older = (a, b) => { const x = ver(a), y = ver(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false; };
 const slugify = (s) => s.toLowerCase().replace(/đ/g, 'dj').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30).replace(/-$/, '');
-const when = (s) => (s ? new Date(s).toLocaleString('sr-RS', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null);
+const when = (s) => (s ? fmtDateTime(s) : null);
 
 function CopyText({ text }) {
   const { t } = useTranslation();
@@ -377,7 +378,7 @@ export default function Itventar() {
         <div key={x.id} className="card flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0 flex-1 basis-72">
             <div className="text-sm text-gray-200">{t('itventar.oldCopy.title', { tenant: x.name })}</div>
-            <p className="text-sm text-gray-500 mt-0.5">{t('itventar.oldCopy.text', { when: new Date(x.linkedAt).toLocaleDateString('sr-Latn-RS', { day: 'numeric', month: 'numeric', year: 'numeric' }), items: items(t, x.inventory) })}</p>
+            <p className="text-sm text-gray-500 mt-0.5">{t('itventar.oldCopy.text', { when: fmtDate(x.linkedAt), items: items(t, x.inventory) })}</p>
           </div>
           <button className="btn-secondary" disabled={anyBusy} onClick={() => setAsk({ action: 'original', tenant: x })}><Trash2 size={14} /> {t('itventar.oldCopy.delete')}</button>
         </div>

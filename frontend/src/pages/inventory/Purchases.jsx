@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileText, FileUp, Link2, Pencil, Receipt, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, ConfirmDialog, Empty, Modal, ModalFooter, Spinner, Table } from '../../components/ui';
+import { Alert, DateInput, ConfirmDialog, Empty, Modal, ModalFooter, Spinner, Table } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
 import { openUrl } from './documents';
 import { today } from './DeviceInput';
@@ -83,14 +83,15 @@ export function PurchaseFields({ f, setF, file, setFile, cur, vendors, onError }
   const input = (k, props = {}) => (
     <div>
       <label className="label">{t(`inventory.f.${k}`)}</label>
-      <input className="input" maxLength={200} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} {...props} />
+      {k === 'purchasedOn' ? <DateInput value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} {...props} />
+       : <input className="input" maxLength={200} value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} {...props} />}
     </div>
   );
   const shown = file && file !== 'remove' ? { name: file.name, size: file.size } : cur?.fileName && !file ? { name: cur.fileName, size: cur.fileSize } : null;
   return <>
     {input('vendor', { autoFocus: true, list: 'buy-vendor', autoComplete: 'off' })}
     <datalist id="buy-vendor">{vendors.map(v => <option key={v} value={v} />)}</datalist>
-    <div className="grid grid-cols-2 gap-3">{input('number')}{input('purchasedOn', { type: 'date', max: today() })}</div>
+    <div className="grid grid-cols-2 gap-3">{input('number')}{input('purchasedOn', { required: true, max: today() })}</div>
     <div>
       <label className="label">{t('inventory.buy.file')}</label>
       <div className="flex flex-wrap items-center gap-3 text-sm text-gray-400">

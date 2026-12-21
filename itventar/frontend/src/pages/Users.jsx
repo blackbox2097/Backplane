@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import api from '../services/api';
 import useAuthStore from '../store/authStore';
 import useAdminList from '../utils/useAdminList';
-import { LANGUAGES, dateLocale } from '../i18n';
+import { LANGUAGES } from '../i18n';
+import { fmtDateTime } from '../utils/dates';
 import { Alert, Badge, ConfirmDialog, Modal, Select, Spinner, Switch, Table } from '../components/ui';
 
 function UserForm({ user, firms, self, onDone, onClose }) {
@@ -90,7 +91,7 @@ export default function Users() {
           { key: 'firms', label: t('nav.firms'), sortable: false, render: u => (u.role === 'admin' ? t('users.allFirms') : u.firms.length
             ? <div>{u.firms.map(x => <div key={x.tenantId}>{x.name} <span className="text-xs text-gray-500">({t(x.canEdit ? 'users.change' : 'users.view').toLowerCase()})</span></div>)}</div>
             : <span className="text-gray-600">—</span>) },
-          { key: 'lastLoginAt', label: t('users.lastLogin'), render: u => (u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }) : <span className="text-gray-600">—</span>) },
+          { key: 'lastLoginAt', label: t('users.lastLogin'), render: u => (u.lastLoginAt ? fmtDateTime(u.lastLoginAt) : <span className="text-gray-600">—</span>) },
           { key: 'actions', label: '', sortable: false, render: u => (
             <div className="flex justify-end">
               <button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setForm(u)}><Pencil size={14} /></button>

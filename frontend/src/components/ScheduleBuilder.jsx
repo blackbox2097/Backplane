@@ -6,7 +6,7 @@ import clsx from 'clsx';
 import api from '../services/api';
 import { DAYS, NTH, MODES, toSchedule, describeSchedule, fmtWhen, dayShort, dayName, nthLabel } from '../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import { Select } from './ui';   // SELECT_V1
+import { Select, DateTimeInput, TimeInput } from './ui';   // SELECT_V1
 
 const chip = (on) => clsx('text-xs px-2.5 py-1 rounded-md border transition-colors',
   on ? 'bg-brand-900/50 border-brand-700 text-brand-300' : 'bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700');
@@ -29,7 +29,7 @@ export default function ScheduleBuilder({ tenantId, value, onChange }) {
   }, [tenantId, res.cron, res.runOnceAt, res.error]);
 
   const timeInput = (
-    <input type="time" className="input w-32" value={s.time} onChange={e => set('time', e.target.value || '00:00')} />
+    <TimeInput className="w-32" value={s.time} onChange={e => set('time', e.target.value)} />
   );
 
   return (
@@ -42,7 +42,7 @@ export default function ScheduleBuilder({ tenantId, value, onChange }) {
 
       {s.mode === 'once' && (
         <div className="flex items-center gap-2">
-          <input type="datetime-local" className="input w-56" value={s.onceAt} onChange={e => set('onceAt', e.target.value)} />
+          <DateTimeInput value={s.onceAt} onChange={e => set('onceAt', e.target.value)} />
           <span className="text-xs text-gray-500">{t('schedule.b.onceHint')}</span>
         </div>
       )}

@@ -7,10 +7,11 @@ import {
 import clsx from 'clsx';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Spinner, Empty, Select } from '../../components/ui';
+import { Spinner, Empty, Select, DateInput } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import i18n, { dateLocale } from '../../i18n';
+import i18n from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
+import { fmtDate, fmtDateTime, fmtShort } from '../../utils/dates';   // H24_V1
 
 // I18N_V1: nazivi stanja iz prevoda (ups.status.*, status.*)
 const upsSt = (st) => (['online', 'on_battery', 'low_battery', 'warning', 'offline', 'unknown'].includes(st) ? i18n.t(`ups.status.${st}`) : st);
@@ -180,7 +181,7 @@ function detailsSummary(log) {
     return <div className="truncate">{t('logs.d.server', { count: 1 })}: {d.name}{d.ipAddress ? ` (${d.ipAddress})` : ''}</div>;
   }
   if (log.action.startsWith('calendar.') && d.name) {
-    return <div className="truncate">{t('calendar.item.cat')}: {d.name}{d.date ? ` (${d.date.split('-').reverse().map(Number).join('.')}.)` : ''}</div>;
+    return <div className="truncate">{t('calendar.item.cat')}: {d.name}{d.date ? ` (${fmtDate(d.date)})` : ''}</div>;
   }
   if (log.action.startsWith('schedule.') && d.name) {
     return <div className="truncate">{t('logs.d.schedule')}: {d.name}{d.category ? ` (${d.category})` : ''}</div>;
@@ -322,7 +323,7 @@ function detailsExpanded(log) {
         {(d.from || d.to) && <div>{t('logs.d.status')}: {st(d.from)} -&gt; {st(d.to)}</div>}
         {d.reason && <div>{t('logs.d.reason')}: <span className="text-gray-300">{msgT(d.reason)}</span></div>}
         {d.text && <div>{t('logs.d.alarm', { level: d.level, event: d.one_shot ? t('logs.d.eventSuffix') : '' })}<span className="text-gray-300 whitespace-pre-line">{d.text}</span></div>}
-        {d.at && <div>{t('logs.d.timeNas')}: <span className="text-gray-300">{new Date(d.at).toLocaleString(dateLocale())}</span></div>}
+        {d.at && <div>{t('logs.d.timeNas')}: <span className="text-gray-300">{fmtDateTime(d.at, true)}</span></div>}
       </div>
     );
   }
@@ -364,7 +365,7 @@ function detailsExpanded(log) {
         <div>{t('logs.d.schedule')}: <span className="text-gray-300">{d.name}</span></div>
         {d.category && <div>{t('logs.d.category')}: {d.category}</div>}
         {d.cron && <div>Cron: <span className="font-mono">{d.cron}</span></div>}
-        {d.once && <div>{t('logs.d.once')}: {new Date(d.once).toLocaleString(dateLocale())}</div>}
+        {d.once && <div>{t('logs.d.once')}: {fmtDateTime(d.once)}</div>}
         {d.active !== undefined && <div>{t('logs.d.active')}: {t(d.active ? 'logs.d.yes' : 'logs.d.no')}</div>}
       </div>
     );
@@ -405,7 +406,7 @@ export function LogRow({ log, showTenant = false }) {
           </div>
         </div>
         <span className="text-xs text-gray-600 flex-shrink-0">
-          {new Date(log.occurred_at).toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}
+          {fmtShort(log.occurred_at)}
         </span>
         {hasDetails && (
           <button className="text-gray-600 hover:text-gray-400 flex-shrink-0" onClick={() => setExpanded(e => !e)}>
@@ -437,7 +438,7 @@ export function LogLine({ log, action }) {
     <div className="border-b border-gray-800/50">
       <div className={clsx('grid grid-cols-[86px_16px_minmax(0,1.1fr)_minmax(0,2fr)_24px] lg:grid-cols-[86px_16px_minmax(0,1.2fr)_minmax(0,0.7fr)_minmax(0,2.4fr)_minmax(0,0.8fr)_24px] items-center gap-3 px-4 py-1.5 text-xs hover:bg-gray-800/30 transition-colors',
         hasDetails && 'cursor-pointer')} onClick={() => hasDetails && setExpanded(e => !e)}>
-        <span className="text-gray-600 tabular-nums whitespace-nowrap">{day.toLocaleString(dateLocale(), { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>
+        <span className="text-gray-600 tabular-nums whitespace-nowrap">{fmtShort(day)}</span>
         <span className={log.success ? 'text-green-500' : 'text-red-500'} title={log.success ? t('logs.success') : t('logs.failure')}>
           {log.success ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
         </span>
@@ -609,11 +610,11 @@ export default function Logs() {
             </div>
             <div>
               <label className="label">{t('logs.dateFrom')}</label>
-              <input className="input" type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
+              <DateInput value={dateFrom} onChange={e => setDateFrom(e.target.value)} />
             </div>
             <div>
               <label className="label">{t('logs.dateTo')}</label>
-              <input className="input" type="date" value={dateTo} onChange={e => setDateTo(e.target.value)} />
+              <DateInput value={dateTo} onChange={e => setDateTo(e.target.value)} />
             </div>
             {activeFilterCount > 0 && (
               <button className="btn-ghost text-xs col-span-2 md:col-span-4 justify-center" onClick={clearFilters}>

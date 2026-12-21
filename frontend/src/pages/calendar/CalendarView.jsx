@@ -11,10 +11,11 @@ import api from '../../services/api';
 import { Spinner, usePhone } from '../../components/ui';
 import { describeSchedule, DAYS, dayShort } from '../../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import i18n, { dateLocale, nameLocale } from '../../i18n';
+import i18n, { nameLocale } from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
 import { ME } from './ItemForm';
 import { collisionText, isNote } from '../../utils/collisions';
+import { fmtDate, fmtDayMonth } from '../../utils/dates';   // H24_V1
 
 // I18N_V1: label je kljuc prevoda
 const CAT = {
@@ -183,7 +184,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
   const move = (n) => setAnchor(a => view === 'week' ? addDays(a, 7 * n) : new Date(a.getFullYear(), a.getMonth() + n, 1));
   const today = dayKey(new Date());
   const title = view === 'week'
-    ? `${start.getDate()}.${pad(start.getMonth() + 1)}. – ${addDays(end, -1).getDate()}.${pad(addDays(end, -1).getMonth() + 1)}.${addDays(end, -1).getFullYear()}.`
+    ? `${fmtDayMonth(start)} – ${fmtDate(addDays(end, -1))}`
     : `${monthName(anchor)} ${anchor.getFullYear()}${i18n.language === 'sr' ? '.' : ''}`;
   // REMINDERS_V1: dan iz podsetnika (?day=)
   useEffect(() => {
@@ -271,7 +272,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
               const d = addDays(start, i);
               return (
                 <div key={i} className={clsx('px-2 py-1.5 text-xs border-l border-gray-800', dayKey(d) === today ? 'text-brand-400' : 'text-gray-500')}>
-                  {wd(i)} {d.getDate()}.{pad(d.getMonth() + 1)}.
+                  {wd(i)} {fmtDayMonth(d)}
                 </div>
               );
             })}
@@ -412,7 +413,7 @@ function EntryCard({ it, onItem, onClose }) {
   const e = it.entry, done = it.state === 'done', S = STATE[it.state];
   const last = addDays(it.ends, -1);
   const when = !it.allDay ? `${hm(it.at)}–${hm(it.ends)}` : dayKey(last) === dayKey(it.at) ? t('calendar.item.allDay')
-    : `${it.at.getDate()}.${pad(it.at.getMonth() + 1)}. – ${last.getDate()}.${pad(last.getMonth() + 1)}.`;
+    : `${fmtDayMonth(it.at)} – ${fmtDayMonth(last)}`;
   const R = e.item;
   return (
     <div className="rounded-lg border border-gray-800 p-3">
@@ -423,7 +424,7 @@ function EntryCard({ it, onItem, onClose }) {
             <span className={clsx(done && 'line-through text-gray-500')}>{it.name}</span></div>
           <div className="text-xs text-gray-300">{it.tenant.name}</div>
           {R.recUnit && <div className="text-xs text-gray-500 flex items-center gap-1"><Repeat size={11} /> {t(`calendar.item.rec.${R.recUnit}`, { count: R.recEvery })}
-            {R.recUntil && ` · ${t('calendar.item.until')} ${R.recUntil.split('-').reverse().map(Number).join('.')}.`}</div>}
+            {R.recUntil && ` · ${t('calendar.item.until')} ${fmtDate(R.recUntil)}`}</div>}
           {!done && R.reminders.length > 0 && <div className="text-xs text-gray-500 flex items-start gap-1"><Bell size={11} className="mt-0.5 flex-shrink-0" />
             {[...R.reminders].sort((a, b) => b - a).map(x => t(`calendar.item.${it.allDay ? 'remindDay' : 'remindAt'}.${x}`)).join(', ')}</div>}
           {S?.icon && <div className={clsx('text-xs flex items-center gap-1 mt-0.5', S.cls)}><S.icon size={12} /> {done ? t('calendar.item.doneBy', { name: e.doneBy }) : t(S.label)}</div>}
@@ -458,9 +459,7 @@ function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canMa
         onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-4 border-b border-gray-800">
           <h3 className="font-semibold text-gray-100">
-            {i18n.language === 'sr'
-              ? `${wd((day.getDay() + 6) % 7)}, ${day.getDate()}. ${monthName(day)} ${day.getFullYear()}.`
-              : day.toLocaleDateString(nameLocale(), { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}
+            {wd((day.getDay() + 6) % 7)}, {fmtDate(day)}
           </h3>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300"><X size={18} /></button>
         </div>

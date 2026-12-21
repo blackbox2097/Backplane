@@ -17,8 +17,9 @@ import { LogLine } from '../servers/Logs';
 import { UpsStatusBadge } from '../ups/UpsDevices';
 import { describeSchedule, fmtWhen, relTime } from '../../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import { dateLocale, nameLocale } from '../../i18n';
+import { nameLocale } from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
+import { fmtDate, fmtTime } from '../../utils/dates';   // H24_V1
 
 // sat i opterecenje masine na kojoj radi sama aplikacija -- u redu sa naslovom
 function HostStatus() {
@@ -49,8 +50,8 @@ function HostStatus() {
         </div>
       ))}
       <div className="text-right">
-        <p className="text-xl leading-tight font-semibold text-gray-100 tabular-nums">{now.toLocaleTimeString(dateLocale())}</p>
-        <p className="text-xs text-gray-500 capitalize">{now.toLocaleDateString(nameLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <p className="text-xl leading-tight font-semibold text-gray-100 tabular-nums">{fmtTime(now, true)}</p>
+        <p className="text-xs text-gray-500 capitalize">{now.toLocaleDateString(nameLocale(), { weekday: 'long' })}, {fmtDate(now)}</p>
       </div>
     </div>
   );

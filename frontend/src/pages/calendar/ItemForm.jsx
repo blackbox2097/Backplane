@@ -6,7 +6,7 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Alert, Modal, Select, Spinner } from '../../components/ui';
+import { Alert, Modal, Select, Spinner, DateInput, TimeInput } from '../../components/ui';
 import { collisionText } from '../../utils/collisions';
 
 export const ME = 'me';      // "samo za mene": stavka bez tenanta
@@ -109,15 +109,15 @@ export default function ItemModal({ tenants, tenantId, day, entry, scope = 'all'
         <div className={clsx('grid gap-3 grid-cols-2', !f.allDay && 'sm:grid-cols-3')}>
           <div className={clsx(!f.allDay && 'max-sm:col-span-2')}>
             <label className="label">{t(f.allDay ? 'calendar.item.from' : 'calendar.item.date')}</label>
-            <input type="date" className="input" value={f.date} onChange={e => { const v = e.target.value; setF(p => ({ ...p, date: v, to: v && p.date && p.to ? addDay(v, Math.max(0, dayDiff(p.date, p.to))) : v })); }} />
+            <DateInput required value={f.date} onChange={e => { const v = e.target.value; setF(p => ({ ...p, date: v, to: v && p.date && p.to ? addDay(v, Math.max(0, dayDiff(p.date, p.to))) : v })); }} />
           </div>
           {f.allDay ? (
-            <div><label className="label">{t('calendar.item.to')}</label><input type="date" className="input" min={f.date} value={f.to} onChange={e => set('to', e.target.value || f.date)} /></div>
+            <div><label className="label">{t('calendar.item.to')}</label><DateInput required min={f.date} value={f.to} onChange={e => set('to', e.target.value || f.date)} /></div>
           ) : <>
             <div><label className="label">{t('calendar.item.from')}</label>
-              <input type="time" className="input" value={f.from} onChange={e => { const v = e.target.value || '00:00'; setF(p => ({ ...p, from: v, until: fromMin(toMin(v) + minutes) })); }} /></div>
+              <TimeInput value={f.from} onChange={e => { const v = e.target.value; setF(p => ({ ...p, from: v, until: fromMin(toMin(v) + minutes) })); }} /></div>
             <div><label className="label">{t('calendar.item.to')}</label>
-              <input type="time" className="input" value={f.until} onChange={e => set('until', e.target.value || '00:00')} /></div>
+              <TimeInput value={f.until} onChange={e => set('until', e.target.value)} /></div>
           </>}
         </div>
         {!f.allDay && toMin(f.until) <= toMin(f.from) && <p className="text-xs text-gray-500 !mt-1">{t('calendar.item.nextDay')}</p>}
@@ -135,7 +135,7 @@ export default function ItemModal({ tenants, tenantId, day, entry, scope = 'all'
                 <div><label className="label">{t(`calendar.item.every.${f.unit}`)}</label>
                   <input type="number" min={1} max={99} className="input" value={f.every} onChange={e => set('every', e.target.value)} /></div>
                 <div><label className="label">{t('calendar.item.untilDate')}</label>
-                  <input type="date" className="input" min={f.date} value={f.recUntil} onChange={e => set('recUntil', e.target.value)} /></div>
+                  <DateInput min={f.date} value={f.recUntil} onChange={e => set('recUntil', e.target.value)} /></div>
               </>}
             </div>
             {f.unit && !f.recUntil && <p className="text-xs text-gray-500 mt-1">{t('calendar.item.untilHint')}</p>}

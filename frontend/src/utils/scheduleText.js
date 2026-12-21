@@ -3,7 +3,8 @@
 // Cron je standardni (dan u nedelji 0/7 = nedelja); backend ga isto tumaci (services/schedules.py).
 // I18N_V1: opis rasporeda i nazivi dana po jeziku interfejsa (srpski ima padeze i rod, pa se recenice
 // slazu u kodu, ne iz prevoda); poruke greske i nazivi nacina su u prevodima (schedule.*).
-import i18n, { dateLocale, nameLocale } from '../i18n';
+import i18n, { nameLocale } from '../i18n';
+import { fmtDate, fmtShort, fmtTime } from './dates';   // H24_V1
 const isEn = () => i18n.language !== 'sr';
 
 export const DAYS = [   // redosled prikaza: Pon..Ned (cron broj u polju n)
@@ -146,7 +147,7 @@ export function describeSchedule(cron, runOnceAt) {
   if (isEn()) return describeEn(cron, runOnceAt);   // I18N_V1
   if (runOnceAt) {
     const d = new Date(runOnceAt);
-    return `Jednom, ${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}. u ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return `Jednom, ${fmtDate(d)} u ${fmtTime(d)}`;
   }
   const s = parseCron(cron);
   const t = s.time;
@@ -170,7 +171,7 @@ export function describeSchedule(cron, runOnceAt) {
 function describeEn(cron, runOnceAt) {
   if (runOnceAt) {
     const d = new Date(runOnceAt);
-    return `Once, ${d.toLocaleDateString(dateLocale())} at ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return `Once, ${fmtDate(d)} at ${fmtTime(d)}`;
   }
   const s = parseCron(cron);
   const t = s.time;
@@ -194,7 +195,7 @@ export function fmtWhen(iso) {
   if (!iso) return '';
   const d = new Date(iso);
   const day = d.toLocaleDateString(nameLocale(), { weekday: 'short' });
-  return `${day} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}. ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${day} ${fmtShort(d)}`;
 }
 
 export function relTime(iso) {

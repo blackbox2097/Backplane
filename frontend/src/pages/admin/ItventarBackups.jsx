@@ -4,11 +4,12 @@ import { AlertTriangle, Database, Download, RotateCcw, Trash2, Upload } from 'lu
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Badge, ConfirmDialog, Empty, Modal, ModalFooter, Select, Spinner } from '../../components/ui';
+import { fmtDateTime } from '../../utils/dates';   // H24_V1
 
 const LONG = { timeout: 305000 };
 const KIND = { auto: 'gray', manual: 'blue', pre: 'yellow', final: 'red' };
 const size = (b) => (b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`);
-const when = (s) => new Date(s).toLocaleString('sr-Latn-RS', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const when = (s) => fmtDateTime(s);
 
 function Restore({ item, firm, onClose, onDone }) {
   const { t } = useTranslation();
