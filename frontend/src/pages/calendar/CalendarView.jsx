@@ -12,7 +12,7 @@ import { describeSchedule, DAYS, dayShort } from '../../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import i18n, { dateLocale, nameLocale } from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
-import { collisionText } from '../../utils/collisions';
+import { collisionText, isNote } from '../../utils/collisions';
 
 // I18N_V1: label je kljuc prevoda
 const CAT = {
@@ -159,7 +159,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
       if (x.lastAt) ends = new Date(new Date(x.lastAt).getTime() + SCRIPT_MIN * 60000);
       else if (ends - at < 15 * 60000) ends = new Date(at.getTime() + 15 * 60000);
       const it = { id: `${x.runId || x.scheduleId}-${i}`, at, ends, count: x.count, last: x.lastAt && new Date(x.lastAt), cat, state: x.state, sched: s,
-        name: s?.name || x.name, tenant, target: s ? targetText(s) : x.serverName || '', conflicts: x.conflicts || [], conflict: !!x.conflicts?.length,
+        name: s?.name || x.name, tenant, target: s ? targetText(s) : x.serverName || '', conflicts: x.conflicts || [], conflict: !!x.conflicts?.some(c => !isNote(c)),
         runId: x.runId, executionId: x.executionId, summary: x.summary, manual: x.manual };
       (m[dayKey(at)] ||= []).push(it);
     });
@@ -434,7 +434,7 @@ function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canMa
                       {it.sched && it.state === 'planned' && <span className="text-gray-600"> · {describeSchedule(it.sched.cron_expression, it.sched.run_once_at)}</span>}
                     </div>
                     {it.conflicts.map((c, i) => (
-                      <div key={i} className="text-xs text-red-400 flex items-start gap-1 mt-1">
+                      <div key={i} className={clsx('text-xs flex items-start gap-1 mt-1', isNote(c) ? 'text-yellow-300' : 'text-red-400')}>
                         <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" /> <span>{collisionText(c, it.cat)}</span>
                       </div>
                     ))}

@@ -1309,7 +1309,8 @@
       "script_patch_script": "Poklapa se sa patchingom „{{name}}“, {{when}}{{more}}, na: {{servers}}. Ako je instaliranje već u toku, skripta ga čeka najviše 30 min.",
       "script_patch_patch": "Poklapa se sa skriptom „{{name}}“, {{when}}{{more}}, na: {{servers}}. Instaliranje čeka da skripta prođe.",
       "starve_script": "Pokreće se toliko često da patching „{{name}}“ nikad ne stigne da instalira ažuriranja na: {{servers}}.",
-      "starve_patch": "Skripta „{{name}}“ se pokreće toliko često da se ažuriranja nikad ne instaliraju na: {{servers}}."
+      "starve_patch": "Skripta „{{name}}“ se pokreće toliko često da se ažuriranja nikad ne instaliraju na: {{servers}}.",
+      "patch_patch": "U isto vreme je i patching „{{name}}“, {{when}}{{more}}, na: {{servers}}. Izvršavaju se jedan za drugim. Proveri da li ti trebaju oba."
     }
   },
   "calendar": {

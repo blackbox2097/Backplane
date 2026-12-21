@@ -114,11 +114,12 @@ warning while you are still choosing the time. It is only a warning; the schedul
 |---|---|
 | Two scripts | they run at the same time |
 | A script and patching that installs | whichever starts first runs, the other waits |
+| Two patchings | they run one after another; in the calendar it is only a yellow note in the day panel, without a red border |
 | A script that runs very often (every 30 min or more often) and patching | patching never gets to install; move the script or run it less often |
 
-- “Check only” changes nothing, so it is not a collision. Neither are two patchings, because within a tenant they run one
-  after another.
-- The duration is estimated from the last 10 runs. Until there are any, 10 minutes are assumed for a script and 60 for patching.
+- “Check only” changes nothing, so its overlap with a script is not a collision.
+- The duration is estimated from the last 10 runs. Until there are any, 10 minutes are assumed for a script or a check and 60 for
+  installing.
 
 ### Who waits for whom
 

@@ -1279,7 +1279,8 @@
       "script_patch_script": "Overlaps with the patching “{{name}}”, {{when}}{{more}}, on: {{servers}}. If installing is already in progress, the script waits for it up to 30 min.",
       "script_patch_patch": "Overlaps with the script “{{name}}”, {{when}}{{more}}, on: {{servers}}. Installing waits for the script to pass.",
       "starve_script": "Runs so often that the patching “{{name}}” never gets to install updates on: {{servers}}.",
-      "starve_patch": "The script “{{name}}” runs so often that updates are never installed on: {{servers}}."
+      "starve_patch": "The script “{{name}}” runs so often that updates are never installed on: {{servers}}.",
+      "patch_patch": "The patching “{{name}}” is at the same time, {{when}}{{more}}, on: {{servers}}. They run one after another. Check whether you need both."
     }
   },
   "calendar": {

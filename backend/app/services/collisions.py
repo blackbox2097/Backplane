@@ -4,7 +4,8 @@
 #   script_script  dve skripte rade istovremeno
 #   script_patch   patching koji instalira i skripta: ko krene prvi radi, drugi ceka (skripta najvise 30 min)
 #   starve         skripta se pokrece toliko cesto da primena azuriranja nikad ne dodje na red (SCRIPT_LOOKAHEAD_MIN)
-# Nisu kolizije: "Samo provera" (nista ne menja) i dva patchinga (jedan tenant ih radi redom).
+#   patch_patch    dva patchinga: idu jedan za drugim, pa je ovo samo napomena (u kalendaru nema crvenog okvira)
+# Nije kolizija: "Samo provera" i skripta (provera nista ne menja).
 # Trajanje se procenjuje iz poslednjih izvrsavanja, jer se unapred ne zna.
 from datetime import datetime, timedelta
 
@@ -15,6 +16,7 @@ from app.services.patch_schedule import NO_NEW_APPLY_MIN, SCRIPT_LOOKAHEAD_MIN
 FREQUENT = 12            # vise pokretanja dnevno = cest raspored: ne prijavljuje se za svako poklapanje, samo "starve"
 SCRIPT_GUESS_MIN = 10    # skripta bez istorije
 PATCH_GUESS_MIN = 60     # patching bez istorije (najvise koliko mu je trajanje)
+CHECK_GUESS_MIN = 10     # "Samo provera" bez istorije
 PATCH_MIN = 30           # provera bez azuriranja prodje brzo, pa istorija ume da potceni pravu primenu
 
 
@@ -33,7 +35,9 @@ async def durations(tid: str) -> dict[str, float]:
 def job(sid: str, name: str, category: str, servers: list, times: list[datetime], action: str | None = None,
         window_min: int = 0, history_min: float | None = None) -> dict:
     """Opis rasporeda za find(). times = svi termini u opsegu, bez sazimanja."""
-    if category == "patch":
+    if category == "patch" and action == "check_only":
+        est = max(history_min, 1) if history_min is not None else CHECK_GUESS_MIN
+    elif category == "patch":
         est = min(window_min, max(history_min, PATCH_MIN) if history_min is not None else PATCH_GUESS_MIN)
     else:
         est = max(history_min, 1) if history_min is not None else SCRIPT_GUESS_MIN
@@ -52,6 +56,8 @@ def _pair(a: dict, b: dict) -> tuple[str, set] | None:
         return None
     if a["category"] == "script" and b["category"] == "script":
         return "script_script", common
+    if a["category"] == b["category"]:
+        return "patch_patch", common
     if a["category"] != b["category"] and (a["installs"] or b["installs"]):
         return "script_patch", common
     return None

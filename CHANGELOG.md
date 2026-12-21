@@ -18,7 +18,7 @@ napraviti git tag `vX.Y.Z`.
 ### Kolizije
 - Kalendar i forma za zakazivanje upozoravaju kad se poslovi poklope na istom serveru: dve skripte, skripta i patching koji instalira
   (i preko ponoći), ili skripta toliko česta da ažuriranja nikad ne stignu na red. Trajanje se procenjuje iz ranijih izvršavanja.
-  „Samo provera“ više nije kolizija. <!-- COLLISIONS_V1 -->
+  Za dva patchinga u isto vreme stoji napomena, jer rade jedan za drugim. „Samo provera“ i skripta nisu kolizija. <!-- COLLISIONS_V1 -->
 - Zakazana skripta više ne kreće usred instaliranja ažuriranja ili restarta posle njega: čeka najviše 30 minuta, pa radi na slobodnim
   serverima, a za ostale stiže mejl. <!-- COLLISIONS_V1 -->
 

@@ -111,10 +111,11 @@ biraš vreme. To je samo upozorenje, raspored može da se sačuva.
 |---|---|
 | Dve skripte | rade istovremeno |
 | Skripta i patching koji instalira | ko krene prvi radi, drugi čeka |
+| Dva patchinga | rade jedan za drugim; u kalendaru je to samo žuta napomena u panelu dana, bez crvenog okvira |
 | Skripta koja se pokreće veoma često (na 30 min ili češće) i patching | patching nikad ne stigne da instalira; pomeri ili proredi skriptu |
 
-- „Samo provera“ ništa ne menja, pa nije kolizija. Nisu ni dva patchinga, jer se u istom tenantu rade jedan za drugim.
-- Trajanje se procenjuje iz poslednjih 10 izvršavanja. Dok ih nema, računa se 10 minuta za skriptu i 60 za patching.
+- „Samo provera“ ništa ne menja, pa njeno poklapanje sa skriptom nije kolizija.
+- Trajanje se procenjuje iz poslednjih 10 izvršavanja. Dok ih nema, računa se 10 minuta za skriptu i proveru, a 60 za instaliranje.
 
 ### Ko koga čeka
 
