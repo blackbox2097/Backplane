@@ -415,7 +415,7 @@ export default function Dashboard() {
   const patchChips = [['available', 'text-yellow-400'], ['approval', 'text-orange-300'], ['reboot', 'text-orange-300']]
     .filter(([k]) => sched.patch?.[k] > 0)
     .map(([k, cls]) => <span key={k} className={`${cls} whitespace-nowrap`} title={t(`dashboard.patch.${k}Tip`)}>{t(`dashboard.patch.${k}`, { count: sched.patch[k] })}</span>);
-  const openSchedule = (s) => open(s, `/schedules?category=${s.category}&view=list&focus=${s.id}`);
+  const openSchedule = (s) => open(s, `/schedules?category=${s.category}&focus=${s.id}`);
 
   return (
     // od lg stranica je visoka tacno koliko ekran i ne skroluje: zakazivanja uzimaju sve izmedju semafora
@@ -455,9 +455,9 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:flex-1 lg:min-h-[3rem]">
         <ScheduleCard category="script" icon={CalendarClock} title={t('dashboard.scheduled')} items={sched.items.filter(s => s.category === 'script')}
-          onOpen={openSchedule} onTitle={() => navigate('/schedules?category=script&view=list')} />
+          onOpen={openSchedule} onTitle={() => navigate('/schedules?category=script')} />
         <ScheduleCard category="patch" icon={ShieldCheck} title={t('dashboard.patching')} items={sched.items.filter(s => s.category === 'patch')} chips={patchChips}
-          onOpen={openSchedule} onTitle={() => navigate('/schedules?category=patch&view=list')} />
+          onOpen={openSchedule} onTitle={() => navigate('/schedules?category=patch')} />
       </div>
 
       <EventsCard logs={d.logs} onAll={() => navigate('/logs')} onReport={sendReport} reporting={reporting} />

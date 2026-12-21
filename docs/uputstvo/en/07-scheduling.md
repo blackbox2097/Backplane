@@ -8,27 +8,10 @@ belongs to one category:
 | **Scripts** | Runs a script from the library on the selected servers | Managing scripts (for “Run now”: Running scripts) |
 | **Patching** | Checks for or applies updates | Managing servers |
 
-## List and calendar
+## List
 
-- **List:** Name, Category, Schedule (in words), Status (Active / Paused), Next and Last run,
-  actions. The status filter and search are at the top right.
-- **Calendar** (switch List / Calendar), monthly or weekly view:
-  - dots in the category color mark days with runs
-  - when the pointer rests on a day, the runs of that day are shown
-  - past runs have an outcome (successful, error, running, cancelled), future ones are “scheduled”
-  - clicking a past run opens the result of that execution
-  - a schedule that runs more than 12 times a day is shown as one item (e.g. ×48), above the hours in the weekly view
-
-### Calendar of all tenants
-
-The **Calendar** page in the main menu shows the schedules of all tenants you have access to, regardless of the
-selected tenant:
-- in the monthly view each schedule is a square; when the pointer rests on a day, the names, times and outcomes are shown
-- the color marks the tenant (changed in Admin → Tenants), and the icon the outcome or, for future runs, the type (script or patching)
-- clicking a tenant above the calendar shows only that one; several can be selected
-- **×N** means that the schedule runs N times that day
-- a red border marks an overlap of a script and patching on the same server
-- clicking a day opens its runs, and **Open schedule** leads to the schedule in its tenant
+The columns are Name, Category, Schedule (in words), Status (Active / Paused), Next and Last run, and actions. The status
+filter and search are at the top right, and the **Calendar** button opens the calendar of the selected tenant.
 
 ### Actions in the list
 
@@ -39,9 +22,24 @@ selected tenant:
   gets “(copy)”); nothing is saved until “Save” is clicked. Useful for the same rule with another
   schedule or other servers
 
+## Calendar
+
+The **Calendar** page in the main menu shows the schedules of all tenants you have access to, by month or week:
+- in the monthly view each schedule is a square; when the pointer rests on a day, the names, times and outcomes are shown
+- the color marks the tenant (changed in Admin → Tenants), and the icon the outcome or, for future runs, the type (script or
+  patching)
+- clicking a tenant above the calendar shows only that one; several can be selected
+- **×N** means that the schedule runs N times that day; if there are more than 12, the weekly view shows it as one item above
+  the hours
+- a red border marks an overlap of a script and patching on the same server
+- clicking a day opens its runs. There a schedule can be edited (**Edit schedule**) or run right away, and past runs show the
+  result
+- **New schedule** is at the top right and also in the day panel, where the date is already filled in. The tenant is chosen in
+  the form
+
 ## New schedule
 
-Scheduling → **New schedule**:
+Scheduling or Calendar → **New schedule**:
 - **Category** and **Name** — the name must be unique in the tenant.
 - **Schedule** (see below).
 - The category fields (see “Scripts” and “Patching”).

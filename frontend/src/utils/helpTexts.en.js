@@ -9,7 +9,7 @@ export const HELP_EN = {
       'Each square is one schedule on that day. Hold the pointer over a day to see the names and times.',
       'It shows the scheduled scripts and patching of all tenants you have access to. The color marks the tenant and is changed in Admin → Tenants.',
       'Click a tenant to show only that one; you can select several. “All tenants” clears the selection.',
-      'Click a day to open its runs. Past runs have an outcome, and “Open schedule” leads to the schedule in its tenant.',
+      'Click a day to open its runs: you can edit a schedule or run it right away, and past runs show the result. “New schedule” for that date is there too.',
       '**×N** means that the same schedule runs N times that day.',
     ],
   },

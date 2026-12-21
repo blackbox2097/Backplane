@@ -8,27 +8,10 @@ Svaki raspored pripada jednoj kategoriji:
 | **Skripte** | Pokreće skriptu iz biblioteke na izabranim serverima | Upravljanje skriptama (za „Pokreni odmah“: Pokretanje skripti) |
 | **Patching** | Proverava ili primenjuje ažuriranja | Upravljanje serverima |
 
-## Lista i kalendar
+## Lista
 
-- **Lista:** Naziv, Kategorija, Raspored (rečima), Status (Aktivno / Pauzirano), Sledeće i
-  Poslednje pokretanje, akcije. Filter po statusu i pretraga su gore desno.
-- **Kalendar** (prekidač Lista / Kalendar), prikaz po mesecu ili nedelji:
-  - tačkice u boji kategorije označavaju dane sa terminima
-  - kada se pokazivač zadrži na danu, vide se termini tog dana
-  - prošli termini imaju ishod (uspešno, greška, u toku, otkazano), budući su „zakazano“
-  - klik na prošli termin otvara rezultat tog izvršavanja
-  - raspored koji se izvršava više od 12 puta dnevno prikazan je kao jedna stavka (npr. ×48), u nedelji iznad satnice
-
-### Kalendar svih tenanata
-
-Stranica **Kalendar** u glavnom meniju prikazuje zakazivanja svih tenanata kojima imaš pristup, bez obzira na
-izabrani tenant:
-- u mesecu je svaki raspored kockica; kad se pokazivač zadrži na danu, vide se nazivi, vremena i ishodi
-- boja označava tenant (menja se u Admin → Tenanti), a ikonica ishod ili, za buduće termine, vrstu (skripta ili patching)
-- klik na tenant iznad kalendara prikazuje samo njega; može da se izabere i više njih
-- **×N** znači da se raspored tog dana izvršava N puta
-- crveni okvir označava preklapanje skripte i patchinga na istom serveru
-- klik na dan otvara termine tog dana, a **Otvori zakazivanje** vodi do rasporeda u njegovom tenantu
+Kolone su Naziv, Kategorija, Raspored (rečima), Status (Aktivno / Pauzirano), Sledeće i Poslednje pokretanje, i akcije.
+Filter po statusu i pretraga su gore desno, a dugme **Kalendar** otvara kalendar izabranog tenanta.
 
 ### Akcije u listi
 
@@ -39,9 +22,21 @@ izabrani tenant:
   „(kopija)“); ništa se ne čuva dok se ne klikne „Sačuvaj“. Korisno za isto pravilo sa drugim
   rasporedom ili drugim serverima
 
+## Kalendar
+
+Stranica **Kalendar** u glavnom meniju prikazuje zakazivanja svih tenanata kojima imaš pristup, po mesecu ili nedelji:
+- u mesecu je svaki raspored kockica; kad se pokazivač zadrži na danu, vide se nazivi, vremena i ishodi
+- boja označava tenant (menja se u Admin → Tenanti), a ikonica ishod ili, za buduće termine, vrstu (skripta ili patching)
+- klik na tenant iznad kalendara prikazuje samo njega; može da se izabere i više njih
+- **×N** znači da se raspored tog dana izvršava N puta; ako ih je više od 12, u nedelji stoji kao jedna stavka iznad satnice
+- crveni okvir označava preklapanje skripte i patchinga na istom serveru
+- klik na dan otvara termine tog dana. Odatle se raspored menja (**Uredi raspored**) ili pokreće odmah, a kod prošlih termina
+  se vidi rezultat
+- **Novo zakazivanje** je gore desno, a i u panelu dana, gde je taj datum već popunjen. Tenant se bira u formi
+
 ## Novo zakazivanje
 
-Zakazivanje → **Novo zakazivanje**:
+Zakazivanje ili Kalendar → **Novo zakazivanje**:
 - **Kategorija** i **Naziv** — naziv mora biti jedinstven u tenantu.
 - **Raspored** (vidi dole).
 - Polja kategorije (vidi „Skripte“ i „Patching“).

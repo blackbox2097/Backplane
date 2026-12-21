@@ -12,6 +12,8 @@ napraviti git tag `vX.Y.Z`.
 ### Kalendar (nova stranica)
 - **Kalendar** u glavnom meniju: zakazane skripte i patching svih tenanata kojima korisnik ima pristup, po mesecu ili nedelji,
   sa izborom tenanata i vrste. Boja označava tenant. <!-- GLOBAL_CAL_V1 -->
+- Iz kalendara se zakazivanje dodaje (i za izabrani dan) i menja. Kalendar u Zakazivanju je zato uklonjen, a dugme **Kalendar** otvara
+  ovaj, samo za izabrani tenant. <!-- ONE_CAL_V1 -->
 
 ### Zakazivanje patchinga
 - **Rasporedi su nezavisni**: svaki radi nad serverima koji u njemu pišu, „Svi serveri tenanta“ ili „Izabrani serveri“. Do sada je

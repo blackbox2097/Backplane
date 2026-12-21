@@ -9,7 +9,7 @@ export const HELP = {
       'Svaka kockica je jedan raspored tog dana. Zadrži pokazivač na danu da vidiš nazive i vremena.',
       'Prikazuje zakazane skripte i patching svih tenanata kojima imaš pristup. Boja označava tenant, a menja se u Admin → Tenanti.',
       'Klik na tenant prikazuje samo njega; možeš da izabereš i više njih. „Svi tenanti“ poništava izbor.',
-      'Klik na dan otvara termine tog dana. Prošli termini imaju ishod, a „Otvori zakazivanje“ vodi do rasporeda u njegovom tenantu.',
+      'Klik na dan otvara termine tog dana: raspored možeš da urediš ili pokreneš odmah, a kod prošlih termina vidiš rezultat. Tu je i „Novo zakazivanje“ za taj datum.',
       '**×N** znači da se isti raspored tog dana izvršava N puta.',
     ],
   },

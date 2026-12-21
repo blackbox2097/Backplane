@@ -1180,7 +1180,6 @@
     "count_other": "{{count}} schedules · scripts take precedence over patching on the same server",
     "countFiltered_one": "{{shown}} of {{count}} schedule · scripts take precedence over patching on the same server",
     "countFiltered_other": "{{shown}} of {{count}} schedules · scripts take precedence over patching on the same server",
-    "list": "List",
     "calendar": "Calendar",
     "all": "All",
     "active": "Active",
@@ -1272,15 +1271,16 @@
       "editSchedule": "Edit schedule",
       "deleted": "The schedule has since been deleted.",
       "noServer": "No server was included.",
-      "execNotFound": "Execution not found.",
-      "open": "Open schedule"
-    }
+      "execNotFound": "Execution not found."
+    },
+    "openCalendar": "Open the calendar of this tenant"
   },
   "calendar": {
     "title": "Calendar",
     "subtitle": "Schedules of all tenants in one place",
     "tenants": "Tenants",
-    "allTenants": "All tenants"
+    "allTenants": "All tenants",
+    "tenant": "Tenant"
   },
   "patching": {
     "title": "Patching",

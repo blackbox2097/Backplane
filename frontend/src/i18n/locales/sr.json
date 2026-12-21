@@ -1208,7 +1208,6 @@
     "countFiltered_one": "{{shown}} od {{count}} rasporeda · skripte imaju prednost pred patchingom na istom serveru",
     "countFiltered_few": "{{shown}} od {{count}} rasporeda · skripte imaju prednost pred patchingom na istom serveru",
     "countFiltered_other": "{{shown}} od {{count}} rasporeda · skripte imaju prednost pred patchingom na istom serveru",
-    "list": "Lista",
     "calendar": "Kalendar",
     "all": "Sve",
     "active": "Aktivni",
@@ -1302,15 +1301,16 @@
       "editSchedule": "Uredi raspored",
       "deleted": "Raspored je u međuvremenu obrisan.",
       "noServer": "Nijedan server nije bio obuhvaćen.",
-      "execNotFound": "Izvršavanje nije pronađeno.",
-      "open": "Otvori zakazivanje"
-    }
+      "execNotFound": "Izvršavanje nije pronađeno."
+    },
+    "openCalendar": "Otvori kalendar ovog tenanta"
   },
   "calendar": {
     "title": "Kalendar",
     "subtitle": "Zakazivanja svih tenanata na jednom mestu",
     "tenants": "Tenanti",
-    "allTenants": "Svi tenanti"
+    "allTenants": "Svi tenanti",
+    "tenant": "Tenant"
   },
   "patching": {
     "title": "Patching",

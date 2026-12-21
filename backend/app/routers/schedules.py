@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api/tenants", tags=["schedules"])
 
 MANAGE_PERM = {"script": "perm_scripts_manage", "patch": "perm_servers_manage"}
 RUN_PERM = {"script": "perm_scripts_run", "patch": "perm_servers_manage"}
-FREQUENT = 12      # vise planiranih termina dnevno = jedna stavka u kalendaru (isto u ScheduleCalendar.jsx)
+FREQUENT = 12      # vise planiranih termina dnevno = jedna stavka u kalendaru (isto u CalendarView.jsx)
 CATEGORY_LABEL = {"script": "Skripte", "patch": "Patching"}
 
 
@@ -288,15 +288,6 @@ async def delete_schedule(tid: str, sid: str, req: Request, user=Depends(get_cur
 
 
 # ── SCHED_CAL_V1: termini za kalendar (buduci iz crona + prosli iz istorije) ──
-@router.get("/{tid}/schedules/occurrences")
-async def occurrences(tid: str, start: datetime, end: datetime, category: str | None = None,
-                      user=Depends(get_current_user)):
-    await check_tenant_perm(tid, user)
-    start, end = calendar_range(start, end)
-    return {**await tenant_occurrences(tid, start, end, category if category in core.CATEGORIES else None),
-            "now": core.now_local().isoformat()}
-
-
 def calendar_range(start: datetime, end: datetime) -> tuple[datetime, datetime]:
     if start.tzinfo is None:
         start = start.replace(tzinfo=core.tz())
@@ -307,15 +298,15 @@ def calendar_range(start: datetime, end: datetime) -> tuple[datetime, datetime]:
     return start, end
 
 
-async def tenant_occurrences(tid: str, start: datetime, end: datetime, cat: str | None = None) -> dict:
-    """Termini jednog tenanta za kalendar (Zakazivanje) i globalni kalendar (routers/calendar.py)."""
+async def tenant_occurrences(tid: str, start: datetime, end: datetime) -> dict:
+    """Termini jednog tenanta za kalendar (routers/calendar.py)."""
     from datetime import timedelta
     from app.services import patch_schedule as ps
     now = core.now_local()
     rows = await fetch(
         """SELECT sc.*, s.name AS script_name, sv.name AS server_name FROM schedules sc
              LEFT JOIN scripts s ON s.id = sc.script_id LEFT JOIN servers sv ON sv.id = sc.server_id
-            WHERE sc.tenant_id=$1 AND ($2::text IS NULL OR sc.category=$2)""", tid, cat)
+            WHERE sc.tenant_id=$1""", tid)
     names = {str(x["id"]): x["name"] for x in await fetch("SELECT id, name FROM servers WHERE tenant_id=$1", tid)}
     by_id, items = {}, []
     for r in rows:
@@ -352,7 +343,7 @@ async def tenant_occurrences(tid: str, start: datetime, end: datetime, cat: str 
                           "state": "planned"})
     runs = await fetch(
         """SELECT * FROM schedule_runs WHERE tenant_id=$1 AND occurrence >= $2 AND occurrence < $3
-              AND ($4::text IS NULL OR category=$4) ORDER BY occurrence""", tid, start, end, cat)
+            ORDER BY occurrence""", tid, start, end)
     for x in runs:
         summary = x["summary"]
         if isinstance(summary, str):
