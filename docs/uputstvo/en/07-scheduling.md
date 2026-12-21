@@ -31,7 +31,7 @@ The **Calendar** page in the main menu shows the schedules of all tenants you ha
 - clicking a tenant above the calendar shows only that one; several can be selected
 - **×N** means that the schedule runs N times that day; if there are more than 12, the weekly view shows it as one item above
   the hours
-- a red border marks an overlap of a script and patching on the same server
+- a red border marks a collision on the same server (see “Collisions”)
 - clicking a day opens its runs. There a schedule can be edited (**Edit schedule**) or run right away, and past runs show the
   result
 - **New schedule** is at the top right and also in the day panel, where the date is already filled in. The tenant is chosen in
@@ -105,10 +105,28 @@ A missed run (e.g. the application was not running at that time) is not made up 
   only checks for updates.
 - The results are in **Patching → Runs** and in the calendar.
 
-## Scripts take precedence
+## Collisions
 
-While a script runs on a server, patching of that server waits. If a script is scheduled for the
-server within the next 30 minutes, applying updates and the restart wait for it to pass.
+When two jobs overlap on the same server, the calendar marks them with a red border, and the scheduling form shows a yellow
+warning while you are still choosing the time. It is only a warning; the schedule can be saved.
+
+| Collision | What happens |
+|---|---|
+| Two scripts | they run at the same time |
+| A script and patching that installs | whichever starts first runs, the other waits |
+| A script that runs very often (every 30 min or more often) and patching | patching never gets to install; move the script or run it less often |
+
+- “Check only” changes nothing, so it is not a collision. Neither are two patchings, because within a tenant they run one
+  after another.
+- The duration is estimated from the last 10 runs. Until there are any, 10 minutes are assumed for a script and 60 for patching.
+
+### Who waits for whom
+
+- **Patching waits for a script:** while a script runs on a server, patching of that server waits. If a script is scheduled for
+  the server within the next 30 minutes, applying updates and the restart wait for it to pass.
+- **A script waits for patching:** if installing, or the restart after it, is in progress on one of its servers when a scheduled
+  script is due, the script waits up to 30 minutes. If it is still not finished, the script runs only on the free servers, and an
+  email is sent for the others (according to the schedule's settings). **Run now** does not wait.
 
 ## Emails
 

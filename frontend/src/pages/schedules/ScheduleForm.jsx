@@ -1,7 +1,7 @@
 // src/pages/schedules/ScheduleForm.jsx -- ONE_CAL_V1 (21.12.2026)
 // Forma za zakazivanje i prozor sa njom. Koriste ga Zakazivanje i Kalendar, pa podatke tenanta (skripte, serveri) ucitava sam.
 import React, { useEffect, useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
@@ -10,6 +10,7 @@ import { Modal, ModalFooter, Alert, Spinner, Select, OrderedPicker } from '../..
 import ScheduleBuilder from '../../components/ScheduleBuilder';
 import HelpBox from '../../components/HelpBox';
 import { defaultState, toSchedule } from '../../utils/scheduleText';
+import { collisionText } from '../../utils/collisions';
 
 // I18N_V1: label je kljuc prevoda
 export const CATEGORIES = {
@@ -68,6 +69,21 @@ function ScheduleForm({ tenantId, schedule, presetCategory, presetDate, allowed,
   const toggleServer = (id) => setSelected(prev => {
     const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n;
   });
+
+  // COLLISIONS_V1: sa cime se poklapa ovo sto je trenutno u formi
+  const [hits, setHits] = useState([]);
+  const w = toSchedule(when);
+  const srv = category === 'script' ? [...selected] : ownScope ? patchSelected : [];
+  const probe = w.error || (!srv.length && (category === 'script' || ownScope)) ? null
+    : JSON.stringify({ id: schedule?.id || null, category, cronExpression: w.cron, runOnceAt: w.runOnceAt, serverIds: srv, action,
+      durationMin: parseInt(duration, 10) || 180 });
+  useEffect(() => {
+    if (!probe) { setHits([]); return undefined; }
+    let off = false;
+    const timer = setTimeout(() => api.post(`/tenants/${tenantId}/schedules/collisions`, JSON.parse(probe))
+      .then(x => !off && setHits(x.data), () => !off && setHits([])), 500);
+    return () => { off = true; clearTimeout(timer); };
+  }, [tenantId, probe]);
 
   const handleSave = async () => {
     const w = toSchedule(when);
@@ -139,6 +155,13 @@ function ScheduleForm({ tenantId, schedule, presetCategory, presetDate, allowed,
             <label className="label">{t('schedule.form.schedule')}</label>
             <ScheduleBuilder tenantId={tenantId} value={when} onChange={setWhen} />
           </div>
+          {hits.length > 0 && (
+            <div className="rounded-lg border border-yellow-700/60 bg-yellow-900/20 p-3 space-y-1.5 text-xs text-yellow-200" role="status">
+              <p className="font-medium flex items-center gap-1.5"><AlertTriangle size={13} /> {t('schedule.collision.title')}</p>
+              {hits.slice(0, 5).map((c, i) => <p key={i}>{collisionText(c, category)}</p>)}
+              {hits.length > 5 && <p>{t('schedule.cal.more', { count: hits.length - 5 })}</p>}
+            </div>
+          )}
         </div>
 
         {/* desno: deo kategorije */}

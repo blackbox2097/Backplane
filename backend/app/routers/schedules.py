@@ -4,7 +4,7 @@
 # Pregled je dozvoljen svakom ko vidi tenant; izmena trazi dozvolu kategorije.
 import json
 from itertools import groupby
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import asyncpg
 from fastapi import APIRouter, HTTPException, Depends, Request
@@ -15,12 +15,13 @@ from app.database import fetch, fetchrow, execute
 from app.services.auth import get_current_user, check_tenant_perm
 from app.services.audit import log_event
 from app.services import schedules as core
+from app.services import collisions   # COLLISIONS_V1
+from app.services.collisions import FREQUENT   # cest raspored = jedna stavka po danu u kalendaru (isto u CalendarView.jsx)
 
 router = APIRouter(prefix="/api/tenants", tags=["schedules"])
 
 MANAGE_PERM = {"script": "perm_scripts_manage", "patch": "perm_servers_manage"}
 RUN_PERM = {"script": "perm_scripts_run", "patch": "perm_servers_manage"}
-FREQUENT = 12      # vise planiranih termina dnevno = jedna stavka u kalendaru (isto u CalendarView.jsx)
 CATEGORY_LABEL = {"script": "Skripte", "patch": "Patching"}
 
 
@@ -126,6 +127,8 @@ def _status_of(run) -> str | None:
 def _out(r, last=None, names: dict | None = None) -> dict:
     d = {}
     for k, v in dict(r).items():
+        if k == "targets":
+            continue
         if isinstance(v, datetime):
             d[k] = v.isoformat()
         elif isinstance(v, list):
@@ -190,6 +193,33 @@ async def preview(tid: str, body: PreviewIn, request: Request, user=Depends(get_
         return {"next": [d.isoformat() for d in core.next_runs(cron, once, 3)], "error": None}
     except HTTPException as e:
         return {"next": [], "error": _tr(e.detail, lang_of(request))}   # I18N_V1
+
+
+class CollisionsIn(ScheduleIn):
+    name: str = ""
+    id: str | None = None          # raspored koji se menja -- ne poredi se sam sa sobom
+
+
+@router.post("/{tid}/schedules/collisions")
+async def schedule_collisions(tid: str, body: CollisionsIn, user=Depends(get_current_user)):
+    """COLLISIONS_V1: sa cime bi se raspored iz forme poklopio u narednih 35 dana (jednokratni: oko tog termina)."""
+    from app.services import patch_schedule as ps
+    await check_tenant_perm(tid, user)
+    if body.category not in core.CATEGORIES:
+        raise HTTPException(400, "Nepoznata kategorija")
+    cron, once = _when(body)
+    now = core.now_local()
+    start, end = (max(now, once - timedelta(days=1)), once + timedelta(days=1)) if once else (now, now + timedelta(days=35))
+    rows = [r for r in await _with_targets(tid) if r["active"] and str(r["id"]) != body.id]
+    mine = {"tenant_id": tid, "server_ids": body.serverIds}
+    targets = [str(s["id"]) for s in await ps.servers_for(mine)] if body.category == "patch" else body.serverIds
+    hist = await collisions.durations(tid)
+    me = collisions.job("nov", body.name, body.category, targets, core.occurrences(cron, once, start, end, limit=20000),
+                        body.action, body.durationMin, hist.get(body.id or ""))
+    found = collisions.find([me] + [_job(r, start, end, hist) for r in rows])
+    mine_hits = [c for (sid, _), cs in found.items() if sid == "nov" for c in cs]
+    names = {str(x["id"]): x["name"] for x in await fetch("SELECT id, name FROM servers WHERE tenant_id=$1", tid)}
+    return collisions.public(mine_hits, names)
 
 
 async def _save(tid: str, sid: str | None, body: ScheduleIn, user: dict, req: Request):
@@ -298,49 +328,61 @@ def calendar_range(start: datetime, end: datetime) -> tuple[datetime, datetime]:
     return start, end
 
 
-async def tenant_occurrences(tid: str, start: datetime, end: datetime) -> dict:
-    """Termini jednog tenanta za kalendar (routers/calendar.py)."""
-    from datetime import timedelta
+async def _with_targets(tid: str) -> list[dict]:
+    """Rasporedi tenanta sa serverima koje zaista obuhvataju (targets)."""
     from app.services import patch_schedule as ps
-    now = core.now_local()
     rows = await fetch(
         """SELECT sc.*, s.name AS script_name, sv.name AS server_name FROM schedules sc
              LEFT JOIN scripts s ON s.id = sc.script_id LEFT JOIN servers sv ON sv.id = sc.server_id
             WHERE sc.tenant_id=$1""", tid)
+    return [{**r, "targets": [str(x["id"]) for x in await ps.servers_for(ps.flat(r))] if r["category"] == "patch"
+             else [str(x) for x in (r["server_ids"] or [])]} for r in map(dict, rows)]
+
+
+def _job(r: dict, start: datetime, end: datetime, hist: dict) -> dict:
+    from app.services.patch_schedule import flat
+    p = flat(r)
+    try:
+        times = core.occurrences(r["cron_expression"], r["run_once_at"], start, end, limit=20000)
+    except ValueError:
+        times = []
+    return collisions.job(str(r["id"]), r["name"], r["category"], r["targets"], times, p["action"], int(p["duration_min"]),
+                          hist.get(str(r["id"])))
+
+
+async def tenant_occurrences(tid: str, start: datetime, end: datetime) -> dict:
+    """Termini jednog tenanta za kalendar (routers/calendar.py), sa kolizijama buducih."""
+    now = core.now_local()
+    rows = await _with_targets(tid)
+    hist = await collisions.durations(tid)
+    day = timedelta(days=1)          # i susedni dan, zbog poslova koji traju preko ponoci
+    jobs = {str(r["id"]): _job(r, max(start - day, now), end + day, hist) for r in rows if r["active"]}
+    found = collisions.find(list(jobs.values()))
     names = {str(x["id"]): x["name"] for x in await fetch("SELECT id, name FROM servers WHERE tenant_id=$1", tid)}
     by_id, items = {}, []
     for r in rows:
         d = _out(r, None, names)
-        if r["category"] == "patch":
-            srv = await ps.servers_for(ps.flat(r))
-            d["target_ids"] = [str(x["id"]) for x in srv]
-            nm = d["server_names"]
-            d["target"] = ((", ".join(nm) if len(nm) <= 3 else f"{len(nm)} servera") if r["server_ids"]
-                           else f"svi serveri tenanta ({len(srv)})")
-        else:
-            d["target_ids"] = d["server_ids"]
-            d["target"] = ", ".join(d["server_names"]) if len(d["server_names"]) <= 3 else f"{len(d['server_names'])} servera"
+        d["target_ids"] = r["targets"]
         by_id[str(r["id"])] = d
         if not r["active"]:
             continue
-        try:
-            occ = core.occurrences(r["cron_expression"], r["run_once_at"], max(start, now), end, limit=20000)
-        except ValueError:
-            continue
+        sid = str(r["id"])
+        occ = [t for t in jobs[sid]["times"] if max(start, now) <= t < end]
+        hits = lambda ts: collisions.public([c for t in ts for c in found.get((sid, t), [])], names)   # noqa: E731
         # cest raspored (npr. na 5 min): jedna stavka po danu sa brojem termina, umesto stotina
         single = []
         for _, day in groupby(occ, key=lambda t: t.astimezone(core.tz()).date()):
             day = list(day)
             if len(day) > FREQUENT:
                 items.append({"scheduleId": str(r["id"]), "at": day[0].isoformat(), "lastAt": day[-1].isoformat(),
-                              "count": len(day), "endsAt": None, "state": "planned"})
+                              "count": len(day), "endsAt": None, "state": "planned", "conflicts": hits(day)})
             else:
                 single += day
         for t in single:
             items.append({"scheduleId": str(r["id"]), "at": t.isoformat(),
                           "endsAt": (t + timedelta(minutes=int(d.get("duration_min") or 180))).isoformat()
                                     if r["category"] == "patch" else None,
-                          "state": "planned"})
+                          "state": "planned", "conflicts": hits([t])})
     runs = await fetch(
         """SELECT * FROM schedule_runs WHERE tenant_id=$1 AND occurrence >= $2 AND occurrence < $3
             ORDER BY occurrence""", tid, start, end)

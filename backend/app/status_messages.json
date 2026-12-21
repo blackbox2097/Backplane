@@ -932,6 +932,11 @@
    "waited for the script “{t0}” until the duration expired"
   ],
   [
+   "skripta nije pokrenuta — patching je trajao duže od (\\d+) min",
+   "skripta nije pokrenuta — patching je trajao duže od {0} min",
+   "the script was not started — patching took longer than {0} min"
+  ],
+  [
    "(.+) \\(zakazana uskoro\\)",
    "{0} (zakazana uskoro)",
    "{0} (scheduled soon)"

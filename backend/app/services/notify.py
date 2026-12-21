@@ -670,6 +670,28 @@ async def notify_scheduled_execution(execution_id: str, tenant_id: str,
         await send_execution_email(exec_row, recipients, lang)
 
 
+async def notify_script_blocked(row: dict, servers: list[str], minutes: int):
+    """COLLISIONS_V1: zakazana skripta nije pokrenuta na serverima na kojima je patching trajao predugo."""
+    from html import escape
+    tenant = await fetchrow("SELECT name, alerts_enabled FROM tenants WHERE id=$1", row["tenant_id"])
+    if not tenant or not tenant["alerts_enabled"] or not (row["notify_on_failure"] or row["notify_always"]):
+        return
+    names = ", ".join(servers)
+    for lang, recipients in (await get_recipients_by_lang(str(row["tenant_id"]))).items():
+        if lang == "en":
+            subject = f"[Server Manager] [{tenant['name']}] {row['name']} — not started"
+            title, text = "Scheduled script was not started", f"It waited {minutes} minutes for patching to finish on: "
+        else:
+            subject = f"[Server Manager] [{tenant['name']}] {row['name']} — nije pokrenuto"
+            title, text = "Zakazana skripta nije pokrenuta", f"Čekala je {minutes} minuta da se završi patching na: "
+        await send_email(recipients, subject, f"""
+    <div style="font-family:-apple-system,sans-serif;max-width:600px;">
+      <h2 style="color:#ef4444;">{title}</h2>
+      <p style="font-size:14px;"><strong>{escape(row['name'])}</strong></p>
+      <p style="font-size:14px;color:#555;">{text}<strong>{escape(names)}</strong></p>
+    </div>""")
+
+
 async def send_execution_report(execution_id: str, tenant_id: str, override_recipients: list[str] | None = None):
     """Rucno pokrenuto slanje izvestaja (dugme u UI) — zaobilazi sve toggle provere."""
     exec_row = await fetchrow("SELECT * FROM executions WHERE id=$1 AND tenant_id=$2", execution_id, tenant_id)

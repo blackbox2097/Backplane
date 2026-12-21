@@ -15,6 +15,13 @@ napraviti git tag `vX.Y.Z`.
 - Iz kalendara se zakazivanje dodaje (i za izabrani dan) i menja. Kalendar u Zakazivanju je zato uklonjen, a dugme **Kalendar** otvara
   ovaj, samo za izabrani tenant. <!-- ONE_CAL_V1 -->
 
+### Kolizije
+- Kalendar i forma za zakazivanje upozoravaju kad se poslovi poklope na istom serveru: dve skripte, skripta i patching koji instalira
+  (i preko ponoći), ili skripta toliko česta da ažuriranja nikad ne stignu na red. Trajanje se procenjuje iz ranijih izvršavanja.
+  „Samo provera“ više nije kolizija. <!-- COLLISIONS_V1 -->
+- Zakazana skripta više ne kreće usred instaliranja ažuriranja ili restarta posle njega: čeka najviše 30 minuta, pa radi na slobodnim
+  serverima, a za ostale stiže mejl. <!-- COLLISIONS_V1 -->
+
 ### Zakazivanje patchinga
 - **Rasporedi su nezavisni**: svaki radi nad serverima koji u njemu pišu, „Svi serveri tenanta“ ili „Izabrani serveri“. Do sada je
   raspored za izabrane servere te servere neprimetno izuzimao iz rasporeda za ceo tenant. Pojma „politika“ više nema. Pri nadogradnji

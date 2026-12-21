@@ -428,7 +428,11 @@ Pravila zakazanog patchinga (`patch_schedule.py`):
   servere te servere izuzimao iz rasporeda za ceo tenant). Potpuno isključenje je prekidač „Bez automatskog patchinga“.
 - Izvršavanja jednog tenanta idu jedno za drugim, hronološki. Ono koje je čekalo duže od
   sopstvenog trajanja se preskače.
-- Skripte imaju prednost: dok na serveru radi skripta, patching čeka. Ako je skripta zakazana u
+- Kolizije računa samo `services/collisions.py` (COLLISIONS_V1), za kalendar (`conflicts` uz termin) i za formu
+  (`POST …/schedules/collisions`); trajanje procenjuje iz `schedule_runs`. Nova vrsta stavke se dodaje u `_pair()`.
+- Zakazana skripta čeka instaliranje ili restart iz patchinga najviše 30 min (`scheduler.py`, `_wait_then_start`; za to vreme je
+  `schedule_runs.status = 'queued'`), pa radi na slobodnim serverima. Restart aplikacije prekida čekanje (`interrupted`).
+- Skripte inače imaju prednost: dok na serveru radi skripta, patching čeka. Ako je skripta zakazana u
   narednih 30 min, primena i restart čekaju.
 - Nova primena ne počinje ako do kraja prozora ostaje manje od 30 min; restart se ne radi posle
   kraja prozora.

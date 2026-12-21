@@ -29,7 +29,7 @@ Stranica **Kalendar** u glavnom meniju prikazuje zakazivanja svih tenanata kojim
 - boja označava tenant (menja se u Admin → Tenanti), a ikonica ishod ili, za buduće termine, vrstu (skripta ili patching)
 - klik na tenant iznad kalendara prikazuje samo njega; može da se izabere i više njih
 - **×N** znači da se raspored tog dana izvršava N puta; ako ih je više od 12, u nedelji stoji kao jedna stavka iznad satnice
-- crveni okvir označava preklapanje skripte i patchinga na istom serveru
+- crveni okvir označava koliziju na istom serveru (vidi „Kolizije“)
 - klik na dan otvara termine tog dana. Odatle se raspored menja (**Uredi raspored**) ili pokreće odmah, a kod prošlih termina
   se vidi rezultat
 - **Novo zakazivanje** je gore desno, a i u panelu dana, gde je taj datum već popunjen. Tenant se bira u formi
@@ -102,10 +102,27 @@ Propušten termin (npr. aplikacija nije radila u to vreme) se ne nadoknađuje na
   proverava ažuriranja.
 - Rezultati su u **Patching → Izvršavanja** i u kalendaru.
 
-## Skripte imaju prednost
+## Kolizije
 
-Dok se na serveru izvršava skripta, patching tog servera čeka. Ako je za server skripta zakazana u
-narednih 30 minuta, primena ažuriranja i restart čekaju da ona prođe.
+Kad se dva posla poklope na istom serveru, kalendar ih označi crvenim okvirom, a forma za zakazivanje žutim upozorenjem još dok
+biraš vreme. To je samo upozorenje, raspored može da se sačuva.
+
+| Kolizija | Šta se dešava u radu |
+|---|---|
+| Dve skripte | rade istovremeno |
+| Skripta i patching koji instalira | ko krene prvi radi, drugi čeka |
+| Skripta koja se pokreće veoma često (na 30 min ili češće) i patching | patching nikad ne stigne da instalira; pomeri ili proredi skriptu |
+
+- „Samo provera“ ništa ne menja, pa nije kolizija. Nisu ni dva patchinga, jer se u istom tenantu rade jedan za drugim.
+- Trajanje se procenjuje iz poslednjih 10 izvršavanja. Dok ih nema, računa se 10 minuta za skriptu i 60 za patching.
+
+### Ko koga čeka
+
+- **Patching čeka skriptu:** dok se na serveru izvršava skripta, patching tog servera čeka. Ako je za server skripta zakazana u
+  narednih 30 minuta, primena ažuriranja i restart čekaju da ona prođe.
+- **Skripta čeka patching:** ako je u vreme zakazane skripte na nekom od njenih servera u toku instaliranje ili restart posle
+  njega, skripta čeka najviše 30 minuta. Ako ni tada nije gotovo, pokreće se samo na slobodnim serverima, a za ostale stiže mejl
+  (po podešavanju rasporeda). **Pokreni odmah** ne čeka.
 
 ## Mejlovi
 

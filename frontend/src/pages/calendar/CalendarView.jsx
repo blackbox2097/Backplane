@@ -1,7 +1,7 @@
 // src/pages/calendar/CalendarView.jsx -- SCHED_CAL_V1 (3.12.2026), GLOBAL_CAL_V1, ONE_CAL_V1 (21.12.2026)
 // Prikaz kalendara: Mesec (kockice u boji tenanta, detalji dana na prelazak mišem) i Nedelja (blokovi po satima; patching
-// blok dug koliko traje). Ikonica = ishod, a za buduće termine vrsta. Preklapanje skripte i patchinga na istom serveru =
-// crveni okvir. Klik otvara bočni panel dana. `picked` = izabrani tenanti ([] = svi).
+// blok dug koliko traje). Ikonica = ishod, a za buduće termine vrsta. Kolizija na istom serveru (racuna je backend,
+// services/collisions.py) = crveni okvir. Klik otvara bočni panel dana. `picked` = izabrani tenanti ([] = svi).
 import React, { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X, Play, Edit, CheckCircle2, XCircle, Loader2, AlertTriangle, BookOpen, PackageCheck, Plus } from 'lucide-react';
@@ -12,6 +12,7 @@ import { describeSchedule, DAYS, dayShort } from '../../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import i18n, { dateLocale, nameLocale } from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
+import { collisionText } from '../../utils/collisions';
 
 // I18N_V1: label je kljuc prevoda
 const CAT = {
@@ -158,18 +159,11 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
       if (x.lastAt) ends = new Date(new Date(x.lastAt).getTime() + SCRIPT_MIN * 60000);
       else if (ends - at < 15 * 60000) ends = new Date(at.getTime() + 15 * 60000);
       const it = { id: `${x.runId || x.scheduleId}-${i}`, at, ends, count: x.count, last: x.lastAt && new Date(x.lastAt), cat, state: x.state, sched: s,
-        name: s?.name || x.name, tenant, target: s ? targetText(s) : x.serverName || '', targets: s?.target_ids || [],
+        name: s?.name || x.name, tenant, target: s ? targetText(s) : x.serverName || '', conflicts: x.conflicts || [], conflict: !!x.conflicts?.length,
         runId: x.runId, executionId: x.executionId, summary: x.summary, manual: x.manual };
       (m[dayKey(at)] ||= []).push(it);
     });
-    Object.values(m).forEach(list => {
-      list.sort((a, b) => a.at - b.at);
-      // preklapanje skripte i patchinga na istom serveru
-      const of = { script: list.filter(x => x.cat === 'patch'), patch: list.filter(x => x.cat === 'script') };
-      list.forEach(a => {
-        a.conflict = (of[a.cat] || []).some(b => a.at < b.ends && b.at < a.ends && a.targets.some(t => b.targets.includes(t)));
-      });
-    });
+    Object.values(m).forEach(list => list.sort((a, b) => a.at - b.at));
     return m;
   }, [data, category, tenants, picked]);
 
@@ -373,10 +367,12 @@ function RunDetail({ tenantId, it }) {
       </table>
     );
   }
-  if (!it.executionId) return null;
+  const notes = (it.summary || []).map((x, i) => <p key={i} className="text-xs text-red-400">{x.server}: {msgT(x.note)}</p>);   // COLLISIONS_V1
+  if (!it.executionId) return notes.length ? <div>{notes}</div> : null;
   if (exec === null) return <Spinner size={14} className="text-brand-500" />;
   if (!exec) return <p className="text-xs text-gray-500">{t('schedule.cal.execNotFound')}</p>;
-  return (
+  return (<>
+    {notes}
     <table className="w-full text-xs mt-1">
       <tbody>
         {(exec.results || []).map(r => (
@@ -390,7 +386,7 @@ function RunDetail({ tenantId, it }) {
         ))}
       </tbody>
     </table>
-  );
+  </>);
 }
 
 function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canManage, canRun }) {
@@ -437,11 +433,11 @@ function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canMa
                       {S?.icon && <S.icon size={12} />} {S && t(S.label)}
                       {it.sched && it.state === 'planned' && <span className="text-gray-600"> · {describeSchedule(it.sched.cron_expression, it.sched.run_once_at)}</span>}
                     </div>
-                    {it.conflict && (
-                      <div className="text-xs text-red-400 flex items-center gap-1 mt-1">
-                        <AlertTriangle size={12} /> {it.cat === 'patch' ? t('schedule.cal.overlapPatch') : t('schedule.cal.overlapScript')}
+                    {it.conflicts.map((c, i) => (
+                      <div key={i} className="text-xs text-red-400 flex items-start gap-1 mt-1">
+                        <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" /> <span>{collisionText(c, it.cat)}</span>
                       </div>
-                    )}
+                    ))}
                   </div>
                 </div>
                 {isOpen && (

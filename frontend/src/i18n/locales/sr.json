@@ -1202,12 +1202,12 @@
       "cancelled": "otkazano"
     },
     "title": "Zakazivanje",
-    "count_one": "{{count}} raspored · skripte imaju prednost pred patchingom na istom serveru",
-    "count_few": "{{count}} rasporeda · skripte imaju prednost pred patchingom na istom serveru",
-    "count_other": "{{count}} rasporeda · skripte imaju prednost pred patchingom na istom serveru",
-    "countFiltered_one": "{{shown}} od {{count}} rasporeda · skripte imaju prednost pred patchingom na istom serveru",
-    "countFiltered_few": "{{shown}} od {{count}} rasporeda · skripte imaju prednost pred patchingom na istom serveru",
-    "countFiltered_other": "{{shown}} od {{count}} rasporeda · skripte imaju prednost pred patchingom na istom serveru",
+    "count_one": "{{count}} raspored",
+    "count_few": "{{count}} rasporeda",
+    "count_other": "{{count}} rasporeda",
+    "countFiltered_one": "{{shown}} od {{count}} rasporeda",
+    "countFiltered_few": "{{shown}} od {{count}} rasporeda",
+    "countFiltered_other": "{{shown}} od {{count}} rasporeda",
     "calendar": "Kalendar",
     "all": "Sve",
     "active": "Aktivni",
@@ -1293,17 +1293,24 @@
       "overlap": "preklapanje",
       "planned": "zakazano",
       "more": "… još {{count}}",
-      "overlapTitle": " · PREKLAPANJE skripte i patchinga na istom serveru",
+      "overlapTitle": " · PREKLAPANJE na istom serveru",
       "noItems": "Nema zakazanih termina ovog dana.",
       "upTo": " · do {{time}}",
-      "overlapPatch": "Preklapa se sa skriptom na istom serveru — skripta ima prednost.",
-      "overlapScript": "Preklapa se sa patchingom na istom serveru — skripta ima prednost.",
       "editSchedule": "Uredi raspored",
       "deleted": "Raspored je u međuvremenu obrisan.",
       "noServer": "Nijedan server nije bio obuhvaćen.",
       "execNotFound": "Izvršavanje nije pronađeno."
     },
-    "openCalendar": "Otvori kalendar ovog tenanta"
+    "openCalendar": "Otvori kalendar ovog tenanta",
+    "collision": {
+      "title": "Poklapa se sa drugim zakazivanjem. Možeš da sačuvaš i ovako.",
+      "more": "(i još {{count}}×)",
+      "script_script": "Radi u isto vreme kad i skripta „{{name}}“, {{when}}{{more}}, na: {{servers}}.",
+      "script_patch_script": "Poklapa se sa patchingom „{{name}}“, {{when}}{{more}}, na: {{servers}}. Ako je instaliranje već u toku, skripta ga čeka najviše 30 min.",
+      "script_patch_patch": "Poklapa se sa skriptom „{{name}}“, {{when}}{{more}}, na: {{servers}}. Instaliranje čeka da skripta prođe.",
+      "starve_script": "Pokreće se toliko često da patching „{{name}}“ nikad ne stigne da instalira ažuriranja na: {{servers}}.",
+      "starve_patch": "Skripta „{{name}}“ se pokreće toliko često da se ažuriranja nikad ne instaliraju na: {{servers}}."
+    }
   },
   "calendar": {
     "title": "Kalendar",
