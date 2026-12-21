@@ -509,7 +509,7 @@ export default function Patching() {
           <button key={k} onClick={() => setPageTab(k)}
             className={`px-3 py-2 text-sm border-b-2 -mb-px ${pageTab === k ? 'border-brand-500 text-gray-100' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>{l}</button>
         ))}
-        {/* SCHED_UNIFIED_V1: politike se prave u Operacije -> Zakazivanje */}
+        {/* SCHED_UNIFIED_V1: rasporedi se prave u Operacije -> Zakazivanje */}
         <Link to="/schedules?category=patch" className="ml-auto self-center text-xs text-brand-400 hover:underline flex items-center gap-1">
           <CalendarClock size={13} /> {t('patching.schedLink')}
         </Link>
@@ -559,11 +559,11 @@ export default function Patching() {
                     if (!e) return <span className="text-gray-600">—</span>;
                     if (e.scope === 'off') return <span className="text-gray-500">{t('patching.sched.off')}</span>;
                     const n = e.schedules[0];
-                    if (!n) return <span className="text-gray-600">{e.scope === 'own' ? t('patching.sched.ownNone') : t('patching.sched.none')}</span>;
+                    if (!n) return <span className="text-gray-600">{t('patching.sched.none')}</span>;
                     return (
                       <div title={e.schedules.map(x => `${x.name}: ${ACTION_LABEL[x.action]}`).join('\n')}>
                         <span className={n.blocked ? 'text-purple-300' : n.action === 'check_only' ? 'text-gray-300' : 'text-green-400'}>
-                          {n.name}{n.blocked ? t('patching.sched.checkOnly') : ''}{e.scope === 'own' ? ' *' : ''}
+                          {n.name}{n.blocked ? t('patching.sched.checkOnly') : ''}
                         </span>
                         <div className="text-gray-500">{relTime(n.next)}{e.schedules.length > 1 ? ` · +${e.schedules.length - 1}` : ''}</div>
                       </div>

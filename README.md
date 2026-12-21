@@ -33,7 +33,7 @@ Verzija: **1.1.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 - Biblioteka skripti, paralelno izvršavanje sa živim izlazom, otkazivanje (ubija proces na
   serveru), tvrdi timeout.
 - Patching (Debian/Ubuntu, Windows): provera, izbor paketa, primena, restart, odobrenje
-  superadmina po serveru, politike po tenantu i serveru.
+  superadmina po serveru, automatski po rasporedu.
 - Objedinjeno zakazivanje (skripte i patching) sa kalendarom, bez pisanja cron izraza; globalni
   kalendar za sve tenante.
 - Automatizacija: pravila na događaje cele aplikacije, sa koracima (skripta, čekanje, webhook, mejl,

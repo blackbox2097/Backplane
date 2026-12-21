@@ -11,8 +11,8 @@ project root. The Serbian version of this manual is in `docs/uputstvo/`.
 3. [Network devices](03-network-devices.md) — SNMP, per-port warnings, device web interface
 4. [UPS](04-ups.md) — NUT and ViewPower, statuses, urgent notifications
 5. [Scripts and execution](05-scripts-and-execution.md) — script library, running, cancelling
-6. [Patching](06-patching.md) — check, apply, restart, approval, policies
-7. [Scheduling](07-scheduling.md) — script and patching schedules, calendar, policy rules
+6. [Patching](06-patching.md) — check, apply, restart, approval
+7. [Scheduling](07-scheduling.md) — script and patching schedules, calendar, rules
 8. [Automation](08-automation.md) — rules that run scripts on events
 9. [Alerts, emails and logs](09-alerts-and-logs.md) — recipients, switches, summary email, logs
 10. [Sites and racks](10-sites-and-racks.md) — sites, rooms, racks, patching (cabling)

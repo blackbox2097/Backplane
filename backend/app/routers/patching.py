@@ -333,13 +333,13 @@ async def reboot_cancel(tid: str, rid: str, req: Request, user=Depends(get_curre
     return {"ok": True}
 
 
-# ── PATCHING_SCHED_V2: zakazani patching (politike, forma kao "Zakazano") ──────
+# ── PATCHING_SCHED_V2: zakazani patching (forma kao "Zakazano") ──────
 from datetime import datetime as _dt   # noqa: E402
 from pydantic import field_validator   # noqa: E402
 from app.services import patch_schedule as sched   # noqa: E402
 
 
-# SCHED_UNIFIED_V1 (3.12.2026): politike (CRUD, pauza, pokreni odmah) su u routers/schedules.py
+# SCHED_UNIFIED_V1 (3.12.2026): rasporedi (CRUD, pauza, pokreni odmah) su u routers/schedules.py
 # (Operacije -> Zakazivanje, kategorija Patching). Ovde ostaju pregled i prekidac po serveru.
 
 
@@ -349,7 +349,7 @@ class AutomationIn(BaseModel):
 
 @router.put("/{tid}/patching/servers/{sid}/automation")
 async def put_automation(tid: str, sid: str, body: AutomationIn, req: Request, user=Depends(get_current_user)):
-    """Server bez automatskog patchinga (ni politike tenanta ni sopstvene)."""
+    """Server bez automatskog patchinga (nijedan raspored ga ne obuhvata)."""
     await check_tenant_perm(tid, user, PERM)
     row = await fetchrow("""UPDATE servers SET patch_automation_off=$3 WHERE id=$1 AND tenant_id=$2 AND active
                             RETURNING name""", sid, tid, body.off)

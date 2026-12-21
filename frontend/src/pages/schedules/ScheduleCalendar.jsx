@@ -60,7 +60,7 @@ function groupDay(list) {
 }
 const whenText = (g) => (g.n > FREQUENT ? `${hm(g.at)}–${hm(g.last)} ×${g.n}` : g.times.map(hm).join(', '));
 
-// na šta se odnosi: skripte i politike servera -> serveri, politika tenanta -> svi serveri
+// na šta se odnosi: izabrani serveri, ili svi serveri tenanta (patching)
 function targetText(s) {
   const n = s.server_names.length;
   if (s.category === 'patch' && !n) return `${i18n.t('schedule.sub.allServers')} (${s.target_ids.length})`;

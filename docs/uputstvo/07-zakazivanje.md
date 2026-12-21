@@ -6,7 +6,7 @@ Svaki raspored pripada jednoj kategoriji:
 | Kategorija | Šta radi | Potrebna dozvola |
 |---|---|---|
 | **Skripte** | Pokreće skriptu iz biblioteke na izabranim serverima | Upravljanje skriptama (za „Pokreni odmah“: Pokretanje skripti) |
-| **Patching** | Proverava ili primenjuje ažuriranja (politika patchinga) | Upravljanje serverima |
+| **Patching** | Proverava ili primenjuje ažuriranja | Upravljanje serverima |
 
 ## Lista i kalendar
 
@@ -73,38 +73,37 @@ Propušten termin (npr. aplikacija nije radila u to vreme) se ne nadoknađuje na
   maksimalno vreme izvršavanja.
 - Mejl: **Pošalji alarm ako izvršavanje ne uspe** i/ili **Uvek pošalji izveštaj**.
 
-## Patching (politike)
+## Patching
 
 - **Šta radi:**
   - **Samo provera** — ništa ne menja, samo beleži dostupna ažuriranja
   - **Primeni bezbednosna ažuriranja**
   - **Primeni sva ažuriranja**
 - **Obuhvat:**
-  - **Svi serveri tenanta** — politika tenanta; ne važi za servere koji imaju sopstvenu politiku
-  - **Izabrani serveri** — politika servera; važi za servere štiklirane u listi i potpuno zamenjuje
-    sve politike tenanta za te servere, dok je aktivna. Ista politika se tako ne pravi posebno za
-    svaki server. Izabrani serveri su na vrhu liste, numerisani, a **redosled se menja prevlačenjem
+  - **Svi serveri tenanta** — svi, i oni koji se kasnije dodaju
+  - **Izabrani serveri** — samo serveri štiklirani u listi. Izabrani serveri su na vrhu liste, numerisani, a **redosled se menja prevlačenjem
     mišem**: to je red čekanja — prvih N (Paralelno servera) kreće odmah, sledeći čim se oslobodi
     mesto. Za strogo jedan po jedan (npr. prvo DC1, pa tek posle njegovog restarta DC2) postavi
     Paralelno servera = 1.
-- **Trajanje** — najduže vreme za koje politika sme da radi (prozor održavanja).
+- **Trajanje** — najduže vreme za koje raspored sme da radi (prozor održavanja).
 - **Paralelno servera** — koliko servera se ažurira istovremeno (podrazumevano 2; kod izabranih
   servera dostupno kada su izabrana bar dva).
 - **Restartuj server ako je potrebno** — samo u okviru trajanja.
 - Mejl: **Pošalji alarm ako nešto ne uspe ili bude preskočeno** i/ili **Uvek pošalji izveštaj**.
   Posle svakog izvršavanja ide jedan zbirni mejl za sve servere.
 
-### Pravila politika
+### Pravila
 
-- Ako za tenant važi više politika, sve se izvršavaju, jedna za drugom, redom kojim su zakazane.
-  Izvršavanje koje je čekalo duže od svog trajanja se preskače.
-- Kada se server obriše, uklanja se iz svih politika; politika kojoj je to bio jedini server briše
-  se zajedno sa njim.
-- Pauzirana politika servera vraća server pod politike tenanta. Server se potpuno izuzima iz
-  automatskog patchinga prekidačem **Bez automatskog patchinga** (Patching → server → Politika).
+- Svaki raspored radi nad serverima koji u njemu pišu i ne utiče na ostale. Ako više rasporeda obuhvata isti
+  server, svi se izvršavaju, jedan za drugim, redom kojim su zakazani. Izvršavanje koje je čekalo duže od svog
+  trajanja se preskače.
+- Kada se server obriše, uklanja se iz svih rasporeda; raspored kome je to bio jedini server briše se zajedno
+  sa njim.
+- Server se izuzima iz svih rasporeda patchinga prekidačem **Bez automatskog patchinga** (Patching → server →
+  Zakazano).
 - Nova primena ne počinje ako do kraja trajanja ostaje manje od 30 minuta, a restart se ne radi
   posle isteka trajanja.
-- Na serverima gde primenu odobrava superadmin, politika koju nije sačuvao superadmin samo
+- Na serverima gde primenu odobrava superadmin, raspored koji nije sačuvao superadmin samo
   proverava ažuriranja.
 - Rezultati su u **Patching → Izvršavanja** i u kalendaru.
 

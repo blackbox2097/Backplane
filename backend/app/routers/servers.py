@@ -436,7 +436,7 @@ async def open_server_web(tid: str, sid: str, req: Request, kind: str = "server"
 @router.delete("/{tid}/servers/{sid}")
 async def delete_server(tid: str, sid: str, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_servers_manage")
-    # PATCH_MULTI_V1: patching politika kojoj je ovo bio jedini server brise se zajedno sa njim
+    # PATCH_MULTI_V1: patching raspored kome je ovo bio jedini server brise se zajedno sa njim
     # (prazna lista bi znacila "svi serveri tenanta"); iz ostalih rasporeda server se samo uklanja
     row = await fetchrow(
         """WITH d AS (DELETE FROM servers WHERE id=$1 AND tenant_id=$2 RETURNING id, name),

@@ -407,7 +407,7 @@ kao `snmp.py`).
   stiže kao jedna stavka (`count`, `lastAt`). Oba kalendara crta `ScheduleCalendar.jsx`.
 - Kategorije i izvršioci:
   - `script` → `scheduler.py` — pokretanje skripte, mejl po podešavanju rasporeda
-  - `patch` → `patch_schedule.py` — politike patchinga
+  - `patch` → `patch_schedule.py` — patching
 - **Dan u nedelji:** cron broji 0/7 = nedelja, a APScheduler 0 = ponedeljak. Brojevi se zato
   prevode u imena dana (`_dow_to_aps`). Cron izraz se nikad ne prosleđuje direktno
   (`from_crontab`).
@@ -415,24 +415,23 @@ kao `snmp.py`).
   patching (`MISFIRE_SEC`).
 - Naziv rasporeda je jedinstven u tenantu za sve kategorije.
 
-Pravila patching politika (`patch_schedule.py`):
+Pravila zakazanog patchinga (`patch_schedule.py`):
 
-- Obuhvat je `schedules.server_ids`: prazna lista = politika tenanta, inače politika servera za
-  izabrane servere (`server_id` se više ne koristi; PATCH_MULTI_V1). Brisanje servera ga uklanja iz
-  lista; politika kojoj je bio jedini server briše se zajedno sa njim (audit `schedule.delete`).
+- Obuhvat je `schedules.server_ids`: prazna lista = svi serveri tenanta, inače izabrani
+  serveri (`server_id` se više ne koristi; PATCH_MULTI_V1). Brisanje servera ga uklanja iz
+  lista; raspored kome je bio jedini server briše se zajedno sa njim (audit `schedule.delete`).
 - Redosled u `server_ids` je redosled izvršavanja (ORDER_PICK_V1, `servers_for`: `array_position`):
   serveri ulaze u semafor `max_parallel` tim redom, pa je lista red čekanja; `max_parallel = 1` =
-  strogo jedan po jedan. Politika tenanta ide po imenu.
-- Politika na nivou servera potpuno zamenjuje politike tenanta za taj server. Neaktivna politika
-  servera vraća server pod politike tenanta. Potpuno isključenje je prekidač „Bez automatskog
-  patchinga“.
+  strogo jedan po jedan. „Svi serveri“ idu po imenu.
+- Rasporedi su nezavisni: svaki radi nad serverima koji u njemu pišu (PATCH_PLAIN_V1; ranije je raspored za izabrane
+  servere te servere izuzimao iz rasporeda za ceo tenant). Potpuno isključenje je prekidač „Bez automatskog patchinga“.
 - Izvršavanja jednog tenanta idu jedno za drugim, hronološki. Ono koje je čekalo duže od
   sopstvenog trajanja se preskače.
 - Skripte imaju prednost: dok na serveru radi skripta, patching čeka. Ako je skripta zakazana u
   narednih 30 min, primena i restart čekaju.
 - Nova primena ne počinje ako do kraja prozora ostaje manje od 30 min; restart se ne radi posle
   kraja prozora.
-- Na serverima koji traže odobrenje automatska primena važi samo ako je politiku sačuvao
+- Na serverima koji traže odobrenje automatska primena važi samo ako je raspored sačuvao
   superadmin.
 
 ## 11. Patching

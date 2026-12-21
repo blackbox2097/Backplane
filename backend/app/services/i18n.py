@@ -239,7 +239,7 @@ EXACT: dict[str, tuple[str | None, str]] = {
         ("Nepodržan OS (podržani: Debian/Ubuntu, RHEL/Fedora, Alpine, Windows)", "Unsupported OS (supported: Debian/Ubuntu, RHEL/Fedora, Alpine, Windows)"),
     "Nema poznatih updater jedinica": (None, "No known updater units"),
     "Neispravan ID azuriranja": ("Neispravan ID ažuriranja", "Invalid update ID"),
-    "Politika je upravo pokrenuta -- pokusaj ponovo za minut": ("Politika je upravo pokrenuta -- pokušaj ponovo za minut", "The policy has just been started -- try again in a minute"),
+    "Raspored je upravo pokrenut -- pokusaj ponovo za minut": ("Raspored je upravo pokrenut -- pokušaj ponovo za minut", "The schedule has just been started -- try again in a minute"),
     # -- zakazivanje
     "Izaberi raspored: ponavljanje (cron) ili jednokratno vreme": (None, "Choose a schedule: recurring (cron) or a one-time run"),
     "Nepoznata kategorija": (None, "Unknown category"),

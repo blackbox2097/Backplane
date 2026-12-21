@@ -39,7 +39,7 @@ function subline(s) {
     const srv = s.server_names.length > 3 ? t('schedule.sub.servers', { count: s.server_names.length }) : s.server_names.join(', ');
     return `${s.script_name || '—'} · ${srv || t('schedule.sub.noServers')}`;
   }
-  // PATCH_MULTI_V1: politika servera = lista izabranih servera
+  // PATCH_MULTI_V1: prazna lista = svi serveri tenanta
   const n = s.server_names.length;
   const scope = n === 0 ? t('schedule.sub.allServers')
     : n > 3 ? t('schedule.sub.servers', { count: n }) : t('schedule.sub.only', { name: s.server_names.join(', ') });
@@ -190,7 +190,6 @@ function ScheduleForm({ tenantId, schedule, presetCategory, allowed, scripts, se
                     <OrderedPicker items={patchServers.map(s => ({ id: s.id, name: s.name, sub: s.ip_address }))}
                       value={patchSelected} onChange={ids => setSelected(new Set(ids))} emptyText={t('schedule.form.noServers')} />
                     {patchSelected.length > 1 && <p className="text-xs text-gray-500">{t('schedule.form.orderHint')}</p>}
-                    <p className="text-xs text-gray-500">{t('schedule.form.scopeHint')}</p>
                   </div>
                 )}
                 <HelpBox topic="patchScope" className="mt-2" />

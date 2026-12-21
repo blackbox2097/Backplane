@@ -4,7 +4,7 @@
 #   - azuriranja: kad provera nadje bar jedno koje nije bilo u prethodnoj poznatoj proveri
 #   - restart: kad server prvi put prijavi da mu treba restart; ponovo tek posle restarta servera
 # announce() se zove kad je posao ZAVRSEN (provera, primena ili ceo zakazani patching), pa se ne javlja
-# azuriranje koje ce ista politika odmah da primeni, ni restart koji sledi sam.
+# azuriranje koje ce isti raspored odmah da primeni, ni restart koji sledi sam.
 # Sta je vec javljeno: tabela patch_notices (red po serveru).
 import logging
 

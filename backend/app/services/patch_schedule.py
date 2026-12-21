@@ -1,20 +1,20 @@
 # app/services/patch_schedule.py
-# PATCHING_SCHED_V2 (2.12.2026): zakazani patching -- politike sa cron rasporedom.
-# Forma i ponasanje kao "Zakazano" za skripte (APScheduler posao po politici, "Pokreni odmah",
+# PATCHING_SCHED_V2 (2.12.2026): zakazani patching.
+# Forma i ponasanje kao "Zakazano" za skripte (APScheduler posao po rasporedu, "Pokreni odmah",
 # pauza), plus: trajanje, sta radi (samo provera / primeni bezbednosna / primeni sva), restart,
-# pauziranje updatera, paralelno, obuhvat (svi serveri tenanta ili jedan server).
-# - politika servera potpuno zamenjuje politike tenanta za taj server; server moze biti iskljucen
+# pauziranje updatera, paralelno, obuhvat (svi serveri tenanta ili izabrani).
+# - PATCH_PLAIN_V1 (21.12.2026): svaki raspored radi nad serverima koji u njemu pisu, nezavisno od ostalih (ranije je
+#   raspored za izabrane servere te servere izuzimao iz rasporeda za ceo tenant). Server moze biti iskljucen.
 # - izvrsavanja jednog tenanta idu jedno za drugim, hronoloski; ako je izvrsavanje cekalo dok mu
 #   nije isteklo trajanje -- preskace se
 # - PRIORITET SKRIPTI (po serveru): dok na serveru radi izvrsavanje skripte -- patching ceka;
 #   ako je za server zakazana skripta u narednih 30 min -- primena i restart cekaju da ona prodje
 # - nova primena ne pocinje ako do kraja ostaje < 30 min, restart ne posle kraja
-# - na serverima sa odobrenjem automatska primena vazi samo ako je politiku sacuvao superadmin
+# - na serverima sa odobrenjem automatska primena vazi samo ako je raspored sacuvao superadmin
 # - propusteno izvrsavanje se ne nadoknadjuje (misfire 10 min); mejl: alarm kad nesto ne uspe / uvek
-# SCHED_UNIFIED_V1 (3.12.2026): politike su redovi tabele schedules (category='patch', opcije u params),
+# SCHED_UNIFIED_V1 (3.12.2026): rasporedi su redovi tabele schedules (category='patch', opcije u params),
 # istorija je schedule_runs; registraciju, cron i "jednom" radi services/schedules.py, ovde je izvrsilac.
-# PATCH_MULTI_V1 (10.12.2026): politika servera vazi za listu izabranih servera (schedules.server_ids);
-# prazna lista = politika tenanta. Server iz bar jedne aktivne politike servera izlazi iz politika tenanta.
+# PATCH_MULTI_V1 (10.12.2026): schedules.server_ids = izabrani serveri; prazna lista = svi serveri tenanta.
 import asyncio
 import logging
 import re
@@ -70,7 +70,7 @@ def flat(row) -> dict:
 
 
 async def fire(row: dict, occ: datetime, manual: bool, user: dict | None = None) -> dict:
-    """Izvrsilac za core.schedules: novo izvrsavanje politike (red u schedule_runs) u pozadini."""
+    """Izvrsilac za core.schedules: novo izvrsavanje rasporeda (red u schedule_runs) u pozadini."""
     p = flat(row)
     sids = list(p.get("server_ids") or [])
     srv_label = None
@@ -83,7 +83,7 @@ async def fire(row: dict, occ: datetime, manual: bool, user: dict | None = None)
         p["tenant_id"], p["id"], p["name"], srv_label, occ,
         occ + timedelta(minutes=int(p["duration_min"])), manual)
     if not r:
-        raise ValueError("Politika je upravo pokrenuta -- pokusaj ponovo za minut")
+        raise ValueError("Raspored je upravo pokrenut -- pokusaj ponovo za minut")
     await execute("UPDATE schedules SET last_run_at=NOW() WHERE id=$1", p["id"])
     srid = str(r["id"])
     create_bg_task(run_schedule(srid, str(p["tenant_id"])))
@@ -92,9 +92,8 @@ async def fire(row: dict, occ: datetime, manual: bool, user: dict | None = None)
 
 # ── ko je obuhvacen ───────────────────────────────────────────────────────────
 async def servers_for(sched: dict) -> list[dict]:
-    """Politika servera -> taj server. Politika tenanta -> serveri tenanta koji nemaju
-    sopstvenu politiku. Iskljuceni serveri nikad.
-    ORDER_PICK_V1: izabrani serveri idu redosledom iz politike (red cekanja uz max_parallel)."""
+    """Izabrani serveri, ili svi serveri tenanta. Iskljuceni serveri nikad.
+    ORDER_PICK_V1: izabrani idu redosledom iz rasporeda (red cekanja uz max_parallel)."""
     if sched.get("server_ids"):
         rows = await fetch(
             """SELECT id, name, patch_require_approval FROM servers
@@ -103,11 +102,9 @@ async def servers_for(sched: dict) -> list[dict]:
             list(sched["server_ids"]), list(svc.PATCHABLE_OS))
     else:
         rows = await fetch(
-            """SELECT s.id, s.name, s.patch_require_approval FROM servers s
-               WHERE s.tenant_id=$1 AND s.active AND NOT s.patch_automation_off AND s.os_type = ANY($2::text[])
-                 AND NOT EXISTS (SELECT 1 FROM schedules ps WHERE ps.category = 'patch' AND s.id = ANY(ps.server_ids)
-                                 AND ps.active)  -- SCHED_OWN_ACTIVE_V1: pauzirana politika servera ne iskljucuje tenant
-               ORDER BY s.name""", sched["tenant_id"], list(svc.PATCHABLE_OS))
+            """SELECT id, name, patch_require_approval FROM servers
+               WHERE tenant_id=$1 AND active AND NOT patch_automation_off AND os_type = ANY($2::text[])
+               ORDER BY name""", sched["tenant_id"], list(svc.PATCHABLE_OS))
     return [dict(r) for r in rows]
 
 
@@ -116,19 +113,17 @@ def _blocked(sched: dict, srv: dict) -> bool:
 
 
 async def effective(tenant_id: str) -> list[dict]:
-    """Po serveru: koje politike vaze (tenanta / sopstvene / iskljuceno) i sledece izvrsavanje."""
+    """Po serveru: koji ga aktivni rasporedi obuhvataju (scope 'off' = automatski patching iskljucen) i sledece izvrsavanje."""
     scheds = [flat(r) for r in await fetch("SELECT * FROM schedules WHERE tenant_id=$1 AND category='patch'", tenant_id)]
     rows = await fetch(
         """SELECT id, name, patch_automation_off, patch_require_approval FROM servers
            WHERE tenant_id=$1 AND active AND os_type = ANY($2::text[])""", tenant_id, list(svc.PATCHABLE_OS))
     out = []
     for s in rows:
-        own = [p for p in scheds if s["id"] in (p["server_ids"] or []) and p["active"]]  # SCHED_OWN_ACTIVE_V1
-        scope = "off" if s["patch_automation_off"] else ("own" if own else "tenant")
-        mine = [] if scope == "off" else (own if own else [p for p in scheds if not p["server_ids"]])
+        scope = "off" if s["patch_automation_off"] else "on"
         items = []
-        for p in mine:
-            if not p["active"]:
+        for p in scheds:
+            if scope == "off" or not p["active"] or (p["server_ids"] and s["id"] not in p["server_ids"]):
                 continue
             n = core.get_next(str(p["id"]))
             if not n:
@@ -273,7 +268,7 @@ async def _one_server_run(sr: dict, sched: dict, srv: dict, label: str) -> dict:
             res.update(result="failed", note=(run.get("error") or "ažuriranje nije uspelo")[:300])
             return res
         res.update(result="updated", note=f"{n} paketa")
-    # restart: samo kod politika koje primenjuju, u okviru trajanja, posle skripti
+    # restart: samo kod rasporeda koji primenjuju, u okviru trajanja, posle skripti
     run = dict(await fetchrow("SELECT * FROM patch_runs WHERE id=$1", rid))
     if run.get("reboot_required"):
         if action == "check_only" or not sched["auto_reboot"]:
@@ -325,7 +320,7 @@ async def run_schedule(srid: str, tid: str):
             await execute("UPDATE schedule_runs SET status='running', started_at=NOW() WHERE id=$1", srid)
             label = f"zakazano: {sched['name']}"
             servers = await servers_for(sched)
-            logger.info(f"Patch politika '{sched['name']}' ({srid}): {len(servers)} servera, paralelno {sched['max_parallel']}")
+            logger.info(f"Patch raspored '{sched['name']}' ({srid}): {len(servers)} servera, paralelno {sched['max_parallel']}")
             sem = asyncio.Semaphore(sched["max_parallel"])
 
             async def one(srv):
@@ -333,7 +328,7 @@ async def run_schedule(srid: str, tid: str):
                     try:
                         r = await _one_server(sr, sched, srv, label)
                     except Exception as e:
-                        logger.exception(f"patch politika {srid}, server {srv['name']}")
+                        logger.exception(f"patch raspored {srid}, server {srv['name']}")
                         r = {"server": srv["name"], "serverId": str(srv["id"]), "result": "failed", "note": str(e)[:300]}
                     results.append(r)
                     await execute("UPDATE schedule_runs SET summary=$2 WHERE id=$1", srid, results)
@@ -345,7 +340,7 @@ async def run_schedule(srid: str, tid: str):
         cancelled = True
         raise
     except Exception as e:
-        logger.exception(f"patch politika {srid}")
+        logger.exception(f"patch raspored {srid}")
         await execute("UPDATE schedule_runs SET status='done', finished_at=NOW(), summary=$2 WHERE id=$1",
                       srid, results + [{"server": "—", "result": "failed", "note": f"greška: {e}"[:300]}])
     finally:
@@ -355,7 +350,7 @@ async def run_schedule(srid: str, tid: str):
         try:
             await send_summary(srid)
         except Exception as e:
-            logger.warning(f"patch politika {srid}: mejl nije poslat: {e}")
+            logger.warning(f"patch raspored {srid}: mejl nije poslat: {e}")
 
 
 # ── mejl (kao kod zakazanih skripti: alarm kad nesto ne uspe / uvek izvestaj) ──
@@ -437,7 +432,7 @@ async def send_summary(srid: str):
 
 async def recover():
     """Izvrsavanja koja su trajala/cekala kad je aplikacija restartovana: pojedinacna
-    azuriranja i restarti nastavljaju sami (patching.recover); izvrsavanje politike se
+    azuriranja i restarti nastavljaju sami (patching.recover); izvrsavanje rasporeda se
     zatvara kao prekinuto (ili preskoceno ako nije ni pocelo) i salje se mejl."""
     try:
         for r in await fetch("""SELECT id, status FROM schedule_runs

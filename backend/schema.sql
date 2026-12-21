@@ -1321,7 +1321,7 @@ DO $$ BEGIN
     END IF;
 END $$;
 
--- ── PATCHING_SCHED_V2: zakazani patching -- politike sa cron rasporedom (2.12.2026) ──
+-- ── PATCHING_SCHED_V2: zakazani patching (2.12.2026) ──
 -- zamenjuje SCHED_V1 (prozori + politika) iz istog dana -- ciscenje ako je V1 primenjen
 ALTER TABLE patch_runs DROP COLUMN IF EXISTS window_run_id;
 DROP TABLE IF EXISTS patch_window_runs;
@@ -1345,7 +1345,7 @@ DO $$ BEGIN   -- probna verzija sa poljem "frequency" (nije izlazila van razvoja
 END $$;
 
 
--- server bez automatskog patchinga (ni tenantske ni sopstvene politike)
+-- server bez automatskog patchinga (nijedan raspored ga ne obuhvata)
 ALTER TABLE servers ADD COLUMN IF NOT EXISTS patch_automation_off BOOLEAN NOT NULL DEFAULT false;
 
 
@@ -1369,7 +1369,7 @@ CREATE TABLE IF NOT EXISTS schedules (
     notify_on_failure BOOLEAN     NOT NULL DEFAULT true,
     notify_always     BOOLEAN     NOT NULL DEFAULT false,
     script_id         UUID        REFERENCES scripts(id) ON DELETE CASCADE,   -- skripte
-    server_ids        UUID[]      NOT NULL DEFAULT '{}',                       -- skripte; patching: izabrani serveri ('{}' = politika tenanta)
+    server_ids        UUID[]      NOT NULL DEFAULT '{}',                       -- skripte; patching: izabrani serveri ('{}' = svi)
     server_id         UUID        REFERENCES servers(id) ON DELETE CASCADE,   -- PATCH_MULTI_V1: vise se ne koristi (sve je u server_ids)
     params            JSONB       NOT NULL DEFAULT '{}',
     set_by_superadmin BOOLEAN     NOT NULL DEFAULT false,
@@ -1393,7 +1393,7 @@ CREATE TABLE IF NOT EXISTS schedule_runs (
     schedule_id   UUID        REFERENCES schedules(id) ON DELETE SET NULL,
     category      TEXT        NOT NULL,
     schedule_name TEXT        NOT NULL,
-    server_name   TEXT,                           -- patching politika servera
+    server_name   TEXT,                           -- patching: izabrani serveri
     occurrence    TIMESTAMPTZ NOT NULL,           -- planirani pocetak
     ends_at       TIMESTAMPTZ,                    -- patching: kraj trajanja
     manual        BOOLEAN     NOT NULL DEFAULT false,
@@ -1485,9 +1485,36 @@ DO $$ BEGIN
     END IF;
 END $$;
 
--- PATCH_MULTI_V1 (10.12.2026): politika servera je lista server_ids; stara politika jednog servera -> lista od jednog
+-- PATCH_MULTI_V1 (10.12.2026): izabrani serveri su lista server_ids; stari red jednog servera -> lista od jednog
 UPDATE schedules SET server_ids = ARRAY[server_id], server_id = NULL
  WHERE category = 'patch' AND server_id IS NOT NULL;
+
+-- PATCH_PLAIN_V1 (21.12.2026): raspored patchinga vise ne utice na obuhvat drugog. Do sada je server iz aktivnog rasporeda za
+-- izabrane servere bio izuzet iz rasporeda za ceo tenant. Da nadogradnja ne pocne da instalira tamo gde do sada nije:
+-- raspored koji INSTALIRA na svim serverima, a neke je preskakao, postaje raspored za one koje je zaista obuhvatao
+-- (ako nije nijedan -- pauzira se). "Samo provera" ne instalira nista, pa samo pocinje da vazi za sve. Radi se jednom.
+DO $$
+DECLARE r RECORD; covered UUID[]; skipped INT;
+BEGIN
+    IF EXISTS (SELECT 1 FROM schema_versions WHERE version = 110) THEN RETURN; END IF;
+    CREATE TEMP TABLE _own ON COMMIT DROP AS
+        SELECT DISTINCT unnest(server_ids) AS id FROM schedules WHERE category = 'patch' AND active;
+    FOR r IN SELECT sc.id, sc.name, sc.active, sc.tenant_id, t.name AS tenant FROM schedules sc JOIN tenants t ON t.id = sc.tenant_id
+              WHERE sc.category = 'patch' AND sc.server_ids = '{}' AND (CASE jsonb_typeof(sc.params) WHEN 'string' THEN (sc.params#>>'{}')::jsonb ELSE sc.params END)->>'action' IN ('auto_security', 'auto_all') LOOP
+        SELECT coalesce(array_agg(s.id ORDER BY s.name) FILTER (WHERE o.id IS NULL), '{}'), count(o.id) INTO covered, skipped
+          FROM servers s LEFT JOIN _own o ON o.id = s.id
+         WHERE s.tenant_id = r.tenant_id AND s.active AND s.os_type IN ('linux', 'windows', 'hyperv');
+        IF skipped = 0 THEN CONTINUE; END IF;
+        IF cardinality(covered) > 0 THEN
+            UPDATE schedules SET server_ids = covered WHERE id = r.id;
+            RAISE WARNING '[%] %: "Svi serveri" -> izabrani serveri (%), isti koje je i do sada obuhvatao', r.tenant, r.name, cardinality(covered);
+        ELSIF r.active THEN
+            UPDATE schedules SET active = false WHERE id = r.id;
+            RAISE WARNING '[%] %: pauziran, jer do sada nije obuhvatao nijedan server', r.tenant, r.name;
+        END IF;
+    END LOOP;
+    INSERT INTO schema_versions (version, description) VALUES (110, 'PATCH_PLAIN_V1: rasporedi patchinga su nezavisni');
+END $$;
 
 -- DROP_OLD_V1 (3.12.2026, pred 1.0): stare tabele zakazivanja vise ne trebaju -- podaci su gore
 -- preneti u schedules/schedule_runs (i kad se vraca backup starije verzije: prvo migracija, pa brisanje)

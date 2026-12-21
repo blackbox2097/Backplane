@@ -13,6 +13,12 @@ napraviti git tag `vX.Y.Z`.
 - **Kalendar** u glavnom meniju: zakazane skripte i patching svih tenanata kojima korisnik ima pristup, po mesecu ili nedelji,
   sa izborom tenanata i vrste. Boja označava tenant. <!-- GLOBAL_CAL_V1 -->
 
+### Zakazivanje patchinga
+- **Rasporedi su nezavisni**: svaki radi nad serverima koji u njemu pišu, „Svi serveri tenanta“ ili „Izabrani serveri“. Do sada je
+  raspored za izabrane servere te servere neprimetno izuzimao iz rasporeda za ceo tenant. Pojma „politika“ više nema. Pri nadogradnji
+  raspored koji instalira na svim serverima, a neke je preskakao, postaje raspored za servere koje je i do sada obuhvatao; „Samo
+  provera“ počinje da važi za sve. <!-- PATCH_PLAIN_V1 -->
+
 ### Ispravke
 - **Zakazivanje, kalendar:** česti rasporedi (npr. na 5 ili 30 minuta) nestajali su posle 500 termina i zatrpavali nedeljni prikaz.
   Sada su jedna stavka po danu, sa brojem izvršavanja. <!-- GLOBAL_CAL_V1 -->

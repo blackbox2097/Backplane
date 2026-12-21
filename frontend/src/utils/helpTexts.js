@@ -33,14 +33,13 @@ export const HELP = {
       'CA je lokalna za ovaj Server Manager i služi samo za njegove proxy portove. Posle uvoza otvori web interfejs ponovo.',
     ],
   },
-  patchScope: {
-    title: 'Politike patchinga — za koje servere važe?',
+  patchScope: {   // PATCH_PLAIN_V1
+    title: 'Koje servere obuhvata zakazani patching?',
     items: [
-      '**Politika tenanta** („Svi serveri tenanta“) važi za sve servere tenanta koji podržavaju patching.',
-      '**Politika servera** („Izabrani serveri“) važi za servere štiklirane u njoj i potpuno zamenjuje politike tenanta za te servere — dok je aktivna. Ako je pauziraš, serveri se vraćaju pod politike tenanta.',   // PATCH_MULTI_V1
-      'Ako važi više politika, sve se izvršavaju, redom kojim su zakazane.',
-      'Da server potpuno izuzmeš iz automatskog patchinga, uključi „Bez automatskog patchinga“ u prozoru servera (Patching → server → Politika).',
-      'Na serverima gde primenu odobrava superadmin, politika koju nije sačuvao superadmin samo proverava ažuriranja.',
+      'Raspored radi nad serverima koji u njemu pišu: **Svi serveri tenanta** (i oni koji se kasnije dodaju) ili **Izabrani serveri**. Rasporedi ne utiču jedan na drugi.',
+      'Ako više rasporeda obuhvata isti server, svi se izvršavaju, redom kojim su zakazani. Dva se nikad ne izvršavaju istovremeno u istom tenantu.',
+      'Da nijedan raspored ne dira neki server, uključi „Bez automatskog patchinga“ (Patching → server → Zakazano).',
+      'Na serverima gde primenu odobrava superadmin, raspored koji nije sačuvao superadmin samo proverava ažuriranja.',
       'Primena ne počinje ako do kraja trajanja ostaje manje od 30 minuta, a restart se ne radi posle isteka trajanja.',
     ],
   },

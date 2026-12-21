@@ -43,7 +43,7 @@
 # conditions.afterRuleId/afterResult (AUTO_CHAIN_V1): pravilo se pokrece kad se zavrsi drugo pravilo
 # (dogadjaj automation.rule_done, services/automation_chain.py).
 # Brisanje resursa (njegov delete_action u auditu) sklanja ga iz obuhvata pravila; pravilo kome
-# je to bio jedini resurs brise se (kao patching politike, PATCH_MULTI_V1).
+# je to bio jedini resurs brise se (kao patching raspored, PATCH_MULTI_V1).
 #
 # CEKANJA (AUTO_EVENTS_V2): "traje N min" i cekanje na zauzet server su redovi automation_pending
 # + jednokratni posao u DELJENOM APScheduler-u (services/schedules.py: run_at/cancel_job), isti

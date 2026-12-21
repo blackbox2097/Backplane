@@ -5,7 +5,7 @@
 # Ovaj modul: jedan cron parser, registracija u deljeni APScheduler, "jednom" (run_once_at),
 # racunanje termina, oporavak posle restarta. Svaka kategorija ima svog izvrsioca:
 #   script -> services/scheduler.py      (izvrsavanje skripte, kao ranije "Zakazano")
-#   patch  -> services/patch_schedule.py (patching politike)
+#   patch  -> services/patch_schedule.py (patching)
 #
 # VAZNO -- dan u nedelji: cron broji 0/7 = nedelja, 1 = ponedeljak ... 6 = subota, a APScheduler 3
 # broji 0 = ponedeljak. Ranije se cron prosledjivao direktno (from_crontab), pa su rasporedi sa

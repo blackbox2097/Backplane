@@ -12,7 +12,7 @@ patching).
 
 ## Server list
 
-Columns: Server, State, Scheduled (which policy applies to the server), Last check, Last update. A
+Columns: Server, State, Scheduled (the next schedule for that server), Last check, Last update. A
 padlock marks a server where applying is approved by a superadmin.
 
 | State | Meaning |
@@ -73,14 +73,12 @@ If “Patching: applying updates is approved by a superadmin” is on in the ser
 
 ## Automatic (scheduled) patching
 
-Patching policies are created in **Operations → Scheduling**, category Patching (see the chapter
-“Scheduling”). A policy determines when it runs, what it does (**Check only**, **Apply security** or
+Automatic patching is scheduled in **Operations → Scheduling**, category Patching (see the chapter
+“Scheduling”). A schedule determines when it runs, on which servers, what it does (**Check only**, **Apply security** or
 **Apply all**), whether the server is restarted and how many servers are done at the same time.
 
-In the server details, the **Policy** part shows what applies to that server:
-- the server follows the tenant's policies, or
-- the server has its own policies (tenant policies are not applied to it), or
-- automatic patching is off — the switch **No automatic patching for this server**
+In the server details, the **Scheduled** part lists all schedules that cover that server. The switch **No automatic
+patching for this server** is also there; it excludes the server from all schedules.
 
 The **Runs** tab shows the result of every scheduled patching: per server, whether it was updated,
 restarted, up to date, skipped, or whether an error occurred.

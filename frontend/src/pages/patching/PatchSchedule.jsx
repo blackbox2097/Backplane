@@ -1,6 +1,6 @@
 // src/pages/patching/PatchSchedule.jsx -- PATCHING_SCHED_V2 (2.12.2026)
-// SCHED_UNIFIED_V1 (3.12.2026): politike se prave u Operacije -> Zakazivanje (pages/schedules/Schedules.jsx).
-// Ovde ostaju istorija izvrsavanja politika (RunsTab) i tab "Politika" u prozoru servera.
+// SCHED_UNIFIED_V1 (3.12.2026): rasporedi se prave u Operacije -> Zakazivanje (pages/schedules/Schedules.jsx).
+// Ovde ostaju istorija izvrsavanja (RunsTab) i tab "Zakazano" u prozoru servera.
 import React, { useState, useEffect, useCallback } from 'react';
 import { CalendarClock, ChevronDown, ChevronRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -73,7 +73,7 @@ export function RunsTab({ tenantId }) {
   );
 }
 
-// Tab "Politika" u prozoru servera: koje politike vaze + prekidac "bez automatskog patchinga"
+// Tab "Zakazano" u prozoru servera: koji ga rasporedi obuhvataju + prekidac "bez automatskog patchinga"
 export function ServerPolicyTab({ tenantId, eff, onSaved, canManage }) {
   const { t } = useTranslation();   // I18N_V1
   const [saving, setSaving] = useState(false);
@@ -87,9 +87,7 @@ export function ServerPolicyTab({ tenantId, eff, onSaved, canManage }) {
   return (
     <div className="space-y-4">
       {err && <Alert type="error" message={err} />}
-      <div className="text-sm text-gray-300">
-        {eff.scope === 'off' ? t('patching.pol.off') : eff.scope === 'own' ? t('patching.pol.own') : t('patching.pol.tenant')}
-      </div>
+      {eff.scope === 'off' && <div className="text-sm text-gray-300">{t('patching.pol.off')}</div>}
       {eff.scope !== 'off' && (
         eff.schedules.length === 0
           ? <p className="text-sm text-gray-500">{t('patching.pol.none')}</p>

@@ -23,15 +23,14 @@ export const HELP_EN = {
       'Emails are sent according to each schedule’s setting (an alert on failure or always a report), to the recipients from the “Alerts” page.',
     ],
   },
-  patchScope: {
-    title: 'Patching policies — which servers do they apply to?',
+  patchScope: {   // PATCH_PLAIN_V1
+    title: 'Which servers does scheduled patching cover?',
     items: [
-      'A **tenant policy** (“All servers of the tenant”) applies to all servers of the tenant that support patching.',
-      'A **server policy** (“Selected servers”) applies to the servers checked in it and completely replaces the tenant policies for those servers — while it is active. If you pause it, the servers go back under the tenant policies.',   // PATCH_MULTI_V1
-      'If several policies apply, all of them run, in the order they are scheduled.',
-      'To exclude a server from automatic patching completely, turn on “No automatic patching” in the server window (Patching → server → Policy).',
-      'On servers where a superadmin approves applying, a policy not saved by a superadmin only checks for updates.',
-      'Applying does not start if less than 30 minutes remain until the end of the duration, and there is no restart after the duration expires.',
+      'A schedule works on the servers written in it: **All servers of the tenant** (including those added later) or **Selected servers**. Schedules do not affect one another.',
+      'If several schedules cover the same server, all of them run, in the order they are scheduled. Two never run at the same time in the same tenant.',
+      'To keep all schedules away from a server, turn on “No automatic patching” (Patching → server → Scheduled).',
+      'On servers where a superadmin approves applying, a schedule not saved by a superadmin only checks for updates.',
+      'Applying does not start if less than 30 minutes remain until the end of the duration, and no restart is done after the duration has expired.',
     ],
   },
   webproxyCa: {

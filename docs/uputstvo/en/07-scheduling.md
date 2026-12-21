@@ -6,7 +6,7 @@ belongs to one category:
 | Category | What it does | Required permission |
 |---|---|---|
 | **Scripts** | Runs a script from the library on the selected servers | Managing scripts (for “Run now”: Running scripts) |
-| **Patching** | Checks for or applies updates (patching policy) | Managing servers |
+| **Patching** | Checks for or applies updates | Managing servers |
 
 ## List and calendar
 
@@ -73,40 +73,37 @@ A missed run (e.g. the application was not running at that time) is not made up 
   including the maximum execution time.
 - Email: **Send an alert if the execution fails** and/or **Always send a report**.
 
-## Patching (policies)
+## Patching
 
 - **What it does:**
   - **Check only** — changes nothing, only records the available updates
   - **Apply security updates**
   - **Apply all updates**
 - **Scope:**
-  - **All servers of the tenant** — a tenant policy; it does not apply to servers that have their
-    own policy
-  - **Selected servers** — a server policy; it applies to the servers checked in the list and
-    completely replaces all tenant policies for those servers while it is active. The same policy
-    does not have to be created separately for each server. The selected servers are at the top of
+  - **All servers of the tenant** — all of them, including those added later
+  - **Selected servers** — only the servers checked in the list. The selected servers are at the top of
     the list, numbered, and **the order is changed by dragging with the mouse**: it is the queue —
     the first N (Servers in parallel) start right away, the next one as soon as a slot frees up. For
     strictly one by one (e.g. DC1 first, and DC2 only after its restart), set Servers in parallel = 1.
-- **Duration** — the longest time the policy may run (maintenance window).
+- **Duration** — the longest time the schedule may run (maintenance window).
 - **Servers in parallel** — how many servers are updated at the same time (2 by default; with
   selected servers available when at least two are selected).
 - **Restart the server if needed** — only within the duration.
 - Email: **Send an alert if something fails or is skipped** and/or **Always send a report**. After
   every run one summary email goes out for all servers.
 
-### Policy rules
+### Rules
 
-- If several policies apply to a tenant, they all run, one after another, in the order they are
-  scheduled. A run that has waited longer than its duration is skipped.
-- When a server is deleted, it is removed from all policies; a policy for which it was the only
-  server is deleted together with it.
-- A paused server policy puts the server back under the tenant's policies. A server is completely
-  excluded from automatic patching with the switch **No automatic patching for this server**
-  (Patching → server → Policy).
+- Every schedule works on the servers written in it and does not affect the others. If several schedules cover the
+  same server, all of them run, one after another, in the order they are scheduled. A run that has waited longer than
+  its duration is skipped.
+- When a server is deleted, it is removed from all schedules; a schedule for which it was the only server is deleted
+  together with it.
+- A server is excluded from all patching schedules with the switch **No automatic patching for this server**
+  (Patching → server → Scheduled).
 - A new apply does not start if less than 30 minutes remain until the end of the duration, and no
   restart is done after the duration has expired.
-- On servers where applying is approved by a superadmin, a policy that was not saved by a superadmin
+- On servers where applying is approved by a superadmin, a schedule that was not saved by a superadmin
   only checks for updates.
 - The results are in **Patching → Runs** and in the calendar.
 

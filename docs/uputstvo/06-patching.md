@@ -13,7 +13,7 @@ patchinga).
 
 ## Lista servera
 
-Kolone: Server, Stanje, Zakazano (koja politika važi za server), Poslednja provera, Poslednje
+Kolone: Server, Stanje, Zakazano (sledeći raspored za taj server), Poslednja provera, Poslednje
 ažuriranje. Katanac označava server na kome primenu odobrava superadmin.
 
 | Stanje | Značenje |
@@ -74,15 +74,13 @@ Ako je u formi servera uključeno „Patching: primenu ažuriranja odobrava supe
 
 ## Automatski (zakazani) patching
 
-Politike patchinga se prave u **Operacije → Zakazivanje**, kategorija Patching (vidi poglavlje
-„Zakazivanje“). Politika određuje kada se radi, šta se radi (**Samo provera**, **Primeni
+Automatski patching se zakazuje u **Operacije → Zakazivanje**, kategorija Patching (vidi poglavlje
+„Zakazivanje“). Raspored određuje kada se radi, na kojim serverima, šta se radi (**Samo provera**, **Primeni
 bezbednosna** ili **Primeni sva**), da li se server restartuje i koliko servera se radi
 istovremeno.
 
-U detaljima servera, deo **Politika**, vidi se šta važi za taj server:
-- server prati politike tenanta, ili
-- server ima sopstvene politike (politike tenanta se na njega ne primenjuju), ili
-- automatski patching je isključen — prekidač **Bez automatskog patchinga za ovaj server**
+U detaljima servera, deo **Zakazano**, su svi rasporedi koji obuhvataju taj server. Tu je i prekidač **Bez
+automatskog patchinga za ovaj server**, koji ga izuzima iz svih rasporeda.
 
 Tab **Izvršavanja** prikazuje rezultat svakog zakazanog patchinga: po serveru da li je ažuriran,
 restartovan, ažuran, preskočen ili je došlo do greške.
