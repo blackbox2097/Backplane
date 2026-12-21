@@ -1,5 +1,5 @@
 // src/pages/admin/AdminLogs.jsx
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FileText, Search, Download, ChevronDown, ChevronUp, Filter, X } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../../services/api';
@@ -54,25 +54,32 @@ export default function AdminLogs() {
     if (tenantId)       p.set('tenantId', tenantId);
     if (successFilter) p.set('success', successFilter);
     if (search)          p.set('search', search);
-    if (dateFrom)         p.set('dateFrom', dateFrom);
-    if (dateTo)            p.set('dateTo', dateTo + 'T23:59:59');
+    // LOGS_DATES_V1: granice dana po vremenu korisnika, ne servera
+    if (dateFrom) p.set('dateFrom', new Date(`${dateFrom}T00:00:00`).toISOString());
+    if (dateTo) p.set('dateTo', new Date(`${dateTo}T23:59:59.999`).toISOString());
     p.set('limit', PAGE_SIZE);
     p.set('offset', offset);
     return p;
   };
 
-  const fetchLogs = useCallback(async (reset = true) => {
+  // LOGS_MORE_V1: bez useCallback - pamtio je staru duzinu liste, pa je offset stalno bio isti
+  const fetchLogs = async (reset = true) => {
     reset ? setLoading(true) : setLoadingMore(true);
     try {
-      const offset = reset ? 0 : logs.length;
-      const { data } = await api.get(`/admin/audit?${buildParams(offset)}`);
-      setLogs(prev => reset ? data : [...prev, ...data]);
+      // novi dogadjaji u medjuvremenu pomeraju offset: vec prikazane redove preskoci
+      const seen = new Set(reset ? [] : logs.map(l => l.id));
+      let offset = seen.size, data, fresh;
+      do {
+        ({ data } = await api.get(`/admin/audit?${buildParams(offset)}`));
+        fresh = data.filter(l => !seen.has(l.id));
+        offset += data.length;
+      } while (!fresh.length && data.length === PAGE_SIZE);
+      setLogs(prev => reset ? fresh : [...prev, ...fresh]);
       setHasMore(data.length === PAGE_SIZE);
     } catch {}
     setLoading(false);
     setLoadingMore(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [category, tenantId, successFilter, dateFrom, dateTo]);
+  };
 
   useEffect(() => { fetchLogs(true); }, [category, tenantId, successFilter, dateFrom, dateTo]); // eslint-disable-line
 

@@ -1,7 +1,7 @@
 # app/routers/logs.py
 import csv
 import io
-from datetime import datetime
+from datetime import datetime   # LOGS_DATES_V1: i za filtere (asyncpg trazi datetime, ne tekst)
 
 from fastapi import APIRouter, HTTPException, Depends, Query
 from fastapi.responses import StreamingResponse
@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/tenants", tags=["logs"])
 
 def _build_query(tenant_id: str, action: str | None, user_id: str | None,
                  success: bool | None, search: str | None,
-                 date_from: str | None, date_to: str | None,
+                 date_from: datetime | None, date_to: datetime | None,
                  limit: int, offset: int):
     cond, params = build_audit_filter(
         tenant_id=tenant_id, action=action, user_id=user_id, success=success,
@@ -38,8 +38,8 @@ async def list_logs(
     userId: str | None = None,
     success: bool | None = None,
     search: str | None = None,
-    dateFrom: str | None = None,
-    dateTo: str | None = None,
+    dateFrom: datetime | None = None,
+    dateTo: datetime | None = None,
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
     user=Depends(get_current_user),
@@ -67,8 +67,8 @@ async def export_logs(
     userId: str | None = None,
     success: bool | None = None,
     search: str | None = None,
-    dateFrom: str | None = None,
-    dateTo: str | None = None,
+    dateFrom: datetime | None = None,
+    dateTo: datetime | None = None,
     user=Depends(get_current_user),
 ):
     await check_tenant_perm(tid, user)

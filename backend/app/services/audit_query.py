@@ -2,6 +2,8 @@
 # Koriste je i /api/admin/audit (superadmin, svi tenanti) i /api/tenants/{tid}/logs
 # (tenant-scoped) -- ranije je identicna logika bila duplirana na oba mesta.
 
+from datetime import datetime   # LOGS_DATES_V1
+
 
 def build_audit_filter(
     prefix: str = "",
@@ -10,8 +12,8 @@ def build_audit_filter(
     user_id: str | None = None,
     success: bool | None = None,
     search: str | None = None,
-    date_from: str | None = None,
-    date_to: str | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
 ) -> tuple[list[str], list]:
     """Vraca (cond, params).
 

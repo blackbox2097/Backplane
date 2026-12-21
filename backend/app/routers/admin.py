@@ -2,6 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, EmailStr
 from app.database import fetch, fetchrow, execute, get_pool
+from datetime import datetime   # LOGS_DATES_V1: asyncpg trazi datetime, ne tekst
 from app.services.audit_query import build_audit_filter
 from app.services.auth import require_superadmin, hash_password
 from app.services.crypto import encrypt
@@ -206,7 +207,7 @@ async def audit(
     limit: int = 50, offset: int = 0, action: str | None = None,
     tenantId: str | None = None, userId: str | None = None,
     success: bool | None = None, search: str | None = None,
-    dateFrom: str | None = None, dateTo: str | None = None,
+    dateFrom: datetime | None = None, dateTo: datetime | None = None,
     user=Depends(require_superadmin),
 ):
     cond, params = build_audit_filter(
@@ -228,11 +229,10 @@ async def audit(
 async def export_audit(
     action: str | None = None, tenantId: str | None = None, userId: str | None = None,
     success: bool | None = None, search: str | None = None,
-    dateFrom: str | None = None, dateTo: str | None = None,
+    dateFrom: datetime | None = None, dateTo: datetime | None = None,
     user=Depends(require_superadmin),
 ):
     import csv, io
-    from datetime import datetime
     from fastapi.responses import StreamingResponse
 
     cond, params = build_audit_filter(

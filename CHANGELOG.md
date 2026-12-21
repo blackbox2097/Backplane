@@ -43,6 +43,9 @@ napraviti git tag `vX.Y.Z`.
   uvoz starog popisa. Uvoz prvo prikazuje pregled izmena i spornih redova.
 
 ### Ispravke
+- **Logovi:** „Učitaj više“ je ponavljao iste redove umesto da učita starije, a pretraga u Logovima svih tenanata nije
+  filtrirala listu. <!-- LOGS_MORE_V1 -->
+- **Logovi:** filteri „Od datuma“ i „Do datuma“ nisu radili, ni u listi ni u CSV izvozu. <!-- LOGS_DATES_V1 -->
 - **Forme:** dugmad (Otkaži, Sačuvaj…) su u svim formama stalno vidljiva u dnu prozora, a poruka o grešci se sama dovodi
   u vidno polje. <!-- MODAL_FOOTER_V1 -->
 - **Forme:** kad se sadržaj promeni, gornja ivica prozora stoji, a visina se menja animirano, umesto da prozor skače. <!-- MODAL_RESIZE_V1 -->
