@@ -32,27 +32,27 @@ Stranica **Kalendar** u glavnom meniju prikazuje zakazivanja svih tenanata kojim
 - crveni okvir označava koliziju na istom serveru (vidi „Kolizije“)
 - klik na dan otvara termine tog dana. Odatle se raspored menja (**Uredi raspored**) ili pokreće odmah, a kod prošlih termina
   se vidi rezultat
-- dugme **Novo** gore desno nudi **Stavku** ili **Zakazivanje**; isto stoji i u panelu dana, gde je taj datum već popunjen
+- dugme **Novo** gore desno nudi **Zadatak** ili **Zakazivanje**; isto stoji i u panelu dana, gde je taj datum već popunjen
 
-### Ručne stavke
+### Zadaci
 
-Stavka je plan za ljude, npr. radovi kod klijenta ili zamena diska. Aplikacija je ne izvršava, samo je prikazuje.
+Zadatak je plan za ljude, npr. radovi kod klijenta ili zamena diska. Aplikacija ga ne izvršava, samo ga prikazuje.
 
-- **Tenant:** stavku sa tenantom vide svi koji imaju pristup tom tenantu. Stavku **Samo za mene** ne vidi niko drugi, ni superadmin, i ne
-  upisuje se u Logove; u kalendaru je siva.
-- **Vreme:** od–do (i preko ponoći) ili **Ceo dan**, jedan ili više dana zaredom. U nedelji su stavke za ceo dan iznad satnice.
+- **Tenant:** zadatak sa tenantom vide svi koji imaju pristup tom tenantu. Zadatak **Samo za mene** ne vidi niko drugi, ni superadmin, i ne
+  upisuje se u Logove; u kalendaru je siv.
+- **Vreme:** od–do (i preko ponoći) ili **Ceo dan**, jedan ili više dana zaredom. U nedelji su zadaci za ceo dan iznad satnice.
 - **Ponavljanje:** dnevno, nedeljno, mesečno ili godišnje, na svakih N, sa krajnjim datumom ili bez njega. Ako mesec nema taj dan (npr.
   31), računa se poslednji dan meseca.
-- **Završeno** može da označi svako ko vidi stavku, i piše ko je to uradio. Nezavršena stavka kojoj je prošlo vreme dobija crveni
+- **Završeno** može da označi svako ko vidi zadatak, i piše ko je to uradio. Nezavršen zadatak kome je prošlo vreme dobija crveni
   uzvičnik.
-- **Uredi** i **Obriši** ima onaj ko je stavku napravio i superadmin. Kod stavke koja se ponavlja biraš **Samo ovaj termin** ili **Sve
-  termine**. „Samo ovaj termin“ ga izdvaja u posebnu stavku. „Sve termine“ menja i prošle, a promena datuma pomera ceo niz.
-- **Podsetnik:** jedan ili više, od početka stavke do nedelju ranije. Za stavku za ceo dan stiže u 08:00. Dobija ga autor, a uz
-  stavku sa tenantom mogu da se dodaju i drugi korisnici koji vide taj tenant. Stiže mejlom i u **zvonce** gore levo (na telefonu
+- **Uredi** i **Obriši** ima onaj ko je zadatak napravio i superadmin. Kod zadatka koji se ponavlja biraš **Samo ovaj termin** ili **Sve
+  termine**. „Samo ovaj termin“ ga izdvaja u poseban zadatak. „Sve termine“ menja i prošle, a promena datuma pomera ceo niz.
+- **Podsetnik:** jedan ili više, od početka zadatka do nedelju ranije. Za zadatak za ceo dan stiže u 08:00. Dobija ga autor, a uz
+  zadatak sa tenantom mogu da se dodaju i drugi korisnici koji vide taj tenant. Stiže mejlom i u **zvonce** gore levo (na telefonu
   gore desno), gde klik otvara taj dan u kalendaru.
   - Adresa se upisuje u korisničkom meniju → **Moj mejl**; bez nje podsetnik stiže samo u zvonce. Za mejl mora biti podešen SMTP.
   - Za završen termin podsetnik se ne šalje. Ako aplikacija nije radila, zakasneli podsetnik stiže najkasnije sat posle početka.
-- Ako se stavka sa vremenom poklopi sa zakazanom skriptom ili instaliranjem kod istog tenanta, stoji žuta napomena, i u njenoj formi i u
+- Ako se zadatak sa vremenom poklopi sa zakazanom skriptom ili instaliranjem kod istog tenanta, stoji žuta napomena, i u njegovoj formi i u
   formi za zakazivanje.
 
 ## Novo zakazivanje

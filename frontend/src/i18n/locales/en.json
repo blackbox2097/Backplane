@@ -1299,22 +1299,22 @@
   },
   "calendar": {
     "title": "Calendar",
-    "subtitle": "Schedules and planned items of all tenants",
+    "subtitle": "Schedules and tasks of all tenants",
     "tenants": "Tenants",
     "allTenants": "All tenants",
     "tenant": "Tenant",
     "new": "New",
     "menu": {
-      "item": "Item",
+      "item": "Task",
       "itemHint": "A plan for you or the team, e.g. work at a client",
       "schedule": "Schedule",
       "scheduleHint": "A script or patching that the application runs"
     },
     "item": {
-      "cat": "Item",
-      "cats": "Items",
-      "new": "New item",
-      "add": "Add item",
+      "cat": "Task",
+      "cats": "Tasks",
+      "new": "New task",
+      "add": "Add task",
       "title": "Name",
       "titlePh": "e.g. Replace the disk in the NAS",
       "who": "Tenant",
@@ -1344,13 +1344,13 @@
       "notes": "Note",
       "titleRequired": "Enter a name",
       "dateRequired": "Choose a date",
-      "oneHint": "Only this occurrence changes. It becomes a separate item, and the other occurrences stay as they are.",
+      "oneHint": "Only this occurrence changes. It becomes a separate task, and the other occurrences stay as they are.",
       "scopeOne": "Only this one",
       "scopeAll": "All occurrences",
-      "askEdit": "This item repeats. What do you want to change?",
-      "askDelete": "This item repeats. What do you want to delete? “All occurrences” also deletes the past ones.",
-      "deleteTitle": "Delete item",
-      "deleteMsg": "Do you want to delete the item “{{name}}”?",
+      "askEdit": "This task repeats. What do you want to change?",
+      "askDelete": "This task repeats. What do you want to delete? “All occurrences” also deletes the past ones.",
+      "deleteTitle": "Delete task",
+      "deleteMsg": "Do you want to delete the task “{{name}}”?",
       "done": "Done",
       "undone": "Mark as not done",
       "doneBy": "done ({{name}})",
@@ -1858,11 +1858,11 @@
         "delete": "ITventar client deleted"
       },
       "calendar": {
-        "item_create": "Calendar item added",
-        "item_update": "Calendar item changed",
-        "item_delete": "Calendar item deleted",
-        "item_done": "Calendar item done",
-        "item_undone": "Calendar item marked as not done"
+        "item_create": "Task added",
+        "item_update": "Task changed",
+        "item_delete": "Task deleted",
+        "item_done": "Task done",
+        "item_undone": "Task marked as not done"
       }
     }
   },
@@ -3087,6 +3087,6 @@
     "title": "Reminders",
     "label": "Reminders, unread: {{count}}",
     "readAll": "Mark all as read",
-    "empty": "No reminders. They are added to an item in the calendar."
+    "empty": "No reminders. They are added to a task in the calendar."
   }
 }

@@ -34,32 +34,32 @@ The **Calendar** page in the main menu shows the schedules of all tenants you ha
 - a red border marks a collision on the same server (see “Collisions”)
 - clicking a day opens its runs. There a schedule can be edited (**Edit schedule**) or run right away, and past runs show the
   result
-- the **New** button at the top right offers an **Item** or a **Schedule**; both are also in the day panel, where the date is already
+- the **New** button at the top right offers a **Task** or a **Schedule**; both are also in the day panel, where the date is already
   filled in
 
-### Manual items
+### Tasks
 
-An item is a plan for people, e.g. work at a client or replacing a disk. The application does not run it, it only shows it.
+A task is a plan for people, e.g. work at a client or replacing a disk. The application does not run it, it only shows it.
 
-- **Tenant:** an item with a tenant is visible to everyone with access to that tenant. An **Only me** item is not visible to anyone
+- **Tenant:** a task with a tenant is visible to everyone with access to that tenant. An **Only me** task is not visible to anyone
   else, not even a superadmin, and is not written to the Logs; in the calendar it is gray.
-- **Time:** from–to (also past midnight) or **All day**, one or more days in a row. In the weekly view, all-day items are above the
+- **Time:** from–to (also past midnight) or **All day**, one or more days in a row. In the weekly view, all-day tasks are above the
   hours.
 - **Repetition:** daily, weekly, monthly or yearly, every N, with or without an end date. If a month does not have that day (e.g. 31),
   its last day is used.
-- **Done** can be set by anyone who sees the item, and it shows who did it. An unfinished item whose time has passed gets a red
+- **Done** can be set by anyone who sees the task, and it shows who did it. An unfinished task whose time has passed gets a red
   exclamation mark.
-- **Edit** and **Delete** are for the author and a superadmin. For a repeating item you choose **Only this one** or **All
-  occurrences**. “Only this one” turns it into a separate item. “All occurrences” also changes the past ones, and changing the date
+- **Edit** and **Delete** are for the author and a superadmin. For a repeating task you choose **Only this one** or **All
+  occurrences**. “Only this one” turns it into a separate task. “All occurrences” also changes the past ones, and changing the date
   moves the whole series.
-- **Reminder:** one or more, from the start of the item to a week before. For an all-day item it comes at 08:00. The author gets it,
-  and for an item with a tenant other users who can see that tenant can be added. It comes by email and to the **bell** at the top
+- **Reminder:** one or more, from the start of the task to a week before. For an all-day task it comes at 08:00. The author gets it,
+  and for a task with a tenant other users who can see that tenant can be added. It comes by email and to the **bell** at the top
   left (top right on a phone), where a click opens that day in the calendar.
   - The address is entered in the user menu → **My email**; without it the reminder only comes to the bell. SMTP must be configured
     for emails.
-  - No reminder is sent for an item that is done. If the application was not running, a late reminder comes at most an hour after
+  - No reminder is sent for a task that is done. If the application was not running, a late reminder comes at most an hour after
     the start.
-- If an item with a time overlaps with a scheduled script or installation at the same tenant, there is a yellow note, both in its form
+- If a task with a time overlaps with a scheduled script or installation at the same tenant, there is a yellow note, both in its form
   and in the scheduling form.
 
 ## New schedule

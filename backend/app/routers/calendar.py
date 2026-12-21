@@ -69,9 +69,9 @@ def _row(body: ItemIn, need_title: bool = True) -> dict:
     if not 2000 <= body.date.year <= 2200:
         raise HTTPException(400, "Neispravan datum")
     if at and not 1 <= body.durationMin <= 1440:
-        raise HTTPException(400, "Stavka sa vremenom moze da traje najvise 24 sata")
+        raise HTTPException(400, "Zadatak sa vremenom moze da traje najvise 24 sata")
     if not at and not 1 <= body.days <= planner.MAX_DAYS:
-        raise HTTPException(400, f"Stavka moze da traje najvise {planner.MAX_DAYS} dana")
+        raise HTTPException(400, f"Zadatak moze da traje najvise {planner.MAX_DAYS} dana")
     if body.recUnit and not 1 <= body.recEvery <= 99:
         raise HTTPException(400, "Ponavljanje: na svakih 1 do 99")
     if body.recUnit and body.recUntil and body.recUntil < body.date:
@@ -152,9 +152,9 @@ async def _get(iid: str, user: dict, edit: bool = False) -> dict:
     """Stavka koju korisnik vidi; tudju licnu ne otkrivamo ni superadminu."""
     it = next((i for i in await planner.visible(user, await _accessible_tenant_ids(user)) if str(i["id"]) == iid), None)
     if not it:
-        raise HTTPException(404, "Stavka nije pronadjena")
+        raise HTTPException(404, "Zadatak nije pronadjen")
     if edit and not planner.can_edit(it, user):
-        raise HTTPException(403, "Stavku menja onaj ko ju je napravio ili superadmin")
+        raise HTTPException(403, "Zadatak menja onaj ko ga je napravio ili superadmin")
     return it
 
 
@@ -202,7 +202,7 @@ async def update_item(iid: str, body: ItemIn, req: Request, occ: date, scope: st
     _has(it, occ)
     await _check_tenant(body.tenantId, user)
     if body.tenantId is None and str(it["created_by"]) != str(user["id"]):
-        raise HTTPException(400, "Tudja stavka ne moze da postane licna")
+        raise HTTPException(400, "Tudji zadatak ne moze da postane lican")
     row["remind_users"] = await _remind_users(body, it["created_by"])
     if scope == "one" and it["rec_unit"]:
         row.update(rec_unit=None, rec_every=1, rec_until=None)

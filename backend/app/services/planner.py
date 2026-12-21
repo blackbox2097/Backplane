@@ -1,5 +1,5 @@
 # app/services/planner.py -- PLANNER_V1 (21.12.2026)
-# Rucne stavke kalendara (calendar_items): ponavljanje, prava i termini u opsegu. Aplikacija ih ne izvrsava, to je plan za ljude.
+# Zadaci u kalendaru (calendar_items; u kodu "item" i "entry", u interfejsu "Zadatak"): ponavljanje, prava i termini u opsegu. Aplikacija ih ne izvrsava, to je plan za ljude.
 # Stavku sa tenantom vide svi sa pristupom tom tenantu, a licnu (bez tenanta) samo autor, ni superadmin.
 # Menja je autor ili superadmin; "zavrseno" oznacava svako ko je vidi.
 import calendar as _cal

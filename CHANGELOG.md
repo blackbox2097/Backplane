@@ -15,9 +15,9 @@ napraviti git tag `vX.Y.Z`.
 - Iz kalendara se zakazivanje dodaje (i za izabrani dan) i menja. Kalendar u Zakazivanju je zato uklonjen, a dugme **Kalendar** otvara
   ovaj, samo za izabrani tenant. <!-- ONE_CAL_V1 -->
 
-- **Ručne stavke** (planer): plan za ekipu ili „Samo za mene“, sa vremenom ili za ceo dan, uz ponavljanje, napomenu i oznaku „Završeno“.
+- **Zadaci** (planer): plan za ekipu ili „Samo za mene“, sa vremenom ili za ceo dan, uz ponavljanje, napomenu i oznaku „Završeno“.
   Kod ponavljanja se menja ili briše samo jedan termin ili svi. <!-- PLANNER_V1 -->
-- **Podsetnici** za ručne stavke, mejlom i u zvoncetu u aplikaciji, autoru i izabranim korisnicima. Svoj mejl svako upisuje u
+- **Podsetnici** za zadatke, mejlom i u zvoncetu u aplikaciji, autoru i izabranim korisnicima. Svoj mejl svako upisuje u
   korisničkom meniju → **Moj mejl** (do sada superadmin nije mogao da ga upiše). <!-- REMINDERS_V1 -->
 
 ### Kolizije

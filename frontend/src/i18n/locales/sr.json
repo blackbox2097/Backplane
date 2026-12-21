@@ -1329,28 +1329,28 @@
   },
   "calendar": {
     "title": "Kalendar",
-    "subtitle": "Zakazivanja i planirane stavke svih tenanata",
+    "subtitle": "Zakazivanja i zadaci svih tenanata",
     "tenants": "Tenanti",
     "allTenants": "Svi tenanti",
     "tenant": "Tenant",
     "new": "Novo",
     "menu": {
-      "item": "Stavka",
+      "item": "Zadatak",
       "itemHint": "Plan za tebe ili ekipu, npr. radovi kod klijenta",
       "schedule": "Zakazivanje",
       "scheduleHint": "Skripta ili patching koji aplikacija izvršava"
     },
     "item": {
-      "cat": "Stavka",
-      "cats": "Stavke",
-      "new": "Nova stavka",
-      "add": "Dodaj stavku",
+      "cat": "Zadatak",
+      "cats": "Zadaci",
+      "new": "Novi zadatak",
+      "add": "Dodaj zadatak",
       "title": "Naziv",
       "titlePh": "npr. Zamena diska u NAS-u",
       "who": "Tenant",
       "onlyMe": "Samo za mene",
-      "onlyMeHint": "Ne vidi je niko drugi, ni superadmin.",
-      "tenantHint": "Vide je svi koji imaju pristup ovom tenantu.",
+      "onlyMeHint": "Ne vidi ga niko drugi, ni superadmin.",
+      "tenantHint": "Vide ga svi koji imaju pristup ovom tenantu.",
       "allDay": "Ceo dan",
       "date": "Datum",
       "to": "Do",
@@ -1374,13 +1374,13 @@
       "notes": "Napomena",
       "titleRequired": "Upiši naziv",
       "dateRequired": "Izaberi datum",
-      "oneHint": "Menja se samo ovaj termin. Postaje posebna stavka, a ostali termini ostaju kakvi jesu.",
+      "oneHint": "Menja se samo ovaj termin. Postaje poseban zadatak, a ostali termini ostaju kakvi jesu.",
       "scopeOne": "Samo ovaj termin",
       "scopeAll": "Sve termine",
-      "askEdit": "Ova stavka se ponavlja. Šta hoćeš da menjaš?",
-      "askDelete": "Ova stavka se ponavlja. Šta hoćeš da obrišeš? Uz „Sve termine“ brišu se i prošli.",
-      "deleteTitle": "Obriši stavku",
-      "deleteMsg": "Da li hoćeš da obrišeš stavku „{{name}}“?",
+      "askEdit": "Ovaj zadatak se ponavlja. Šta hoćeš da menjaš?",
+      "askDelete": "Ovaj zadatak se ponavlja. Šta hoćeš da obrišeš? Uz „Sve termine“ brišu se i prošli.",
+      "deleteTitle": "Obriši zadatak",
+      "deleteMsg": "Da li hoćeš da obrišeš zadatak „{{name}}“?",
       "done": "Završeno",
       "undone": "Vrati kao nezavršeno",
       "doneBy": "završeno ({{name}})",
@@ -1895,11 +1895,11 @@
         "delete": "ITventar klijent obrisan"
       },
       "calendar": {
-        "item_create": "Stavka kalendara dodata",
-        "item_update": "Stavka kalendara izmenjena",
-        "item_delete": "Stavka kalendara obrisana",
-        "item_done": "Stavka kalendara završena",
-        "item_undone": "Stavka kalendara vraćena kao nezavršena"
+        "item_create": "Zadatak dodat",
+        "item_update": "Zadatak izmenjen",
+        "item_delete": "Zadatak obrisan",
+        "item_done": "Zadatak završen",
+        "item_undone": "Zadatak vraćen kao nezavršen"
       }
     }
   },
@@ -3151,6 +3151,6 @@
     "title": "Podsetnici",
     "label": "Podsetnici, nepročitanih: {{count}}",
     "readAll": "Sve pročitano",
-    "empty": "Nema podsetnika. Dodaju se uz stavku u kalendaru."
+    "empty": "Nema podsetnika. Dodaju se uz zadatak u kalendaru."
   }
 }
