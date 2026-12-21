@@ -4,7 +4,7 @@ import { Play, CheckCircle, XCircle, Clock, ChevronDown, ChevronRight, StopCircl
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
-import { Spinner, Alert, formatUptime, Select } from '../../components/ui';
+import { Spinner, Alert, formatUptime, Select, SlideGroup } from '../../components/ui';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 
@@ -397,15 +397,8 @@ export default function Execute() {
             </div>
           </div>
 
-          <div className="flex gap-1.5">
-            {['all','linux','windows'].map(f => (
-              <button key={f}
-                className={clsx('text-xs px-2.5 py-1 rounded transition-colors', osFilter === f ? 'bg-brand-600 text-white' : 'bg-gray-800 text-gray-400 hover:bg-gray-700')}
-                onClick={() => setOsFilter(f)}>
-                {f === 'all' ? t('common.all') : f === 'linux' ? '🐧 Linux' : '🪟 Windows'}
-              </button>
-            ))}
-          </div>
+          <SlideGroup className="gap-1.5" value={osFilter} onChange={setOsFilter} items={[['all', t('common.all')], ['linux', '🐧 Linux'], ['windows', '🪟 Windows']]}
+            item="text-xs px-2.5 py-1 rounded" on="text-white" off="bg-gray-800 text-gray-400 hover:bg-gray-700" marker="rounded bg-brand-600" />
 
           <div className="space-y-1.5 max-h-96 overflow-y-auto">
             {filteredServers.map(s => (

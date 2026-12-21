@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';   // I18N_V1
 import { LANGUAGES } from '../../i18n';
 import useAuthStore from '../../store/authStore';
 import api from '../../services/api';
-import { Modal, Alert, Spinner, useDismiss, useCardStagger, SlideMarker } from '../ui';   // CARD_STAGGER_V1
+import { Modal, Alert, Spinner, useDismiss, useCardStagger, SlideMarker, SlideGroup } from '../ui';   // CARD_STAGGER_V1
 import HelpBox from '../HelpBox';
 import ReminderBell from './Bell';   // REMINDERS_V1
 
@@ -426,14 +426,9 @@ export default function Layout({ children }) {
                 <div className="flex items-center gap-2 px-3 py-2 border-t border-gray-700">
                   <Languages size={14} className="text-gray-500" />
                   <span className="text-xs text-gray-500 flex-1">{t('lang.label')}</span>
-                  {LANGUAGES.map(l => (
-                    <button key={l.code} title={l.label}
-                      className={clsx('px-2 py-0.5 rounded text-xs font-medium uppercase transition-colors',
-                        i18n.language === l.code ? 'bg-brand-600 text-white' : 'text-gray-400 hover:bg-gray-700')}
-                      onClick={() => setLanguage(l.code)}>
-                      {l.code}
-                    </button>
-                  ))}
+                  <SlideGroup className="gap-2" value={i18n.language} onChange={setLanguage}
+                    items={LANGUAGES.map(l => [l.code, l.code])} titles={Object.fromEntries(LANGUAGES.map(l => [l.code, l.label]))}
+                    item="px-2 py-0.5 rounded text-xs font-medium uppercase" on="text-white" off="text-gray-400 hover:bg-gray-700" marker="rounded bg-brand-600" />
                 </div>
                 <div className="border-t border-gray-700" />
                 <button

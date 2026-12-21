@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import useAuthStore from '../store/authStore';
 import { LANGUAGES } from '../i18n';
-import { Select, SlideMarker, useCardStagger, useDismiss } from './ui';
+import { Select, SlideMarker, useCardStagger, useDismiss, SlideGroup } from './ui';
 import PasswordModal from './PasswordModal';
 import MfaModal from './Mfa';
 
@@ -78,10 +78,9 @@ export default function Layout({ children }) {
               </button>
               <div className="flex items-center gap-2 px-3 py-2 border-t border-gray-700">
                 <Languages size={14} className="text-gray-500" /><span className="text-xs text-gray-500 flex-1">{t('nav.language')}</span>
-                {LANGUAGES.map(l => (
-                  <button key={l.code} title={l.label} onClick={() => setLanguage(l.code)}
-                    className={clsx('px-2 py-0.5 rounded text-xs font-medium uppercase', i18n.language === l.code ? 'bg-brand-600 text-white' : 'text-gray-400 hover:bg-gray-700')}>{l.code}</button>
-                ))}
+                <SlideGroup className="gap-2" value={i18n.language} onChange={setLanguage}
+                  items={LANGUAGES.map(l => [l.code, l.code])} titles={Object.fromEntries(LANGUAGES.map(l => [l.code, l.label]))}
+                  item="px-2 py-0.5 rounded text-xs font-medium uppercase" on="text-white" off="text-gray-400 hover:bg-gray-700" marker="rounded bg-brand-600" />
               </div>
               <button className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-red-400 hover:bg-gray-700 border-t border-gray-700" onClick={logout}>
                 <LogOut size={14} /> {t('nav.logout')}

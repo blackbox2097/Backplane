@@ -10,7 +10,7 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Alert, ConfirmDialog, useDismiss } from '../../components/ui';
+import { Alert, ConfirmDialog, useDismiss, SlideGroup } from '../../components/ui';
 import HelpBox from '../../components/HelpBox';
 import CalendarView from './CalendarView';
 import ItemModal, { ME, ScopeDialog } from './ItemForm';
@@ -83,12 +83,9 @@ export default function Calendar() {
           <p className="text-sm text-gray-500">{t('calendar.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex rounded-lg border border-gray-800 overflow-hidden text-sm">
-          {[['', t('schedule.all')], ...Object.entries(CATEGORIES).map(([k, v]) => [k, t(v.label)]), ['entry', t('calendar.item.cats')]].map(([k, l]) => (
-            <button key={k || 'all'} onClick={() => setCategory(k)}
-              className={clsx('px-3 py-1.5', category === k ? 'bg-gray-800 text-gray-100' : 'text-gray-500 hover:text-gray-300')}>{l}</button>
-          ))}
-        </div>
+        <SlideGroup className="rounded-lg border border-gray-800 overflow-hidden text-sm" value={category} onChange={setCategory}
+          items={[['', t('schedule.all')], ...Object.entries(CATEGORIES).map(([k, v]) => [k, t(v.label)]), ['entry', t('calendar.item.cats')]]}
+          item="px-3 py-1.5" on="text-gray-100" off="text-gray-500 hover:text-gray-300" marker="bg-gray-800" />
         <div className="relative" ref={menuRef}>
           <button className="btn-primary" aria-haspopup="menu" aria-expanded={menu} onClick={() => (editable.length ? setMenu(m => !m) : newItem())}>
             <Plus size={16} /> {t('calendar.new')} {editable.length > 0 && <ChevronDown size={14} />}

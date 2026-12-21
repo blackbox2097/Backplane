@@ -5,10 +5,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2, Edit, Copy, Play, CalendarClock, Search, CalendarDays } from 'lucide-react';   // RULE_COPY_V1
-import clsx from 'clsx';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { ConfirmDialog, Alert, Spinner, Empty, Table, Select, copyName, Switch, useRowFocus } from '../../components/ui';   // SWITCH_V1
+import { ConfirmDialog, Alert, Spinner, Empty, Table, Select, copyName, Switch, useRowFocus, SlideGroup } from '../../components/ui';   // SWITCH_V1
 import HelpBox from '../../components/HelpBox';
 import { CATEGORIES, ScheduleModal, manageable } from './ScheduleForm';
 import { describeSchedule, relTime, fmtWhen } from '../../utils/scheduleText';
@@ -97,12 +96,9 @@ export default function Schedules() {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex rounded-lg border border-gray-800 overflow-hidden text-sm">
-            {[['', t('schedule.all')], ...Object.entries(CATEGORIES).map(([k, v]) => [k, t(v.label)])].map(([k, l]) => (
-              <button key={k || 'all'} onClick={() => setCat(k)}
-                className={clsx('px-3 py-1.5', catFilter === k ? 'bg-gray-800 text-gray-100' : 'text-gray-500 hover:text-gray-300')}>{l}</button>
-            ))}
-          </div>
+          <SlideGroup className="rounded-lg border border-gray-800 overflow-hidden text-sm" value={catFilter} onChange={setCat}
+            items={[['', t('schedule.all')], ...Object.entries(CATEGORIES).map(([k, v]) => [k, t(v.label)])]}
+            item="px-3 py-1.5" on="text-gray-100" off="text-gray-500 hover:text-gray-300" marker="bg-gray-800" />
           <Select className="input py-1.5 text-sm w-32 glass" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}>
             <option value="">{t('common.allStatuses')}</option><option value="active">{t('schedule.active')}</option><option value="paused">{t('schedule.paused')}</option>
           </Select>

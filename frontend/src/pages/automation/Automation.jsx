@@ -14,7 +14,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Plus, Edit, Copy, Trash2, Zap, History, Search, Activity, FolderPlus, ArrowUp, ArrowDown, X, FlaskConical, Lock, Link2, Unlink } from 'lucide-react';
 import clsx from 'clsx';
-import { Table, Modal, ModalFooter, Alert, Spinner, Empty, ConfirmDialog, Select, copyName, Switch, OrderedPicker, TimeInput } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
+import { Table, Modal, ModalFooter, Alert, Spinner, Empty, ConfirmDialog, Select, copyName, Switch, OrderedPicker, TimeInput, SlideGroup } from '../../components/ui';   // SWITCH_V1, ORDER_PICK_V1
 import useAuthStore from '../../store/authStore';
 import api from '../../services/api';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -1033,12 +1033,6 @@ export default function Automation() {
   if (!tenantId) return <div className="text-gray-500 text-sm p-4">{t('common.selectTenant')}</div>;
   if (loading)   return <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>;
 
-  const tabBtn = (k, label) => (
-    <button
-      className={`px-3 py-2 text-sm ${tab === k ? 'text-brand-400 border-b-2 border-brand-400' : 'text-gray-500'}`}
-      onClick={() => setTab(k)}>{label}</button>
-  );
-
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between sticky top-0 z-10 py-2 page-bar">
@@ -1069,11 +1063,9 @@ export default function Automation() {
         </div>
       </div>
 
-      <div className="flex gap-1 border-b border-gray-800">
-        {tabBtn('rules', t('automation.rules'))}
-        {tabBtn('events', t('automation.events'))}
-        {tabBtn('history', t('automation.history'))}
-      </div>
+      <SlideGroup className="gap-1 border-b border-gray-800" value={tab} onChange={setTab}
+        items={[['rules', t('automation.rules')], ['events', t('automation.events')], ['history', t('automation.history')]]}
+        item="px-3 py-2 text-sm border-b-2 border-transparent" on="text-brand-400" off="text-gray-500 hover:text-gray-300" marker="border-b-2 border-brand-400" />
 
       {tab === 'rules' && (
         <>

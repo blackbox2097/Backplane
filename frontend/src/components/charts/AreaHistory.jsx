@@ -7,6 +7,7 @@
 //   fill: false -> samo linija (npr. upload uz download povrsinu)
 import React, { useId } from 'react';
 import { AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { SlideGroup } from '../ui';
 import { fmtDayMonth, fmtShort, fmtTime } from '../../utils/dates';   // H24_V1
 
 // boje serija: indigo / cijan / fuksija / zelena / plava (dekorativne -- stanje nose trake i prstenovi)
@@ -38,10 +39,8 @@ export function RangePicker({ value, options, onChange, busy }) {
   return (
     <div className="flex gap-1 items-center">
       {busy && <span className="w-3 h-3 mr-1 rounded-full border-2 border-gray-600 border-t-gray-300 animate-spin" />}
-      {options.map(([v, l]) => (
-        <button key={v} type="button" onClick={() => onChange(v)}
-          className={`px-2.5 py-1 rounded-md text-xs transition-colors ${value === v ? 'bg-brand-600/80 text-white' : 'text-gray-400 hover:bg-gray-800 hover:text-gray-200'}`}>{l}</button>
-      ))}
+      <SlideGroup className="gap-1" items={options} value={value} onChange={onChange}
+        item="px-2.5 py-1 rounded-md text-xs" on="text-white" off="text-gray-400 hover:bg-gray-800 hover:text-gray-200" marker="rounded-md bg-brand-600/80" />
     </div>
   );
 }

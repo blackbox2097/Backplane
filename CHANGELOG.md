@@ -37,6 +37,10 @@ napraviti git tag `vX.Y.Z`.
 - Svuda `21.12.2026` i `14:05` (24 sata), bez obzira na jezik aplikacije i pregledača: u prikazu, u poljima za unos, u mejlovima
   i u izvozu logova. Polja za datum i vreme imaju svoj prozorčić za izbor, a može i da se kuca. <!-- H24_V1 -->
 
+### Izgled
+- Marker klizi sa stavke na stavku u svim izborima „jedan od više“, kao u inventaru: filteri i prikaz u kalendaru, vrsta rasporeda, periodi na
+  grafikonima, kategorije logova, tabovi. Boje su ostale iste. <!-- SLIDE_GROUP_V1 -->
+
 ### Ispravke
 - **Zakazivanje, kalendar:** česti rasporedi (npr. na 5 ili 30 minuta) nestajali su posle 500 termina i zatrpavali nedeljni prikaz.
   Sada su jedna stavka po danu, sa brojem izvršavanja. <!-- GLOBAL_CAL_V1 -->

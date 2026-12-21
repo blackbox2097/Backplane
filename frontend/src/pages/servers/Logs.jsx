@@ -7,7 +7,7 @@ import {
 import clsx from 'clsx';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Spinner, Empty, Select, DateInput } from '../../components/ui';
+import { Spinner, Empty, Select, DateInput, SlideGroup } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import i18n from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
@@ -566,18 +566,9 @@ export default function Logs() {
       </div>
 
       {/* Kategorije */}
-      <div className="flex flex-wrap gap-1.5">
-        {CATEGORIES.map(c => (
-          <button key={c.label} type="button"
-            className={clsx('text-xs px-2.5 py-1 rounded-md border transition-colors',
-              category === c.prefix
-                ? 'bg-brand-900/50 border-brand-700 text-brand-300'
-                : 'bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700')}
-            onClick={() => setCategory(c.prefix)}>
-            {t(`logs.cat.${c.label}`)}
-          </button>
-        ))}
-      </div>
+      <SlideGroup className="flex-wrap gap-1.5" value={category} onChange={setCategory} items={CATEGORIES.map(c => [c.prefix, t(`logs.cat.${c.label}`)])}
+        item="text-xs px-2.5 py-1 rounded-md border" on="border-transparent text-brand-300" off="bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700"
+        marker="rounded-md bg-brand-900/50 border border-brand-700" />
 
       {/* Napredni filteri */}
       <div className="card p-0 overflow-hidden">

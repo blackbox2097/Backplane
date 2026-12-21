@@ -8,7 +8,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Boxes, Search, X, RefreshCw } from 'lucide-react';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Spinner, Alert, Empty, Select } from '../../components/ui';
+import { Spinner, Alert, Empty, Select, SlideGroup } from '../../components/ui';
 import Faceplate from '../../components/rack/Faceplate';
 import { Trans, useTranslation } from 'react-i18next';   // I18N_V1
 import i18n from '../../i18n';   // I18N_V1
@@ -229,10 +229,8 @@ export default function DeviceModels() {
         <div className="flex items-center gap-4">
           <h1 className="text-xl font-semibold">{t('models.title')}</h1>
           {isSuperadmin && (
-            <div className="flex gap-1">
-              <button className={tab === 'library' ? 'btn-secondary' : 'btn-ghost'} onClick={() => setTab('library')}>{t('models.tabLibrary')}</button>
-              <button className={tab === 'match' ? 'btn-secondary' : 'btn-ghost'} onClick={() => setTab('match')}>{t('models.tabMatch')}</button>
-            </div>
+            <SlideGroup className="gap-1" value={tab} onChange={setTab} items={[['library', t('models.tabLibrary')], ['match', t('models.tabMatch')]]}
+              on="btn-secondary !bg-transparent !border-transparent" off="btn-ghost border border-transparent" marker="rounded-lg bg-gray-800 border border-gray-700" />
           )}
         </div>
         {tab === 'library' && (

@@ -455,7 +455,7 @@ export function ConfirmDialog({ open, title, message, onConfirm, onCancel, dange
 // id: pamti polozaj i kad se okvir ponovo montira (npr. ceo Layout pri promeni strane).
 const markerMemo = {};
 const MARKER_MS = 320, MARKER_FOLLOW_MS = 480;     // follow: duze od otvaranja grupe (.nav-collapse, 300 ms)
-export function SlideMarker({ id, className = '' }) {
+export function SlideMarker({ id, className = '', over = false }) {
   const ref = useRef(null);
   const st = useRef(null);
   if (!st.current) st.current = (id && markerMemo[id]) || { key: null, rect: null, from: null, start: 0 };
@@ -491,7 +491,22 @@ export function SlideMarker({ id, className = '' }) {
     ro.observe(box);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); };
   });
-  return <span ref={ref} aria-hidden="true" style={{ opacity: 0 }} className={`absolute left-0 top-0 -z-10 pointer-events-none ${className}`} />;
+  return <span ref={ref} aria-hidden="true" style={{ opacity: 0 }} className={`absolute left-0 top-0 ${over ? 'z-0' : '-z-10'} pointer-events-none ${className}`} />;
+}
+
+// SLIDE_GROUP_V1: svaki izbor "jedan od vise" (filteri, tabovi, rasponi) -- izgled zadaje mesto, a marker klizi sa stavke na stavku.
+// items: [[kljuc, natpis], ...]. item = zajednicke klase dugmeta, on/off = razlika (on bez pozadine i okvira: to nosi marker).
+// Za izbor vise stavki odjednom (npr. tenanti u kalendaru, dani u nedelji) ostaju obicna dugmad.
+export function SlideGroup({ items, value, onChange, className = '', item = '', on = '', off = '', marker, label, titles }) {
+  return (
+    <div role="group" aria-label={label} className={`relative isolate flex ${className}`}>
+      <SlideMarker over className={marker} />
+      {items.map(([k, text]) => (
+        <button key={k} type="button" data-tab={`t:${k}`} title={titles?.[k]} aria-current={k === value ? 'true' : undefined} onClick={() => onChange(k)}
+          className={`transition-colors duration-200 ${item} ${k === value ? on : off}`}><span className="relative z-[1]">{text}</span></button>
+      ))}
+    </div>
+  );
 }
 
 // items: [{ key, label, count? }]; stavka sa count === 0 je bleda. quiet = drugi red (podela unutar izabrane grupe)

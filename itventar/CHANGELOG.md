@@ -1,5 +1,9 @@
 # Promene — ITventar
 
+## [0.15.1]
+
+- Marker klizi i u izboru jezika i u prozoru sa spiskovima, kao u tabovima.
+
 ## [0.15.0]
 
 - Datum je svuda `21.12.2026`, a vreme `14:05` (24 sata), bez obzira na jezik aplikacije i pregledača. Polja za datum imaju svoj prozorčić

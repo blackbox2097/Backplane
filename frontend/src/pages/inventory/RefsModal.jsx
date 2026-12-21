@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Check, GitMerge, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Modal, ModalFooter, Select } from '../../components/ui';
+import { Alert, Modal, ModalFooter, Select, SlideGroup } from '../../components/ui';
 
 const KINDS = ['person', 'place', 'location', 'department'];
 
@@ -58,15 +58,9 @@ export default function RefsModal({ base, refs, codes, canManage, reload, onClos
   return (
     <Modal open onClose={onClose} title={t('inventory.refs.title')}>
       <div className="space-y-3">
-        <div className="flex flex-wrap gap-1.5">
-          {KINDS.map(k => (
-            <button key={k} onClick={() => { setKind(k); setAct(null); setError(''); }}
-              className={k === kind ? 'btn-primary py-1 px-2.5 text-xs' : 'btn-secondary py-1 px-2.5 text-xs'}>
-              {t(`inventory.refs.${k}`)} ({refs.filter(r => r.kind === k).length})
-            </button>
-          ))}
-          {codes && <button onClick={() => { setKind('codes'); setError(''); }} className={kind === 'codes' ? 'btn-primary py-1 px-2.5 text-xs' : 'btn-secondary py-1 px-2.5 text-xs'}>{t('inventory.codes.title')}</button>}
-        </div>
+        <SlideGroup className="flex-wrap gap-1.5" value={kind} onChange={k => { setKind(k); setAct(null); setError(''); }}
+          items={[...KINDS.map(k => [k, `${t(`inventory.refs.${k}`)} (${refs.filter(r => r.kind === k).length})`]), ...(codes ? [['codes', t('inventory.codes.title')]] : [])]}
+          item="btn-secondary py-1 px-2.5 text-xs" on="!bg-transparent !border-transparent !text-white" marker="rounded-lg bg-brand-600" />
         {kind === 'codes' ? <Codes base={base} codes={codes} canManage={canManage} reload={reload} /> : <>
         {error && <Alert type="error" message={error} onClose={() => setError('')} />}
         <div className="flex gap-2">

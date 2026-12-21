@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../services/api';
-import { Modal, ModalFooter, Alert, Spinner, ConfirmDialog, Badge } from '../../components/ui';
+import { Modal, ModalFooter, Alert, Spinner, ConfirmDialog, Badge, SlideGroup } from '../../components/ui';
 import ItventarBackups from './ItventarBackups';
 import { Trans, useTranslation } from 'react-i18next';   // I18N_V1
 import { fmtDateTime } from '../../utils/dates';   // H24_V1
@@ -407,9 +407,8 @@ export default function Backup() {
         <p className="text-sm text-gray-500">{t(tab === 'sm' ? 'admin.backup.subtitle' : 'itvBackup.subtitle')}</p>
       </div>
       {itv && (
-        <div className="flex gap-2">
-          {['sm', 'itventar'].map(x => <button key={x} className={`${tab === x ? 'btn-primary' : 'btn-secondary'} py-1.5`} onClick={() => setParams(x === 'sm' ? {} : { tab: x }, { replace: true })}>{t(`itvBackup.tab.${x}`)}</button>)}
-        </div>
+        <SlideGroup className="gap-2" items={['sm', 'itventar'].map(x => [x, t(`itvBackup.tab.${x}`)])} value={tab} onChange={x => setParams(x === 'sm' ? {} : { tab: x }, { replace: true })}
+          item="btn-secondary py-1.5" on="!bg-transparent !border-transparent !text-white" marker="rounded-lg bg-brand-600" />
       )}
       {tab === 'sm' ? <ServerBackups /> : <ItventarBackups />}
     </div>

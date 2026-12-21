@@ -3,9 +3,8 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Server, Eye, EyeOff } from 'lucide-react';
 import useAuthStore from '../../store/authStore';
-import { Alert, Spinner } from '../../components/ui';
+import { Alert, Spinner, SlideGroup } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import clsx from 'clsx';
 import { LANGUAGES } from '../../i18n';
 
 export default function Login() {
@@ -75,16 +74,9 @@ export default function Login() {
         </form>
 
         {/* I18N_V1: jezik pre prijave (posle prijave vazi jezik iz korisnickog naloga) */}
-        <div className="flex justify-center gap-1 mt-6">
-          {LANGUAGES.map(l => (
-            <button key={l.code} type="button" title={l.label}
-              className={clsx('px-2 py-0.5 rounded text-xs font-medium uppercase transition-colors',
-                i18n.language === l.code ? 'bg-gray-800 text-gray-200' : 'text-gray-600 hover:text-gray-300')}
-              onClick={() => i18n.changeLanguage(l.code)}>
-              {l.code}
-            </button>
-          ))}
-        </div>
+        <SlideGroup className="justify-center gap-1 mt-6" value={i18n.language} onChange={c => i18n.changeLanguage(c)}
+          items={LANGUAGES.map(l => [l.code, l.code])} titles={Object.fromEntries(LANGUAGES.map(l => [l.code, l.label]))}
+          item="px-2 py-0.5 rounded text-xs font-medium uppercase" on="text-gray-200" off="text-gray-600 hover:text-gray-300" marker="rounded bg-gray-800" />
         <p className="text-center text-xs text-gray-700 mt-3">
           Server Manager v{__APP_VERSION__}
         </p>

@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Cable, Pencil, Unlink, ArrowRight } from 'lucide-react';
 import api from '../../services/api';
-import { Alert, Modal, Spinner, Select } from '../../components/ui';
+import { Alert, Modal, Spinner, Select, SlideGroup } from '../../components/ui';
 import { CABLE_COLORS, cableHex } from '../../components/rack/Faceplate';
 import { loadModel, MODULE_TYPES, nicModel } from '../../components/rack/deviceModels';  // RACK_NIC_V1
 import PortStrip, { STATE_LABEL, STRIP_CLS } from '../../components/rack/PortStrip';
@@ -359,12 +359,10 @@ export function CableDialog({ open, tenantId, room, from, edit, onClose, onSaved
             {devModel && (
               <div className="space-y-2">
                 {devModel.passthrough && (
-                  <div className="flex gap-1">
-                    {[['front', t('infra.side.frontPatch')], ['rear', t('infra.side.rearInstall')]].map(([k, l]) => (
-                      <button key={k} type="button" onClick={() => { setSide(k); setPort(null); }}
-                        className={`px-3 py-1.5 text-xs rounded-lg border ${side === k ? 'border-brand-500 bg-brand-600/15 text-gray-100' : 'border-gray-700 text-gray-400 hover:text-gray-200'}`}>{l}</button>
-                    ))}
-                  </div>
+                  <SlideGroup className="gap-1" value={side} onChange={k => { setSide(k); setPort(null); }}
+                    items={[['front', t('infra.side.frontPatch')], ['rear', t('infra.side.rearInstall')]]}
+                    item="px-3 py-1.5 text-xs rounded-lg border" on="border-transparent text-gray-100" off="border-gray-700 text-gray-400 hover:text-gray-200"
+                    marker="rounded-lg border border-brand-500 bg-brand-600/15" />
                 )}
                 <div className="bg-gray-950 rounded-lg p-3 overflow-x-auto">
                   <PortStrip model={devModel} selected={port} onPick={setPort} disabled={busy} labels={labels}

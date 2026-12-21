@@ -6,7 +6,7 @@ import clsx from 'clsx';
 import api from '../services/api';
 import { DAYS, NTH, MODES, toSchedule, describeSchedule, fmtWhen, dayShort, dayName, nthLabel } from '../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
-import { Select, DateTimeInput, TimeInput } from './ui';   // SELECT_V1
+import { Select, DateTimeInput, TimeInput, SlideGroup } from './ui';   // SELECT_V1
 
 const chip = (on) => clsx('text-xs px-2.5 py-1 rounded-md border transition-colors',
   on ? 'bg-brand-900/50 border-brand-700 text-brand-300' : 'bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700');
@@ -34,11 +34,9 @@ export default function ScheduleBuilder({ tenantId, value, onChange }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-1.5">
-        {MODES.map(m => (
-          <button key={m.k} type="button" className={chip(s.mode === m.k)} onClick={() => set('mode', m.k)}>{t(m.label)}</button>
-        ))}
-      </div>
+      <SlideGroup className="flex-wrap gap-1.5" value={s.mode} onChange={k => set('mode', k)} items={MODES.map(m => [m.k, t(m.label)])}
+        item="text-xs px-2.5 py-1 rounded-md border" on="border-transparent text-brand-300" off="bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700"
+        marker="rounded-md bg-brand-900/50 border border-brand-700" />
 
       {s.mode === 'once' && (
         <div className="flex items-center gap-2">

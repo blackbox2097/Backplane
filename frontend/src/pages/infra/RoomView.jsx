@@ -7,7 +7,7 @@ import { useNavigate, useParams, Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, Plus, Pencil, Trash2, X, Unlink, Maximize2, Minimize2 } from 'lucide-react';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Modal, ConfirmDialog, Alert, Spinner, Select } from '../../components/ui';
+import { Modal, ConfirmDialog, Alert, Spinner, Select, SlideGroup } from '../../components/ui';
 import Faceplate, { STATUS_LED, U_MM, RACK_WIDTH_MM } from '../../components/rack/Faceplate';
 import { loadModelList, loadModel, mapInterfaces, portStates as computePortStates, nicModel, nicMapping } from '../../components/rack/deviceModels';  // RACK_NIC_V1
 import PortStrip, { STATE_LABEL, STRIP_CLS, STRIP_HIDDEN } from '../../components/rack/PortStrip';
@@ -501,12 +501,10 @@ function DeviceForm({ open, device, preset, room, rooms, racks, devices, tenantI
         {err && <Alert type="error" message={err} />}
 
         {!isEdit && (
-          <div className="flex gap-1 border-b border-gray-800">
-            {[['passive', t('infra.dev.tabPassive')], ['monitoring', t('infra.dev.tabMonitoring')], ['other', t('infra.dev.tabOther')]].map(([k, l]) => (
-              <button key={k} onClick={() => { setKind(k); setF(p => ({ ...p, link: k === 'monitoring' ? p.link : '', modelId: k === kind ? p.modelId : '', name: k === kind ? p.name : '' })); }}
-                className={`px-3 py-2 text-sm border-b-2 -mb-px ${kind === k ? 'border-brand-500 text-gray-100' : 'border-transparent text-gray-400 hover:text-gray-200'}`}>{l}</button>
-            ))}
-          </div>
+          <SlideGroup className="gap-1 border-b border-gray-800" value={kind}
+            onChange={k => { setKind(k); setF(p => ({ ...p, link: k === 'monitoring' ? p.link : '', modelId: k === kind ? p.modelId : '', name: k === kind ? p.name : '' })); }}
+            items={[['passive', t('infra.dev.tabPassive')], ['monitoring', t('infra.dev.tabMonitoring')], ['other', t('infra.dev.tabOther')]]}
+            item="px-3 py-2 text-sm border-b-2 border-transparent -mb-px" on="text-gray-100" off="text-gray-400 hover:text-gray-200" marker="border-b-2 border-brand-500" />
         )}
 
         {!isEdit && kind === 'passive' && PASSIVE_GROUPS.map(([label, types]) => {

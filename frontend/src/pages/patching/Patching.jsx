@@ -9,7 +9,7 @@ import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
-import { Modal, Alert, Spinner, Empty, ConfirmDialog, useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER } from '../../components/ui';
+import { Modal, Alert, Spinner, Empty, ConfirmDialog, useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER, SlideGroup } from '../../components/ui';
 import { RunsTab, ServerPolicyTab, ACTION_LABEL, relTime } from './PatchSchedule';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import msgT from '../../utils/msgText';   // I18N_V1
@@ -349,12 +349,9 @@ function ServerPanel({ server, eff, tenantId, onClose, canManage, isSuperadmin, 
       <div className="space-y-4">
         {err && <Alert type="error" message={err} onClose={() => setErr('')} />}
         <div className="flex items-center justify-between border-b border-gray-800">
-          <div className="flex gap-1">
-            {[['current', tr('patching.panel.current')], ['history', tr('patching.panel.history', { count: history.length })], ...(eff ? [['policy', tr('patching.panel.policy')]] : [])].map(([k, l]) => (
-              <button key={k} onClick={() => { setTab(k); setViewRun(null); }}
-                className={`px-3 py-2 text-sm border-b-2 -mb-px ${tab === k ? 'border-brand-500 text-gray-100' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>{l}</button>
-            ))}
-          </div>
+          <SlideGroup className="gap-1" value={tab} onChange={k => { setTab(k); setViewRun(null); }}
+            items={[['current', tr('patching.panel.current')], ['history', tr('patching.panel.history', { count: history.length })], ...(eff ? [['policy', tr('patching.panel.policy')]] : [])]}
+            item="px-3 py-2 text-sm border-b-2 border-transparent -mb-px" on="text-gray-100" off="text-gray-500 hover:text-gray-300" marker="border-b-2 border-brand-500" />
           {canManage && (
             <button className="btn btn-secondary py-1.5 mb-1.5" disabled={busy || active} onClick={() => act('check')}>
               <RefreshCw size={14} className={run?.status === 'checking' ? 'animate-spin' : ''} /> {run ? tr('patching.panel.recheck') : tr('patching.panel.check')}
@@ -499,10 +496,8 @@ export default function Patching() {
       </div>
 
       <div className="flex gap-1 border-b border-gray-800">
-        {[['servers', t('patching.servers')], ['runs', t('patching.runs')]].map(([k, l]) => (
-          <button key={k} onClick={() => setPageTab(k)}
-            className={`px-3 py-2 text-sm border-b-2 -mb-px ${pageTab === k ? 'border-brand-500 text-gray-100' : 'border-transparent text-gray-500 hover:text-gray-300'}`}>{l}</button>
-        ))}
+        <SlideGroup className="gap-1" value={pageTab} onChange={setPageTab} items={[['servers', t('patching.servers')], ['runs', t('patching.runs')]]}
+          item="px-3 py-2 text-sm border-b-2 border-transparent -mb-px" on="text-gray-100" off="text-gray-500 hover:text-gray-300" marker="border-b-2 border-brand-500" />
         {/* SCHED_UNIFIED_V1: rasporedi se prave u Operacije -> Zakazivanje */}
         <Link to="/schedules?category=patch" className="ml-auto self-center text-xs text-brand-400 hover:underline flex items-center gap-1">
           <CalendarClock size={13} /> {t('patching.schedLink')}

@@ -12,7 +12,7 @@ import clsx from 'clsx';
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
-import { MeterBar, Spinner, StatusBadge, useDismiss } from '../../components/ui';   // DASH_BADGE_V1
+import { MeterBar, Spinner, StatusBadge, useDismiss, SlideGroup } from '../../components/ui';   // DASH_BADGE_V1
 import { LogLine } from '../servers/Logs';
 import { UpsStatusBadge } from '../ups/UpsDevices';
 import { describeSchedule, fmtWhen, relTime } from '../../utils/scheduleText';
@@ -176,22 +176,15 @@ function ProblemList({ problems, onOpen, onDismiss }) {
     const g = groups[groups.length - 1];
     if (g?.id === p.tenant_id) g.items.push(p); else groups.push({ id: p.tenant_id, name: p.tenant_name, items: [p] });
   }
-  const chip = (k, label, n) => (
-    <button key={k} onClick={() => setKind(k)}
-      className={clsx('px-2 py-0.5 rounded text-xs transition-colors', active === k ? 'bg-brand-600 text-white' : 'text-gray-500 hover:text-gray-300 hover:bg-gray-800')}>
-      {label} {n}
-    </button>
-  );
   return (
     // od lg visinu odredjuju semafori levo
     <Drawer className="h-80 lg:h-auto lg:min-h-[20rem] [@media(max-height:780px)]:lg:min-h-[14rem]" moreLabel={t('dashboard.showAll')} header={button => <>
       <h2 className="text-sm font-medium text-gray-300">{t('dashboard.problems')}</h2>
       <div className="flex items-center gap-3">
         {Object.keys(counts).length > 1 && (
-          <div className="flex gap-1">
-            {chip('', t('common.all'), problems.length)}
-            {Object.keys(KINDS).filter(k => counts[k]).map(k => chip(k, t(KINDS[k].label), counts[k]))}
-          </div>
+          <SlideGroup className="gap-1" value={active} onChange={setKind}
+            items={[['', `${t('common.all')} ${problems.length}`], ...Object.keys(KINDS).filter(k => counts[k]).map(k => [k, `${t(KINDS[k].label)} ${counts[k]}`])]}
+            item="px-2 py-0.5 rounded text-xs" on="text-white" off="text-gray-500 hover:text-gray-300 hover:bg-gray-800" marker="rounded bg-brand-600" />
         )}
         {button}
       </div>

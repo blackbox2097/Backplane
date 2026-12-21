@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, X, Play, Edit, CheckCircle2, XCircle, Loader2, AlertTriangle, BookOpen, PackageCheck, Plus, StickyNote, AlertCircle, Bell, Trash2, Undo2, Repeat, Check } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../../services/api';
-import { Spinner, usePhone } from '../../components/ui';
+import { Spinner, usePhone, SlideGroup } from '../../components/ui';
 import { describeSchedule, DAYS, dayShort } from '../../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import i18n, { nameLocale } from '../../i18n';
@@ -208,12 +208,9 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
               {[STATE.done, STATE.failed].map(s => <span key={s.label} className="flex items-center gap-1"><s.icon size={12} className={s.cls} /> {t(s.label)}</span>)}
             <span className="flex items-center gap-1"><span className="w-3 h-2 border-2 border-red-500 rounded-sm" /> {t('schedule.cal.overlap')}</span>
           </div>
-          <div className="flex rounded-lg border border-gray-800 overflow-hidden text-sm">
-            {[['month', t('schedule.cal.month')], ['week', t('schedule.cal.week')]].map(([k, l]) => (
-              <button key={k} onClick={() => setView(k)}
-                className={clsx('px-3 py-1', view === k ? 'bg-gray-800 text-gray-100' : 'text-gray-500 hover:text-gray-300')}>{l}</button>
-            ))}
-          </div>
+          <SlideGroup className="rounded-lg border border-gray-800 overflow-hidden text-sm" value={view} onChange={setView}
+            items={[['month', t('schedule.cal.month')], ['week', t('schedule.cal.week')]]}
+            item="px-3 py-1" on="text-gray-100" off="text-gray-500 hover:text-gray-300" marker="bg-gray-800" />
         </div>
       </div>
 
