@@ -8,6 +8,7 @@ inventarom**.
 
 Svaka vrsta ima svoj tab, sa brojem uređaja koji nisu otpisani. Tabovi su u dva reda: gore je grupa, a ispod vrste u njoj. **Radna mesta** su
 računari i monitori, **Štampa i skeniranje** štampači, skeneri i multifunkcijski, a **Infrastruktura** serveri, mrežni uređaji, NAS i UPS.
+**Telefonija** su IP telefoni, mobilni telefoni i brojevi telefona.
 Grupa pamti poslednju otvorenu vrstu, a vrste bez uređaja su blede.
 
 Na telefonu su uređaji kartice: dodir otvara detalje i dugmad. Tabovi se prevlače prstom, filteri, uvoz i izvoz su iza dugmeta **Filteri**, a nov
@@ -24,6 +25,12 @@ unos je na okruglom dugmetu dole desno.
 | **UPS** | `UP` | snaga, tip baterije, datum zamene baterije |
 | **NAS** | `NS` | broj ležišta, diskovi |
 | **Mrežni uređaji** (switch, router, firewall, access point, ostalo) | `SW`, `RT`, `FW`, `AP`, `NT` | nema, samo zajednička |
+| **IP telefoni** | `IP` | lokal |
+| **Mobilni telefoni** | `MO` | IMEI |
+| **Brojevi telefona** | `BR` | broj, operater, broj SIM kartice, tarifa, ugovor do |
+
+Broj telefona se zadužuje kao i uređaj: ima istoriju i može na revers, zajedno sa telefonom. Broj je obavezan; kad se telefon zameni, broj ostaje
+na istoj osobi. „Ugovor do“ je samo podatak i ne šalje upozorenja.
 
 Za rezoluciju, tehnologiju, boju, format i tip skenera nude se uobičajene vrednosti, ali može da se upiše bilo šta.
 Ako je uređaj unet u pogrešan tab, promeni mu **Vrstu** u formi. Polja koja nova vrsta nema se brišu, a postojeći ID

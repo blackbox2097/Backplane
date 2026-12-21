@@ -21,7 +21,7 @@ import MoveModal, { canMove } from './MoveModal';   // INVENTORY_FIRMS_V1
 import AllFirms from './AllFirms';
 import { openPdf, openUrl } from './documents';
 import { buildWorkbook } from '../../utils/inventoryXlsx';
-import { CATS, DATES, GROUPS, SPECS, STATUSES, catOf, fmtDay, groupOf, manyKinds, specList } from '../../utils/inventoryKinds';
+import { CATS, DATES, GROUPS, SPECS, STATUSES, catOf, fieldKey, fmtDay, groupOf, manyKinds, specList } from '../../utils/inventoryKinds';
 
 export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow', retired: 'gray', moved: 'gray' };
 const GONE = ['retired', 'moved'];      // ne broje se i podrazumevano se ne vide
@@ -45,7 +45,7 @@ function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, on
   return (
     <div className="grid gap-x-8 gap-y-3 lg:grid-cols-2 text-xs max-w-[66rem]">
       <div className="space-y-1.5 text-gray-400">
-        <div>{t('inventory.f.serialNumber')}: {device.serialNumber ? <span className="text-gray-200">{device.serialNumber}</span> : DASH}</div>
+        <div>{t(fieldKey(device.kind, 'serialNumber'))}: {device.serialNumber ? <span className="text-gray-200">{device.serialNumber}</span> : DASH}</div>
         <div>{t('inventory.f.enteredOn')}: {device.enteredOn ? <span className="text-gray-200">{fmtDay(device.enteredOn)}</span> : DASH}</div>
         <div>{t('inventory.buy.one')}: {!device.purchaseId ? DASH : canManage && buy?.fileName
           ? <button className="text-brand-400 hover:text-brand-300" title={t('inventory.buy.openFile')} onClick={() => openUrl(`${base}/purchases/${buy.id}/file`).catch(() => onError(t('inventory.doc.pdfError')))}>{device.purchase}</button>
@@ -263,13 +263,15 @@ export default function Inventory() {
   if (loading) return <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>;
 
   const two = (a, b) => (a || b ? <div><div>{a || DASH}</div>{b && <div className="text-xs text-gray-500">{b}</div>}</div> : DASH);
+  const isNumber = tab === 'BR';
   const columns = [
     { key: 'assetId', label: t('inventory.f.assetId'), render: d => d.assetId || DASH },
+    ...(isNumber ? [{ key: 'model', label: t('inventory.num.model'), render: d => two(d.model, d.manufacturer) }] : []),
     { key: 'holder', width: 185, label: t('inventory.f.holder'), render: d => <Holder name={d.holder} kind={d.holderKind} /> },
     { key: 'status', label: t('inventory.f.status'), sortValue: d => STATUSES.indexOf(d.status), render: d => <Badge color={STATUS_COLOR[d.status]}>{t(`inventory.status.${d.status}`)}</Badge> },
     { key: 'location', label: t('inventory.f.location'), sortValue: d => [d.location, d.department].filter(Boolean).join(' ') || null, render: d => two(d.location, d.department) },
-    { key: 'model', label: t('inventory.f.model'), sortValue: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || null,
-      render: d => two([d.manufacturer, d.model].filter(Boolean).join(' '), manyKinds(tab) ? t(`inventory.kind.${d.kind}`) : null) },
+    ...(isNumber ? [] : [{ key: 'model', label: t('inventory.f.model'), sortValue: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || null,
+      render: d => two([d.manufacturer, d.model].filter(Boolean).join(' '), manyKinds(tab) ? t(`inventory.kind.${d.kind}`) : null) }]),
     ...(tab === 'PC' || tab === 'SR' ? [{ key: 'cpu', label: t('inventory.config'), render: d => (d.cpu || d.ram || d.disk
       ? <div><div>{d.cpu || DASH}</div>{[d.ram, d.disk].filter(Boolean).map((x, i) => <div key={i}>{x}</div>)}</div> : DASH) },
     { key: 'os', label: t('inventory.f.os'), render: d => d.os || DASH }]
@@ -423,7 +425,7 @@ export default function Inventory() {
       ) : (
         <div key={tab} className="card p-0 overflow-hidden">{/* key: nova lista = nova kartica, pa izranja */}
           <Table resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows}
-            card={d => ({ title: [d.manufacturer, d.model].filter(Boolean).join(' ') || t(`inventory.kind.${d.kind}`), sub: [d.assetId, manyKinds(tab) && t(`inventory.kind.${d.kind}`)].filter(Boolean).join(' · '),
+            card={d => ({ title: (isNumber ? d.model : [d.manufacturer, d.model].filter(Boolean).join(' ')) || t(`inventory.kind.${d.kind}`), sub: [isNumber && d.manufacturer, d.assetId, manyKinds(tab) && t(`inventory.kind.${d.kind}`)].filter(Boolean).join(' · '),
               meta: (d.holder || d.location) && <>{d.holder && <Holder name={d.holder} kind={d.holderKind} />}{(d.location || d.department) && <span className="text-gray-500">{[d.location, d.department].filter(Boolean).join(' · ')}</span>}</>,
               badge: <Badge color={STATUS_COLOR[d.status]}>{t(`inventory.status.${d.status}`)}</Badge>, shown: ['assetId', 'holder', 'status', 'location', 'model'] })}
             renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} onMove={targets.length > 0 ? device => setMoving({ device }) : null} />} />

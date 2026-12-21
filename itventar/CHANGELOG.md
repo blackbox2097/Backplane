@@ -1,5 +1,11 @@
 # Promene — ITventar
 
+## [0.14.0]
+
+- Nova grupa **Telefonija**: IP telefoni (lokal), mobilni telefoni (IMEI) i brojevi telefona (operater, broj SIM kartice, tarifa, ugovor do).
+  Broj se zadužuje kao i uređaj, sa istorijom i reversom.
+- Tabovi na telefonu: ka strani na kojoj ima još stavki tabovi blede i pojavljuje se strelica.
+
 ## [0.13.0]
 
 - Inventar na telefonu: kartice umesto široke tabele, tabovi u jednom redu koji se prevlači, filteri i ređe radnje iza jednog dugmeta, okruglo

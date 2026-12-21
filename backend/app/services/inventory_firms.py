@@ -9,7 +9,7 @@ from app.services.inventory import InvError
 
 MAX = 200
 SAME = ("asset_id", "kind", "manufacturer", "model", "serial_number", "cpu", "ram", "disk", "os", "screen_size", "resolution", "print_tech", "color", "paper",
-        "toner", "scan_type", "power", "battery_type", "battery_on", "bays", "entered_on", "notes")
+        "toner", "scan_type", "power", "battery_type", "battery_on", "bays", "extension", "imei", "plan", "contract_on", "entered_on", "notes")
 LIC = ("name", "manufacturer", "vendor", "key_enc", "seats", "purchased_on", "expires_on", "renewal", "notes")
 
 

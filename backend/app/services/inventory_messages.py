@@ -14,6 +14,7 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Nepoznat jezik": (None, "Unknown language"),
     # -- inventar (INVENTORY_V1)
     "Nepoznata vrsta uredjaja": ("Nepoznata vrsta uređaja", "Unknown device type"),
+    "Upisi broj telefona": ("Upiši broj telefona", "Enter the phone number"),
     "Nepoznat status uredjaja": ("Nepoznat status uređaja", "Unknown device status"),
     "Zaduzen uredjaj mora da ima osobu ili mesto": ("Zadužen uređaj mora da ima osobu ili mesto", "An assigned device must have a person or a place"),
     "Isti ID postoji vise puta u fajlu": ("Isti ID postoji više puta u fajlu", "The same ID appears more than once in the file"),

@@ -9,7 +9,11 @@ import { isLegacy, parseLegacy } from './inventoryLegacy';
 import { CATS, DATES, SPECS, SPEC_FIELDS, catOf, manyKinds } from './inventoryKinds';
 
 const SHEET = { PC: ['Računari', 'Computers'], SR: ['Serveri', 'Servers'], MN: ['Monitori', 'Monitors'], PR: ['Štampači', 'Printers'], SC: ['Skeneri', 'Scanners'],
-  MF: ['Multifunkcijski', 'Multifunction'], UP: ['UPS', 'UPS'], NS: ['NAS', 'NAS'], NET: ['Mrežni uređaji', 'Network devices'] };
+  MF: ['Multifunkcijski', 'Multifunction'], UP: ['UPS', 'UPS'], NS: ['NAS', 'NAS'], NET: ['Mrežni uređaji', 'Network devices'],
+  IP: ['IP telefoni', 'IP phones'], MO: ['Mobilni telefoni', 'Mobile phones'], BR: ['Brojevi telefona', 'Phone numbers'] };
+// list Brojevi telefona: isti stubovi, drugi naslovi (vidi fieldKey u inventoryKinds.js)
+const NUM_HEAD = { model: ['Broj telefona', 'Phone number'], manufacturer: ['Operater', 'Operator'], serialNumber: ['Broj SIM kartice', 'SIM card number'] };
+const AS_TEXT = ['model', 'serialNumber', 'extension', 'imei'];   // da Excel ne skine vodecu nulu ili skrati dugacak broj
 
 // [polje, sr, en, sirina]
 const COLS = [
@@ -38,6 +42,10 @@ const COLS = [
   ['batteryType', 'Tip baterije', 'Battery type', 20],
   ['batteryOn', 'Zamena baterije', 'Battery replaced', 16],
   ['bays', 'Broj ležišta', 'Drive bays', 12],
+  ['extension', 'Lokal', 'Extension', 10],
+  ['imei', 'IMEI', 'IMEI', 20],
+  ['plan', 'Tarifa', 'Plan', 20],
+  ['contractOn', 'Ugovor do', 'Contract until', 14],
   ['enteredOn', 'Datum unosa', 'Entry date', 13],
   ['notes', 'Napomena', 'Notes', 36],
   ['uid', 'Oznaka (ne menjati)', 'Key (do not change)', 38],
@@ -71,7 +79,8 @@ const EXTRA = {
 };
 const RENEWAL = { none: ['Ne obnavlja se sama', 'Not automatic'], month: ['Mesečno', 'Monthly'], year: ['Godišnje', 'Yearly'] };
 const DOC_KIND = { issue: ['Revers', 'Handover'], return: ['Razduženje', 'Return'] };
-const colsOf = (cat, kinds) => COLS.filter(([f]) => (SPEC_FIELDS.includes(f) ? SPECS[kinds[0]].includes(f) : f !== 'kind' || manyKinds(cat)));
+const colsOf = (cat, kinds) => COLS.filter(([f]) => (SPEC_FIELDS.includes(f) ? SPECS[kinds[0]].includes(f) : f !== 'kind' || manyKinds(cat)))
+  .map(c => (cat === 'BR' && NUM_HEAD[c[0]] ? [c[0], ...NUM_HEAD[c[0]], c[0] === 'model' ? 18 : 24] : c));
 const ENUM = {
   kind: { LT: ['Laptop', 'Laptop'], DT: ['Desktop', 'Desktop'], SR: ['Server', 'Server'],
     SW: ['Switch', 'Switch'], RT: ['Router', 'Router'], FW: ['Firewall', 'Firewall'], AP: ['Access point', 'Access point'], NT: ['Ostalo', 'Other'] },
@@ -82,6 +91,7 @@ const li = (lang) => (lang === 'sr' ? 0 : 1);
 // poredjenje bez kvacica, razmaka i velikih slova
 const key = (s) => String(s ?? '').toLowerCase().replace(/đ/g, 'dj').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
 const HEAD = Object.fromEntries(COLS.flatMap(([f, sr, en]) => [[key(sr), f], [key(en), f]]));
+Object.entries(NUM_HEAD).forEach(([f, names]) => names.forEach(n => { HEAD[key(n)] = f; }));
 const HEAD_PART = Object.fromEntries(PART.flatMap(([f, sr, en]) => [[key(sr), f], [key(en), f]]));
 const REV = Object.fromEntries(Object.entries(ENUM).map(([f, m]) => [f,
   Object.fromEntries(Object.entries(m).flatMap(([v, names]) => [...names.map(n => [key(n), v]), [key(v), v]]))]));
@@ -235,6 +245,7 @@ export function buildWorkbook(ExcelJS, data, lang, tab = null) {
   });
   for (const [ws, cols] of sheets) {
     for (const f of DATES) if (cols.some(c => c[0] === f)) ws.getColumn(f).numFmt = 'dd.mm.yyyy';
+    for (const f of AS_TEXT) if (cols.some(c => c[0] === f)) ws.getColumn(f).numFmt = '@';
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length - 1 } };
   }
   for (const s of [...sheets, ...more].map(x => x[0]).concat(lists || [])) {

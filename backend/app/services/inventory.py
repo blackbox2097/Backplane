@@ -15,16 +15,18 @@ from datetime import date
 _PC, _PRINT = ("cpu", "ram", "disk", "os"), ("printTech", "color", "paper", "toner")
 SPECS = {"LT": _PC, "DT": _PC, "SR": _PC, "MN": ("screenSize", "resolution"), "PR": _PRINT, "SC": ("scanType", "paper"),
          "MF": _PRINT, "UP": ("power", "batteryType", "batteryOn"), "NS": ("bays", "disk"),
+         "IP": ("extension",), "MO": ("imei",), "BR": ("plan", "contractOn"),   # INVENTORY_PHONES_V1; BR = broj telefona: model je broj,
+         # manufacturer operater, serialNumber broj SIM kartice (isti stub, drugi natpis), pa liste, dokumenti i pretraga rade bez izuzetaka
          **dict.fromkeys(("SW", "RT", "FW", "AP", "NT"), ())}   # INVENTORY_NET_V1: mrezni uredjaji, samo zajednicka polja
 KINDS = tuple(SPECS)
 SPEC_FIELDS = tuple(dict.fromkeys(f for s in SPECS.values() for f in s))
-DATES = {"enteredOn": "entered_on", "batteryOn": "battery_on"}
+DATES = {"enteredOn": "entered_on", "batteryOn": "battery_on", "contractOn": "contract_on"}
 STATUSES = ("assigned", "free", "service", "retired")
 REF_KINDS = ("person", "place", "location", "department")
 TEXTS = {"assetId": "asset_id", "manufacturer": "manufacturer", "model": "model", "serialNumber": "serial_number",
          "cpu": "cpu", "ram": "ram", "disk": "disk", "os": "os", "screenSize": "screen_size", "resolution": "resolution",
          "printTech": "print_tech", "color": "color", "paper": "paper", "toner": "toner", "scanType": "scan_type",
-         "power": "power", "batteryType": "battery_type", "bays": "bays", "notes": "notes"}
+         "power": "power", "batteryType": "battery_type", "bays": "bays", "extension": "extension", "imei": "imei", "plan": "plan", "notes": "notes"}
 FIELDS = (*TEXTS, "kind", "status", "holder", "holderKind", "location", "department", *DATES)
 ASSET_RE = re.compile(r"^(\d{6})([A-Z]{1,6})-(\d{3,})$", re.I)
 MAX_ROWS = 5000
@@ -36,7 +38,7 @@ SELECT = """
            l.name AS location, p.name AS department, d.manufacturer, d.model,
            d.serial_number AS "serialNumber", d.cpu, d.ram, d.disk, d.os,
            d.screen_size AS "screenSize", d.resolution, d.print_tech AS "printTech", d.color, d.paper, d.toner,
-           d.scan_type AS "scanType", d.power, d.battery_type AS "batteryType", d.battery_on AS "batteryOn", d.bays,
+           d.scan_type AS "scanType", d.power, d.battery_type AS "batteryType", d.battery_on AS "batteryOn", d.bays, d.extension, d.imei, d.plan, d.contract_on AS "contractOn",
            d.purchase_id AS "purchaseId", concat_ws(' · ', b.vendor, b.number) AS purchase,
            d.entered_on AS "enteredOn", d.notes, d.created_at AS "createdAt", d.updated_at AS "updatedAt", d.rev,
            d.moved_firm AS "movedFirm", d.moved_on AS "movedOn"
@@ -115,6 +117,8 @@ def resolve(old: dict | None, data: dict) -> dict:
     for k in SPEC_FIELDS:
         if k not in SPECS[new["kind"]]:
             new[k] = None   # promena vrste: ostaju samo polja koja nova vrsta ima
+    if new["kind"] == "BR" and not new["model"]:
+        raise InvError("Upisi broj telefona")
     if not new["holder"]:
         new["holderKind"] = None
     if not new["status"]:

@@ -604,6 +604,9 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   polja koja vrsta nema. Nova vrsta: oba spiska, `GROUPS` (grupa tabova, INVENTORY_GROUPS_V1), CHECK u `schema.sql`, prevodi i naziv na dokumentu (`T` u
   `inventory_docs.py`). Oznaka vrste u bazi je stalna, a oznaka u ID-u može da se promeni po tenantu (`inv_company.codes`).
 
+- **Broj telefona (INVENTORY_PHONES_V1)** je vrsta `BR` u `inv_devices`: `model` = broj, `manufacturer` = operater, `serial_number` = SIM kartica. Natpise
+  menja `fieldKey()` u `utils/inventoryKinds.js`, pa pretraga, dokumenti, prenos i nabavke rade bez izuzetaka.
+
 - **Backup ITventar klijenata (ITVENTAR_BACKUP_V1)**, `services/itventar_backup.py`: `itventar-ctl export` šalje tar na stdout, a odgovor sa
   sha256 na stderr (`_ssh(save=…)`); u Server Manageru postaje `*.itvbak` u `BACKUP_DIR/itventar`, sa ključem klijenta šifrovanim ključem Server
   Managera i tim ključem zaštićenim backup lozinkom. Vraćanje: `itventar-ctl restore <ime> -` (preko SSH-a samo sa ulaza, nikad putanja), pa

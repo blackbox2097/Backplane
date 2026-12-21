@@ -225,6 +225,14 @@
 tr[data-row-id] { scroll-margin-top: 6rem; }   /* ispod lepljive trake na vrhu stranice */
 /* PHONE_V1: telefon -- slova od 16px u poljima (manja teraju iPhone da zumira stranicu) i dugmad za prst */
 .no-scrollbar { scrollbar-width: none; }
+/* TABS_EDGE_V1: --fl/--fr = sirina bledjenja levo/desno (0 kad na toj strani nema vise stavki) */
+@property --fl { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --fr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.tabs-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent calc(var(--fl) * 0.4), #000 var(--fl), #000 calc(100% - var(--fr)), transparent calc(100% - var(--fr) * 0.4));
+  mask-image: linear-gradient(to right, transparent calc(var(--fl) * 0.4), #000 var(--fl), #000 calc(100% - var(--fr)), transparent calc(100% - var(--fr) * 0.4));
+  transition: --fl 200ms ease, --fr 200ms ease;
+}
 .no-scrollbar::-webkit-scrollbar { display: none; }
 @media (max-width: 639px) {
   input.input, textarea.input { font-size: 16px; }

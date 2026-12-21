@@ -23,7 +23,8 @@ T = {
            "sign_issue": ("Robu izdao", "Robu preuzeo"), "sign_return": ("Robu razdužio", "Robu preuzeo"),
            "serial": "S/N", "void": "PONIŠTENO", "bays": " ležišta",
            "kind": {"MN": "Monitor", "PR": "Štampač", "SC": "Skener", "MF": "Multifunkcijski štampač", "UP": "UPS", "NS": "NAS",
-                    "SW": "Switch", "RT": "Router", "FW": "Firewall", "AP": "Access point", "NT": "Mrežni uređaj"}},
+                    "SW": "Switch", "RT": "Router", "FW": "Firewall", "AP": "Access point", "NT": "Mrežni uređaj",
+                    "IP": "IP telefon", "MO": "Mobilni telefon", "BR": "Broj telefona"}, "ext": "lokal "},
     "en": {"issue": "Handover no: {}", "return": "Return no: {}", "date": "Date:", "user": "User:",
            "cols": ("No.", "Manufacturer", "ITM", "Description", "Quantity"),
            "text_issue": "I hereby confirm that I have received the items listed above in working order and with all listed parts, up to and including item {}.",
@@ -31,7 +32,8 @@ T = {
            "sign_issue": ("Issued by", "Received by"), "sign_return": ("Returned by", "Received by"),
            "serial": "S/N", "void": "VOID", "bays": " bays",
            "kind": {"MN": "Monitor", "PR": "Printer", "SC": "Scanner", "MF": "Multifunction printer", "UP": "UPS", "NS": "NAS",
-                    "SW": "Switch", "RT": "Router", "FW": "Firewall", "AP": "Access point", "NT": "Network device"}},
+                    "SW": "Switch", "RT": "Router", "FW": "Firewall", "AP": "Access point", "NT": "Network device",
+                    "IP": "IP phone", "MO": "Mobile phone", "BR": "Phone number"}, "ext": "extension "},
 }
 
 
@@ -92,14 +94,15 @@ def _label(d: dict) -> str:
 def _desc(d: dict, lang: str) -> str:
     """Racunar: model i konfiguracija. Ostala oprema: i naziv vrste, jer se iz modela cesto ne vidi sta je."""
     unit = {"screenSize": '"', "power": " VA", "bays": T[lang]["bays"]}   # samo uz go broj
-    specs = (f"{d[k]}{unit[k]}" if k in unit and re.fullmatch(r"[\d.,]+", d[k] or "") else f"toner {d[k]}" if k == "toner" and d[k] else d[k]
+    pre = {"toner": "toner ", "imei": "IMEI ", "extension": T[lang]["ext"]}
+    specs = (f"{d[k]}{unit[k]}" if k in unit and re.fullmatch(r"[\d.,]+", d[k] or "") else pre[k] + d[k] if k in pre and d[k] else d[k]
              for k in inv.SPECS[d["kind"]] if k not in inv.DATES)
     return ", ".join(x for x in (T[lang]["kind"].get(d["kind"]), d["model"], *specs) if x)
 
 
 def _item(d: dict, lang: str) -> dict:
     return {"deviceId": str(d["id"]), "assetId": d["assetId"], "manufacturer": d["manufacturer"], "model": d["model"],
-            "serialNumber": d["serialNumber"], "desc": _desc(d, lang)}
+            "serialNumber": d["serialNumber"], "sim": d["kind"] == "BR", "desc": _desc(d, lang)}
 
 
 async def _next_number(conn, tid: str, day: date) -> str:
@@ -283,7 +286,7 @@ def render_pdf(doc: dict) -> bytes:
 
     head()
     for i, it in enumerate(c["items"], 1):
-        desc = it["desc"] + (f", {t['serial']}: {it['serialNumber']}" if it.get("serialNumber") else "")
+        desc = it["desc"] + (f", {'SIM' if it.get('sim') else t['serial']}: {it['serialNumber']}" if it.get("serialNumber") else "")
         cells = [str(i), it["manufacturer"] or "", it["assetId"] or "", desc, "1"]
         pdf.set_font("C", "", 11)
         rows = [pdf.multi_cell(w - 2, 5, s, align="C", dry_run=True, output="LINES") if s else [""] for w, s in zip(widths, cells)]

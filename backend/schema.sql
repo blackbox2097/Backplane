@@ -1573,7 +1573,7 @@ CREATE TABLE IF NOT EXISTS inv_devices (
     created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     deleted_at     TIMESTAMPTZ,
-    CONSTRAINT inv_devices_kind_check   CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS', 'SW', 'RT', 'FW', 'AP', 'NT')),
+    CONSTRAINT inv_devices_kind_check   CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS', 'SW', 'RT', 'FW', 'AP', 'NT', 'IP', 'MO', 'BR')),
     CONSTRAINT inv_devices_status_check CHECK (status IN ('assigned', 'free', 'service', 'retired'))
 );
 CREATE UNIQUE INDEX IF NOT EXISTS inv_devices_asset_unique ON inv_devices (tenant_id, lower(asset_id))
@@ -1781,9 +1781,14 @@ ALTER TABLE inv_devices
     ADD COLUMN IF NOT EXISTS power        TEXT,
     ADD COLUMN IF NOT EXISTS battery_type TEXT,
     ADD COLUMN IF NOT EXISTS battery_on   DATE,
-    ADD COLUMN IF NOT EXISTS bays         TEXT;
+    ADD COLUMN IF NOT EXISTS bays         TEXT,
+    -- INVENTORY_PHONES_V1 (21.12.2026): IP telefoni, mobilni i brojevi. Kod broja (BR): model = broj, manufacturer = operater, serial_number = SIM
+    ADD COLUMN IF NOT EXISTS extension    TEXT,
+    ADD COLUMN IF NOT EXISTS imei         TEXT,
+    ADD COLUMN IF NOT EXISTS plan         TEXT,
+    ADD COLUMN IF NOT EXISTS contract_on  DATE;
 ALTER TABLE inv_devices DROP CONSTRAINT IF EXISTS inv_devices_kind_check;
-ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_kind_check CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS', 'SW', 'RT', 'FW', 'AP', 'NT'));
+ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_kind_check CHECK (kind IN ('LT', 'DT', 'SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS', 'SW', 'RT', 'FW', 'AP', 'NT', 'IP', 'MO', 'BR'));
 -- oznake vrsta u ID-u koje se razlikuju od podrazumevanih, npr. {"LT": "NB"}
 ALTER TABLE inv_company ADD COLUMN IF NOT EXISTS codes JSONB NOT NULL DEFAULT '{}';
 

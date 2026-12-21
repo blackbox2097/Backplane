@@ -2414,6 +2414,9 @@
       "moved": "Prenet"
     },
     "kind": {
+      "IP": "IP telefon",
+      "MO": "Mobilni telefon",
+      "BR": "Broj telefona",
       "LT": "Laptop",
       "DT": "Desktop",
       "SR": "Server",
@@ -2434,6 +2437,10 @@
       "place": "Mesto"
     },
     "f": {
+      "extension": "Lokal",
+      "imei": "IMEI",
+      "plan": "Tarifa",
+      "contractOn": "Ugovor do",
       "assetId": "ID",
       "kind": "Vrsta",
       "status": "Status",
@@ -2536,12 +2543,22 @@
       "show": "Prikaži ({{n}})",
       "clear": "Poništi filtere"
     },
+    "extShort": "lokal",
+    "num": {
+      "model": "Broj telefona",
+      "manufacturer": "Operater",
+      "serialNumber": "Broj SIM kartice"
+    },
     "group": {
+      "phones": "Telefonija",
       "work": "Radna mesta",
       "print": "Štampa i skeniranje",
       "infra": "Infrastruktura"
     },
     "tab": {
+      "IP": "IP telefoni",
+      "MO": "Mobilni telefoni",
+      "BR": "Brojevi telefona",
       "docs": "Dokumenti",
       "PC": "Računari",
       "MN": "Monitori",
@@ -2611,6 +2628,7 @@
       "deleteChanged": "Uređaj je u međuvremenu promenjen i nije obrisan. Lista je osvežena, proveri pa ponovi."
     },
     "sug": {
+      "operator": "mts|Yettel|A1|Globaltel",
       "resolution": "1920×1080|1920×1200|2560×1440|3440×1440|3840×2160",
       "printTech": "Laser|Inkjet|Matrični|Termalni",
       "color": "Crno-beli|Kolor",

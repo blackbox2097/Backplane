@@ -2370,6 +2370,9 @@
       "moved": "Transferred"
     },
     "kind": {
+      "IP": "IP phone",
+      "MO": "Mobile phone",
+      "BR": "Phone number",
       "LT": "Laptop",
       "DT": "Desktop",
       "SR": "Server",
@@ -2390,6 +2393,10 @@
       "place": "Place"
     },
     "f": {
+      "extension": "Extension",
+      "imei": "IMEI",
+      "plan": "Plan",
+      "contractOn": "Contract until",
       "assetId": "ID",
       "kind": "Type",
       "status": "Status",
@@ -2487,12 +2494,22 @@
       "show": "Show ({{n}})",
       "clear": "Clear filters"
     },
+    "extShort": "ext.",
+    "num": {
+      "model": "Phone number",
+      "manufacturer": "Operator",
+      "serialNumber": "SIM card number"
+    },
     "group": {
+      "phones": "Telephony",
       "work": "Workplaces",
       "print": "Printing and scanning",
       "infra": "Infrastructure"
     },
     "tab": {
+      "IP": "IP phones",
+      "MO": "Mobile phones",
+      "BR": "Phone numbers",
       "docs": "Documents",
       "PC": "Computers",
       "MN": "Monitors",
@@ -2561,6 +2578,7 @@
       "deleteChanged": "The device has been changed in the meantime and was not deleted. The list has been refreshed; check it and try again."
     },
     "sug": {
+      "operator": "mts|Yettel|A1|Globaltel",
       "resolution": "1920×1080|1920×1200|2560×1440|3440×1440|3840×2160",
       "printTech": "Laser|Inkjet|Dot matrix|Thermal",
       "color": "Black and white|Color",

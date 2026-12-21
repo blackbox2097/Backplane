@@ -3,7 +3,7 @@
 
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useContext } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2, AlertCircle, CheckCircle, Info, XCircle, AlertTriangle, ChevronUp, ChevronDown, ChevronRight, ChevronsUpDown, Columns3, GripVertical } from 'lucide-react';
+import { Loader2, AlertCircle, CheckCircle, Info, XCircle, AlertTriangle, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Columns3, GripVertical } from 'lucide-react';
 import clsx from 'clsx';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -495,24 +495,48 @@ export function SlideMarker({ id, className = '' }) {
 
 // items: [{ key, label, count? }]; stavka sa count === 0 je bleda. quiet = drugi red (podela unutar izabrane grupe)
 // Na telefonu je to jedan red koji se prevlaci prstom, a izabrana stavka sama dolazi u vidno polje.
+// Kad ne staju, stavke blede ka kraju i tu je strelica -- samo na strani na kojoj ima jos (TABS_EDGE_V1).
 export function Tabs({ items, value, onChange, quiet = false, label }) {
   const box = useRef(null);
+  const [edge, setEdge] = useState({ l: false, r: false });
+  useEffect(() => {
+    const b = box.current;
+    const look = () => {
+      const l = b.scrollLeft > 4, r = b.scrollLeft + b.clientWidth < b.scrollWidth - 4;
+      setEdge(e => (e.l === l && e.r === r ? e : { l, r }));
+    };
+    look();
+    b.addEventListener('scroll', look, { passive: true });
+    const ro = new ResizeObserver(look);
+    [b, ...b.querySelectorAll('button')].forEach(x => ro.observe(x));
+    return () => { b.removeEventListener('scroll', look); ro.disconnect(); };
+  }, [items.map(i => i.key).join()]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const b = box.current, on = b.querySelector('[aria-current]');
     if (on && b.scrollWidth > b.clientWidth) b.scrollTo({ left: on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
   }, [value]);
+  // samo pomoc za prst i mis: tastatura i citac ekrana idu kroz same stavke
+  const arrow = (on, side, Icon, dir) => (
+    <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => box.current.scrollBy({ left: dir * box.current.clientWidth * 0.6, behavior: 'smooth' })}
+      className={`absolute inset-y-0 z-10 w-8 flex items-center text-gray-300 transition-opacity duration-200 ${side} ${on ? '' : 'opacity-0 pointer-events-none'}`}><Icon size={16} /></button>
+  );
   return (
-    <div ref={box} role="group" aria-label={label} className={`relative isolate inline-flex flex-wrap max-sm:flex-nowrap max-w-full max-sm:overflow-x-auto no-scrollbar gap-0.5 rounded-xl ${quiet ? '' : 'p-1 border border-gray-800 bg-gray-900/60'}`}>
-      <SlideMarker className={`rounded-lg ${quiet ? 'bg-brand-600/20 border border-brand-500/40' : 'bg-brand-600'}`} />
-      {items.map(({ key, label: text, count }) => {
-        const on = key === value;
-        return (
-          <button key={key} type="button" data-tab={key} aria-current={on ? 'true' : undefined} onClick={() => onChange(key)}
-            className={`flex-shrink-0 whitespace-nowrap px-3 py-1.5 max-sm:py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${on ? (quiet ? 'text-brand-300' : 'text-white') : count === 0 ? 'text-gray-600 hover:text-gray-300' : 'text-gray-400 hover:text-gray-100'}`}>
-            {text}{count > 0 && <span className={`ml-1.5 text-xs font-normal ${on ? 'opacity-80' : 'text-gray-500'}`}>{count}</span>}
-          </button>
-        );
-      })}
+    <div className={`relative inline-flex max-w-full rounded-xl ${quiet ? '' : 'border border-gray-800 bg-gray-900/60'}`}>
+      <div ref={box} role="group" aria-label={label} style={{ '--fl': edge.l ? '56px' : '0px', '--fr': edge.r ? '56px' : '0px' }}
+        className={`tabs-fade relative isolate flex flex-wrap max-sm:flex-nowrap min-w-0 max-sm:overflow-x-auto no-scrollbar gap-0.5 ${quiet ? '' : 'p-1'}`}>
+        <SlideMarker className={`rounded-lg ${quiet ? 'bg-brand-600/20 border border-brand-500/40' : 'bg-brand-600'}`} />
+        {items.map(({ key, label: text, count }) => {
+          const on = key === value;
+          return (
+            <button key={key} type="button" data-tab={key} aria-current={on ? 'true' : undefined} onClick={() => onChange(key)}
+              className={`flex-shrink-0 whitespace-nowrap px-3 py-1.5 max-sm:py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${on ? (quiet ? 'text-brand-300' : 'text-white') : count === 0 ? 'text-gray-600 hover:text-gray-300' : 'text-gray-400 hover:text-gray-100'}`}>
+              {text}{count > 0 && <span className={`ml-1.5 text-xs font-normal ${on ? 'opacity-80' : 'text-gray-500'}`}>{count}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {arrow(edge.l, 'left-0 justify-start pl-1', ChevronLeft, -1)}
+      {arrow(edge.r, 'right-0 justify-end pr-1', ChevronRight, 1)}
     </div>
   );
 }

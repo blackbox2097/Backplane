@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { ModalFooter, Alert, Select, Spinner } from '../../components/ui';
 import PurchaseStep, { Steps } from './PurchaseStep';
-import { DATES, KINDS, SPECS, SPEC_FIELDS, STATUSES, SUGGEST } from '../../utils/inventoryKinds';
+import { DATES, KINDS, SPECS, SPEC_FIELDS, STATUSES, SUGGEST, fieldKey, unique } from '../../utils/inventoryKinds';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const EMPTY = { assetId: '', kind: 'LT', status: 'free', holder: '', holderKind: 'person', location: '', department: '', manufacturer: '',
@@ -21,7 +21,7 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
   const [f, setF] = useState(() => {
     const d = device ? fromDevice(device) : { ...EMPTY, kind };
     // kopija: ista konfiguracija, nov ID, bez serijskog broja i korisnika
-    return isEdit ? d : { ...d, assetId: '', serialNumber: '', holder: '', holderKind: 'person', status: 'free', enteredOn: today() };
+    return isEdit ? d : { ...d, ...unique(d.kind), holder: '', holderKind: 'person', status: 'free', enteredOn: today() };
   });
   const [autoId, setAutoId] = useState(!isEdit);   // predlozen ID prati vrstu i datum dok ga korisnik ne promeni
   const [step, setStep] = useState(1);              // INVENTORY_WIZARD_V1: 1 = podaci, 2 = nabavka (samo nov uredjaj)
@@ -95,13 +95,13 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
   // sledeci komad istog uredjaja: ostaje sve osim ID-a, serijskog broja i korisnika
   const next = (purchaseId) => {
     setAdded(f.assetId || f.model); buy.current = purchaseId ? { mode: 'existing', id: purchaseId } : {};
-    setF(p => ({ ...p, assetId: '', serialNumber: '', holder: '', holderKind: 'person', status: 'free' }));
+    setF(p => ({ ...p, ...unique(p.kind), holder: '', holderKind: 'person', status: 'free' }));
     setAutoId(true); setRound(n => n + 1); setStep(1); reload();
   };
 
   const input = (k, props = {}) => (
     <div>
-      <label className="label">{t(`inventory.f.${k}`)}</label>
+      <label className="label">{t(fieldKey(f.kind, k))}</label>
       <input className="input" value={f[k]} maxLength={200} onChange={e => set(k, e.target.value)} {...props} />
     </div>
   );
@@ -134,7 +134,7 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
       {conflict && <Alert type="warning" message={<>
         {conflict.length > 0 && <><div>{t('inventory.conflict.changed')}</div>
           <ul className="list-disc ml-5 my-1">{conflict.map(c => (
-            <li key={c.field}>{t(`inventory.f.${c.field}`)}: {show(c.field, c.old)} → <b>{show(c.field, c.now)}</b>{c.both && ` (${t('inventory.conflict.both')})`}</li>
+            <li key={c.field}>{t(fieldKey(f.kind, c.field))}: {show(c.field, c.old)} → <b>{show(c.field, c.now)}</b>{c.both && ` (${t('inventory.conflict.both')})`}</li>
           ))}</ul></>}
         <div>{t('inventory.conflict.kept')}</div>
       </>} />}
@@ -151,7 +151,10 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
             {input('enteredOn', { type: 'date' })}
           </div>
           {input('assetId', { onChange: e => { setAutoId(false); set('assetId', e.target.value); } })}
-          <div className="grid grid-cols-2 gap-3">{input('manufacturer')}{input('model')}</div>
+          {f.kind === 'BR' ? <div className="grid grid-cols-2 gap-3">
+            {input('model', { type: 'tel', placeholder: '064 123 4567' })}
+            <div>{input('manufacturer', { list: 'inv-operator', autoComplete: 'off' })}<datalist id="inv-operator">{t('inventory.sug.operator').split('|').map(x => <option key={x} value={x} />)}</datalist></div>
+          </div> : <div className="grid grid-cols-2 gap-3">{input('manufacturer')}{input('model')}</div>}
           {input('serialNumber')}
           <div className="grid grid-cols-2 gap-3">{SPECS[f.kind].map(spec)}</div>
         </div>

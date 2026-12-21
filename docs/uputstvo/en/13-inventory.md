@@ -7,7 +7,7 @@ the inventory** permission.
 
 Every type has its own tab, with the number of devices that are not retired. The tabs are in two rows: the group on top, and the types in it
 below. **Workplaces** are computers and monitors, **Printing and scanning** printers, scanners and multifunction devices, and
-**Infrastructure** servers, network devices, NAS and UPS. A group remembers the last type you opened, and types without devices are dimmed.
+**Infrastructure** servers, network devices, NAS and UPS. **Telephony** are IP phones, mobile phones and phone numbers. A group remembers the last type you opened, and types without devices are dimmed.
 
 On a phone, devices are shown as cards: tap one to open its details and buttons. Swipe the tabs sideways; filters, import and export are behind
 the **Filters** button, and the round button at the bottom right adds a new entry.
@@ -23,6 +23,12 @@ the **Filters** button, and the round button at the bottom right adds a new entr
 | **UPS** | `UP` | power, battery type, battery replacement date |
 | **NAS** | `NS` | drive bays, disks |
 | **Network devices** (switch, router, firewall, access point, other) | `SW`, `RT`, `FW`, `AP`, `NT` | none, only the common ones |
+| **IP phones** | `IP` | extension |
+| **Mobile phones** | `MO` | IMEI |
+| **Phone numbers** | `BR` | number, operator, SIM card number, plan, contract until |
+
+A phone number is assigned like a device: it has a history and can go on a handover together with the phone. The number is required; when the
+phone is replaced, the number stays with the same person. "Contract until" is only information and sends no warnings.
 
 Common values are suggested for the resolution, technology, color, paper size and scanner type, but you can enter
 anything. If a device was entered in the wrong tab, change its **Type** in the form. Fields the new type does not have
