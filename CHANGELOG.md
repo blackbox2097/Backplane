@@ -9,46 +9,51 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
-### Interfejs
-- **Inventar na telefonu**: kartice umesto tabele, tabovi koji se prevlače (sa strelicama kad ih ima još), filteri iza jednog dugmeta i krupnija dugmad. <!-- PHONE_V1 -->
-- Marker aktivne stavke klizi sa jedne stavke na drugu, u meniju i u tabovima inventara. <!-- SLIDE_MARKER_V1 -->
+## [1.1.0] — 2026-12-21
+
+Nov modul Inventar, ITventar (isti inventar kao zasebna aplikacija za klijente) i prikaz inventara na telefonu.
+Nadogradnja sa 1.0.5: `git pull`, pa `sudo bash install.sh` (baza se dopunjuje sama).
 
 ### Inventar (nov modul)
-- **Telefonija**: IP telefoni, mobilni telefoni i brojevi telefona, sa zaduženjem, istorijom, reversom i Excelom. <!-- INVENTORY_PHONES_V1 -->
-- **Tabovi u dva reda**: gore grupe (Radna mesta, Štampa i skeniranje, Infrastruktura, Rezervni delovi, Licence, Nabavke, Dokumenti), a ispod
-  vrste opreme u izabranoj grupi. <!-- INVENTORY_GROUPS_V1 -->
-- **Infrastruktura → Inventar**: računari po tenantu, sa korisnikom (osoba ili mesto), lokacijom, odeljenjem,
-  konfiguracijom i statusom (Zadužen, Slobodan, Na servisu, Otpisan). ID se predlaže sam, a istorija zaduženja se
-  čuva trajno. Nova dozvola **Upravljanje inventarom**. <!-- INVENTORY_V1 -->
-- **ITventar za klijente**: pravljenje i održavanje klijenata na ITventar serveru, a inventar povezanog tenanta radi direktno nad
-  ITventarom tog klijenta. <!-- ITVENTAR_HOST_V1 -->
-- **Nabavke**: račun u PDF-u se čuva jednom, a na njega se vezuju uređaji, licence i rezervni delovi.
-  Nov unos ide u dva koraka (podaci, pa nabavka), a korak nabavke traži izbor, makar i „Bez računa“. <!-- INVENTORY_WIZARD_V1, INVENTORY_PURCHASES_V1 -->
-- **Licence za softver**: broj mesta, dodela uređaju ili osobi, dobavljač, datumi, automatsko obnavljanje
-  (mesečno ili godišnje) i šifrovan ključ. <!-- INVENTORY_LICENSES_V1 -->
-- **Rezervni delovi** po količini: ulaz, izlaz (sa uređajem u koji je deo ugrađen) i popis, uz neobavezan minimum za
-  upozorenje. <!-- INVENTORY_PARTS_V1 -->
-- **I ostala oprema**: serveri, monitori, štampači, skeneri, multifunkcijski štampači, UPS, NAS i mrežni uređaji, svaka vrsta u svom tabu i sa
-  svojim poljima, i kao poseban list u Excelu. Svaka firma može da ima svoje oznake u ID-u. <!-- INVENTORY_KINDS_V1 -->
-- **ITventar se ažurira iz Server Managera**: nova verzija stiže uz svaki update, a jedan klik je šalje na ITventar server i
-  nadograđuje klijente. <!-- ITVENTAR_PUSH_V1 -->
-- **ITventar: prijava u dva koraka** i blokada posle pogrešnih pokušaja. Nova lozinka administratora poništava i drugi korak. <!-- LOGIN_MFA_V1 -->
-- **Prenos postojećeg inventara u ITventar** pri povezivanju: sve, sa istorijom, ključevima licenci i računima. Stara kopija ostaje u
-  Server Manageru dok se ne obriše. <!-- INVENTORY_TRANSFER_V1 -->
-- **Backup ITventar klijenata u Server Manageru** (Admin → Backup): svake noći i na dugme, vraćanje jednim klikom, i na nov ITventar server,
-  i mejl kad noćni backup ne uspe. Traži ITventar 0.9.1, koji se jednom instalira ručno. Klijent u svojoj aplikaciji više
-  nema backup (ITventar 0.11.0). <!-- ITVENTAR_BACKUP_V1, ITVENTAR_NOBACKUP_V1 -->
-- **Više firmi po klijentu**: povezan tenant vidi sve firme klijenta, i nove, sa prikazom „Sve firme“ i **prenosom** uređaja, delova i licenci iz
-  firme u firmu. <!-- INVENTORY_FIRMS_V1 -->
-- **Brisanje ITventar klijenta** umesto arhiviranja: uz upis imena i poslednji backup u Server Manageru. <!-- ITVENTAR_DELETE_V1 -->
-- **Excel za ceo inventar**: izvoz otvorenog taba ili svega u jednom fajlu, uvoz rezervnih delova (promenjena količina se upisuje
-  kao popis), a licence sa ključevima samo superadmin, uz lozinku. Delovi imaju i filter po kategoriji. <!-- INVENTORY_EXCEL_V2 -->
+- **Infrastruktura → Inventar**: oprema po tenantu, sa korisnikom (osoba ili mesto), lokacijom, odeljenjem i
+  statusom (Zadužen, Slobodan, Na servisu, Otpisan). ID se predlaže sam, a istorija zaduženja se čuva trajno.
+  Nova dozvola **Upravljanje inventarom**. <!-- INVENTORY_V1 -->
+- **Vrste opreme**: računari, monitori, štampači, skeneri, multifunkcijski uređaji, serveri, mrežni uređaji, NAS, UPS,
+  IP i mobilni telefoni, svaka sa svojim poljima. Svaka firma može da ima svoje oznake u ID-u.
+  <!-- INVENTORY_KINDS_V1, INVENTORY_NET_V1, INVENTORY_PHONES_V1 -->
+- **Brojevi telefona**: operater, SIM kartica, tarifa i trajanje ugovora, sa zaduženjem i istorijom kao kod uređaja. <!-- INVENTORY_PHONES_V1 -->
+- **Tabovi u dva reda**: gore grupe (Radna mesta, Štampa i skeniranje, Infrastruktura, Telefonija, Rezervni delovi,
+  Licence, Nabavke, Dokumenti), a ispod vrste opreme u izabranoj grupi. <!-- INVENTORY_GROUPS_V1 -->
 - **Revers i razduženje** u PDF-u, sa logom i adresom firme, za jedan ili više uređaja. Izdavanje samo menja
   zaduženje; dokument može da se poništi. <!-- INVENTORY_DOCS_V1 -->
+- **Rezervni delovi** po količini: ulaz, izlaz (sa uređajem u koji je deo ugrađen) i popis, uz neobavezan minimum za
+  upozorenje. <!-- INVENTORY_PARTS_V1 -->
+- **Licence za softver**: broj mesta, dodela uređaju ili osobi, dobavljač, datumi, automatsko obnavljanje
+  (mesečno ili godišnje) i šifrovan ključ. <!-- INVENTORY_LICENSES_V1, LICENSE_RENEWAL_V1 -->
+- **Nabavke**: račun u PDF-u se čuva jednom, a na njega se vezuju uređaji, licence i rezervni delovi.
+  Nov unos ide u dva koraka (podaci, pa nabavka), a korak nabavke traži izbor, makar i „Bez računa“. <!-- INVENTORY_WIZARD_V1, INVENTORY_PURCHASES_V1 -->
+- **Excel**: izvoz otvorenog taba ili celog inventara u jednom fajlu, sa padajućim listama, koji može da se izmeni i
+  uveze nazad; prazna tabela za popunjavanje. Uvoz prvo prikazuje pregled izmena i spornih redova. Licence sa ključevima
+  izvozi samo superadmin, uz lozinku. <!-- INVENTORY_EXCEL_V2 -->
 - Kad dvoje ljudi menja isti uređaj, drugi dobija obaveštenje šta je promenjeno, umesto da prepiše prvog.
   Lista se osvežava uživo. <!-- INVENTORY_REV_V1, INVENTORY_LIVE_V1 -->
-- **Excel**: izvoz sa padajućim listama koji može da se izmeni i uveze nazad, prazna tabela za popunjavanje i
-  uvoz starog popisa. Uvoz prvo prikazuje pregled izmena i spornih redova.
+- **Na telefonu**: kartice umesto tabele, tabovi koji se prevlače, filteri iza jednog dugmeta i krupnija dugmad. <!-- PHONE_V1, TABS_EDGE_V1 -->
+
+### ITventar (inventar za klijente)
+- Inventar kao samostalna aplikacija, folder `itventar/`: svaki klijent ima svoj Docker kontejner i bazu na ITventar
+  serveru (vidi `itventar/README.md` i `itventar/CHANGELOG.md`).
+- **Admin → ITventar**: pravljenje, gašenje i brisanje klijenata iz Server Managera. Inventar povezanog tenanta
+  radi direktno nad ITventarom tog klijenta. <!-- ITVENTAR_HOST_V1, ITVENTAR_DELETE_V1 -->
+- **Prenos postojećeg inventara** pri povezivanju: sve, sa istorijom, ključevima licenci i računima. Stara kopija ostaje u
+  Server Manageru dok se ne obriše. <!-- INVENTORY_TRANSFER_V1 -->
+- **Više firmi po klijentu**: prikaz „Sve firme“ i prenos uređaja, delova i licenci iz firme u firmu. <!-- INVENTORY_FIRMS_V1 -->
+- **Ažuriranje jednim klikom**: nova verzija stiže uz svaki update Server Managera. <!-- ITVENTAR_PUSH_V1 -->
+- **Backup klijenata** (Admin → Backup): svake noći i na dugme, vraćanje jednim klikom, i mejl kad noćni backup ne
+  uspe. <!-- ITVENTAR_BACKUP_V1, ITVENTAR_NOBACKUP_V1 -->
+- **Prijava u dva koraka** i blokada posle pogrešnih pokušaja. <!-- LOGIN_MFA_V1 -->
+
+### Interfejs
+- Marker aktivne stavke klizi sa jedne stavke na drugu, u meniju i u tabovima inventara. <!-- SLIDE_MARKER_V1 -->
 
 ### Ispravke
 - **Logovi:** „Učitaj više“ je ponavljao iste redove umesto da učita starije, a pretraga u Logovima svih tenanata nije
@@ -63,10 +68,6 @@ napraviti git tag `vX.Y.Z`.
   supported on the object“). Ako host odbije restart, VM-ovi koji su pre toga ugašeni ponovo se uključuju. <!-- ESXI_PRIV_V1 -->
 - **Operateri:** forma za izmenu je dozvole za skripte, servere, SSH ključeve i mrežne uređaje prikazivala kao
   isključene, pa ih je čuvanje brisalo (greška od prevoda, i u 1.0.5). <!-- PERM_FORM_FIX -->
-
-### ITventar
-- Nov folder `itventar/`: inventar kao samostalna aplikacija za klijente (vidi `itventar/README.md`). Poruke i tabele
-  inventara su zato izdvojene; u Server Manageru se ništa ne menja u radu.
 
 ## [1.0.5] — 2026-12-16
 
