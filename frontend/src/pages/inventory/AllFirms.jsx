@@ -8,7 +8,7 @@ import { specList } from '../../utils/inventoryKinds';
 
 const DASH = <span className="text-gray-600">—</span>;
 
-export default function AllFirms({ firms, baseOf, statusColor, Holder, onOpen, onClose }) {
+export default function AllFirms({ firms, baseOf, statusColor, Holder, cardHead, onOpen, onClose }) {
   const { t } = useTranslation();
   const phone = usePhone();      // bez autoFocus: tastatura bi prekrila listu
   const [data, setData] = useState(null);
@@ -61,7 +61,7 @@ export default function AllFirms({ firms, baseOf, statusColor, Holder, onOpen, o
       {!data ? <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>
         : rows.length === 0 ? <Empty icon={Boxes} title={t('inventory.noMatch')} />
           : <div className="card p-0 overflow-hidden"><Table resizeKey="inventory-all" columns={columns} rows={rows}
-            card={d => ({ title: [d.manufacturer, d.model].filter(Boolean).join(' ') || t(`inventory.kind.${d.kind}`), sub: [d.firm, d.assetId, t(`inventory.kind.${d.kind}`)].filter(Boolean).join(' · '), meta: d.holder && <Holder name={d.holder} kind={d.holderKind} />, badge: <Badge color={statusColor[d.status]}>{t(`inventory.status.${d.status}`)}</Badge>, shown: [] })}
+            card={d => ({ ...cardHead(d, t, d.firm, t(`inventory.kind.${d.kind}`)), meta: d.holder && <Holder name={d.holder} kind={d.holderKind} />, badge: <Badge color={statusColor[d.status]}>{t(`inventory.status.${d.status}`)}</Badge>, shown: [] })}
             onRowClick={d => onOpen(d.firmId, d)} /></div>}
     </div>
   );

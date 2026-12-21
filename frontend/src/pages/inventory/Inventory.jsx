@@ -27,6 +27,13 @@ export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow'
 const GONE = ['retired', 'moved'];      // ne broje se i podrazumevano se ne vide
 const DASH = <span className="text-gray-600">—</span>;
 
+// Kartica na telefonu: ID je glavni (isti je na nalepnici), ispod je sta je to. Bez ID-a glavni je model.
+export function cardHead(d, t, ...more) {
+  const name = (d.kind === 'BR' ? [d.model, d.manufacturer].filter(Boolean).join(' · ') : [d.manufacturer, d.model].filter(Boolean).join(' ')) || t(`inventory.kind.${d.kind}`);
+  const rest = more.filter(x => x && x !== name).join(' · ');
+  return { title: d.assetId || name, sub: <>{d.assetId && <span className="block text-sm text-gray-300">{name}</span>}{rest}</> };
+}
+
 export function Holder({ name, kind }) {
   if (!name) return DASH;
   const Icon = kind === 'place' ? MapPin : User;
@@ -352,7 +359,7 @@ export default function Inventory() {
   const heading = <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}{remote && <span className="ml-2 badge-blue align-middle" title={t('inventory.remoteTitle', { host: remote })}>ITventar</span>}</h1>;
 
   if (allFirms && myFirms.length > 1) return (
-    <AllFirms firms={myFirms} baseOf={baseOf} statusColor={STATUS_COLOR} Holder={Holder} onClose={() => setAllFirms(false)}
+    <AllFirms firms={myFirms} baseOf={baseOf} statusColor={STATUS_COLOR} Holder={Holder} cardHead={cardHead} onClose={() => setAllFirms(false)}
       onOpen={(id, d) => { setAllFirms(false); openFirm(id); setTab(catOf(d.kind)); setKind(''); setStatus(GONE.includes(d.status) ? '' : 'active'); setQuery(d.assetId || d.serialNumber || [d.manufacturer, d.model].filter(Boolean).join(' ')); }} />
   );
   return (
@@ -425,7 +432,7 @@ export default function Inventory() {
       ) : (
         <div key={tab} className="card p-0 overflow-hidden">{/* key: nova lista = nova kartica, pa izranja */}
           <Table resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows}
-            card={d => ({ title: (isNumber ? d.model : [d.manufacturer, d.model].filter(Boolean).join(' ')) || t(`inventory.kind.${d.kind}`), sub: [isNumber && d.manufacturer, d.assetId, manyKinds(tab) && t(`inventory.kind.${d.kind}`)].filter(Boolean).join(' · '),
+            card={d => ({ ...cardHead(d, t, manyKinds(tab) && t(`inventory.kind.${d.kind}`)),
               meta: (d.holder || d.location) && <>{d.holder && <Holder name={d.holder} kind={d.holderKind} />}{(d.location || d.department) && <span className="text-gray-500">{[d.location, d.department].filter(Boolean).join(' · ')}</span>}</>,
               badge: <Badge color={STATUS_COLOR[d.status]}>{t(`inventory.status.${d.status}`)}</Badge>, shown: ['assetId', 'holder', 'status', 'location', 'model'] })}
             renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} onMove={targets.length > 0 ? device => setMoving({ device }) : null} />} />
