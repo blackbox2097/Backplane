@@ -5,7 +5,12 @@ the inventory** permission.
 
 ## Equipment types
 
-Every type has its own tab, with the number of devices that are not retired:
+Every type has its own tab, with the number of devices that are not retired. The tabs are in two rows: the group on top, and the types in it
+below. **Workplaces** are computers and monitors, **Printing and scanning** printers, scanners and multifunction devices, and
+**Infrastructure** servers, network devices, NAS and UPS. A group remembers the last type you opened, and types without devices are dimmed.
+
+On a phone, devices are shown as cards: tap one to open its details and buttons. Swipe the tabs sideways; filters, import and export are behind
+the **Filters** button, and the round button at the bottom right adds a new entry.
 
 | Tab | Code in the ID | Specific fields |
 |---|---|---|

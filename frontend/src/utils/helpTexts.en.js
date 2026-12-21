@@ -38,7 +38,7 @@ export const HELP_EN = {
     title: 'How does the inventory work?',
     items: [
       'An **assigned** device has a person or a place (weighbridge, gatehouse, laboratory…). **Free** and **Retired** devices have no user, and earlier assignments stay in the history — click the row.',
-      'Every equipment type has its own **tab**. Filters and the search apply to all tabs, and one handover can cover different types (e.g. a laptop and a monitor).',
+      'Every equipment type has its own **tab**, and the tabs are grouped: choose a group on top and a type below. Filters and the search apply to all tabs, and one handover can cover different types (e.g. a laptop and a monitor).',
       'The **ID** is suggested automatically: entry date, type code (e.g. LT, MN) and the next number for that day. You can enter another one, and the codes are changed in the **Lists**.',
       '**Spare parts** are tracked by quantity. In, out and stock count change the quantity, and for out you can choose the device the part was installed in. There is a warning only if you enter a minimum.',
       '**Licenses** are records only, without expiry warnings. One assignment (a device, a person or both) takes one seat. The key is encrypted, only those who can edit the inventory see it, and every view is logged.',

@@ -1,5 +1,16 @@
 # Promene — ITventar
 
+## [0.13.0]
+
+- Inventar na telefonu: kartice umesto široke tabele, tabovi u jednom redu koji se prevlači, filteri i ređe radnje iza jednog dugmeta, okruglo
+  dugme za dodavanje i krupnija dugmad i polja. Na računaru je sve isto.
+
+## [0.12.0]
+
+- Inventar: tabovi su grupisani (Radna mesta, Štampa i skeniranje, Infrastruktura), a vrste opreme su u drugom redu. Grupa pamti poslednju
+  otvorenu vrstu, a prazne vrste su blede.
+- Lista izranja pri svakoj promeni taba, a marker klizi sa stavke na stavku, u tabovima i u meniju.
+
 ## [0.11.0]
 
 - Nema više strane Backup ni noćnog backup-a u aplikaciji: backup i vraćanje rade se iz Server Managera. Raniji fajlovi aplikacije brišu se

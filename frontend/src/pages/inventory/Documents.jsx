@@ -46,7 +46,8 @@ export default function Documents({ base, rows, all, canManage, reload, fmtDay, 
     <>
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
       {rows.length === 0 ? <Empty icon={FileText} title={t(all ? 'inventory.noMatch' : 'inventory.doc.empty')} subtitle={!all && canManage ? t('inventory.doc.emptySub') : null} /> : (
-        <div className="card p-0 overflow-hidden"><Table resizeKey="inventory-docs" columns={columns} rows={rows} /></div>
+        <div className="card p-0 overflow-hidden"><Table resizeKey="inventory-docs" columns={columns} rows={rows}
+          card={d => ({ title: <span className={d.voidedAt ? 'line-through text-gray-500' : ''}>{d.number}</span>, sub: fmtDay(d.docDate), meta: <Holder name={d.holder} kind={d.holderKind} />, badge: columns[1].render(d), shown: ['number', 'kind', 'docDate', 'holder'] })} /></div>
       )}
       <ConfirmDialog open={!!ask} danger title={t('inventory.doc.voidTitle')} message={t('inventory.doc.voidMsg', { number: ask?.number })} onConfirm={doVoid} onCancel={() => setAsk(null)} />
     </>

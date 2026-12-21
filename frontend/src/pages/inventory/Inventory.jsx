@@ -1,11 +1,11 @@
 // src/pages/inventory/Inventory.jsx -- INVENTORY_V1 (16.12.2026): inventar opreme po tenantu; INVENTORY_KINDS_V1: tab po vrsti
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { ArrowRightLeft, Plus, Search, Boxes, Layers, Pencil, Trash2, Copy, Upload, ListTree, User, MapPin, FileText, Building2, Undo2 } from 'lucide-react';
+import { ArrowRightLeft, Plus, Search, Boxes, Layers, Pencil, Trash2, Copy, Upload, ListTree, User, MapPin, FileText, Building2, SlidersHorizontal, Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
-import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table, Tabs, usePhone } from '../../components/ui';
 import HelpBox from '../../components/HelpBox';
 import DeviceForm from './DeviceForm';
 import RefsModal from './RefsModal';
@@ -21,7 +21,7 @@ import MoveModal, { canMove } from './MoveModal';   // INVENTORY_FIRMS_V1
 import AllFirms from './AllFirms';
 import { openPdf, openUrl } from './documents';
 import { buildWorkbook } from '../../utils/inventoryXlsx';
-import { CATS, DATES, SPECS, STATUSES, catOf, fmtDay, manyKinds, specList } from '../../utils/inventoryKinds';
+import { CATS, DATES, GROUPS, SPECS, STATUSES, catOf, fmtDay, groupOf, manyKinds, specList } from '../../utils/inventoryKinds';
 
 export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow', retired: 'gray', moved: 'gray' };
 const GONE = ['retired', 'moved'];      // ne broje se i podrazumevano se ne vide
@@ -117,6 +117,8 @@ export default function Inventory() {
   const [form, setForm] = useState(null);       // null | { device?, copy? }
   const [modal, setModal] = useState(null);     // null | 'refs' | 'import'
   const [delConfirm, setDelConfirm] = useState(null);
+  const phone = usePhone();
+  const [sheet, setSheet] = useState(false);   // telefon: prozor sa filterima i redjim radnjama
   const [tab, setTab] = useState('PC');    // kategorija iz CATS, 'parts', 'licenses', 'purchases' ili 'docs'
   const [docs, setDocs] = useState([]);
   const [parts, setParts] = useState([]);
@@ -166,6 +168,15 @@ export default function Inventory() {
     return () => clearInterval(timer);
   }, [remote, load]);
 
+  // INVENTORY_GROUPS_V1: grupa pamti poslednju otvorenu vrstu; drugi red ostaje iscrtan dok se skuplja
+  const group = groupOf(tab), lastTab = useRef({}), lastGroup = useRef(group);
+  const inGroup = GROUPS.find(([g]) => g === group)?.[1];
+  if (inGroup) { lastTab.current[group] = tab; lastGroup.current = group; }
+  const subTabs = GROUPS.find(([g]) => g === lastGroup.current)?.[1] || [];
+  const openGroup = (g) => {
+    const cats = GROUPS.find(([x]) => x === g)?.[1];
+    if (g !== group) setTab(cats ? lastTab.current[g] || cats.find(c => tabCount(c)) || cats[0] : g);
+  };
   const cat = CATS.find(([c]) => c === tab);            // undefined = delovi, licence, nabavke ili dokumenti
   // filteri vaze za sve tabove; filter vrste samo za tab kome ta vrsta pripada (racunari, mrezni uredjaji)
   const shown = useMemo(() => {
@@ -282,76 +293,117 @@ export default function Inventory() {
 
   const tabRows = { parts: partRows, licenses: licRows, purchases: buyRows, docs: docRows }[tab] || rows;
   const isAdmin = ['superadmin', 'admin'].includes(user?.role);   // superadmin u Server Manageru, administrator u ITventaru
-  const exportMenu = <ExportMenu base={base} tabName={t(`inventory.tab.${tab}`)} tabCount={tabRows.length} fillable={cat ? !inTab.length : tab === 'parts' && !parts.length} onExport={exportXlsx} onError={setError}
+  const exportMenu = (wide) => <ExportMenu wide={wide} base={base} tabName={t(`inventory.tab.${tab}`)} tabCount={tabRows.length} fillable={cat ? !inTab.length : tab === 'parts' && !parts.length} onExport={exportXlsx} onError={setError}
     total={devices.length + parts.length + licenses.length + purchases.length + docs.length} licenses={tab === 'licenses' && isAdmin && licRows.some(l => l.hasKey) ? licRows : null} />;
+
+  const firmControls = <>
+    {myFirms.length > 1 && <>
+      {!multiFirm && <Select className="input py-1.5 text-sm w-48 glass" title={t('inventory.firm.one')} value={firmNow} onChange={e => openFirm(e.target.value)}>
+        {myFirms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+      </Select>}
+      <button className="btn-secondary" onClick={() => { setSheet(false); setAllFirms(true); }}><Layers size={15} /> {t('inventory.firm.all')}</button>
+    </>}
+  </>;
+  const filters = <>
+    {cat && <>
+    <Select className="input py-1.5 text-sm w-40 glass" value={status} onChange={e => setStatus(e.target.value)}>
+      <option value="active">{t('inventory.filter.active')}</option>
+      {[...STATUSES, ...(devices.some(d => d.status === 'moved') ? ['moved'] : [])].map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
+      <option value="">{t('inventory.filter.allStatuses')}</option>
+    </Select>
+    {manyKinds(tab) && <Select className="input py-1.5 text-sm w-36 glass" value={cat[1].includes(kind) ? kind : ''} onChange={e => setKind(e.target.value)}>
+      <option value="">{t('inventory.filter.allKinds')}</option>
+      {cat[1].map(k => <option key={k} value={k}>{t(`inventory.kind.${k}`)}</option>)}
+    </Select>}
+    </>}
+    {tab === 'parts' && <Select className="input py-1.5 text-sm w-40 glass" value={category} onChange={e => setCategory(e.target.value)}>
+      <option value="">{t('inventory.filter.allCategories')}</option>
+      {categories.map(c => <option key={c} value={c}>{c}</option>)}
+    </Select>}
+    {tab === 'parts' && <button className={lowOnly ? 'btn-primary' : 'btn-secondary'} disabled={!nLow && !lowOnly} title={t('inventory.part.minHint')} onClick={() => setLowOnly(v => !v)}>{t('inventory.part.lowOnly')}</button>}
+    {(cat || tab === 'licenses') && <button className={noBuy ? 'btn-primary' : 'btn-secondary'} title={t('inventory.filter.noBuyTitle')} onClick={() => setNoBuy(v => !v)}>{t('inventory.filter.noBuy')}</button>}
+    {(cat || tab === 'parts') && <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
+      <option value="">{t('inventory.filter.allLocations')}</option>
+      {refs.filter(r => r.kind === 'location').map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
+    </Select>}
+  </>;
+  const searchBox = (
+    <div className="relative flex-1 sm:flex-none">
+      <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+      <input className="input pl-8 py-1.5 text-sm sm:w-48 max-sm:h-11 glass" placeholder={t('common.search')} title={t('inventory.searchTitle')}
+        value={query} onChange={e => setQuery(e.target.value)} />
+    </div>
+  );
+  // PHONE_V1: na telefonu su filteri i redje radnje u prozoru, a dodavanje je okruglo dugme
+  const hasFilters = !!cat || ['parts', 'licenses'].includes(tab);
+  const nFilters = (cat ? (status !== 'active') + !!(kind && catOf(kind) === tab) : 0) + (tab === 'parts' ? !!category + lowOnly : 0) + (cat || tab === 'parts' ? !!location : 0) + (cat || tab === 'licenses' ? noBuy : 0);
+  const clearFilters = () => { setStatus('active'); setKind(''); setCategory(''); setLowOnly(false); setLocation(''); setNoBuy(false); };
+  const addNew = !canManage ? null : cat ? () => setForm({}) : { parts: () => setPartForm({}), licenses: () => setLicForm({}), purchases: () => setBuyForm({}) }[tab];
+  const go = (fn) => () => { setSheet(false); fn(); };
+  const sheetItem = (Icon, label, fn) => <button className="btn-secondary" onClick={go(fn)}><Icon size={15} /> {label}</button>;
+  const count = (
+    <p className="text-sm text-gray-500">
+      {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : tab === 'licenses' ? t('inventory.lic.count', { count: licenses.length }) : tab === 'purchases' ? t('inventory.buy.count', { count: purchases.length }) + (buySize ? ` · ${t('inventory.buy.size', { size: fmtSize(buySize) })}` : '') : !cat ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
+      {cat && inTab.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })} · ${t('inventory.countRetired', { count: counts.retired })}`}
+    </p>
+  );
+  const heading = <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}{remote && <span className="ml-2 badge-blue align-middle" title={t('inventory.remoteTitle', { host: remote })}>ITventar</span>}</h1>;
 
   if (allFirms && myFirms.length > 1) return (
     <AllFirms firms={myFirms} baseOf={baseOf} statusColor={STATUS_COLOR} Holder={Holder} onClose={() => setAllFirms(false)}
       onOpen={(id, d) => { setAllFirms(false); openFirm(id); setTab(catOf(d.kind)); setKind(''); setStatus(GONE.includes(d.status) ? '' : 'active'); setQuery(d.assetId || d.serialNumber || [d.manufacturer, d.model].filter(Boolean).join(' ')); }} />
   );
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 sticky top-0 z-10 py-2 page-bar">
-        <div>
-          <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}{remote && <span className="ml-2 badge-blue align-middle" title={t('inventory.remoteTitle', { host: remote })}>ITventar</span>}</h1>
-          <p className="text-sm text-gray-500">
-            {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : tab === 'licenses' ? t('inventory.lic.count', { count: licenses.length }) : tab === 'purchases' ? t('inventory.buy.count', { count: purchases.length }) + (buySize ? ` · ${t('inventory.buy.size', { size: fmtSize(buySize) })}` : '') : !cat ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
-            {cat && inTab.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })} · ${t('inventory.countRetired', { count: counts.retired })}`}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {myFirms.length > 1 && <>
-            {!multiFirm && <Select className="input py-1.5 text-sm w-48 glass" title={t('inventory.firm.one')} value={firmNow} onChange={e => openFirm(e.target.value)}>
-              {myFirms.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </Select>}
-            <button className="btn-secondary" onClick={() => setAllFirms(true)}><Layers size={15} /> {t('inventory.firm.all')}</button>
-          </>}
-          {cat && <>
-          <Select className="input py-1.5 text-sm w-40 glass" value={status} onChange={e => setStatus(e.target.value)}>
-            <option value="active">{t('inventory.filter.active')}</option>
-            {[...STATUSES, ...(devices.some(d => d.status === 'moved') ? ['moved'] : [])].map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
-            <option value="">{t('inventory.filter.allStatuses')}</option>
-          </Select>
-          {manyKinds(tab) && <Select className="input py-1.5 text-sm w-36 glass" value={cat[1].includes(kind) ? kind : ''} onChange={e => setKind(e.target.value)}>
-            <option value="">{t('inventory.filter.allKinds')}</option>
-            {cat[1].map(k => <option key={k} value={k}>{t(`inventory.kind.${k}`)}</option>)}
-          </Select>}
-          </>}
-          {tab === 'parts' && <Select className="input py-1.5 text-sm w-40 glass" value={category} onChange={e => setCategory(e.target.value)}>
-            <option value="">{t('inventory.filter.allCategories')}</option>
-            {categories.map(c => <option key={c} value={c}>{c}</option>)}
-          </Select>}
-          {tab === 'parts' && <button className={lowOnly ? 'btn-primary' : 'btn-secondary'} disabled={!nLow && !lowOnly} title={t('inventory.part.minHint')} onClick={() => setLowOnly(v => !v)}>{t('inventory.part.lowOnly')}</button>}
-          {(cat || tab === 'licenses') && <button className={noBuy ? 'btn-primary' : 'btn-secondary'} title={t('inventory.filter.noBuyTitle')} onClick={() => setNoBuy(v => !v)}>{t('inventory.filter.noBuy')}</button>}
-          {(cat || tab === 'parts') && <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
-            <option value="">{t('inventory.filter.allLocations')}</option>
-            {refs.filter(r => r.kind === 'location').map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
-          </Select>}
-          <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
-            <input className="input pl-8 py-1.5 text-sm w-48 glass" placeholder={t('common.search')} title={t('inventory.searchTitle')}
-              value={query} onChange={e => setQuery(e.target.value)} />
+    <div className={`touch space-y-4 ${phone && addNew ? 'pb-20' : ''}`}>
+      {phone ? (
+        <div className="sticky top-0 z-10 pb-3 -mx-4 px-4 space-y-2.5 page-bar">
+          <div>{heading}{count}</div>
+          <div className="flex gap-2">
+            {searchBox}
+            <button className={`${nFilters ? 'btn-primary' : 'btn-secondary glass'} flex-shrink-0`} onClick={() => setSheet(true)}>
+              <SlidersHorizontal size={16} /> {t(hasFilters ? 'inventory.phone.filters' : 'inventory.phone.more')}{nFilters > 0 && ` (${nFilters})`}
+            </button>
           </div>
-          {cat ? <>
-          {moveButton}
-          {refsButton}
-          {exportMenu}
-          {canManage && <>{importButton}{addButton}</>}
-          </> : tab === 'parts' ? <>{refsButton}{exportMenu}{canManage && <>{importButton}{addPart}</>}</> : tab === 'licenses' ? <>{refsButton}{exportMenu}{canManage && addLic}</> : tab === 'purchases' ? <>{exportMenu}{canManage && addBuy}</> : <>{exportMenu}{canManage && <>
-            <button className="btn-secondary" title={t('inventory.company.title')} onClick={() => setModal('company')}><Building2 size={15} /></button>
-            <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
-            <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
-          </>}</>}
+          {tab === 'docs' && canManage && <div className="grid grid-cols-2 gap-2">
+            <button className="btn-secondary justify-center" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.return')}</button>
+            <button className="btn-primary justify-center" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.issue')}</button>
+          </div>}
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-wrap items-center justify-between gap-2 sticky top-0 z-10 py-2 page-bar">
+          <div>
+            {heading}
+            {count}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {firmControls}
+            {filters}
+            {searchBox}
+            {cat ? <>
+            {moveButton}
+            {refsButton}
+            {exportMenu()}
+            {canManage && <>{importButton}{addButton}</>}
+            </> : tab === 'parts' ? <>{refsButton}{exportMenu()}{canManage && <>{importButton}{addPart}</>}</> : tab === 'licenses' ? <>{refsButton}{exportMenu()}{canManage && addLic}</> : tab === 'purchases' ? <>{exportMenu()}{canManage && addBuy}</> : <>{exportMenu()}{canManage && <>
+              <button className="btn-secondary" title={t('inventory.company.title')} onClick={() => setModal('company')}><Building2 size={15} /></button>
+              <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
+              <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
+            </>}</>}
+          </div>
+        </div>
+      )}
 
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
-      <div className="flex flex-wrap gap-1.5">
-        {[...CATS.map(c => c[0]), 'parts', 'licenses', 'purchases', 'docs'].map(k => (
-          <button key={k} onClick={() => setTab(k)} className={k === tab ? 'btn-primary py-1 px-3 text-sm' : 'btn-secondary py-1 px-3 text-sm'}>
-            {t(`inventory.tab.${k}`)}{tabCount(k) > 0 ? ` (${tabCount(k)})` : ''}
-          </button>
-        ))}
+      <div>
+        <Tabs label={t('inventory.title')} value={group} onChange={openGroup} items={[
+          ...GROUPS.map(([g, cats]) => ({ key: g, label: t(`inventory.group.${g}`), count: cats.reduce((n, c) => n + tabCount(c), 0) })),
+          ...['parts', 'licenses', 'purchases', 'docs'].map(k => ({ key: k, label: t(`inventory.tab.${k}`), count: tabCount(k) }))]} />
+        <div className="nav-collapse" data-open={inGroup ? '' : undefined} inert={inGroup ? undefined : ''}>
+          <div className="overflow-hidden">
+            <div className="pt-2"><Tabs key={lastGroup.current} quiet label={t(`inventory.group.${lastGroup.current}`)} value={inGroup ? tab : lastTab.current[lastGroup.current]} onChange={setTab}
+              items={subTabs.map(k => ({ key: k, label: t(`inventory.tab.${k}`), count: tabCount(k) }))} /></div>
+          </div>
+        </div>
       </div>
       <HelpBox topic="inventory" />
 
@@ -364,16 +416,42 @@ export default function Inventory() {
       ) : tab === 'docs' ? (
         <Documents base={base} rows={docRows} all={docs.length} canManage={canManage} reload={load} fmtDay={fmtDay} Holder={Holder} />
       ) : inTab.length === 0 ? (
-        <Empty icon={Boxes} title={t(devices.length ? 'inventory.emptyTab' : 'inventory.emptyTitle')} subtitle={devices.length ? null : t('inventory.emptySubtitle')}
+        <Empty key={tab} icon={Boxes} title={t(devices.length ? 'inventory.emptyTab' : 'inventory.emptyTitle')} subtitle={devices.length ? null : t('inventory.emptySubtitle')}
           action={canManage && <div className="flex gap-2">{importButton}{addButton}</div>} />
       ) : rows.length === 0 ? (
         <Empty icon={Search} title={t('inventory.noMatch')} />
       ) : (
-        <div className="card p-0 overflow-hidden">
-          <Table key={tab} resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows} renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} onMove={targets.length > 0 ? device => setMoving({ device }) : null} />} />
+        <div key={tab} className="card p-0 overflow-hidden">{/* key: nova lista = nova kartica, pa izranja */}
+          <Table resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows}
+            card={d => ({ title: [d.manufacturer, d.model].filter(Boolean).join(' ') || t(`inventory.kind.${d.kind}`), sub: [d.assetId, manyKinds(tab) && t(`inventory.kind.${d.kind}`)].filter(Boolean).join(' · '),
+              meta: (d.holder || d.location) && <>{d.holder && <Holder name={d.holder} kind={d.holderKind} />}{(d.location || d.department) && <span className="text-gray-500">{[d.location, d.department].filter(Boolean).join(' · ')}</span>}</>,
+              badge: <Badge color={STATUS_COLOR[d.status]}>{t(`inventory.status.${d.status}`)}</Badge>, shown: ['assetId', 'holder', 'status', 'location', 'model'] })}
+            renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} onMove={targets.length > 0 ? device => setMoving({ device }) : null} />} />
         </div>
       )}
 
+      {phone && addNew && (
+        <button className="btn-primary fixed bottom-5 right-5 z-10 !m-0 h-14 w-14 justify-center !rounded-full shadow-lg shadow-black/50" aria-label={t({ parts: 'inventory.part.add', licenses: 'inventory.lic.add', purchases: 'inventory.buy.add' }[tab] || 'inventory.add')} onClick={addNew}><Plus size={24} /></button>
+      )}
+      <Modal open={phone && sheet} onClose={() => setSheet(false)} title={t(hasFilters ? 'inventory.phone.filters' : 'inventory.phone.more')} footer={hasFilters && <>
+        {nFilters > 0 && <button className="btn-secondary" onClick={clearFilters}>{t('inventory.phone.clear')}</button>}
+        <button className="btn-primary" onClick={() => setSheet(false)}>{t('inventory.phone.show', { n: tabRows.length })}</button>
+      </>}>
+        <div className="space-y-5">
+          {hasFilters && <div className="grid gap-2.5 [&_.input]:!w-full [&_.input]:min-h-[44px] [&>button]:justify-center">{filters}</div>}
+          <div className="space-y-2.5">
+            {hasFilters && <p className="label">{t('inventory.phone.more')}</p>}
+            <div className="grid gap-2.5 [&_.input]:!w-full [&_.input]:min-h-[44px]">
+              {firmControls}
+              {canManage && targets.length > 0 && cat && sheetItem(ArrowRightLeft, t('inventory.firm.move'), () => setMoving({}))}
+              {(cat || ['parts', 'licenses'].includes(tab)) && sheetItem(ListTree, t('inventory.refs.title'), () => setModal('refs'))}
+              {canManage && (cat || tab === 'parts') && sheetItem(Upload, t('inventory.import'), () => setModal('import'))}
+              {canManage && tab === 'docs' && sheetItem(Building2, t('inventory.company.title'), () => setModal('company'))}
+              {exportMenu(true)}
+            </div>
+          </div>
+        </div>
+      </Modal>
       <Modal open={!!form} onClose={() => setForm(null)} size="xl"
         title={t(form?.device && !form.copy ? 'inventory.editTitle' : form?.copy ? 'inventory.copyTitle' : 'inventory.addTitle')}>
         {form && <DeviceForm base={base} purchases={purchases} reload={load} kind={cat?.[1][0]} device={form.device} copy={form.copy} live={devices.find(d => d.id === form.device?.id)} refs={refs} onSave={done} onClose={() => setForm(null)} />}

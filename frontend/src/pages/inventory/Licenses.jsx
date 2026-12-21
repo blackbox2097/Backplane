@@ -255,7 +255,9 @@ export default function Licenses({ base, rows, all, purchases, refs, devices, Ho
     <>
       {rows.length === 0 ? <Empty icon={KeyRound} title={t(all.length ? 'inventory.lic.noMatch' : 'inventory.lic.empty')} subtitle={all.length ? null : t('inventory.lic.emptySub')} action={!all.length && addButton} /> : (
         <div className="card p-0 overflow-hidden">
-          <Table resizeKey="inventory-licenses" columns={columns} rows={rows} renderExpanded={l => <Details base={base} lic={l} Holder={Holder} canManage={canManage} reload={reload} onError={onError} />} />
+          <Table resizeKey="inventory-licenses" columns={columns} rows={rows}
+            card={l => ({ title: l.name, sub: [l.manufacturer, l.movedFirm && t(l.movedOut ? 'inventory.firm.licTo' : 'inventory.firm.licFrom', { firm: l.movedFirm, day: fmtDay(l.movedOn) })].filter(Boolean).join(' · '), meta: l.nextOn && columns.find(c => c.key === 'nextOn').render(l), badge: columns.find(c => c.key === 'used').render(l), shown: ['name', 'used', 'nextOn'] })}
+            renderExpanded={l => <Details base={base} lic={l} Holder={Holder} canManage={canManage} reload={reload} onError={onError} />} />
         </div>
       )}
       <Modal open={!!form} onClose={() => setForm(null)} size="xl" title={t(form?.lic ? 'inventory.lic.edit' : 'inventory.lic.addTitle')}>

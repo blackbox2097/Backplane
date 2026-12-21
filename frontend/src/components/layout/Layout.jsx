@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';   // I18N_V1
 import { LANGUAGES } from '../../i18n';
 import useAuthStore from '../../store/authStore';
 import api from '../../services/api';
-import { Modal, Alert, Spinner, useDismiss, useCardStagger } from '../ui';   // CARD_STAGGER_V1
+import { Modal, Alert, Spinner, useDismiss, useCardStagger, SlideMarker } from '../ui';   // CARD_STAGGER_V1
 import HelpBox from '../HelpBox';
 
 // Sidebar: stavka ({ to }) ili grupa ({ id, label, items }) -- redosled je redosled u meniju.
@@ -258,7 +258,7 @@ export default function Layout({ children }) {
       className={({ isActive }) =>
         clsx('flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
           isActive
-            ? 'nav-active text-white'   /* NAV_MENU_V1 */
+            ? 'text-white'   /* pozadinu daje SlideMarker (.nav-active) */
             : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800')}>
       <Icon size={16} />
       {t(label)}
@@ -325,7 +325,8 @@ export default function Layout({ children }) {
         </div>
 
         {/* Navigacija */}
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
+        <nav className="relative isolate flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
+          <SlideMarker id="nav" className="nav-active rounded-lg !mt-0" />
           {/* NAV_ANIM_V1: NavGroup se zove kao funkcija -- kao <NavGroup/> bi se pri svakom renderu Layout-a
               montirao iznova (nova komponenta svaki put) i animacija ne bi imala od cega da krene */}
           {nav.map(e => e.items

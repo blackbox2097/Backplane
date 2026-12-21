@@ -9,7 +9,13 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+### Interfejs
+- **Inventar na telefonu**: kartice umesto tabele, tabovi koji se prevlače, filteri iza jednog dugmeta i krupnija dugmad. <!-- PHONE_V1 -->
+- Marker aktivne stavke klizi sa jedne stavke na drugu, u meniju i u tabovima inventara. <!-- SLIDE_MARKER_V1 -->
+
 ### Inventar (nov modul)
+- **Tabovi u dva reda**: gore grupe (Radna mesta, Štampa i skeniranje, Infrastruktura, Rezervni delovi, Licence, Nabavke, Dokumenti), a ispod
+  vrste opreme u izabranoj grupi. <!-- INVENTORY_GROUPS_V1 -->
 - **Infrastruktura → Inventar**: računari po tenantu, sa korisnikom (osoba ili mesto), lokacijom, odeljenjem,
   konfiguracijom i statusom (Zadužen, Slobodan, Na servisu, Otpisan). ID se predlaže sam, a istorija zaduženja se
   čuva trajno. Nova dozvola **Upravljanje inventarom**. <!-- INVENTORY_V1 -->

@@ -6,7 +6,12 @@ inventarom**.
 
 ## Vrste opreme
 
-Svaka vrsta ima svoj tab, sa brojem uređaja koji nisu otpisani:
+Svaka vrsta ima svoj tab, sa brojem uređaja koji nisu otpisani. Tabovi su u dva reda: gore je grupa, a ispod vrste u njoj. **Radna mesta** su
+računari i monitori, **Štampa i skeniranje** štampači, skeneri i multifunkcijski, a **Infrastruktura** serveri, mrežni uređaji, NAS i UPS.
+Grupa pamti poslednju otvorenu vrstu, a vrste bez uređaja su blede.
+
+Na telefonu su uređaji kartice: dodir otvara detalje i dugmad. Tabovi se prevlače prstom, filteri, uvoz i izvoz su iza dugmeta **Filteri**, a nov
+unos je na okruglom dugmetu dole desno.
 
 | Tab | Oznaka u ID-u | Posebna polja |
 |---|---|---|

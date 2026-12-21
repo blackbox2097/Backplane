@@ -10,6 +10,9 @@ export const SPECS = {
 export const KINDS = Object.keys(SPECS);
 // jedan tab (i jedan list u Excelu) po kategoriji
 export const CATS = [['PC', ['LT', 'DT']], ...['SR', 'MN', 'PR', 'SC', 'MF', 'UP', 'NS'].map(k => [k, [k]]), ['NET', ['SW', 'RT', 'FW', 'AP', 'NT']]];
+// INVENTORY_GROUPS_V1: gornji red tabova; svaka kategorija iz CATS mora da bude u tacno jednoj grupi
+export const GROUPS = [['work', ['PC', 'MN']], ['print', ['PR', 'SC', 'MF']], ['infra', ['SR', 'NET', 'NS', 'UP']]];
+export const groupOf = (tab) => GROUPS.find(([, cats]) => cats.includes(tab))?.[0] || tab;      // delovi, licence... su sami svoja grupa
 export const manyKinds = (cat) => CATS.find(([c]) => c === cat)?.[1].length > 1;   // tab sa filterom i kolonom Vrsta
 export const catOf = (kind) => CATS.find(([, kinds]) => kinds.includes(kind))[0];
 export const DATES = ['enteredOn', 'batteryOn'];

@@ -2481,6 +2481,17 @@
     "countRetired_one": "{{count}} retired",
     "countRetired_other": "{{count}} retired",
     "config": "Configuration",
+    "phone": {
+      "filters": "Filters",
+      "more": "More",
+      "show": "Show ({{n}})",
+      "clear": "Clear filters"
+    },
+    "group": {
+      "work": "Workplaces",
+      "print": "Printing and scanning",
+      "infra": "Infrastructure"
+    },
     "tab": {
       "docs": "Documents",
       "PC": "Computers",

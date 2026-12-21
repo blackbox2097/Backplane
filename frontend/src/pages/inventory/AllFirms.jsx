@@ -3,13 +3,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Boxes, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Badge, Empty, Select, Spinner, Table } from '../../components/ui';
+import { Alert, Badge, Empty, Select, Spinner, Table, usePhone } from '../../components/ui';
 import { specList } from '../../utils/inventoryKinds';
 
 const DASH = <span className="text-gray-600">—</span>;
 
 export default function AllFirms({ firms, baseOf, statusColor, Holder, onOpen, onClose }) {
   const { t } = useTranslation();
+  const phone = usePhone();      // bez autoFocus: tastatura bi prekrila listu
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -38,7 +39,7 @@ export default function AllFirms({ firms, baseOf, statusColor, Holder, onOpen, o
     { key: 'status', label: t('inventory.f.status'), render: d => <Badge color={statusColor[d.status]}>{t(`inventory.status.${d.status}`)}</Badge> },
   ];
   return (
-    <div className="space-y-4">
+    <div className="touch space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 sticky top-0 z-10 py-2 page-bar">
         <div>
           <h1 className="text-lg font-semibold text-gray-100">{t('inventory.firm.all')}</h1>
@@ -51,7 +52,7 @@ export default function AllFirms({ firms, baseOf, statusColor, Holder, onOpen, o
           </Select>
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
-            <input className="input pl-8 py-1.5 text-sm w-48 glass" autoFocus placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
+            <input className="input pl-8 py-1.5 text-sm w-48 glass" autoFocus={!phone} placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
           </div>
           <button className="btn-secondary" onClick={onClose}><ArrowLeft size={15} /> {t('inventory.firm.back')}</button>
         </div>
@@ -59,7 +60,9 @@ export default function AllFirms({ firms, baseOf, statusColor, Holder, onOpen, o
       {error && <Alert type="error" message={error} />}
       {!data ? <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>
         : rows.length === 0 ? <Empty icon={Boxes} title={t('inventory.noMatch')} />
-          : <div className="card p-0 overflow-hidden"><Table resizeKey="inventory-all" columns={columns} rows={rows} onRowClick={d => onOpen(d.firmId, d)} /></div>}
+          : <div className="card p-0 overflow-hidden"><Table resizeKey="inventory-all" columns={columns} rows={rows}
+            card={d => ({ title: [d.manufacturer, d.model].filter(Boolean).join(' ') || t(`inventory.kind.${d.kind}`), sub: [d.firm, d.assetId, t(`inventory.kind.${d.kind}`)].filter(Boolean).join(' · '), meta: d.holder && <Holder name={d.holder} kind={d.holderKind} />, badge: <Badge color={statusColor[d.status]}>{t(`inventory.status.${d.status}`)}</Badge>, shown: [] })}
+            onRowClick={d => onOpen(d.firmId, d)} /></div>}
     </div>
   );
 }

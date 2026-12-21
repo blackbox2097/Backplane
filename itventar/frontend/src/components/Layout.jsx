@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import useAuthStore from '../store/authStore';
 import { LANGUAGES } from '../i18n';
-import { Select, useCardStagger, useDismiss } from './ui';
+import { Select, SlideMarker, useCardStagger, useDismiss } from './ui';
 import PasswordModal from './PasswordModal';
 import MfaModal from './Mfa';
 
@@ -33,7 +33,7 @@ export default function Layout({ children }) {
   const item = ([to, Icon, label]) => (
     <NavLink key={to} to={to} end onClick={() => setSide(false)}
       className={({ isActive }) => clsx('flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
-        isActive ? 'bg-brand-600/20 text-brand-300' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/60')}>
+        isActive ? 'text-brand-300' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/60')}>
       <Icon size={16} /> {t(label)}
     </NavLink>
   );
@@ -51,7 +51,8 @@ export default function Layout({ children }) {
           </div>
           <button className="ml-auto lg:hidden text-gray-500" onClick={() => setSide(false)}><X size={18} /></button>
         </div>
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
+        <nav className="relative isolate flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
+          <SlideMarker id="nav" className="bg-brand-600/20 rounded-lg !mt-0" />
           {item(['/', ClipboardList, 'nav.inventory'])}
           {admin && <>
             <p className="pt-4 pb-1 px-1 text-xs font-medium text-gray-600 uppercase tracking-wider">{t('nav.admin')}</p>

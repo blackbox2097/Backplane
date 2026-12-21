@@ -601,7 +601,7 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
 
 - **Vrste opreme (INVENTORY_KINDS_V1):** svi uređaji su u `inv_devices`, a vrsta određuje koja polja ima: `SPECS` u
   `services/inventory.py` i isti spisak u `utils/inventoryKinds.js` (`CATS` = tabovi i listovi u Excelu). Server briše
-  polja koja vrsta nema. Nova vrsta: oba spiska, CHECK u `schema.sql`, prevodi i naziv na dokumentu (`T` u
+  polja koja vrsta nema. Nova vrsta: oba spiska, `GROUPS` (grupa tabova, INVENTORY_GROUPS_V1), CHECK u `schema.sql`, prevodi i naziv na dokumentu (`T` u
   `inventory_docs.py`). Oznaka vrste u bazi je stalna, a oznaka u ID-u može da se promeni po tenantu (`inv_company.codes`).
 
 - **Backup ITventar klijenata (ITVENTAR_BACKUP_V1)**, `services/itventar_backup.py`: `itventar-ctl export` šalje tar na stdout, a odgovor sa

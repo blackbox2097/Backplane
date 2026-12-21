@@ -44,9 +44,10 @@
   [data-restage] .card { visibility: hidden; }
   /* CARD_NESTED_V1: kartica u kartici (npr. StatCard u StatRow na Dashboard-u) ne animira se sama --
      inace kasni za roditeljem (sopstveni delay, providnost se mnozi) i "dostize" ga posle */
-  .card .card { animation: none; }
+  .card .card, .card .rise { animation: none; }
+  .rise { animation: card-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; }   /* sadrzaj bez kartice: prazna lista (Empty) */
   /* NAV_MENU_V1: aktivna stavka sidebara -- indigo sleva nadesno do providnog + traka levo */
-  .nav-active {
+  .nav-active {   /* nosi ga SlideMarker, ne sama stavka */
     background: linear-gradient(to right, rgb(79 70 229 / 0.85), rgb(79 70 229 / 0));
     box-shadow: inset 3px 0 0 #818cf8;   /* indigo-400 */
   }
@@ -222,6 +223,19 @@
 }
 .row-focus { animation: row-focus 4s ease-out; }
 tr[data-row-id] { scroll-margin-top: 6rem; }   /* ispod lepljive trake na vrhu stranice */
+/* PHONE_V1: telefon -- slova od 16px u poljima (manja teraju iPhone da zumira stranicu) i dugmad za prst */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+@media (max-width: 639px) {
+  input.input, textarea.input { font-size: 16px; }
+  .touch .btn-primary, .touch .btn-secondary, .touch .btn-danger { min-height: 44px; }   /* .touch = strana sredjena za telefon */
+  .card-open { font-size: 0.875rem; }
+  .card-open .btn-secondary { min-height: 44px; font-size: 0.875rem; padding-inline: 0.875rem; }
+  .card-open .text-xs { font-size: 0.8125rem; line-height: 1.25rem; }
+  .card-actions > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.5rem; }
+  .card-actions .btn-ghost { min-height: 44px; justify-content: center; border: 1px solid rgb(55 65 81); padding: 0.5rem 0.75rem; }
+  .card-actions .btn-ghost::after { content: attr(title); }
+}
 /* NAV_ANIM_V1: grupa u sidebaru -- glatko otvaranje/zatvaranje */
 .nav-collapse {
   display: grid;
@@ -234,5 +248,5 @@ tr[data-row-id] { scroll-margin-top: 6rem; }   /* ispod lepljive trake na vrhu s
   .nav-collapse, .drawer-up, .drawer-down, .modal-resize { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card, .dropdown-down, .dropdown-up, .dropdown-down > div > *, .dropdown-up > div > *, .badge-dot-blink { animation: none; }
+  .card, .rise, .dropdown-down, .dropdown-up, .dropdown-down > div > *, .dropdown-up > div > *, .badge-dot-blink { animation: none; }
 }

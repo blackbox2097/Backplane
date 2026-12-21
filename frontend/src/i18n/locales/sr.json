@@ -2530,6 +2530,17 @@
     "countRetired_few": "{{count}} otpisana",
     "countRetired_other": "{{count}} otpisanih",
     "config": "Konfiguracija",
+    "phone": {
+      "filters": "Filteri",
+      "more": "Ostalo",
+      "show": "Prikaži ({{n}})",
+      "clear": "Poništi filtere"
+    },
+    "group": {
+      "work": "Radna mesta",
+      "print": "Štampa i skeniranje",
+      "infra": "Infrastruktura"
+    },
     "tab": {
       "docs": "Dokumenti",
       "PC": "Računari",

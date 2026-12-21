@@ -10,6 +10,19 @@ import { useTranslation } from 'react-i18next';   // I18N_V1
 import i18n from '../../i18n';
 import { netActivity } from '../../services/api';   // CARD_STAGGER_V1
 
+// ── usePhone: uzak ekran (ispod Tailwind-ovog `sm`) ─────────────────────────── PHONE_V1
+const PHONE = '(max-width: 639px)';
+export function usePhone() {
+  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const m = window.matchMedia(PHONE), on = () => setPhone(m.matches);
+    on();
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
+  }, []);
+  return phone;
+}
+
 // ── useDismiss: zatvaranje menija klikom van njega ili tasterom Esc ───────────  MENU_DISMISS_V1
 // refs: elementi koji se računaju kao „unutra“ (dugme + meni, ili zajednički omotač)
 export function useDismiss(open, onClose, ...refs) {
@@ -434,9 +447,79 @@ export function ConfirmDialog({ open, title, message, onConfirm, onCancel, dange
 }
 
 // ── Empty state ───────────────────────────────────────────────────────────────
+// ── SlideMarker / Tabs: marker klizi sa stavke na stavku ─────────────────────── SLIDE_MARKER_V1
+// SlideMarker ide kao prvo dete okvira sa `relative isolate`; aktivna stavka je ona sa aria-current (NavLink ga ima sam).
+// Cilj se cita u svakom kadru, pa marker prati stavku i dok se grupa u meniju otvara. Kad se aktivna stavka ne menja
+// (prelom reda, sirina prozora, skupljanje grupe), marker samo stoji na njoj, bez klizanja.
+// id: pamti polozaj i kad se okvir ponovo montira (npr. ceo Layout pri promeni strane).
+const markerMemo = {};
+const MARKER_MS = 320, MARKER_FOLLOW_MS = 480;     // follow: duze od otvaranja grupe (.nav-collapse, 300 ms)
+export function SlideMarker({ id, className = '' }) {
+  const ref = useRef(null);
+  const st = useRef(null);
+  if (!st.current) st.current = (id && markerMemo[id]) || { key: null, rect: null, from: null, start: 0 };
+  useLayoutEffect(() => {
+    const el = ref.current, box = el.parentElement, s = st.current;
+    if (id) markerMemo[id] = s;
+    const target = () => {
+      const on = box.querySelector('[aria-current]');
+      if (!on) return null;
+      const a = on.getBoundingClientRect(), b = box.getBoundingClientRect();
+      return { key: on.dataset.tab || on.getAttribute('href'), rect: [a.left - b.left - box.clientLeft + box.scrollLeft, a.top - b.top - box.clientTop + box.scrollTop, a.width, a.height] };
+    };
+    const place = (now) => {
+      const tg = target();
+      if (!tg) { el.style.opacity = 0; s.key = s.rect = s.from = null; return; }
+      if (tg.key !== s.key) {
+        s.from = s.rect && !matchMedia('(prefers-reduced-motion: reduce)').matches ? s.rect : null;
+        s.start = now; s.key = tg.key;
+      }
+      const p = s.from ? Math.min(1, Math.max(0, now - s.start) / MARKER_MS) : 1;
+      const e = 1 - (1 - p) ** 3;
+      s.rect = p < 1 ? tg.rect.map((v, i) => s.from[i] + (v - s.from[i]) * e) : tg.rect;
+      if (p === 1) s.from = null;
+      const [x, y, w, h] = s.rect;
+      el.style.transform = `translate(${x}px, ${y}px)`; el.style.width = `${w}px`; el.style.height = `${h}px`; el.style.opacity = 1;
+    };
+    const t0 = performance.now();
+    let raf = 0;
+    const loop = (now) => { place(now); if (now - t0 < MARKER_FOLLOW_MS) raf = requestAnimationFrame(loop); };
+    place(t0);
+    raf = requestAnimationFrame(loop);
+    const ro = new ResizeObserver(() => place(performance.now()));
+    ro.observe(box);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  });
+  return <span ref={ref} aria-hidden="true" style={{ opacity: 0 }} className={`absolute left-0 top-0 -z-10 pointer-events-none ${className}`} />;
+}
+
+// items: [{ key, label, count? }]; stavka sa count === 0 je bleda. quiet = drugi red (podela unutar izabrane grupe)
+// Na telefonu je to jedan red koji se prevlaci prstom, a izabrana stavka sama dolazi u vidno polje.
+export function Tabs({ items, value, onChange, quiet = false, label }) {
+  const box = useRef(null);
+  useEffect(() => {
+    const b = box.current, on = b.querySelector('[aria-current]');
+    if (on && b.scrollWidth > b.clientWidth) b.scrollTo({ left: on.offsetLeft - (b.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }, [value]);
+  return (
+    <div ref={box} role="group" aria-label={label} className={`relative isolate inline-flex flex-wrap max-sm:flex-nowrap max-w-full max-sm:overflow-x-auto no-scrollbar gap-0.5 rounded-xl ${quiet ? '' : 'p-1 border border-gray-800 bg-gray-900/60'}`}>
+      <SlideMarker className={`rounded-lg ${quiet ? 'bg-brand-600/20 border border-brand-500/40' : 'bg-brand-600'}`} />
+      {items.map(({ key, label: text, count }) => {
+        const on = key === value;
+        return (
+          <button key={key} type="button" data-tab={key} aria-current={on ? 'true' : undefined} onClick={() => onChange(key)}
+            className={`flex-shrink-0 whitespace-nowrap px-3 py-1.5 max-sm:py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${on ? (quiet ? 'text-brand-300' : 'text-white') : count === 0 ? 'text-gray-600 hover:text-gray-300' : 'text-gray-400 hover:text-gray-100'}`}>
+            {text}{count > 0 && <span className={`ml-1.5 text-xs font-normal ${on ? 'opacity-80' : 'text-gray-500'}`}>{count}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function Empty({ icon: Icon, title, subtitle, action }) {
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
+    <div className="rise flex flex-col items-center justify-center py-16 text-center">
       {Icon && <Icon size={40} className="text-gray-700 mb-3" />}
       <p className="text-sm font-medium text-gray-400">{title}</p>
       {subtitle && <p className="text-xs text-gray-600 mt-1">{subtitle}</p>}
@@ -453,7 +536,10 @@ export function Empty({ icon: Icon, title, subtitle, action }) {
 // granicu odredjuje samo naslov, podrazumevano 280px.
 // SYSINFO_V1: renderExpanded(row) (opciono) -- klik na red ga razmotava (strelica levo, ExpandPanel);
 // klik na dugme, link ili polje u redu i oznacavanje teksta ne otvaraju red.
-export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resizeKey, resizeWrap = [], renderExpanded }) {
+// PHONE_V1: card(row) => { title, sub, badge, meta, shown } (opciono) -- na telefonu je red kartica umesto reda tabele. shown = kljucevi
+// kolona koje kartica vec pokazuje; ostale kolone, renderExpanded i kolona 'actions' (dugmad sa ispisanim title-om) su u otvorenoj kartici.
+export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resizeKey, resizeWrap = [], renderExpanded, card }) {
+  const phone = usePhone();
   const [open, setOpen] = useState(() => new Set());
   const [closing, closeRow] = useClosing();
   const cols = renderExpanded ? [{
@@ -511,6 +597,42 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
     });
     return sortDir === 'asc' ? sorted : sorted.reverse();
   })();
+
+  if (phone && card) {
+    const actions = baseCols.find(c => c.key === 'actions');
+    return (
+      <ul className="divide-y divide-gray-800/60">
+        {sortedRows.map((row, i) => {
+          const c = card(row);
+          const rest = baseCols.filter(x => x.label && !c.shown.includes(x.key));
+          const isOpen = open.has(row.id) && !closing.has(row.id);
+          return (
+            <li key={row.id || i} data-row-id={row.id}>
+              <button type="button" aria-expanded={onRowClick ? undefined : isOpen} onClick={() => (onRowClick ? onRowClick(row) : toggleRow(row.id))}
+                className="w-full flex items-start gap-3 px-4 py-3 text-left active:bg-gray-800/50">
+                <span className="flex-1 min-w-0 space-y-0.5">
+                  <span className="block font-medium text-gray-100 break-words">{c.title}</span>
+                  {c.sub && <span className="block text-xs text-gray-500 break-words">{c.sub}</span>}
+                  {c.meta && <span className="flex flex-wrap items-center gap-x-3 gap-y-0.5 pt-1 text-sm text-gray-300">{c.meta}</span>}
+                </span>
+                <span className="flex flex-shrink-0 items-center gap-2 text-sm text-gray-300">{c.badge}
+                  <ChevronDown size={16} className={clsx('text-gray-500 transition-transform duration-300', onRowClick ? '-rotate-90' : isOpen && 'rotate-180')} /></span>
+              </button>
+              {open.has(row.id) && (
+                <ExpandPanel closing={closing.has(row.id)} className="card-open px-4 pb-4 space-y-4">
+                  {rest.length > 0 && <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
+                    {rest.map(x => <div key={x.key} className="min-w-0 break-words"><dt className="text-xs text-gray-500">{x.label}</dt><dd className="text-gray-200">{x.render ? x.render(row) : row[x.key]}</dd></div>)}
+                  </dl>}
+                  {renderExpanded?.(row)}
+                  {actions && <div className="card-actions">{actions.render(row)}</div>}
+                </ExpandPanel>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    );
+  }
 
   return (
     <div className="overflow-x-auto" ref={rz ? colw.rootRef : undefined}>

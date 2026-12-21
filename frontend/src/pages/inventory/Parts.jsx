@@ -197,7 +197,9 @@ export default function Parts({ base, rows, parts, purchases, refs, devices, can
     <>
       {rows.length === 0 ? <Empty icon={Package} title={t(parts.length ? 'inventory.part.noMatch' : 'inventory.part.empty')} subtitle={parts.length ? null : t('inventory.part.emptySub')} action={!parts.length && addButton} /> : (
         <div className="card p-0 overflow-hidden">
-          <Table resizeKey="inventory-parts" columns={columns} rows={rows} renderExpanded={p => (
+          <Table resizeKey="inventory-parts" columns={columns} rows={rows}
+            card={p => ({ title: p.name, sub: [p.manufacturer, p.partNumber, p.category].filter(Boolean).join(' · '), meta: p.location, badge: <Badge color={isLow(p) ? 'yellow' : 'gray'}>{p.quantity}</Badge>, shown: ['name', 'category', 'quantity', 'location'] })}
+            renderExpanded={p => (
             <div className="grid gap-x-8 gap-y-3 lg:grid-cols-2 text-xs max-w-[66rem]">
               <div className="text-gray-400">{t('inventory.f.notes')}: {p.notes ? <span className="text-gray-200 whitespace-pre-line">{p.notes}</span> : DASH}</div>
               <Moves url={`${base}/parts/${p.id}/moves`} stamp={p.updatedAt} />

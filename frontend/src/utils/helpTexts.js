@@ -38,7 +38,7 @@ export const HELP = {
     title: 'Kako radi inventar?',
     items: [
       '**Zadužen** uređaj ima osobu ili mesto (vaga, portir, laboratorija…). **Slobodan** i **Otpisan** nemaju korisnika, a ranija zaduženja ostaju u istoriji — klik na red.',
-      'Svaka vrsta opreme ima svoj **tab**. Filteri i pretraga važe za sve tabove, a revers može da obuhvati različite vrste (npr. laptop i monitor).',
+      'Svaka vrsta opreme ima svoj **tab**, a tabovi su grupisani: gore biraš grupu, ispod vrstu. Filteri i pretraga važe za sve tabove, a revers može da obuhvati različite vrste (npr. laptop i monitor).',
       '**ID** se predlaže sam: datum unosa, oznaka vrste (npr. LT, MN) i sledeći broj tog dana. Možeš da upišeš i drugi, a oznake se menjaju u **Spiskovima**.',
       '**Rezervni delovi** se vode po količini. Ulaz, izlaz i popis menjaju stanje, a kod izlaza možeš da izabereš uređaj u koji je deo ugrađen. Upozorenje postoji samo ako upišeš minimum.',
       '**Licence** su samo evidencija, bez upozorenja na istek. Jedna dodela (uređaj, osoba ili oboje) zauzima jedno mesto. Ključ je šifrovan, vidi ga samo ko sme da menja inventar, a svaki prikaz ostaje u logovima.',
