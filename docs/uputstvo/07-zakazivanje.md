@@ -25,6 +25,9 @@ Filter po statusu i pretraga su gore desno, a dugme **Kalendar** otvara kalendar
 ## Kalendar
 
 Stranica **Kalendar** u glavnom meniju prikazuje zakazivanja svih tenanata kojima imaš pristup, po mesecu ili nedelji:
+
+![Kalendar po mesecu](slike/kalendar.png)
+
 - u mesecu je svaki raspored kockica; kad se pokazivač zadrži na danu, vide se nazivi, vremena i ishodi
 - boja označava tenant (menja se u Admin → Tenanti), a ikonica ishod ili, za buduće termine, vrstu (skripta ili patching)
 - klik na tenant iznad kalendara prikazuje samo njega; može da se izabere i više njih
@@ -37,6 +40,10 @@ Stranica **Kalendar** u glavnom meniju prikazuje zakazivanja svih tenanata kojim
 ### Zadaci
 
 Zadatak je plan za ljude, npr. radovi kod klijenta ili zamena diska. Aplikacija ga ne izvršava, samo ga prikazuje.
+
+![Zadatak u panelu dana](slike/kalendar-dan.png)
+
+![Forma zadatka](slike/zadatak.png)
 
 - **Tenant:** zadatak sa tenantom vide svi koji imaju pristup tom tenantu. Zadatak **Samo za mene** ne vidi niko drugi, ni superadmin, i ne
   upisuje se u Logove; u kalendaru je siv.
@@ -52,6 +59,9 @@ Zadatak je plan za ljude, npr. radovi kod klijenta ili zamena diska. Aplikacija 
   gore desno), gde klik otvara taj dan u kalendaru.
   - Adresa se upisuje u korisničkom meniju → **Moj mejl**; bez nje podsetnik stiže samo u zvonce. Za mejl mora biti podešen SMTP.
   - Za završen termin podsetnik se ne šalje. Ako aplikacija nije radila, zakasneli podsetnik stiže najkasnije sat posle početka.
+
+  ![Podsetnici u zvoncetu](slike/podsetnici.png)
+
 - Ako se zadatak sa vremenom poklopi sa zakazanom skriptom ili instaliranjem kod istog tenanta, stoji žuta napomena, i u njegovoj formi i u
   formi za zakazivanje.
 

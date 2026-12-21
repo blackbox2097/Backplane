@@ -25,6 +25,9 @@ filter and search are at the top right, and the **Calendar** button opens the ca
 ## Calendar
 
 The **Calendar** page in the main menu shows the schedules of all tenants you have access to, by month or week:
+
+![Monthly calendar](../slike/en/calendar.png)
+
 - in the monthly view each schedule is a square; when the pointer rests on a day, the names, times and outcomes are shown
 - the color marks the tenant (changed in Admin → Tenants), and the icon the outcome or, for future runs, the type (script or
   patching)
@@ -40,6 +43,10 @@ The **Calendar** page in the main menu shows the schedules of all tenants you ha
 ### Tasks
 
 A task is a plan for people, e.g. work at a client or replacing a disk. The application does not run it, it only shows it.
+
+![A task in the day panel](../slike/en/calendar-day.png)
+
+![The task form](../slike/en/task.png)
 
 - **Tenant:** a task with a tenant is visible to everyone with access to that tenant. An **Only me** task is not visible to anyone
   else, not even a superadmin, and is not written to the Logs; in the calendar it is gray.
@@ -59,6 +66,9 @@ A task is a plan for people, e.g. work at a client or replacing a disk. The appl
     for emails.
   - No reminder is sent for a task that is done. If the application was not running, a late reminder comes at most an hour after
     the start.
+
+  ![Reminders in the bell](../slike/en/reminders.png)
+
 - If a task with a time overlaps with a scheduled script or installation at the same tenant, there is a yellow note, both in its form
   and in the scheduling form.
 

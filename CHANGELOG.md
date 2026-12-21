@@ -9,12 +9,17 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+## [1.2.0] — 2026-12-21
+
+Kalendar svih tenanata sa zadacima i podsetnicima, upozorenja na poklapanje poslova i nezavisni rasporedi patchinga.
+Nadogradnja sa 1.1.0: `git pull`, pa `sudo bash install.sh` (baza se dopunjuje sama). Posle nadogradnje pogledaj rasporede patchinga
+(vidi „Zakazivanje patchinga“). Uz ovo izdanje ide ITventar 0.15.1.
+
 ### Kalendar (nova stranica)
 - **Kalendar** u glavnom meniju: zakazane skripte i patching svih tenanata kojima korisnik ima pristup, po mesecu ili nedelji,
   sa izborom tenanata i vrste. Boja označava tenant. <!-- GLOBAL_CAL_V1 -->
 - Iz kalendara se zakazivanje dodaje (i za izabrani dan) i menja. Kalendar u Zakazivanju je zato uklonjen, a dugme **Kalendar** otvara
   ovaj, samo za izabrani tenant. <!-- ONE_CAL_V1 -->
-
 - **Zadaci** (planer): plan za ekipu ili „Samo za mene“, sa vremenom ili za ceo dan, uz ponavljanje, napomenu i oznaku „Završeno“.
   Kod ponavljanja se menja ili briše samo jedan termin ili svi. <!-- PLANNER_V1 -->
 - **Podsetnici** za zadatke, mejlom i u zvoncetu u aplikaciji, autoru i izabranim korisnicima. Svoj mejl svako upisuje u

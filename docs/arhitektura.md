@@ -4,7 +4,7 @@ Ovaj dokument je namenjen razvoju i održavanju: opisuje od čega se aplikacija 
 komuniciraju i koja pravila važe za izmene. Instalacija je opisana u `README.md`, a obrasci
 korisničkog interfejsa u `docs/ui-obrasci.md`.
 
-Stanje: verzija 1.1.0, decembar 2026.
+Stanje: verzija 1.2.0, decembar 2026.
 
 ---
 

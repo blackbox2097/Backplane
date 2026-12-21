@@ -4,7 +4,7 @@ Interna web aplikacija za nadzor i upravljanje serverima, mrežnom opremom, UPS 
 uređajima u intranetu ili preko VPN-a. Namenjena je za 50–200 servera raspoređenih po tenantima (klijentima),
 sa dozvolama po operateru i tenantu.
 
-Verzija: **1.1.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
+Verzija: **1.2.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 
 ## Mogućnosti
 
@@ -34,8 +34,8 @@ Verzija: **1.1.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
   serveru), tvrdi timeout.
 - Patching (Debian/Ubuntu, Windows): provera, izbor paketa, primena, restart, odobrenje
   superadmina po serveru, automatski po rasporedu.
-- Objedinjeno zakazivanje (skripte i patching) sa kalendarom, bez pisanja cron izraza; globalni
-  kalendar za sve tenante, sa zadacima (planer).
+- Objedinjeno zakazivanje (skripte i patching) bez pisanja cron izraza, sa upozorenjem kad se poslovi poklope.
+- Kalendar za sve tenante: zakazani poslovi i zadaci za ekipu, sa ponavljanjem i podsetnicima mejlom i u aplikaciji.
 - Automatizacija: pravila na događaje cele aplikacije, sa koracima (skripta, čekanje, webhook, mejl,
   restart i gašenje servera, restart kontejnera, provera ažuriranja), grupama i ulančavanjem.
 
