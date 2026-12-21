@@ -3,7 +3,7 @@
 // Izbor tenanata se pamti u pregledacu; prazan izbor = svi. ?tenant=<id> (dugme u Zakazivanju) otvara samo taj tenant,
 // bez menjanja zapamcenog izbora.
 // PLANNER_V1: rucne stavke (ItemForm.jsx). "Samo za mene" se u izboru ponasa kao jos jedan tenant (ME).
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { CalendarClock, CalendarDays, ChevronDown, Plus, StickyNote } from 'lucide-react';
 import clsx from 'clsx';
@@ -36,7 +36,15 @@ export default function Calendar() {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef(null);
   useDismiss(menu, () => setMenu(false), menuRef);
-  const reload = () => setReloadKey(k => k + 1);
+  const reload = () => { setReloadKey(k => k + 1); window.dispatchEvent(new Event('sm-alerts')); };
+  // REMINDERS_V1: podsetnik otvara svoj dan; filteri se privremeno sklanjaju, da stavka ne ostane skrivena
+  const [goTo, setGoTo] = useState(null);
+  const dayParam = params.get('day');
+  useEffect(() => {
+    if (!/^\d{4}-\d\d-\d\d$/.test(dayParam || '')) return;
+    setGoTo(new Date(`${dayParam}T12:00`)); setStored([]); setCategory('');
+    setParams({}, { replace: true });
+  }, [dayParam]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (ids) => { if (params.get('tenant')) setParams({}, { replace: true }); setStored(ids); try { localStorage.setItem(KEY, JSON.stringify(ids)); } catch {} };
   const toggle = (id) => pick(picked.includes(id) ? picked.filter(x => x !== id) : [...picked, id]);
@@ -111,7 +119,7 @@ export default function Calendar() {
       <HelpBox topic="calendar" />
       {msg && <Alert type={msg.type} message={msg.text} onClose={() => setMsg(null)} />}
 
-      <CalendarView tenants={shown} onNewItem={newItem} onItem={onItem} picked={picked} category={category} reloadKey={reloadKey} onRunNow={runNow}
+      <CalendarView goTo={goTo} tenants={shown} onNewItem={newItem} onItem={onItem} picked={picked} category={category} reloadKey={reloadKey} onRunNow={runNow}
         onNew={editable.length ? addNew : null} onEdit={(schedule, tenant) => setModal({ schedule, tenant })}
         canRun={(c, tenant) => canIn(user, tenant, CATEGORIES[c].run)} canManage={(c, tenant) => canIn(user, tenant, CATEGORIES[c].manage)} />
 

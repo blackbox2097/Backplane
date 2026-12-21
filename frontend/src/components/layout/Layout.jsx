@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';   // MENU_DISMISS_V1
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
-  CalendarDays, Server, Activity, Terminal, BookOpen, Users,
+  AtSign, CalendarDays, Server, Activity, Terminal, BookOpen, Users,
   ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages
 } from 'lucide-react';
 import clsx from 'clsx';
@@ -12,6 +12,7 @@ import useAuthStore from '../../store/authStore';
 import api from '../../services/api';
 import { Modal, Alert, Spinner, useDismiss, useCardStagger, SlideMarker } from '../ui';   // CARD_STAGGER_V1
 import HelpBox from '../HelpBox';
+import ReminderBell from './Bell';   // REMINDERS_V1
 
 // Sidebar: stavka ({ to }) ili grupa ({ id, label, items }) -- redosled je redosled u meniju.
 // Grupe se otvaraju/zatvaraju (stanje u localStorage po id-u); aktivna grupa je uvek otvorena.
@@ -123,6 +124,35 @@ function ChangePasswordModal({ open, onClose }) {
   );
 }
 
+// ── Moj mejl (podsetnici iz kalendara) ── REMINDERS_V1
+function MyEmailModal({ onClose }) {
+  const { t } = useTranslation();
+  const [email, setEmail] = useState(null);      // null = ucitava se
+  const [msg, setMsg] = useState(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { api.get('/auth/me').then(r => setEmail(r.data.user.email || ''), () => setEmail('')); }, []);
+  const save = async () => {
+    setSaving(true); setMsg(null);
+    try { await api.put('/auth/email', { email }); onClose(); }
+    catch (e) { setMsg(e.response?.data?.detail || t('common.saveFailed')); setSaving(false); }
+  };
+  return (
+    <Modal open onClose={onClose} title={t('user.myEmail')} footer={<>
+      <button className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+      <button className="btn-primary" onClick={save} disabled={saving || email === null}>{saving ? <Spinner size={14} /> : t('common.save')}</button>
+    </>}>
+      <div className="space-y-3">
+        {msg && <Alert type="error" message={msg} />}
+        <div>
+          <label className="label">{t('user.myEmail')}</label>
+          <input className="input" type="email" value={email ?? ''} disabled={email === null} onChange={e => setEmail(e.target.value)} />
+        </div>
+        <p className="text-xs text-gray-500">{t('user.myEmailHint')}</p>
+      </div>
+    </Modal>
+  );
+}
+
 // ── Tenant selector ───────────────────────────────────────────────────────────
 function TopTenantSelector({ tenants, activeTenant, setActiveTenant, onRefresh, loading }) {
   const { t } = useTranslation();
@@ -176,6 +206,14 @@ function TopTenantSelector({ tenants, activeTenant, setActiveTenant, onRefresh, 
   );
 }
 
+// zvonce je na racunaru u bocnoj traci, a na uzem ekranu u gornjoj; montira se samo jedno (inace bi se podsetnici ucitavali dvaput)
+function useWide() {
+  const q = '(min-width: 1024px)';
+  const [wide, setWide] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => { const m = window.matchMedia(q), on = () => setWide(m.matches); m.addEventListener('change', on); return () => m.removeEventListener('change', on); }, []);
+  return wide;
+}
+
 // ── Glavna Layout komponenta ──────────────────────────────────────────────────
 export default function Layout({ children }) {
   const { user, tenants, activeTenant, setActiveTenant, logout, setLanguage } = useAuthStore();
@@ -189,6 +227,8 @@ export default function Layout({ children }) {
   useCardStagger(mainRef, activeTenant?.id || null);
   useDismiss(userMenuOpen, () => setUserMenuOpen(false), userMenuRef);
   const [changePwOpen, setChangePwOpen] = useState(false);
+  const [emailOpen,    setEmailOpen]    = useState(false);
+  const wide = useWide();
   const [refreshing,   setRefreshing]   = useState(false);
   const [caOpen,       setCaOpen]       = useState(false);   // WEBPROXY_TLS_V1
   const [caError,      setCaError]      = useState('');
@@ -320,6 +360,7 @@ export default function Layout({ children }) {
             <span className="block font-semibold text-gray-100 text-sm">Server Manager</span>
             <span className="block text-[10px] text-gray-600" title={t('nav.version')}>v{__APP_VERSION__}</span>
           </div>
+          {wide && <ReminderBell className="ml-auto" />}
           <button className="ml-auto lg:hidden text-gray-500" onClick={() => setSideOpen(false)}>
             <X size={18} />
           </button>
@@ -370,6 +411,12 @@ export default function Layout({ children }) {
                   {t('user.changePassword')}
                 </button>
                 <button
+                  className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-gray-700/60 transition-colors"
+                  onClick={() => { setEmailOpen(true); setUserMenuOpen(false); }}>
+                  <AtSign size={14} className="text-gray-500" />
+                  {t('user.myEmail')}
+                </button>
+                <button
                   className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-gray-700 transition-colors"
                   onClick={() => { setCaOpen(true); setUserMenuOpen(false); }}>
                   <Shield size={14} className="text-gray-500" />
@@ -409,6 +456,7 @@ export default function Layout({ children }) {
             <Menu size={20} />
           </button>
           <span className="font-medium text-sm">Server Manager</span>
+          {!wide && <ReminderBell className="ml-auto" />}
         </div>
         {!hideTenantSelector && (
           <TopTenantSelector
@@ -424,6 +472,7 @@ export default function Layout({ children }) {
         </main>
       </div>
 
+      {emailOpen && <MyEmailModal onClose={() => setEmailOpen(false)} />}
       <ChangePasswordModal open={changePwOpen} onClose={() => setChangePwOpen(false)} />
 
       <Modal open={caOpen} onClose={() => setCaOpen(false)} title={t('user.caCert')}>

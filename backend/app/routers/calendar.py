@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from app.database import execute, fetch, fetchrow
-from app.services import collisions, planner
+from app.services import collisions, planner, reminders   # REMINDERS_V1
 from app.services import schedules as core
 from app.services.audit import log_event
 from app.services.auth import get_current_user
@@ -52,6 +52,8 @@ class ItemIn(BaseModel):
     recUnit: str | None = None
     recEvery: int = 1
     recUntil: date | None = None
+    reminders: list[int] = []        # minuta pre pocetka (reminders.ALLOWED)
+    remindUsers: list[str] = []      # uz autora; samo za stavku sa tenantom
 
 
 def _row(body: ItemIn, need_title: bool = True) -> dict:
@@ -74,7 +76,9 @@ def _row(body: ItemIn, need_title: bool = True) -> dict:
         raise HTTPException(400, "Ponavljanje: na svakih 1 do 99")
     if body.recUnit and body.recUntil and body.recUntil < body.date:
         raise HTTPException(400, "Kraj ponavljanja je pre pocetka")
-    return {"tenant_id": body.tenantId, "title": title, "notes": (body.notes or "").strip()[:5000] or None, "start_date": body.date,
+    if any(m not in (reminders.ALLOWED if at else reminders.ALLOWED_DAY) for m in body.reminders):
+        raise HTTPException(400, "Nepoznat podsetnik")
+    return {"reminders": sorted(set(body.reminders)), "tenant_id": body.tenantId, "title": title, "notes": (body.notes or "").strip()[:5000] or None, "start_date": body.date,
             "start_time": at, "duration_min": body.durationMin if at else 60, "days": 1 if at else body.days,
             "rec_unit": body.recUnit, "rec_every": body.recEvery if body.recUnit else 1, "rec_until": body.recUntil if body.recUnit else None}
 
@@ -91,6 +95,57 @@ async def _check_tenant(tid: str | None, user: dict):
         ok = None
     if not ok:
         raise HTTPException(404, "Tenant nije pronadjen")
+
+
+async def _remind_users(body: ItemIn, author) -> list[str]:
+    """Primaoci uz autora: samo oni koji stavku zaista vide."""
+    if not body.tenantId or not body.reminders or not body.remindUsers:
+        return []
+    known = {str(u["id"]) for u in await _users(body.tenantId)}
+    return [u for u in dict.fromkeys(body.remindUsers) if u in known and u != str(author)]
+
+
+async def _users(tid: str) -> list[dict]:
+    return [dict(r) for r in await fetch(
+        """SELECT u.id, u.username, u.email FROM users u WHERE u.active AND (u.role = 'superadmin'
+              OR EXISTS (SELECT 1 FROM operator_tenants o WHERE o.operator_id = u.id AND o.tenant_id = $1 AND o.perm_view))
+            ORDER BY u.username""", tid)]
+
+
+@router.get("/recipients")
+async def remind_recipients(tenantId: str, user=Depends(get_current_user)):
+    """Kome podsetnik moze da ide: korisnici koji vide stavke ovog tenanta. Adresa se ne otkriva, samo da li postoji."""
+    await _check_tenant(tenantId, user)
+    return [{"id": str(u["id"]), "username": u["username"], "hasEmail": bool(u["email"])} for u in await _users(tenantId)]
+
+
+@router.get("/alerts")
+async def alerts(user=Depends(get_current_user)):
+    """Zvonce: jedan red po terminu (najskoriji podsetnik). Zavrsen termin se ne racuna kao neprocitan."""
+    tids = await _accessible_tenant_ids(user)
+    rows = await fetch(
+        """SELECT DISTINCT ON (a.item_id, a.occ) a.id, a.item_id, a.occ, a.starts_at, a.created_at, a.read_at, i.title, i.start_time, t.name AS tenant,
+                  t.color, d.done_at IS NOT NULL AS done
+             FROM calendar_alerts a JOIN calendar_items i ON i.id = a.item_id LEFT JOIN tenants t ON t.id = i.tenant_id
+             LEFT JOIN calendar_item_dates d ON d.item_id = a.item_id AND d.occ = a.occ
+            WHERE a.user_id = $1 AND NOT COALESCE(d.skipped, false)
+              AND (i.tenant_id IS NULL AND i.created_by = $1 OR t.active AND ($2::uuid[] IS NULL OR i.tenant_id = ANY($2::uuid[])))
+            ORDER BY a.item_id, a.occ, a.minutes""", user["id"], tids)
+    out = sorted(({"id": str(r["id"]), "itemId": str(r["item_id"]), "occ": r["occ"].isoformat(), "title": r["title"], "at": r["starts_at"].isoformat(),
+                   "allDay": r["start_time"] is None, "createdAt": r["created_at"].isoformat(), "tenant": r["tenant"], "color": r["color"],
+                   "done": r["done"], "unread": r["read_at"] is None and not r["done"]} for r in rows), key=lambda x: x["createdAt"], reverse=True)
+    return {"unread": sum(x["unread"] for x in out), "items": out[:30]}
+
+
+class ReadIn(BaseModel):
+    id: str | None = None            # None = sve
+
+
+@router.post("/alerts/read")
+async def alerts_read(body: ReadIn, user=Depends(get_current_user)):
+    await execute("""UPDATE calendar_alerts a SET read_at=NOW() WHERE a.user_id=$1 AND a.read_at IS NULL AND ($2::uuid IS NULL OR EXISTS (
+                         SELECT 1 FROM calendar_alerts x WHERE x.id=$2 AND x.user_id=$1 AND x.item_id=a.item_id AND x.occ=a.occ))""", user["id"], body.id)
+    return {"ok": True}
 
 
 async def _get(iid: str, user: dict, edit: bool = False) -> dict:
@@ -132,6 +187,7 @@ def _has(it: dict, occ: date):
 async def create_item(body: ItemIn, req: Request, user=Depends(get_current_user)):
     row = _row(body)
     await _check_tenant(body.tenantId, user)
+    row["remind_users"] = await _remind_users(body, user["id"])
     iid = await _insert(row, user)
     await _log("item_create", {**row, "id": iid}, user, req)
     return {"id": iid}
@@ -147,6 +203,7 @@ async def update_item(iid: str, body: ItemIn, req: Request, occ: date, scope: st
     await _check_tenant(body.tenantId, user)
     if body.tenantId is None and str(it["created_by"]) != str(user["id"]):
         raise HTTPException(400, "Tudja stavka ne moze da postane licna")
+    row["remind_users"] = await _remind_users(body, it["created_by"])
     if scope == "one" and it["rec_unit"]:
         row.update(rec_unit=None, rec_every=1, rec_until=None)
         old = await fetchrow("SELECT done_at, done_by_name FROM calendar_item_dates WHERE item_id=$1 AND occ=$2", iid, occ)

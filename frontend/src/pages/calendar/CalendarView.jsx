@@ -5,7 +5,7 @@
 // kockice sa svojom ikonicom, a za ceo dan stoje u nedelji iznad satnice. Klik otvara bočni panel dana. `picked` = izabrani tenanti ([] = svi).
 import React, { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, X, Play, Edit, CheckCircle2, XCircle, Loader2, AlertTriangle, BookOpen, PackageCheck, Plus, StickyNote, AlertCircle, Trash2, Undo2, Repeat, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Play, Edit, CheckCircle2, XCircle, Loader2, AlertTriangle, BookOpen, PackageCheck, Plus, StickyNote, AlertCircle, Bell, Trash2, Undo2, Repeat, Check } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../../services/api';
 import { Spinner, usePhone } from '../../components/ui';
@@ -112,7 +112,7 @@ function Chip({ it }) {
   );
 }
 
-export default function CalendarView({ tenants, picked, category, reloadKey, canManage, canRun, onNew, onEdit, onRunNow, onNewItem, onItem }) {
+export default function CalendarView({ tenants, picked, category, reloadKey, canManage, canRun, onNew, onEdit, onRunNow, onNewItem, onItem, goTo }) {
   const max = usePhone() ? 3 : 9;       // koliko termina staje u dan (mesec)
   const { t } = useTranslation();   // I18N_V1
   const [view, setView] = useState(() => { try { return localStorage.getItem(VIEW_KEY) || 'month'; } catch { return 'month'; } });
@@ -185,6 +185,10 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
   const title = view === 'week'
     ? `${start.getDate()}.${pad(start.getMonth() + 1)}. – ${addDays(end, -1).getDate()}.${pad(addDays(end, -1).getMonth() + 1)}.${addDays(end, -1).getFullYear()}.`
     : `${monthName(anchor)} ${anchor.getFullYear()}${i18n.language === 'sr' ? '.' : ''}`;
+  // REMINDERS_V1: dan iz podsetnika (?day=)
+  useEffect(() => {
+    if (goTo) { setAnchor(goTo); setPanelDay(goTo); setFocusId(null); setHover(null); }
+  }, [goTo]);
   const openDay = (d, id = null) => { setPanelDay(d); setFocusId(id); setHover(null); };
 
   return (
@@ -420,6 +424,8 @@ function EntryCard({ it, onItem, onClose }) {
           <div className="text-xs text-gray-300">{it.tenant.name}</div>
           {R.recUnit && <div className="text-xs text-gray-500 flex items-center gap-1"><Repeat size={11} /> {t(`calendar.item.rec.${R.recUnit}`, { count: R.recEvery })}
             {R.recUntil && ` · ${t('calendar.item.until')} ${R.recUntil.split('-').reverse().map(Number).join('.')}.`}</div>}
+          {!done && R.reminders.length > 0 && <div className="text-xs text-gray-500 flex items-start gap-1"><Bell size={11} className="mt-0.5 flex-shrink-0" />
+            {[...R.reminders].sort((a, b) => b - a).map(x => t(`calendar.item.${it.allDay ? 'remindDay' : 'remindAt'}.${x}`)).join(', ')}</div>}
           {S?.icon && <div className={clsx('text-xs flex items-center gap-1 mt-0.5', S.cls)}><S.icon size={12} /> {done ? t('calendar.item.doneBy', { name: e.doneBy }) : t(S.label)}</div>}
           {e.notes && <p className="text-xs text-gray-400 mt-1.5 whitespace-pre-wrap break-words">{e.notes}</p>}
           {it.conflicts.map((c, i) => (
@@ -466,7 +472,7 @@ function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canMa
             )}
           </div>
           {items.length === 0 && <p className="text-sm text-gray-500 p-2">{t('schedule.cal.noItems')}</p>}
-          {items.map(it => {
+          {[...items.filter(x => x.entry), ...items.filter(x => !x.entry)].map(it => {
             if (it.entry) return <EntryCard key={it.id} it={it} onItem={onItem} onClose={onClose} />;
             const S = STATE[it.state];
             const isOpen = open === it.id;

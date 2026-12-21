@@ -431,6 +431,9 @@ Pravila zakazanog patchinga (`patch_schedule.py`):
 - Ručne stavke kalendara (PLANNER_V1): `calendar_items` + `calendar_item_dates` (završeno / preskočeno po terminu), pravila i
   ponavljanje u `services/planner.py`, API u `routers/calendar.py`. Datum i vreme su lokalni, bez zone. Lične stavke
   (`tenant_id IS NULL`) vidi samo autor, i ne idu u audit log.
+- Podsetnici (REMINDERS_V1): `services/reminders.py` jednom u minutu upisuje dospele u `calendar_alerts` (jedinstveno po stavci,
+  terminu, podsetniku i korisniku, pa se ne šalju dvaput) i šalje mejl na `users.email`. Zvonce (`layout/Bell.jsx`) čita
+  `/api/calendar/alerts` na minut.
 - Kolizije računa samo `services/collisions.py` (COLLISIONS_V1), za kalendar (`conflicts` uz termin) i za formu
   (`POST …/schedules/collisions`); trajanje procenjuje iz `schedule_runs`. Nova vrsta stavke se dodaje u `_pair()`.
 - Zakazana skripta čeka instaliranje ili restart iz patchinga najviše 30 min (`scheduler.py`, `_wait_then_start`; za to vreme je

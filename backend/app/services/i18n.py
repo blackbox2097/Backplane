@@ -254,6 +254,8 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Stavku menja onaj ko ju je napravio ili superadmin": (None, "An item can be changed by its author or a superadmin"),
     "Taj termin vise ne postoji -- osvezi stranicu": ("Taj termin više ne postoji — osveži stranicu", "That occurrence no longer exists — refresh the page"),
     "Tudja stavka ne moze da postane licna": ("Tuđa stavka ne može da postane lična", "Someone else's item cannot become personal"),
+    "Nepoznat podsetnik": (None, "Unknown reminder"),
+    "Neispravna mejl adresa": (None, "Invalid email address"),
     "Naziv je obavezan": (None, "The name is required"),
     "Vreme jednokratnog pokretanja je već prošlo": (None, "The one-time run time has already passed"),
     "Raspored nije pronadjen": ("Raspored nije pronađen", "Schedule not found"),

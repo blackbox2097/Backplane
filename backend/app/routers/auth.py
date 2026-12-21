@@ -1,4 +1,5 @@
 # app/routers/auth.py
+import re
 from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import BaseModel
 from app.database import fetchrow, fetch, execute, fetchval
@@ -153,6 +154,21 @@ async def me(user: dict = Depends(get_current_user)):
         raise HTTPException(404, "Korisnik nije pronadjen")
     tenants = await _tenants_for(str(row["id"]), row["role"])
     return {"user": dict(row), "tenants": tenants}
+
+
+# REMINDERS_V1: svoj mejl (podsetnici iz kalendara); operaterima ga moze upisati i superadmin
+class EmailReq(BaseModel):
+    email: str = ""
+
+
+@router.put("/email")
+async def set_email(body: EmailReq, req: Request, user: dict = Depends(get_current_user)):
+    email = body.email.strip()
+    if email and (len(email) > 254 or not re.fullmatch(r"[^@\s<>,;\"]+@[^@\s<>,;\"]+\.[^@\s<>,;\"]+", email)):
+        raise HTTPException(400, "Neispravna mejl adresa")
+    await execute("UPDATE users SET email=$1 WHERE id=$2", email or None, user["id"])
+    await log_event("auth.email_change", user_id=user["id"], username=user["username"], ip_address=req.client.host if req.client else None)
+    return {"email": email or None}
 
 
 # I18N_V1: jezik interfejsa korisnika (cuva se u bazi, vazi na svakom racunaru)

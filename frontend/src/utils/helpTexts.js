@@ -10,6 +10,7 @@ export const HELP = {
       'Prikazuje zakazane skripte i patching svih tenanata kojima imaš pristup. Boja označava tenant, a menja se u Admin → Tenanti.',
       'Klik na tenant prikazuje samo njega; možeš da izabereš i više njih. „Svi tenanti“ poništava izbor.',
       '**Stavka** je plan za ljude (npr. zamena diska), a **zakazivanje** aplikacija izvršava sama. Stavku „Samo za mene“ ne vidi niko drugi.',
+      'Podsetnik za stavku stiže u zvonce i mejlom. Svoju adresu upisuješ u korisničkom meniju → Moj mejl.',
       'Klik na dan otvara termine tog dana: raspored možeš da urediš ili pokreneš odmah, a kod prošlih termina vidiš rezultat. Tu je i „Novo zakazivanje“ za taj datum.',
       'Crveni okvir znači da se dva posla poklapaju na istom serveru. Klik na dan pokazuje sa čime i šta će se desiti.',
       '**×N** znači da se isti raspored tog dana izvršava N puta.',

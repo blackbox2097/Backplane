@@ -47,6 +47,11 @@ Stavka je plan za ljude, npr. radovi kod klijenta ili zamena diska. Aplikacija j
   uzvičnik.
 - **Uredi** i **Obriši** ima onaj ko je stavku napravio i superadmin. Kod stavke koja se ponavlja biraš **Samo ovaj termin** ili **Sve
   termine**. „Samo ovaj termin“ ga izdvaja u posebnu stavku. „Sve termine“ menja i prošle, a promena datuma pomera ceo niz.
+- **Podsetnik:** jedan ili više, od početka stavke do nedelju ranije. Za stavku za ceo dan stiže u 08:00. Dobija ga autor, a uz
+  stavku sa tenantom mogu da se dodaju i drugi korisnici koji vide taj tenant. Stiže mejlom i u **zvonce** gore levo (na telefonu
+  gore desno), gde klik otvara taj dan u kalendaru.
+  - Adresa se upisuje u korisničkom meniju → **Moj mejl**; bez nje podsetnik stiže samo u zvonce. Za mejl mora biti podešen SMTP.
+  - Za završen termin podsetnik se ne šalje. Ako aplikacija nije radila, zakasneli podsetnik stiže najkasnije sat posle početka.
 - Ako se stavka sa vremenom poklopi sa zakazanom skriptom ili instaliranjem kod istog tenanta, stoji žuta napomena, i u njenoj formi i u
   formi za zakazivanje.
 

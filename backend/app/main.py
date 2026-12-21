@@ -64,6 +64,8 @@ async def lifespan(app: FastAPI):
     start_notify_digest()
     from app.services.itventar_backup import start as start_itventar_backup   # ITVENTAR_BACKUP_V1
     start_itventar_backup()
+    from app.services.reminders import start as start_reminders   # REMINDERS_V1
+    start_reminders()
     # PATCHING_V1: azuriranja koja rade na serverima -- nastavi pracenje posle restarta
     from app.services.patching import recover as recover_patching
     await recover_patching()

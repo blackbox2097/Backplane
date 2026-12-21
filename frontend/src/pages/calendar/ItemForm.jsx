@@ -5,6 +5,7 @@ import { AlertTriangle } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
+import useAuthStore from '../../store/authStore';
 import { Alert, Modal, Select, Spinner } from '../../components/ui';
 import { collisionText } from '../../utils/collisions';
 
@@ -15,6 +16,8 @@ const toMin = (s) => { const [h, m] = (s || '0:0').split(':').map(Number); retur
 const fromMin = (n) => `${pad(Math.floor(n / 60) % 24)}:${pad(n % 60)}`;
 const addDay = (s, n) => { const d = new Date(`${s}T12:00`); d.setDate(d.getDate() + n); return ymd(d); };
 const dayDiff = (a, b) => Math.round((new Date(`${b}T12:00`) - new Date(`${a}T12:00`)) / 86400000);
+// minuta pre pocetka; za ceo dan se racuna od 08:00 prvog dana (services/reminders.py)
+const REMIND = [0, 10, 30, 60, 120, 1440, 2880, 10080], REMIND_DAY = [0, 1440, 2880, 10080];
 const UNITS = ['day', 'week', 'month', 'year'];
 
 // { entry?: termin iz kalendara, scope?: 'one' | 'all' } = izmena; bez entry = nova stavka
@@ -23,23 +26,41 @@ export default function ItemModal({ tenants, tenantId, day, entry, scope = 'all'
   const src = entry?.item;
   const [f, setF] = useState(() => {
     const date = src?.date || ymd(day || new Date());
-    const from = src?.time || '09:00';
+    const now = new Date();       // danas posle 9: sledeci pun sat
+    const from = src?.time || (!src && date === ymd(now) && now.getHours() >= 9 ? `${pad(Math.min(now.getHours() + 1, 23))}:00` : '09:00');
     return { title: src?.title || '', notes: src?.notes || '', tenant: src ? src.tenantId || ME : tenantId || ME, date, allDay: !!src && !src.time,
       to: addDay(date, (src?.days || 1) - 1), from, until: fromMin(toMin(from) + (src?.time ? src.durationMin : 60)),
-      unit: src?.recUnit || '', every: src?.recEvery || 1, recUntil: src?.recUntil || '' };
+      unit: src?.recUnit || '', every: src?.recEvery || 1, recUntil: src?.recUntil || '', reminders: src?.reminders || [], users: src?.remindUsers || [] };
   });
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [hits, setHits] = useState([]);
+  const [people, setPeople] = useState([]);       // ko vidi stavke izabranog tenanta
+  const me = useAuthStore(s => s.user?.id);
+  const author = entry ? entry.authorId : me;
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
   const one = scope === 'one';
   // kraj pre pocetka = zavrsava se sutradan; isto vreme = ceo dan (24 h)
   const minutes = ((toMin(f.until) - toMin(f.from) + 1440) % 1440) || 1440;
   const body = { title: f.title, notes: f.notes, tenantId: f.tenant === ME ? null : f.tenant, date: f.date, time: f.allDay ? null : f.from,
     durationMin: f.allDay ? 60 : minutes, days: f.allDay ? Math.max(1, dayDiff(f.date, f.to) + 1) : 1,
-    recUnit: one ? null : f.unit || null, recEvery: parseInt(f.every, 10) || 1, recUntil: (!one && f.unit && f.recUntil) || null };
+    recUnit: one ? null : f.unit || null, recEvery: parseInt(f.every, 10) || 1, recUntil: (!one && f.unit && f.recUntil) || null,
+    reminders: f.reminders.filter(x => (f.allDay ? REMIND_DAY : REMIND).includes(x)), remindUsers: f.tenant === ME ? [] : f.users };
 
-  const probe = !body.tenantId || f.allDay || !f.date ? null : JSON.stringify({ ...body, title: '', notes: null });
+  useEffect(() => {
+    if (f.tenant === ME) { setPeople([]); return undefined; }
+    let off = false;
+    api.get('/calendar/recipients', { params: { tenantId: f.tenant } }).then(r => !off && setPeople(r.data), () => !off && setPeople([]));
+    return () => { off = true; };
+  }, [f.tenant]);
+  const [myEmail, setMyEmail] = useState(true);
+  useEffect(() => { api.get('/auth/me').then(r => setMyEmail(!!r.data.user.email), () => {}); }, []);
+  const flip = (k, v) => set(k, f[k].includes(v) ? f[k].filter(x => x !== v) : [...f[k], v]);
+  const chip = (on) => clsx('text-xs px-2.5 py-1 rounded-md border transition-colors',
+    on ? 'bg-brand-900/50 border-brand-700 text-brand-300' : 'bg-gray-800 border-gray-700 text-gray-400 hover:bg-gray-700');
+  const others = people.filter(x => x.id !== author);
+
+  const probe = !body.tenantId || f.allDay || !f.date ? null : JSON.stringify({ ...body, title: '', notes: null, reminders: [], remindUsers: [] });
   useEffect(() => {
     if (!probe) { setHits([]); return undefined; }
     let off = false;
@@ -120,6 +141,30 @@ export default function ItemModal({ tenants, tenantId, day, entry, scope = 'all'
             {f.unit && !f.recUntil && <p className="text-xs text-gray-500 mt-1">{t('calendar.item.untilHint')}</p>}
           </div>
         )}
+        <div>
+          <label className="label">{t('calendar.item.remind')}</label>
+          <div className="flex flex-wrap gap-1.5">
+            {(f.allDay ? REMIND_DAY : REMIND).map(x => (
+              <button key={x} type="button" className={chip(f.reminders.includes(x))} aria-pressed={f.reminders.includes(x)} onClick={() => flip('reminders', x)}>
+                {t(`calendar.item.${f.allDay ? 'remindDay' : 'remindAt'}.${x}`)}
+              </button>
+            ))}
+          </div>
+          {body.reminders.length > 0 && (
+            <div className="mt-2 space-y-1.5">
+              {others.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-gray-400 mr-1">{author === me ? t('calendar.item.remindMe') : t('calendar.item.remindAuthor', { name: entry?.author })}</span>
+                  {others.map(x => (
+                    <button key={x.id} type="button" className={chip(f.users.includes(x.id))} aria-pressed={f.users.includes(x.id)} onClick={() => flip('users', x.id)}
+                      title={x.hasEmail ? '' : t('calendar.item.noEmail')}>{x.username}{!x.hasEmail && ` (${t('calendar.item.bellOnly')})`}</button>
+                  ))}
+                </div>
+              )}
+              <p className={clsx('text-xs', author === me && !myEmail ? 'text-yellow-300' : 'text-gray-500')}>{t(author === me && !myEmail ? 'calendar.item.myNoEmail' : 'calendar.item.remindHint')}</p>
+            </div>
+          )}
+        </div>
         {hits.length > 0 && (
           <div className="rounded-lg border border-yellow-700/60 bg-yellow-900/20 p-3 space-y-1.5 text-xs text-yellow-200" role="status">
             {hits.slice(0, 5).map((c, i) => <p key={i} className="flex items-start gap-1.5"><AlertTriangle size={13} className="flex-shrink-0 mt-px" /> <span>{collisionText(c, 'entry')}</span></p>)}

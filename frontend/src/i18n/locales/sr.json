@@ -93,7 +93,9 @@
     "operator": "Operater",
     "changePassword": "Promeni lozinku",
     "caCert": "CA sertifikat za web interfejse",
-    "logout": "Odjava"
+    "logout": "Odjava",
+    "myEmail": "Moj mejl",
+    "myEmailHint": "Na ovu adresu stižu podsetnici iz kalendara. Ako je prazno, stižu samo u zvonce."
   },
   "password": {
     "title": "Promeni lozinku",
@@ -1390,7 +1392,30 @@
         "year_other": "Na svakih {{count}} godina"
       },
       "from": "Od",
-      "untilDate": "Ponavlja se do"
+      "untilDate": "Ponavlja se do",
+      "remind": "Podsetnik",
+      "remindAt": {
+        "0": "na početku",
+        "10": "10 min ranije",
+        "30": "30 min ranije",
+        "60": "1 h ranije",
+        "120": "2 h ranije",
+        "1440": "dan ranije",
+        "2880": "2 dana ranije",
+        "10080": "nedelju ranije"
+      },
+      "remindDay": {
+        "0": "tog dana u 08:00",
+        "1440": "dan ranije u 08:00",
+        "2880": "2 dana ranije u 08:00",
+        "10080": "nedelju ranije u 08:00"
+      },
+      "remindMe": "Tebi i:",
+      "remindAuthor": "Autoru ({{name}}) i:",
+      "bellOnly": "bez mejla",
+      "noEmail": "Nema upisan mejl, pa mu podsetnik stiže samo u zvonce.",
+      "remindHint": "Stiže mejlom i u zvonce u aplikaciji.",
+      "myNoEmail": "Nemaš upisan mejl, pa podsetnik stiže samo u zvonce. Upiši ga u korisničkom meniju → Moj mejl."
     }
   },
   "patching": {
@@ -1669,7 +1694,8 @@
         "login_failed": "Neuspela prijava",
         "logout": "Odjava",
         "password_change": "Promena lozinke",
-        "login_blocked": "Prijava blokirana (previše pokušaja)"
+        "login_blocked": "Prijava blokirana (previše pokušaja)",
+        "email_change": "Promena svog mejla"
       },
       "server": {
         "create": "Server dodat",
@@ -3111,5 +3137,11 @@
     "delMsg": "Obrisati backup klijenta „{{name}}“ od {{when}}?",
     "serverDown": "ITventar server nije dostupan, pa se vide samo sačuvani fajlovi.",
     "nightFailed": "Noćni backup nije uspeo: {{why}}"
+  },
+  "bell": {
+    "title": "Podsetnici",
+    "label": "Podsetnici, nepročitanih: {{count}}",
+    "readAll": "Sve pročitano",
+    "empty": "Nema podsetnika. Dodaju se uz stavku u kalendaru."
   }
 }

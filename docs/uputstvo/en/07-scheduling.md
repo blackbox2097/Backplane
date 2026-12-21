@@ -52,6 +52,13 @@ An item is a plan for people, e.g. work at a client or replacing a disk. The app
 - **Edit** and **Delete** are for the author and a superadmin. For a repeating item you choose **Only this one** or **All
   occurrences**. “Only this one” turns it into a separate item. “All occurrences” also changes the past ones, and changing the date
   moves the whole series.
+- **Reminder:** one or more, from the start of the item to a week before. For an all-day item it comes at 08:00. The author gets it,
+  and for an item with a tenant other users who can see that tenant can be added. It comes by email and to the **bell** at the top
+  left (top right on a phone), where a click opens that day in the calendar.
+  - The address is entered in the user menu → **My email**; without it the reminder only comes to the bell. SMTP must be configured
+    for emails.
+  - No reminder is sent for an item that is done. If the application was not running, a late reminder comes at most an hour after
+    the start.
 - If an item with a time overlaps with a scheduled script or installation at the same tenant, there is a yellow note, both in its form
   and in the scheduling form.
 

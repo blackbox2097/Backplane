@@ -86,8 +86,9 @@ def out(it: dict, occ: date, a: datetime, b: datetime, mark, user: dict) -> dict
             "name": it["title"], "notes": it["notes"], "at": a.isoformat(), "endsAt": b.isoformat(), "allDay": it["start_time"] is None,
             "state": "done" if done else "overdue" if b < core.now_local() else "planned",
             "doneBy": mark["done_by_name"] if done else None, "doneAt": mark["done_at"].isoformat() if done else None,
-            "author": it["created_by_name"], "canEdit": can_edit(it, user),
+            "author": it["created_by_name"], "authorId": str(it["created_by"]) if it["created_by"] else None, "canEdit": can_edit(it, user),
             "item": {"title": it["title"], "notes": it["notes"], "tenantId": str(it["tenant_id"]) if it["tenant_id"] else None,
                      "date": occ.isoformat(), "time": it["start_time"].strftime("%H:%M") if it["start_time"] else None,
-                     "durationMin": it["duration_min"], "days": it["days"], "recUnit": it["rec_unit"], "recEvery": it["rec_every"],
+                     "durationMin": it["duration_min"], "days": it["days"], "reminders": it["reminders"], "remindUsers": [str(x) for x in it["remind_users"]],
+                     "recUnit": it["rec_unit"], "recEvery": it["rec_every"],
                      "recUntil": it["rec_until"].isoformat() if it["rec_until"] else None}}

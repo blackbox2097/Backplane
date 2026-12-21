@@ -1911,3 +1911,21 @@ CREATE TABLE IF NOT EXISTS calendar_item_dates (
     PRIMARY KEY (item_id, occ)
 );
 GRANT SELECT, INSERT, UPDATE, DELETE ON calendar_items, calendar_item_dates TO servermanager;
+
+-- REMINDERS_V1 (21.12.2026): podsetnici za rucne stavke kalendara. reminders = koliko minuta pre pocetka (stavka za ceo dan: pre 08:00
+-- prvog dana). Podsetnik ide autoru i remind_users. calendar_alerts je i istorija za zvonce i zastita od dvostrukog slanja.
+ALTER TABLE calendar_items ADD COLUMN IF NOT EXISTS reminders INTEGER[] NOT NULL DEFAULT '{}';
+ALTER TABLE calendar_items ADD COLUMN IF NOT EXISTS remind_users UUID[] NOT NULL DEFAULT '{}';
+CREATE TABLE IF NOT EXISTS calendar_alerts (
+    id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    item_id     UUID        NOT NULL REFERENCES calendar_items(id) ON DELETE CASCADE,
+    user_id     UUID        NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    occ         DATE        NOT NULL,                  -- termin na koji se odnosi
+    minutes     INTEGER     NOT NULL,                  -- koji podsetnik
+    starts_at   TIMESTAMPTZ NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    read_at     TIMESTAMPTZ,
+    UNIQUE (item_id, user_id, occ, minutes)
+);
+CREATE INDEX IF NOT EXISTS idx_calendar_alerts_user ON calendar_alerts (user_id, created_at DESC);
+GRANT SELECT, INSERT, UPDATE, DELETE ON calendar_alerts TO servermanager;

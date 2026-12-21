@@ -93,7 +93,9 @@
     "operator": "Operator",
     "changePassword": "Change password",
     "caCert": "CA certificate for web interfaces",
-    "logout": "Log out"
+    "logout": "Log out",
+    "myEmail": "My email",
+    "myEmailHint": "Calendar reminders are sent to this address. If it is empty, they only appear in the bell."
   },
   "password": {
     "title": "Change password",
@@ -1356,7 +1358,30 @@
         "year_other": "Every {{count}} years"
       },
       "from": "From",
-      "untilDate": "Repeat until"
+      "untilDate": "Repeat until",
+      "remind": "Reminder",
+      "remindAt": {
+        "0": "at the start",
+        "10": "10 min before",
+        "30": "30 min before",
+        "60": "1 h before",
+        "120": "2 h before",
+        "1440": "a day before",
+        "2880": "2 days before",
+        "10080": "a week before"
+      },
+      "remindDay": {
+        "0": "that day at 08:00",
+        "1440": "a day before at 08:00",
+        "2880": "2 days before at 08:00",
+        "10080": "a week before at 08:00"
+      },
+      "remindMe": "You and:",
+      "remindAuthor": "The author ({{name}}) and:",
+      "bellOnly": "no email",
+      "noEmail": "Has no email address, so the reminder only appears in the bell.",
+      "remindHint": "Sent by email and shown in the bell in the application.",
+      "myNoEmail": "You have no email address, so the reminder only appears in the bell. Enter it in the user menu → My email."
     }
   },
   "patching": {
@@ -1632,7 +1657,8 @@
         "login_failed": "Failed sign-in",
         "logout": "Sign-out",
         "password_change": "Password change",
-        "login_blocked": "Sign-in blocked (too many attempts)"
+        "login_blocked": "Sign-in blocked (too many attempts)",
+        "email_change": "Own email changed"
       },
       "server": {
         "create": "Server added",
@@ -3047,5 +3073,11 @@
     "delMsg": "Delete the backup of client “{{name}}” from {{when}}?",
     "serverDown": "The ITventar server is not available, so only saved files are shown.",
     "nightFailed": "The nightly backup failed: {{why}}"
+  },
+  "bell": {
+    "title": "Reminders",
+    "label": "Reminders, unread: {{count}}",
+    "readAll": "Mark all as read",
+    "empty": "No reminders. They are added to an item in the calendar."
   }
 }
