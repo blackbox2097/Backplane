@@ -29,6 +29,7 @@ const CATEGORIES = [
   { label: 'patching',  prefix: 'patch.'         },
   { label: 'scripts',   prefix: 'script.'        },
   { label: 'schedules', prefix: 'schedule.'      },
+  { label: 'calendar',  prefix: 'calendar.'      },   // PLANNER_V1
   { label: 'auth',      prefix: 'auth.'          },
   { label: 'terminal',  prefix: 'terminal.'      },
   { label: 'sshkeys',   prefix: 'sshkey.'        },
@@ -177,6 +178,9 @@ function detailsSummary(log) {
   }
   if (['server.create', 'server.update', 'server.delete', 'server.restart', 'server.conn_fallback', 'server.conn_restored'].includes(log.action) && d.name) {
     return <div className="truncate">{t('logs.d.server', { count: 1 })}: {d.name}{d.ipAddress ? ` (${d.ipAddress})` : ''}</div>;
+  }
+  if (log.action.startsWith('calendar.') && d.name) {
+    return <div className="truncate">{t('calendar.item.cat')}: {d.name}{d.date ? ` (${d.date.split('-').reverse().map(Number).join('.')}.)` : ''}</div>;
   }
   if (log.action.startsWith('schedule.') && d.name) {
     return <div className="truncate">{t('logs.d.schedule')}: {d.name}{d.category ? ` (${d.category})` : ''}</div>;

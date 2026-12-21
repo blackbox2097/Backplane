@@ -428,6 +428,9 @@ Pravila zakazanog patchinga (`patch_schedule.py`):
   servere te servere izuzimao iz rasporeda za ceo tenant). Potpuno isključenje je prekidač „Bez automatskog patchinga“.
 - Izvršavanja jednog tenanta idu jedno za drugim, hronološki. Ono koje je čekalo duže od
   sopstvenog trajanja se preskače.
+- Ručne stavke kalendara (PLANNER_V1): `calendar_items` + `calendar_item_dates` (završeno / preskočeno po terminu), pravila i
+  ponavljanje u `services/planner.py`, API u `routers/calendar.py`. Datum i vreme su lokalni, bez zone. Lične stavke
+  (`tenant_id IS NULL`) vidi samo autor, i ne idu u audit log.
 - Kolizije računa samo `services/collisions.py` (COLLISIONS_V1), za kalendar (`conflicts` uz termin) i za formu
   (`POST …/schedules/collisions`); trajanje procenjuje iz `schedule_runs`. Nova vrsta stavke se dodaje u `_pair()`.
 - Zakazana skripta čeka instaliranje ili restart iz patchinga najviše 30 min (`scheduler.py`, `_wait_then_start`; za to vreme je

@@ -1310,15 +1310,88 @@
       "script_patch_patch": "Poklapa se sa skriptom „{{name}}“, {{when}}{{more}}, na: {{servers}}. Instaliranje čeka da skripta prođe.",
       "starve_script": "Pokreće se toliko često da patching „{{name}}“ nikad ne stigne da instalira ažuriranja na: {{servers}}.",
       "starve_patch": "Skripta „{{name}}“ se pokreće toliko često da se ažuriranja nikad ne instaliraju na: {{servers}}.",
-      "patch_patch": "U isto vreme je i patching „{{name}}“, {{when}}{{more}}, na: {{servers}}. Izvršavaju se jedan za drugim. Proveri da li ti trebaju oba."
+      "patch_patch": "U isto vreme je i patching „{{name}}“, {{when}}{{more}}, na: {{servers}}. Izvršavaju se jedan za drugim. Proveri da li ti trebaju oba.",
+      "entry_script": "U to vreme je zakazana skripta „{{name}}“, {{when}}{{more}}, na: {{servers}}.",
+      "entry_patch": "U to vreme je zakazano instaliranje ažuriranja „{{name}}“, {{when}}{{more}}, na: {{servers}}.",
+      "entry_job": "U to vreme je u kalendaru planirano: „{{name}}“, {{when}}{{more}}."
     }
   },
   "calendar": {
     "title": "Kalendar",
-    "subtitle": "Zakazivanja svih tenanata na jednom mestu",
+    "subtitle": "Zakazivanja i planirane stavke svih tenanata",
     "tenants": "Tenanti",
     "allTenants": "Svi tenanti",
-    "tenant": "Tenant"
+    "tenant": "Tenant",
+    "new": "Novo",
+    "menu": {
+      "item": "Stavka",
+      "itemHint": "Plan za tebe ili ekipu, npr. radovi kod klijenta",
+      "schedule": "Zakazivanje",
+      "scheduleHint": "Skripta ili patching koji aplikacija izvršava"
+    },
+    "item": {
+      "cat": "Stavka",
+      "cats": "Stavke",
+      "new": "Nova stavka",
+      "add": "Dodaj stavku",
+      "title": "Naziv",
+      "titlePh": "npr. Zamena diska u NAS-u",
+      "who": "Tenant",
+      "onlyMe": "Samo za mene",
+      "onlyMeHint": "Ne vidi je niko drugi, ni superadmin.",
+      "tenantHint": "Vide je svi koji imaju pristup ovom tenantu.",
+      "allDay": "Ceo dan",
+      "date": "Datum",
+      "to": "Do",
+      "nextDay": "Završava se narednog dana.",
+      "repeat": "Ponavljanje",
+      "never": "Ne ponavlja se",
+      "unit": {
+        "day": "Dnevno",
+        "week": "Nedeljno",
+        "month": "Mesečno",
+        "year": "Godišnje"
+      },
+      "every": {
+        "day": "Na svakih (dana)",
+        "week": "Na svakih (nedelja)",
+        "month": "Na svakih (meseci)",
+        "year": "Na svakih (godina)"
+      },
+      "until": "do",
+      "untilHint": "Bez krajnjeg datuma ponavlja se stalno.",
+      "notes": "Napomena",
+      "titleRequired": "Upiši naziv",
+      "dateRequired": "Izaberi datum",
+      "oneHint": "Menja se samo ovaj termin. Postaje posebna stavka, a ostali termini ostaju kakvi jesu.",
+      "scopeOne": "Samo ovaj termin",
+      "scopeAll": "Sve termine",
+      "askEdit": "Ova stavka se ponavlja. Šta hoćeš da menjaš?",
+      "askDelete": "Ova stavka se ponavlja. Šta hoćeš da obrišeš? Uz „Sve termine“ brišu se i prošli.",
+      "deleteTitle": "Obriši stavku",
+      "deleteMsg": "Da li hoćeš da obrišeš stavku „{{name}}“?",
+      "done": "Završeno",
+      "undone": "Vrati kao nezavršeno",
+      "doneBy": "završeno ({{name}})",
+      "overdue": "nije završeno",
+      "author": "Dodao: {{name}}",
+      "rec": {
+        "day_one": "Svakog dana",
+        "day_few": "Na svaka {{count}} dana",
+        "day_other": "Na svakih {{count}} dana",
+        "week_one": "Svake nedelje",
+        "week_few": "Na svake {{count}} nedelje",
+        "week_other": "Na svakih {{count}} nedelja",
+        "month_one": "Svakog meseca",
+        "month_few": "Na svaka {{count}} meseca",
+        "month_other": "Na svakih {{count}} meseci",
+        "year_one": "Svake godine",
+        "year_few": "Na svake {{count}} godine",
+        "year_other": "Na svakih {{count}} godina"
+      },
+      "from": "Od",
+      "untilDate": "Ponavlja se do"
+    }
   },
   "patching": {
     "title": "Patching",
@@ -1527,7 +1600,8 @@
       "tenants": "Tenant/Korisnici",
       "backup": "Backup",
       "inventory": "Inventar",
-      "itventar": "ITventar"
+      "itventar": "ITventar",
+      "calendar": "Kalendar"
     },
     "scriptStatus": {
       "cancelled": "Skripta otkazana",
@@ -1784,6 +1858,13 @@
         "backup_download": "Backup ITventar klijenta preuzet",
         "backup_delete": "Backup ITventar klijenta obrisan",
         "delete": "ITventar klijent obrisan"
+      },
+      "calendar": {
+        "item_create": "Stavka kalendara dodata",
+        "item_update": "Stavka kalendara izmenjena",
+        "item_delete": "Stavka kalendara obrisana",
+        "item_done": "Stavka kalendara završena",
+        "item_undone": "Stavka kalendara vraćena kao nezavršena"
       }
     }
   },

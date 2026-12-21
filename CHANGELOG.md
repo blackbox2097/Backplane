@@ -15,6 +15,9 @@ napraviti git tag `vX.Y.Z`.
 - Iz kalendara se zakazivanje dodaje (i za izabrani dan) i menja. Kalendar u Zakazivanju je zato uklonjen, a dugme **Kalendar** otvara
   ovaj, samo za izabrani tenant. <!-- ONE_CAL_V1 -->
 
+- **Ručne stavke** (planer): plan za ekipu ili „Samo za mene“, sa vremenom ili za ceo dan, uz ponavljanje, napomenu i oznaku „Završeno“.
+  Kod ponavljanja se menja ili briše samo jedan termin ili svi. <!-- PLANNER_V1 -->
+
 ### Kolizije
 - Kalendar i forma za zakazivanje upozoravaju kad se poslovi poklope na istom serveru: dve skripte, skripta i patching koji instalira
   (i preko ponoći), ili skripta toliko česta da ažuriranja nikad ne stignu na red. Trajanje se procenjuje iz ranijih izvršavanja.

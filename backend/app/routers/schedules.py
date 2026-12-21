@@ -16,6 +16,7 @@ from app.services.auth import get_current_user, check_tenant_perm
 from app.services.audit import log_event
 from app.services import schedules as core
 from app.services import collisions   # COLLISIONS_V1
+from app.services import planner   # PLANNER_V1
 from app.services.collisions import FREQUENT   # cest raspored = jedna stavka po danu u kalendaru (isto u CalendarView.jsx)
 
 router = APIRouter(prefix="/api/tenants", tags=["schedules"])
@@ -216,10 +217,27 @@ async def schedule_collisions(tid: str, body: CollisionsIn, user=Depends(get_cur
     hist = await collisions.durations(tid)
     me = collisions.job("nov", body.name, body.category, targets, core.occurrences(cron, once, start, end, limit=20000),
                         body.action, body.durationMin, hist.get(body.id or ""))
-    found = collisions.find([me] + [_job(r, start, end, hist) for r in rows])
-    mine_hits = [c for (sid, _), cs in found.items() if sid == "nov" for c in cs]
-    names = {str(x["id"]): x["name"] for x in await fetch("SELECT id, name FROM servers WHERE tenant_id=$1", tid)}
-    return collisions.public(mine_hits, names)
+    found = collisions.find([me] + [_job(r, start, end, hist) for r in rows] + await tenant_entries(tid, start, end))
+    return collisions.public([c for (sid, _), cs in found.items() if sid == "nov" for c in cs], await server_names(tid))
+
+
+async def server_names(tid: str) -> dict:
+    return {str(x["id"]): x["name"] for x in await fetch("SELECT id, name FROM servers WHERE tenant_id=$1", tid)}
+
+
+async def tenant_entries(tid: str, start: datetime, end: datetime) -> list[dict]:
+    """Rucne stavke tenanta sa vremenom, za collisions.find(). Zavrsene se ne racunaju."""
+    rows = [dict(r) for r in await fetch("SELECT * FROM calendar_items WHERE tenant_id=$1 AND start_time IS NOT NULL", tid)]
+    marks = await planner.dates([r["id"] for r in rows])
+    done = lambda r, occ: (m := marks.get((r["id"], occ))) is not None and m["done_at"] is not None   # noqa: E731
+    return [collisions.entry(r, [x for x in planner.terms(r, marks, start, end) if not done(r, x[0])]) for r in rows]
+
+
+async def tenant_jobs(tid: str, start: datetime, end: datetime) -> tuple[list[dict], dict]:
+    """Aktivni rasporedi tenanta kao poslovi za collisions.find(): (rasporedi, {id: posao})."""
+    rows = await _with_targets(tid)
+    hist = await collisions.durations(tid)
+    return rows, {str(r["id"]): _job(r, start, end, hist) for r in rows if r["active"]}
 
 
 async def _save(tid: str, sid: str | None, body: ScheduleIn, user: dict, req: Request):
@@ -353,12 +371,10 @@ def _job(r: dict, start: datetime, end: datetime, hist: dict) -> dict:
 async def tenant_occurrences(tid: str, start: datetime, end: datetime) -> dict:
     """Termini jednog tenanta za kalendar (routers/calendar.py), sa kolizijama buducih."""
     now = core.now_local()
-    rows = await _with_targets(tid)
-    hist = await collisions.durations(tid)
     day = timedelta(days=1)          # i susedni dan, zbog poslova koji traju preko ponoci
-    jobs = {str(r["id"]): _job(r, max(start - day, now), end + day, hist) for r in rows if r["active"]}
-    found = collisions.find(list(jobs.values()))
-    names = {str(x["id"]): x["name"] for x in await fetch("SELECT id, name FROM servers WHERE tenant_id=$1", tid)}
+    rows, jobs = await tenant_jobs(tid, max(start - day, now), end + day)
+    found = collisions.find(list(jobs.values()) + await tenant_entries(tid, max(start - day, now), end + day))
+    names = await server_names(tid)
     by_id, items = {}, []
     for r in rows:
         d = _out(r, None, names)
@@ -398,7 +414,9 @@ async def tenant_occurrences(tid: str, start: datetime, end: datetime) -> dict:
                       "name": x["schedule_name"], "serverName": x["server_name"],
                       "executionId": str(x["execution_id"]) if x["execution_id"] else None,
                       "summary": summary})
-    return {"schedules": by_id, "items": items}
+    # kolizije rucnih stavki: {(id stavke, pocetak): [...]}; uzima ih routers/calendar.py
+    entry_hits = {(k[0][6:], k[1]): collisions.public(v, names) for k, v in found.items() if k[0].startswith("entry:")}
+    return {"schedules": by_id, "items": items, "entryHits": entry_hits}
 
 
 @router.get("/{tid}/schedule-runs")

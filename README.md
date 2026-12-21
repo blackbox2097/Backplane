@@ -35,7 +35,7 @@ Verzija: **1.1.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 - Patching (Debian/Ubuntu, Windows): provera, izbor paketa, primena, restart, odobrenje
   superadmina po serveru, automatski po rasporedu.
 - Objedinjeno zakazivanje (skripte i patching) sa kalendarom, bez pisanja cron izraza; globalni
-  kalendar za sve tenante.
+  kalendar za sve tenante, sa ručnim stavkama (planer).
 - Automatizacija: pravila na događaje cele aplikacije, sa koracima (skripta, čekanje, webhook, mejl,
   restart i gašenje servera, restart kontejnera, provera ažuriranja), grupama i ulančavanjem.
 

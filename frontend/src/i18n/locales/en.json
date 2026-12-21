@@ -1280,15 +1280,84 @@
       "script_patch_patch": "Overlaps with the script “{{name}}”, {{when}}{{more}}, on: {{servers}}. Installing waits for the script to pass.",
       "starve_script": "Runs so often that the patching “{{name}}” never gets to install updates on: {{servers}}.",
       "starve_patch": "The script “{{name}}” runs so often that updates are never installed on: {{servers}}.",
-      "patch_patch": "The patching “{{name}}” is at the same time, {{when}}{{more}}, on: {{servers}}. They run one after another. Check whether you need both."
+      "patch_patch": "The patching “{{name}}” is at the same time, {{when}}{{more}}, on: {{servers}}. They run one after another. Check whether you need both.",
+      "entry_script": "The script “{{name}}” is scheduled at that time, {{when}}{{more}}, on: {{servers}}.",
+      "entry_patch": "Installing updates “{{name}}” is scheduled at that time, {{when}}{{more}}, on: {{servers}}.",
+      "entry_job": "Planned in the calendar at that time: “{{name}}”, {{when}}{{more}}."
     }
   },
   "calendar": {
     "title": "Calendar",
-    "subtitle": "Schedules of all tenants in one place",
+    "subtitle": "Schedules and planned items of all tenants",
     "tenants": "Tenants",
     "allTenants": "All tenants",
-    "tenant": "Tenant"
+    "tenant": "Tenant",
+    "new": "New",
+    "menu": {
+      "item": "Item",
+      "itemHint": "A plan for you or the team, e.g. work at a client",
+      "schedule": "Schedule",
+      "scheduleHint": "A script or patching that the application runs"
+    },
+    "item": {
+      "cat": "Item",
+      "cats": "Items",
+      "new": "New item",
+      "add": "Add item",
+      "title": "Name",
+      "titlePh": "e.g. Replace the disk in the NAS",
+      "who": "Tenant",
+      "onlyMe": "Only me",
+      "onlyMeHint": "Nobody else can see it, not even a superadmin.",
+      "tenantHint": "Everyone with access to this tenant can see it.",
+      "allDay": "All day",
+      "date": "Date",
+      "to": "To",
+      "nextDay": "Ends on the next day.",
+      "repeat": "Repetition",
+      "never": "Does not repeat",
+      "unit": {
+        "day": "Daily",
+        "week": "Weekly",
+        "month": "Monthly",
+        "year": "Yearly"
+      },
+      "every": {
+        "day": "Every (days)",
+        "week": "Every (weeks)",
+        "month": "Every (months)",
+        "year": "Every (years)"
+      },
+      "until": "until",
+      "untilHint": "Without an end date it repeats forever.",
+      "notes": "Note",
+      "titleRequired": "Enter a name",
+      "dateRequired": "Choose a date",
+      "oneHint": "Only this occurrence changes. It becomes a separate item, and the other occurrences stay as they are.",
+      "scopeOne": "Only this one",
+      "scopeAll": "All occurrences",
+      "askEdit": "This item repeats. What do you want to change?",
+      "askDelete": "This item repeats. What do you want to delete? “All occurrences” also deletes the past ones.",
+      "deleteTitle": "Delete item",
+      "deleteMsg": "Do you want to delete the item “{{name}}”?",
+      "done": "Done",
+      "undone": "Mark as not done",
+      "doneBy": "done ({{name}})",
+      "overdue": "not done",
+      "author": "Added by: {{name}}",
+      "rec": {
+        "day_one": "Every day",
+        "day_other": "Every {{count}} days",
+        "week_one": "Every week",
+        "week_other": "Every {{count}} weeks",
+        "month_one": "Every month",
+        "month_other": "Every {{count}} months",
+        "year_one": "Every year",
+        "year_other": "Every {{count}} years"
+      },
+      "from": "From",
+      "untilDate": "Repeat until"
+    }
   },
   "patching": {
     "title": "Patching",
@@ -1495,7 +1564,8 @@
       "tenants": "Tenant/Users",
       "backup": "Backup",
       "inventory": "Inventory",
-      "itventar": "ITventar"
+      "itventar": "ITventar",
+      "calendar": "Calendar"
     },
     "scriptStatus": {
       "cancelled": "Script cancelled",
@@ -1751,6 +1821,13 @@
         "backup_download": "ITventar client backup downloaded",
         "backup_delete": "ITventar client backup deleted",
         "delete": "ITventar client deleted"
+      },
+      "calendar": {
+        "item_create": "Calendar item added",
+        "item_update": "Calendar item changed",
+        "item_delete": "Calendar item deleted",
+        "item_done": "Calendar item done",
+        "item_undone": "Calendar item marked as not done"
       }
     }
   },

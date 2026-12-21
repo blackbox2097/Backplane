@@ -32,7 +32,23 @@ Stranica **Kalendar** u glavnom meniju prikazuje zakazivanja svih tenanata kojim
 - crveni okvir označava koliziju na istom serveru (vidi „Kolizije“)
 - klik na dan otvara termine tog dana. Odatle se raspored menja (**Uredi raspored**) ili pokreće odmah, a kod prošlih termina
   se vidi rezultat
-- **Novo zakazivanje** je gore desno, a i u panelu dana, gde je taj datum već popunjen. Tenant se bira u formi
+- dugme **Novo** gore desno nudi **Stavku** ili **Zakazivanje**; isto stoji i u panelu dana, gde je taj datum već popunjen
+
+### Ručne stavke
+
+Stavka je plan za ljude, npr. radovi kod klijenta ili zamena diska. Aplikacija je ne izvršava, samo je prikazuje.
+
+- **Tenant:** stavku sa tenantom vide svi koji imaju pristup tom tenantu. Stavku **Samo za mene** ne vidi niko drugi, ni superadmin, i ne
+  upisuje se u Logove; u kalendaru je siva.
+- **Vreme:** od–do (i preko ponoći) ili **Ceo dan**, jedan ili više dana zaredom. U nedelji su stavke za ceo dan iznad satnice.
+- **Ponavljanje:** dnevno, nedeljno, mesečno ili godišnje, na svakih N, sa krajnjim datumom ili bez njega. Ako mesec nema taj dan (npr.
+  31), računa se poslednji dan meseca.
+- **Završeno** može da označi svako ko vidi stavku, i piše ko je to uradio. Nezavršena stavka kojoj je prošlo vreme dobija crveni
+  uzvičnik.
+- **Uredi** i **Obriši** ima onaj ko je stavku napravio i superadmin. Kod stavke koja se ponavlja biraš **Samo ovaj termin** ili **Sve
+  termine**. „Samo ovaj termin“ ga izdvaja u posebnu stavku. „Sve termine“ menja i prošle, a promena datuma pomera ceo niz.
+- Ako se stavka sa vremenom poklopi sa zakazanom skriptom ili instaliranjem kod istog tenanta, stoji žuta napomena, i u njenoj formi i u
+  formi za zakazivanje.
 
 ## Novo zakazivanje
 

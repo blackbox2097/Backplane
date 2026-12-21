@@ -9,6 +9,7 @@ export const HELP_EN = {
       'Each square is one schedule on that day. Hold the pointer over a day to see the names and times.',
       'It shows the scheduled scripts and patching of all tenants you have access to. The color marks the tenant and is changed in Admin → Tenants.',
       'Click a tenant to show only that one; you can select several. “All tenants” clears the selection.',
+      'An **item** is a plan for people (e.g. replacing a disk), while a **schedule** is run by the application. An “Only me” item is not visible to anyone else.',
       'Click a day to open its runs: you can edit a schedule or run it right away, and past runs show the result. “New schedule” for that date is there too.',
       'A red border means that two jobs overlap on the same server. Click the day to see with what, and what will happen.',
       '**×N** means that the same schedule runs N times that day.',

@@ -19,6 +19,7 @@ const CATEGORIES = [
   { label: 'patching',  prefix: 'patch.'         },
   { label: 'scripts',   prefix: 'script.'        },
   { label: 'schedules', prefix: 'schedule.'      },
+  { label: 'calendar',  prefix: 'calendar.'      },   // PLANNER_V1
   { label: 'auth',      prefix: 'auth.'          },
   { label: 'terminal',  prefix: 'terminal.'      },
   { label: 'tenants',   prefix: 'tenant.'        },

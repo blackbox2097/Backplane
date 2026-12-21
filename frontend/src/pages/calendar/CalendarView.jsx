@@ -1,10 +1,11 @@
 // src/pages/calendar/CalendarView.jsx -- SCHED_CAL_V1 (3.12.2026), GLOBAL_CAL_V1, ONE_CAL_V1 (21.12.2026)
 // Prikaz kalendara: Mesec (kockice u boji tenanta, detalji dana na prelazak mišem) i Nedelja (blokovi po satima; patching
 // blok dug koliko traje). Ikonica = ishod, a za buduće termine vrsta. Kolizija na istom serveru (racuna je backend,
-// services/collisions.py) = crveni okvir. Klik otvara bočni panel dana. `picked` = izabrani tenanti ([] = svi).
+// services/collisions.py) = crveni okvir. PLANNER_V1: ručne stavke (cat 'entry') su
+// kockice sa svojom ikonicom, a za ceo dan stoje u nedelji iznad satnice. Klik otvara bočni panel dana. `picked` = izabrani tenanti ([] = svi).
 import React, { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, X, Play, Edit, CheckCircle2, XCircle, Loader2, AlertTriangle, BookOpen, PackageCheck, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Play, Edit, CheckCircle2, XCircle, Loader2, AlertTriangle, BookOpen, PackageCheck, Plus, StickyNote, AlertCircle, Trash2, Undo2, Repeat, Check } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../../services/api';
 import { Spinner, usePhone } from '../../components/ui';
@@ -12,18 +13,21 @@ import { describeSchedule, DAYS, dayShort } from '../../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import i18n, { dateLocale, nameLocale } from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
+import { ME } from './ItemForm';
 import { collisionText, isNote } from '../../utils/collisions';
 
 // I18N_V1: label je kljuc prevoda
 const CAT = {
   script: { label: 'schedule.cat.script', icon: BookOpen },
   patch:  { label: 'schedule.cat.patch',  icon: PackageCheck },
+  entry:  { label: 'calendar.item.cat',   icon: StickyNote },
 };
 const STATE = {
   done:      { label: 'schedule.cal.successful', icon: CheckCircle2, cls: 'text-green-400' },
   failed:    { label: 'schedule.cal.error',   icon: XCircle,      cls: 'text-red-400' },
   running:   { label: 'schedule.last.running',   icon: Loader2,     cls: 'text-yellow-300' },
   cancelled: { label: 'schedule.last.cancelled', icon: XCircle,      cls: 'text-gray-400' },
+  overdue:   { label: 'calendar.item.overdue', icon: AlertCircle, cls: 'text-red-400' },
   planned:   { label: 'schedule.cal.planned', icon: null,         cls: 'text-gray-400' },
 };
 // I18N_V1: kratki nazivi dana (Pon..Ned) i meseca po jeziku interfejsa
@@ -47,7 +51,7 @@ function rangeFor(view, anchor) {
 }
 
 // mesecni prikaz: jedna kockica po rasporedu i ishodu (npr. "na svakih 6 sati" = jedna)
-const groupKey = (it) => `${it.tenant.id}|${it.cat}|${it.name}|${it.state}`;
+const groupKey = (it) => `${it.entry ? it.id : ''}${it.tenant.id}|${it.cat}|${it.name}|${it.state}`;
 function groupDay(list) {
   const g = [];
   list.forEach(it => {
@@ -56,9 +60,10 @@ function groupDay(list) {
     if (ex) { ex.times.push(it.at); ex.n += it.count || 1; ex.last = it.last || it.at; ex.conflict ||= it.conflict; }
     else g.push({ k, ...it, times: [it.at], n: it.count || 1, last: it.last || it.at });
   });
-  return [...g.filter(x => x.n <= FREQUENT), ...g.filter(x => x.n > FREQUENT)];   // česti na kraj, da ne zaklone ostale
+  const rank = (x) => (x.entry ? 0 : x.n > FREQUENT ? 2 : 1);
+  return g.sort((a, b) => rank(a) - rank(b));   // ručne stavke prve, a česti rasporedi na kraj, da ne zaklone ostale
 }
-const whenText = (g) => (g.n > FREQUENT ? `${hm(g.at)}–${hm(g.last)} ×${g.n}` : g.times.map(hm).join(', '));
+const whenText = (g) => (g.allDay ? i18n.t('calendar.item.allDay') : g.n > FREQUENT ? `${hm(g.at)}–${hm(g.last)} ×${g.n}` : g.times.map(hm).join(', '));
 
 // na šta se odnosi: izabrani serveri, ili svi serveri tenanta (patching)
 function targetText(s) {
@@ -100,14 +105,14 @@ function Chip({ it }) {
   const I = CAT[it.cat].icon, S = STATE[it.state];
   return (
     <div className={clsx('flex items-center gap-1 rounded border-l-[3px] px-1 py-px text-[11px] leading-4 min-w-0 text-gray-200', it.conflict && 'ring-1 ring-red-500')}
-      title={`${whenText(it)} ${it.name} · ${it.tenant.name} · ${it.target}${it.conflict ? i18n.t('schedule.cal.overlapTitle') : ''}`} style={tint(it.tenant.color)}>
+      title={`${whenText(it)} ${it.name} · ${it.tenant.name} ${it.target && ` · ${it.target}`}${it.conflict ? i18n.t('schedule.cal.overlapTitle') : ''}`} style={tint(it.tenant.color)}>
       {S?.icon ? <S.icon size={11} className={clsx('flex-shrink-0', S.cls)} /> : <I size={11} className="flex-shrink-0 opacity-60" />}
-      <span className="truncate"><span className="text-gray-400">{it.n > FREQUENT ? '' : hm(it.at)}{it.n > 1 && ` ×${it.n}`}</span> {it.name}</span>
+      <span className="truncate"><span className="text-gray-400">{it.n > FREQUENT || it.allDay ? '' : hm(it.at)}{it.n > 1 && ` ×${it.n}`}</span> {it.name}</span>
     </div>
   );
 }
 
-export default function CalendarView({ tenants, picked, category, reloadKey, canManage, canRun, onNew, onEdit, onRunNow }) {
+export default function CalendarView({ tenants, picked, category, reloadKey, canManage, canRun, onNew, onEdit, onRunNow, onNewItem, onItem }) {
   const max = usePhone() ? 3 : 9;       // koliko termina staje u dan (mesec)
   const { t } = useTranslation();   // I18N_V1
   const [view, setView] = useState(() => { try { return localStorage.getItem(VIEW_KEY) || 'month'; } catch { return 'month'; } });
@@ -150,9 +155,16 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
       const s = x.scheduleId ? data.schedules[x.scheduleId] : null;
       const cat = s?.category || x.category;
       if (!cat || (category && cat !== category)) return;
-      const tenant = tenants.find(y => y.id === x.tenantId);
+      const tenant = tenants.find(y => y.id === (x.tenantId || ME));
       if (!tenant || (picked.length && !picked.includes(tenant.id))) return;
       const at = new Date(x.at);
+      if (cat === 'entry') {
+        const it = { id: `${x.itemId}-${x.occ}`, at, ends: new Date(x.endsAt), cat, state: x.state, name: x.name, tenant, allDay: x.allDay, entry: x,
+          target: '', conflicts: x.conflicts, conflict: false };
+        // vise dana: stoji u svakom od njih
+        for (let d = new Date(at.getFullYear(), at.getMonth(), at.getDate()); d < (x.allDay ? it.ends : at) || dayKey(d) === dayKey(at); d = addDays(d, 1)) (m[dayKey(d)] ||= []).push(it);
+        return;
+      }
       let ends = x.endsAt ? new Date(x.endsAt) : null;
       // zakazana skripta nema trajanje; prosli termini imaju stvarni kraj (min. 15 min za prikaz)
       if (!ends || ends <= at || (cat === 'script' && x.state === 'planned')) ends = new Date(at.getTime() + SCRIPT_MIN * 60000);
@@ -163,11 +175,11 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
         runId: x.runId, executionId: x.executionId, summary: x.summary, manual: x.manual };
       (m[dayKey(at)] ||= []).push(it);
     });
-    Object.values(m).forEach(list => list.sort((a, b) => a.at - b.at));
+    Object.values(m).forEach(list => list.sort((a, b) => !!b.allDay - !!a.allDay || a.at - b.at));
     return m;
   }, [data, category, tenants, picked]);
 
-  const weekFreq = useMemo(() => (view !== 'week' ? {} : Object.fromEntries(Object.entries(byDay).map(([k, l]) => [k, groupDay(l).filter(x => x.n > FREQUENT)]))), [byDay, view]);
+  const weekFreq = useMemo(() => (view !== 'week' ? {} : Object.fromEntries(Object.entries(byDay).map(([k, l]) => [k, groupDay(l).filter(x => x.n > FREQUENT || x.allDay)]))), [byDay, view]);
   const move = (n) => setAnchor(a => view === 'week' ? addDays(a, 7 * n) : new Date(a.getFullYear(), a.getMonth() + n, 1));
   const today = dayKey(new Date());
   const title = view === 'week'
@@ -237,7 +249,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
                     <span className="mt-px"><Cube it={it} /></span>
                     <div className="min-w-0">
                       <div className="text-gray-200 truncate"><span className="text-gray-400">{whenText(it)}</span> {it.name}</div>
-                      <div className="text-gray-500 truncate"><span className="text-gray-400">{it.tenant.name} · </span>{t(CAT[it.cat].label)} · {it.target}
+                      <div className="text-gray-500 truncate"><span className="text-gray-400">{it.tenant.name} · </span>{t(CAT[it.cat].label)}{it.target && ` · ${it.target}`}
                         {it.state !== 'planned' && <span className={STATE[it.state]?.cls}> · {STATE[it.state] && t(STATE[it.state].label)}</span>}</div>
                     </div>
                   </div>
@@ -331,7 +343,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
 
       {panelDay && (
         <DayPanel day={panelDay} items={byDay[dayKey(panelDay)] || []} focusId={focusId}
-          onClose={() => setPanelDay(null)} onNew={onNew} onEdit={onEdit} onRunNow={async (s) => { await onRunNow(s); load(); }}
+          onClose={() => setPanelDay(null)} onNew={onNew} onNewItem={onNewItem} onItem={async (...a) => { await onItem(...a); }} onEdit={onEdit} onRunNow={async (s) => { await onRunNow(s); load(); }}
           canManage={canManage} canRun={canRun} />
       )}
     </div>
@@ -389,7 +401,47 @@ function RunDetail({ tenantId, it }) {
   </>);
 }
 
-function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canManage, canRun }) {
+// PLANNER_V1: rucna stavka u panelu dana
+function EntryCard({ it, onItem, onClose }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const e = it.entry, done = it.state === 'done', S = STATE[it.state];
+  const last = addDays(it.ends, -1);
+  const when = !it.allDay ? `${hm(it.at)}–${hm(it.ends)}` : dayKey(last) === dayKey(it.at) ? t('calendar.item.allDay')
+    : `${it.at.getDate()}.${pad(it.at.getMonth() + 1)}. – ${last.getDate()}.${pad(last.getMonth() + 1)}.`;
+  const R = e.item;
+  return (
+    <div className="rounded-lg border border-gray-800 p-3">
+      <div className="flex items-start gap-2">
+        <span className="mt-px"><Cube it={it} /></span>
+        <div className="flex-1 min-w-0">
+          <div className="text-sm text-gray-200 break-words"><span className="font-medium whitespace-nowrap mr-2">{when}</span>
+            <span className={clsx(done && 'line-through text-gray-500')}>{it.name}</span></div>
+          <div className="text-xs text-gray-300">{it.tenant.name}</div>
+          {R.recUnit && <div className="text-xs text-gray-500 flex items-center gap-1"><Repeat size={11} /> {t(`calendar.item.rec.${R.recUnit}`, { count: R.recEvery })}
+            {R.recUntil && ` · ${t('calendar.item.until')} ${R.recUntil.split('-').reverse().map(Number).join('.')}.`}</div>}
+          {S?.icon && <div className={clsx('text-xs flex items-center gap-1 mt-0.5', S.cls)}><S.icon size={12} /> {done ? t('calendar.item.doneBy', { name: e.doneBy }) : t(S.label)}</div>}
+          {e.notes && <p className="text-xs text-gray-400 mt-1.5 whitespace-pre-wrap break-words">{e.notes}</p>}
+          {it.conflicts.map((c, i) => (
+            <div key={i} className="text-xs text-yellow-300 flex items-start gap-1 mt-1"><AlertTriangle size={12} className="mt-0.5 flex-shrink-0" /> <span>{collisionText(c, 'entry')}</span></div>
+          ))}
+          {e.tenantId && <div className="text-xs text-gray-600 mt-1">{t('calendar.item.author', { name: e.author })}</div>}
+          <div className="flex flex-wrap gap-2 mt-2">
+            <button className="btn-secondary py-1 px-2 text-xs" disabled={busy} onClick={async () => { setBusy(true); await onItem('done', e, !done); setBusy(false); }}>
+              {busy ? <Spinner size={12} /> : done ? <Undo2 size={12} /> : <Check size={12} />} {t(done ? 'calendar.item.undone' : 'calendar.item.done')}
+            </button>
+            {e.canEdit && <>
+              <button className="btn-secondary py-1 px-2 text-xs" onClick={() => { onClose(); onItem('edit', e); }}><Edit size={12} /> {t('common.edit')}</button>
+              <button className="btn-secondary py-1 px-2 text-xs !text-red-400" onClick={() => onItem('delete', e)}><Trash2 size={12} /> {t('common.delete')}</button>
+            </>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canManage, canRun, onNewItem, onItem }) {
   const { t } = useTranslation();   // I18N_V1
   const [open, setOpen] = useState(focusId);
   const [busy, setBusy] = useState(null);
@@ -407,11 +459,15 @@ function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canMa
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300"><X size={18} /></button>
         </div>
         <div className="flex-1 overflow-y-auto p-3 space-y-2">
-          {onNew && dayKey(day) >= dayKey(new Date()) && (
-            <button className="btn-secondary w-full justify-center" onClick={() => { onClose(); onNew(day); }}><Plus size={15} /> {t('schedule.new')}</button>
-          )}
+          <div className="flex gap-2 [&>button]:flex-1 [&>button]:justify-center">
+            <button className="btn-secondary" onClick={() => { onClose(); onNewItem(day); }}><StickyNote size={15} /> {t('calendar.item.add')}</button>
+            {onNew && dayKey(day) >= dayKey(new Date()) && (
+              <button className="btn-secondary" onClick={() => { onClose(); onNew(day); }}><Plus size={15} /> {t('schedule.new')}</button>
+            )}
+          </div>
           {items.length === 0 && <p className="text-sm text-gray-500 p-2">{t('schedule.cal.noItems')}</p>}
           {items.map(it => {
+            if (it.entry) return <EntryCard key={it.id} it={it} onItem={onItem} onClose={onClose} />;
             const S = STATE[it.state];
             const isOpen = open === it.id;
             return (

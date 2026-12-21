@@ -5,6 +5,7 @@
 #   script_patch   patching koji instalira i skripta: ko krene prvi radi, drugi ceka (skripta najvise 30 min)
 #   starve         skripta se pokrece toliko cesto da primena azuriranja nikad ne dodje na red (SCRIPT_LOOKAHEAD_MIN)
 #   patch_patch    dva patchinga: idu jedan za drugim, pa je ovo samo napomena (u kalendaru nema crvenog okvira)
+#   entry          rucna stavka (services/planner.py) i skripta ili instaliranje u istom tenantu -- samo napomena
 # Nije kolizija: "Samo provera" i skripta (provera nista ne menja).
 # Trajanje se procenjuje iz poslednjih izvrsavanja, jer se unapred ne zna.
 from datetime import datetime, timedelta
@@ -50,7 +51,17 @@ def job(sid: str, name: str, category: str, servers: list, times: list[datetime]
             "est": timedelta(minutes=est), "frequent": max(per_day.values(), default=0) > FREQUENT}
 
 
+def entry(it: dict, terms: list[tuple]) -> dict:
+    """Rucna stavka sa vremenom (ceo dan se ne poredi). Nema servere: tice se celog tenanta."""
+    return {"id": f"entry:{it['id']}", "name": it["title"], "category": "entry", "servers": None, "times": [t[1] for t in terms],
+            "installs": False, "window": 0, "est": timedelta(minutes=it["duration_min"]), "frequent": False}
+
+
 def _pair(a: dict, b: dict) -> tuple[str, set] | None:
+    if a["servers"] is None or b["servers"] is None:
+        j = b if a["servers"] is None else a
+        plain = j["servers"] is not None and not j["frequent"] and (j["installs"] or j["category"] == "script")
+        return ("entry", j["servers"]) if plain and j["servers"] else None
     common = a["servers"] & b["servers"]
     if not common or a["frequent"] or b["frequent"]:
         return None

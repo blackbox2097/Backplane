@@ -1878,3 +1878,36 @@ BEGIN
         EXECUTE format('CREATE TRIGGER trg_%s_zz_linked BEFORE INSERT OR UPDATE ON %I FOR EACH ROW EXECUTE FUNCTION inv_linked()', t, t);
     END LOOP;
 END $$;
+
+-- PLANNER_V1 (21.12.2026): rucne stavke kalendara. Datum i vreme su lokalni (bez zone), pa letnje racunanje ne pomera termine.
+-- tenant_id NULL = licna stavka, vidi je samo autor. Stanje pojedinacnog termina (zavrseno / preskoceno) je u calendar_item_dates.
+CREATE TABLE IF NOT EXISTS calendar_items (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id       UUID        REFERENCES tenants(id) ON DELETE CASCADE,
+    title           TEXT        NOT NULL,
+    notes           TEXT,
+    start_date      DATE        NOT NULL,
+    start_time      TIME,                               -- NULL = ceo dan
+    duration_min    INTEGER     NOT NULL DEFAULT 60,    -- samo uz start_time
+    days            INTEGER     NOT NULL DEFAULT 1,     -- samo za ceo dan: koliko dana zaredom
+    rec_unit        TEXT        CHECK (rec_unit IN ('day', 'week', 'month', 'year')),   -- NULL = ne ponavlja se
+    rec_every       INTEGER     NOT NULL DEFAULT 1,
+    rec_until       DATE,                               -- poslednji dan ponavljanja (ukljucen)
+    created_by      UUID        REFERENCES users(id) ON DELETE CASCADE,
+    created_by_name TEXT,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_calendar_items_tenant ON calendar_items (tenant_id);
+CREATE INDEX IF NOT EXISTS idx_calendar_items_author ON calendar_items (created_by) WHERE tenant_id IS NULL;
+DROP TRIGGER IF EXISTS trg_updated_at ON calendar_items;
+CREATE TRIGGER trg_updated_at BEFORE UPDATE ON calendar_items FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TABLE IF NOT EXISTS calendar_item_dates (
+    item_id      UUID        NOT NULL REFERENCES calendar_items(id) ON DELETE CASCADE,
+    occ          DATE        NOT NULL,                  -- prvi dan termina po pravilu ponavljanja
+    skipped      BOOLEAN     NOT NULL DEFAULT false,    -- obrisan ili izdvojen u posebnu stavku
+    done_at      TIMESTAMPTZ,
+    done_by_name TEXT,
+    PRIMARY KEY (item_id, occ)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON calendar_items, calendar_item_dates TO servermanager;
