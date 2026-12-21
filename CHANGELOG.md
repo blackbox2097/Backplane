@@ -9,6 +9,10 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+### Ispravke
+- **Inventar:** prelazak sa tenanta povezanog sa ITventarom na nepovezanog ostavljao je potpuno praznu stranicu do
+  osvežavanja. Nepoznat API put sada vraća grešku 404, a ne početnu stranicu. <!-- INVENTORY_SWITCH_FIX -->
+
 ## [1.1.0] — 2026-12-21
 
 Nov modul Inventar, ITventar (isti inventar kao zasebna aplikacija za klijente) i prikaz inventara na telefonu.

@@ -138,7 +138,10 @@ export default function Inventory() {
   const [licForm, setLicForm] = useState(null);   // null | { lic? }
   const [partForm, setPartForm] = useState(null); // null | { part? }
   const [company, setCompany] = useState(null);
-  const [remote, setRemote] = useState('');       // ITVENTAR_HOST_V1: adresa ITventara koji vodi ovaj inventar (samo u Server Manageru)
+  // ITVENTAR_HOST_V1: adresa ITventara koji vodi ovaj inventar (samo u Server Manageru); vazi samo za tenanta za kog je stigla,
+  // da posle promene tenanta ne bi trazili firme i za onog koji nije povezan (INVENTORY_SWITCH_FIX)
+  const [remoteOf, setRemoteOf] = useState({});   // { tenant, host }
+  const remote = remoteOf.tenant === tenantId ? remoteOf.host : '';
   const [docForm, setDocForm] = useState(null); // null | { kind, device? }
 
   // silent = osvezavanje uzivo: ne brise poruku koju korisnik upravo cita
@@ -147,7 +150,7 @@ export default function Inventory() {
     try {
       const [d, r, dc, co, pa, li, pu] = await Promise.all(['devices', 'refs', 'documents', 'company', 'parts', 'licenses', 'purchases'].map(x => api.get(`${base}/${x}`)));
       if (baseRef.current !== base) return;   // tenant ili firma promenjeni u medjuvremenu
-      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setRemote(co.headers['x-itventar'] || ''); setParts(pa.data); setLicenses(li.data); setPurchases(pu.data); if (silent !== true) setError('');
+      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setRemoteOf({ tenant: tenantId, host: co.headers['x-itventar'] || '' }); setParts(pa.data); setLicenses(li.data); setPurchases(pu.data); if (silent !== true) setError('');
     } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
@@ -164,7 +167,7 @@ export default function Inventory() {
   useEffect(() => {
     if (!remote || multiFirm) return undefined;
     let off = false;
-    api.get(`/tenants/${tenantId}/inventory/firms`).then(r => !off && setRemoteFirms({ tenant: tenantId, list: r.data }), () => {});
+    api.get(`/tenants/${tenantId}/inventory/firms`).then(r => !off && setRemoteFirms({ tenant: tenantId, list: Array.isArray(r.data) ? r.data : [] }), () => {});
     return () => { off = true; };
   }, [remote, tenantId, multiFirm]);
 

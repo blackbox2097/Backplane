@@ -1,5 +1,9 @@
 # Promene — ITventar
 
+## [0.14.2]
+
+- Usklađeno sa Server Managerom; u radu kod klijenta nema promena.
+
 ## [0.14.1]
 
 - Kartice na telefonu: istaknut je ID uređaja, a proizvođač i model su ispod.

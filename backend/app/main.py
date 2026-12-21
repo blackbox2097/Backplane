@@ -190,4 +190,6 @@ if FRONTEND.exists():
 
     @app.get("/{full_path:path}")
     async def spa(full_path: str):
+        if full_path.startswith("api/"):   # nepoznat API put je greska, a ne pocetna stranica (INVENTORY_SWITCH_FIX)
+            raise _StarletteHTTPException(404, "Not Found")
         return FileResponse(FRONTEND / "index.html")
