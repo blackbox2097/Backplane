@@ -1,7 +1,7 @@
 # ITventar u kontejneru: ista osnova kao obicna instalacija (Ubuntu 24.04, Python 3.12). Gradi ga install.sh.
 FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-# postgresql-client: pg_dump za backup i psql za semu; ista glavna verzija kao baza u compose.yml (16)
+# postgresql-client: psql za semu; ista glavna verzija kao baza u compose.yml (16)
 RUN apt-get update -qq && apt-get upgrade -y -qq \
  && apt-get install -y -qq --no-install-recommends python3.12 python3.12-venv postgresql-client-16 tzdata ca-certificates \
  && rm -rf /var/lib/apt/lists/*
@@ -11,7 +11,7 @@ RUN python3.12 -m venv /app/venv && /app/venv/bin/pip install -q --no-cache-dir 
 COPY backend /app/backend
 COPY frontend /app/frontend
 RUN /app/venv/bin/python -m compileall -q /app/backend/app && chmod -R u=rwX,go=rX /app
-ENV PATH=/app/venv/bin:$PATH FRONTEND_DIR=/app/frontend BACKUP_DIR=/backup ITVENTAR_ENV=/nema
+ENV PATH=/app/venv/bin:$PATH FRONTEND_DIR=/app/frontend ITVENTAR_ENV=/nema
 WORKDIR /app/backend
 USER 10001:10001
 EXPOSE 3100

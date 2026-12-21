@@ -608,7 +608,8 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   sha256 na stderr (`_ssh(save=…)`); u Server Manageru postaje `*.itvbak` u `BACKUP_DIR/itventar`, sa ključem klijenta šifrovanim ključem Server
   Managera i tim ključem zaštićenim backup lozinkom. Vraćanje: `itventar-ctl restore <ime> -` (preko SSH-a samo sa ulaza, nikad putanja), pa
   nov token, jer je stari deo vraćene baze. `nightly()` ide na pola sata i gleda ko nema današnji fajl, pa preživi restart. `BACKUP_API` i
-  `SELF_API` u `services/itventar.py` su najstarije skripte (`HOST_API` u `itventar-ctl`) koje to umeju.
+  `SELF_API` u `services/itventar.py` su najstarije skripte (`HOST_API` u `itventar-ctl`) koje to umeju. `export` na ITventar serveru ne ostavlja
+  fajl; tamo je samo rezerva od 14 noćnih kopija (`itventar-backup.timer`, 3:10). Sama aplikacija backup ima jedino bez Dockera (`BACKUP_DIR`).
 
 - **Firme klijenta (INVENTORY_FIRMS_V1)**: `itventar_links.main` = tenant vidi sve firme klijenta osim onih koje imaju svoj red. Firma je deo adrese,
   `/api/tenants/<tenant>/firms/<firma>/inventory/…`, a `ItventarForward.owner()` proverava da li je sme videti; `/inventory/firms` daje spisak.

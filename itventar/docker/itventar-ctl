@@ -46,14 +46,14 @@ KEEP = 14                                   # nocnih backup-a po firmi
 NET = ipaddress.ip_network("10.213.0.0/16")  # po firmi /28
 SLUG = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?")
 RESERVED = {"www", "mail", "api", "ns1", "ns2"}
-APP_UID = 10001
 SM_USER, SM_HOME = "itventar-sm", Path("/var/lib/itventar-sm")
 SM_PORT = 443                               # HTTPS samo za Server Manager, sopstveni sertifikat
 REMOTE = {"list", "new", "stop", "start", "password", "backup", "upgrade", "archive", "token", "install", "export", "restore", "delete"}   # bez purge, setup; restore samo sa ulaza
 # Povecava se kad izdanje menja bilo sta u docker/ (skriptu, compose.yml, Dockerfile, proxy); samo tada se i to instalira.
 # 2 (0.9.1) = export i restore sa ulaza: backup i vracanje iz Server Managera.
 # 3 (0.10.0) = brisanje klijenta; od nje i skripta stize preko Server Managera: install tada pokrece docker/install.sh paketa.
-HOST_API = 3
+# 4 (0.11.0) = bez backup-a u samoj aplikaciji (compose.yml, Dockerfile); export vise ne ostavlja svoj fajl medju nocnima.
+HOST_API = 4
 MAX_PACKAGE = 60 * 1024 * 1024
 MAX_BACKUP = 20 * 1024 ** 3
 
@@ -128,9 +128,6 @@ class Firm:
     def files(self):
         """Folder i compose.yml; podaci se ne diraju."""
         self.dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-        (self.dir / "backup").mkdir(exist_ok=True)
-        os.chown(self.dir / "backup", APP_UID, APP_UID)
-        os.chmod(self.dir / "backup", 0o750)
         shutil.copyfile(SRC / "compose.yml", self.dir / "compose.yml")
 
     def up(self, name: str, seconds: int, *a):
@@ -468,6 +465,9 @@ def backup(a):
         p = make_backup(f, BACKUPS / f.slug)
         for old in sorted((BACKUPS / f.slug).glob(f"{f.slug}_*.tar"), key=lambda x: x.stat().st_mtime, reverse=True)[KEEP:]:
             old.unlink()
+        for old in (f.dir / "backup").glob("*.dump"):       # do 0.11.0 backup-e je pravila i sama aplikacija
+            if old.stat().st_mtime < time.time() - KEEP * 86400:
+                old.unlink()
         for old in sorted((BACKUPS / f.slug).glob(f"{f.slug}.pre-*.tar"), key=lambda x: x.stat().st_mtime, reverse=True)[5:]:
             old.unlink()
         return {"slug": f.slug, "file": str(p), "size": p.stat().st_size}
@@ -497,15 +497,17 @@ def delete(a):
 
 
 def export(a):
-    """Isto sto i backup, a fajl se posle salje na stdout (main, van brave). Otvoren je odmah, pa ga ciscenje starih ne dira."""
+    """Nov backup za Server Manager, na stdout (main, van brave). Fajl je otvoren pre brisanja foldera, pa ovde ne ostaje:
+    medju nocnima bi zauzeo mesto starijem danu."""
     old = archived(a.slug)
     if old:
         p = max(old.glob("*.arhiva_*.tar"), default=None)
         if not p:
             raise Fail(f"u arhivi {a.slug} nema backup-a")
         return {"slug": a.slug, "file": p.name, "size": p.stat().st_size, "_stream": open(p, "rb")}
-    d = backup(argparse.Namespace(slug=a.slug, all=False))["done"][0]
-    return {**d, "file": Path(d["file"]).name, "_stream": open(d["file"], "rb")}
+    with tempfile.TemporaryDirectory(dir=BASE) as t:
+        p = make_backup(Firm(a.slug).must(), Path(t))
+        return {"slug": a.slug, "file": p.name, "size": p.stat().st_size, "_stream": open(p, "rb")}
 
 
 def send(out: dict):

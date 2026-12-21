@@ -1,17 +1,14 @@
-# app/routers/admin.py -- firme, korisnici, dnevnik i backup (samo administrator)
-import logging
+# app/routers/admin.py -- firme, korisnici i dnevnik (samo administrator)
 import re
 
 import asyncpg
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from app.database import execute, fetch, fetchval, get_pool
-from app.services import auth, backup, mfa
+from app.services import auth, mfa
 from app.services.audit import log_event
 
-logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 USERNAME = re.compile(r"^[A-Za-z0-9._@-]{3,50}$")
 COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -230,42 +227,3 @@ async def get_log(before: int | None = None, q: str = "", firm: str | None = Non
                ORDER BY l.id DESC LIMIT 100""", before, like, firm or None)]
     except asyncpg.DataError:
         raise HTTPException(404, "Firma nije pronadjena")
-
-
-# ── backup ───────────────────────────────────────────────────────────────────
-@router.get("/backups")
-async def list_backups(user=Depends(auth.require_admin)):
-    return backup.list_backups()
-
-
-@router.post("/backups", status_code=201)
-async def create_backup(req: Request, user=Depends(auth.require_admin)):
-    try:
-        name = await backup.create(auto=False)
-    except Exception as e:
-        logger.error(f"Backup nije uspeo: {e}")
-        await _log("backup.create", req, user, success=False)
-        raise HTTPException(500, "Backup nije uspeo -- proveri prostor na disku i logove")
-    await _log("backup.create", req, user, name=name)
-    return {"name": name}
-
-
-def _backup(name: str):
-    p = backup.path_of(name)
-    if not p:
-        raise HTTPException(404, "Backup nije pronadjen")
-    return p
-
-
-@router.get("/backups/{name}")
-async def download_backup(name: str, req: Request, user=Depends(auth.require_admin)):
-    p = _backup(name)
-    await _log("backup.download", req, user, name=name)
-    return FileResponse(p, filename=name, media_type="application/octet-stream")
-
-
-@router.delete("/backups/{name}")
-async def delete_backup(name: str, req: Request, user=Depends(auth.require_admin)):
-    _backup(name).unlink()
-    await _log("backup.delete", req, user, name=name)
-    return {"ok": True}

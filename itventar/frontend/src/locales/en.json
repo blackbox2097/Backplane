@@ -5,7 +5,6 @@
     "firms": "Companies",
     "users": "Users",
     "log": "Activity log",
-    "backup": "Backup",
     "language": "Language",
     "logout": "Log out"
   },
@@ -57,7 +56,7 @@
     "newPassword": "New password",
     "passwordKeep": "Empty = the password stays the same. A new password logs the user out everywhere.",
     "passwordMin": "At least 10 characters.",
-    "adminHint": "An administrator sees and changes all companies and manages users and backups.",
+    "adminHint": "An administrator sees and changes all companies and manages users.",
     "access": "Access to companies",
     "none": "No access",
     "view": "View",
@@ -81,19 +80,6 @@
     "empty": "No entries",
     "more": "Show older",
     "import": "added {{added}}, updated {{updated}}"
-  },
-  "backup": {
-    "subtitle": "Automatic every night, the last 14 are kept",
-    "create": "Create backup",
-    "hint": "The backup is stored on the same machine. Download it from time to time and keep it elsewhere. It contains the whole inventory and all users. Restore it with the sudo itventar-restore command on the server.",
-    "empty": "No backups yet",
-    "time": "Time",
-    "kind": "Type",
-    "auto": "Automatic",
-    "manual": "Manual",
-    "size": "Size",
-    "download": "Download",
-    "deleteQ": "Delete {{name}}?"
   },
   "logs": {
     "action": {

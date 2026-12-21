@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     session_days: int = 14
 
     log_retention_days: int = 365
-    backup_dir: str = "/var/backups/itventar"
+    backup_dir: str = ""          # prazno (Docker) = bez nocnog backup-a u aplikaciji; pravi ga itventar-ctl
     backup_hour: int = 2          # automatski backup svake noci u ovaj sat
     backup_keep: int = 14         # koliko automatskih backup-a se cuva
     frontend_dir: str = "/opt/itventar/frontend"

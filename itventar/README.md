@@ -30,7 +30,7 @@ Aplikacija radi preko HTTP-a i namenjena je lokalnoj mreži. Ne objavljuj je dir
 | Nova lozinka kad niko ne može da se prijavi (poništava i drugi korak) | `sudo itventar-password admin` |
 | Stanje i poruke | `systemctl status itventar`, `journalctl -u itventar -n 50` |
 | Podešavanja | `/etc/itventar/itventar.env`, pa `sudo systemctl restart itventar` |
-| Backup-i | `/var/backups/itventar` — svake noći u 2:17, čuva se 14 automatskih; ručni se ne brišu sami |
+| Backup-i | `/var/backups/itventar` — svake noći u 2:17, čuva se poslednjih 14 |
 
 Za preseljenje na drugu mašinu: instaliraj ITventar na njoj, prebaci poslednji backup i pokreni `itventar-restore`.
 
@@ -76,7 +76,7 @@ Korisnici, a samom administratoru ga poništava nova lozinka sa servera.
 
 ## Razvoj
 
-Inventar je isti kod kao u Server Manageru. Ovde su samo prijava, korisnici, firme, dnevnik, backup i instalacija;
+Inventar je isti kod kao u Server Manageru. Ovde su samo prijava, korisnici, firme, dnevnik i instalacija;
 `shared.txt` navodi fajlove koje `build.py` uzima iz Server Managera. Zato se izmena u inventaru radi **na jednom
 mestu**, u Server Manageru.
 

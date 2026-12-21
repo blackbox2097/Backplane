@@ -114,3 +114,6 @@ usable even if the ITventar server is lost.
 - A file can be **downloaded** and **uploaded**. Restoring on another Server Manager installation needs the backup password that was valid when
   the backup was created.
 - A backup from a newer ITventar version cannot be restored until the client is upgraded.
+- The client's own application has no backup. As a reserve, the ITventar server also keeps the last 14 nightly copies; they are restored from
+  the terminal (`itventar-ctl restore`).
+- Backups of a deleted client are not removed automatically.

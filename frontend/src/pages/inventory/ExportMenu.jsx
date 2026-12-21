@@ -24,7 +24,8 @@ export default function ExportMenu({ base, tabName, tabCount, fillable, total, l
   const toggle = () => setOpen(o => {
     if (o) return null;
     const r = button.current.getBoundingClientRect();
-    return { top: r.bottom + 4, left: Math.max(8, r.right - 288) };   // 288 = w-72
+    const edge = (button.current.closest('main')?.getBoundingClientRect().left || 0) + 8;   // ne preko bocne trake
+    return { top: r.bottom + 4, left: Math.max(8, Math.min(Math.max(edge, r.right - 288), window.innerWidth - 296)) };   // 288 = w-72
   });
   const run = (scope) => { setOpen(null); onExport(scope).catch(() => onError(t('inventory.exp.failed'))); };
   const item = (label, hint, onClick, Icon) => (

@@ -5,7 +5,6 @@
     "firms": "Firme",
     "users": "Korisnici",
     "log": "Dnevnik",
-    "backup": "Backup",
     "language": "Jezik",
     "logout": "Odjava"
   },
@@ -57,7 +56,7 @@
     "newPassword": "Nova lozinka",
     "passwordKeep": "Prazno = lozinka ostaje ista. Nova lozinka odjavljuje korisnika svuda.",
     "passwordMin": "Najmanje 10 karaktera.",
-    "adminHint": "Administrator vidi i menja sve firme i upravlja korisnicima i backup-om.",
+    "adminHint": "Administrator vidi i menja sve firme i upravlja korisnicima.",
     "access": "Pristup firmama",
     "none": "Bez pristupa",
     "view": "Pregled",
@@ -81,19 +80,6 @@
     "empty": "Nema zapisa",
     "more": "Prikaži starije",
     "import": "dodato {{added}}, izmenjeno {{updated}}"
-  },
-  "backup": {
-    "subtitle": "Automatski svake noći, čuva se poslednjih 14",
-    "create": "Napravi backup",
-    "hint": "Backup stoji na istoj mašini. Povremeno ga preuzmi i sačuvaj na drugom mestu. Sadrži ceo inventar i sve korisnike. Vraća se komandom sudo itventar-restore na serveru.",
-    "empty": "Još nema backup-a",
-    "time": "Vreme",
-    "kind": "Vrsta",
-    "auto": "Automatski",
-    "manual": "Ručni",
-    "size": "Veličina",
-    "download": "Preuzmi",
-    "deleteQ": "Obrisati {{name}}?"
   },
   "logs": {
     "action": {

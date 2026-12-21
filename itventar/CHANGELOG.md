@@ -1,5 +1,12 @@
 # Promene — ITventar
 
+## [0.11.0]
+
+- Nema više strane Backup ni noćnog backup-a u aplikaciji: backup i vraćanje rade se iz Server Managera. Raniji fajlovi aplikacije brišu se
+  sami kad napune 14 dana.
+- Docker: 14 noćnih kopija na serveru sada stvarno pokriva 14 dana. Ranije je svako povlačenje iz Server Managera ostavljalo još jednu.
+- Meni za izvoz u Excel na užem prozoru više ne prelazi preko bočne trake.
+
 ## [0.10.0]
 
 - Više firmi: prikaz „Sve firme“ i prenos slobodnih uređaja, rezervnih delova i licenci iz firme u firmu. U staroj ostaje zapis sa istorijom.

@@ -29,7 +29,8 @@ napraviti git tag `vX.Y.Z`.
 - **Prenos postojećeg inventara u ITventar** pri povezivanju: sve, sa istorijom, ključevima licenci i računima. Stara kopija ostaje u
   Server Manageru dok se ne obriše. <!-- INVENTORY_TRANSFER_V1 -->
 - **Backup ITventar klijenata u Server Manageru** (Admin → Backup): svake noći i na dugme, vraćanje jednim klikom, i na nov ITventar server,
-  i mejl kad noćni backup ne uspe. Traži ITventar 0.9.1, koji se jednom instalira ručno. <!-- ITVENTAR_BACKUP_V1 -->
+  i mejl kad noćni backup ne uspe. Traži ITventar 0.9.1, koji se jednom instalira ručno. Klijent u svojoj aplikaciji više
+  nema backup (ITventar 0.11.0). <!-- ITVENTAR_BACKUP_V1, ITVENTAR_NOBACKUP_V1 -->
 - **Više firmi po klijentu**: povezan tenant vidi sve firme klijenta, i nove, sa prikazom „Sve firme“ i **prenosom** uređaja, delova i licenci iz
   firme u firmu. <!-- INVENTORY_FIRMS_V1 -->
 - **Brisanje ITventar klijenta** umesto arhiviranja: uz upis imena i poslednji backup u Server Manageru. <!-- ITVENTAR_DELETE_V1 -->
@@ -50,6 +51,7 @@ napraviti git tag `vX.Y.Z`.
   u vidno polje. <!-- MODAL_FOOTER_V1 -->
 - **Forme:** kad se sadržaj promeni, gornja ivica prozora stoji, a visina se menja animirano, umesto da prozor skače. <!-- MODAL_RESIZE_V1 -->
 - Dugmad koja rade kao tabovi više ne trepnu belim okvirom pri prelasku i ne menjaju veličinu. <!-- BTN_BORDER_V1 -->
+- **Inventar:** meni za izvoz u Excel na užem prozoru više ne prelazi preko bočne trake. <!-- INVENTORY_EXPMENU_V1 -->
 - **Automatizacija, ESXi:** restart i gašenje hosta nisu radili na samostalnom ESXi-ju („The operation is not
   supported on the object“). Ako host odbije restart, VM-ovi koji su pre toga ugašeni ponovo se uključuju. <!-- ESXI_PRIV_V1 -->
 - **Operateri:** forma za izmenu je dozvole za skripte, servere, SSH ključeve i mrežne uređaje prikazivala kao

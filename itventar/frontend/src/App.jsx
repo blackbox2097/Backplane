@@ -8,7 +8,6 @@ import Inventory from './pages/inventory/Inventory';   // zajednicko sa Server M
 import Firms from './pages/Firms';
 import Users from './pages/Users';
 import Log from './pages/Log';
-import Backup from './pages/Backup';
 
 function Page({ component: C, admin }) {
   const { user } = useAuthStore();
@@ -30,7 +29,6 @@ export default function App() {
       <Route path="/admin/firms" element={<Page component={Firms} admin />} />
       <Route path="/admin/users" element={<Page component={Users} admin />} />
       <Route path="/admin/log" element={<Page component={Log} admin />} />
-      <Route path="/admin/backup" element={<Page component={Backup} admin />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

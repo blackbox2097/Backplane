@@ -110,3 +110,6 @@ ITventar server strada.
 - Fajl može da se **preuzme** i **otpremi**. Za vraćanje na drugoj instalaciji Server Managera potrebna je backup lozinka koja je važila
   kad je backup napravljen.
 - Backup iz novije verzije ITventara ne može da se vrati dok se klijent ne nadogradi.
+- Klijent u svojoj aplikaciji nema backup. Kao rezerva, i na ITventar serveru se čuva poslednjih 14 noćnih kopija; vraćaju se iz terminala
+  (`itventar-ctl restore`).
+- Backup-i obrisanog klijenta ne brišu se sami.

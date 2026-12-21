@@ -39,8 +39,6 @@ EXACT = {
     "Nepoznata uloga": (None, "Unknown role"),
     "Ne mozes da obrises ili iskljucis svoj nalog": ("Ne možeš da obrišeš ili isključiš svoj nalog", "You cannot delete or turn off your own account"),
     "Mora da ostane bar jedan aktivan administrator": (None, "At least one active administrator must remain"),
-    "Backup nije pronadjen": ("Backup nije pronađen", "Backup not found"),
-    "Backup nije uspeo -- proveri prostor na disku i logove": (None, "The backup failed — check the disk space and the logs"),
 }
 PATTERNS = [(re.compile(rx, re.S), sr, en) for rx, sr, en in _INV_P]
 

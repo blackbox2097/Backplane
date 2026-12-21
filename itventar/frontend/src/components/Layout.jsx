@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Building2, ChevronDown, ClipboardList, Database, FileText, KeyRound, Languages, LogOut, Menu, ShieldCheck, Users, X } from 'lucide-react';
+import { Building2, ChevronDown, ClipboardList, FileText, KeyRound, Languages, LogOut, Menu, ShieldCheck, Users, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import useAuthStore from '../store/authStore';
@@ -13,7 +13,6 @@ const ADMIN = [
   ['/admin/firms', Building2, 'nav.firms'],
   ['/admin/users', Users, 'nav.users'],
   ['/admin/log', FileText, 'nav.log'],
-  ['/admin/backup', Database, 'nav.backup'],
 ];
 
 export default function Layout({ children }) {
