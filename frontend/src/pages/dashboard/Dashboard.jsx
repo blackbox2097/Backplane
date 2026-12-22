@@ -101,7 +101,7 @@ function StatRow({ icon: Icon, title, accent = 'sky', stats, path, statusPath, t
   const navigate = useNavigate();
   const a = STAT_ACCENTS[accent] || STAT_ACCENTS.sky;
   return (
-    <div className="px-4 py-2 [@media(max-height:780px)]:lg:py-1 flex-1 lg:max-h-20 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+    <div className="px-4 py-2 [@media(max-height:780px)]:lg:py-1 flex-1 lg:max-h-24 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
       <div className="min-w-0">
         <div className="flex items-center gap-2 text-sm font-medium text-gray-200 cursor-pointer hover:text-white" title={[`${t('dashboard.total')}: ${stats.total}`, tip].filter(Boolean).join('\n')} onClick={() => navigate(path)}>
           <span className={`w-1 h-5 rounded-full flex-shrink-0 ${a.bar}`} />
@@ -122,11 +122,10 @@ function StatRow({ icon: Icon, title, accent = 'sky', stats, path, statusPath, t
   );
 }
 
-// Grupa semafora. Redovi se blago razmaknu kad ima mesta (do 80px), a ostatak kolone ostaje za sledece grupe.
-function StatGroup({ title, children }) {
-  const n = React.Children.toArray(children).length;
+// Grupa semafora. Visinu od lg daje red mreze (ista kao kartica desno); redovi se razmaknu do 96px, a visak ostaje na dnu.
+function StatGroup({ title, className, children }) {
   return (
-    <div className="card !p-0 flex flex-col min-w-0 lg:max-h-[var(--max)]" style={{ flex: `${n} 0 auto`, '--max': `${40 + n * 80}px` }}>
+    <div className={clsx('card !p-0 flex flex-col min-w-0', className)}>
       <h2 className="px-4 py-2.5 [@media(max-height:780px)]:lg:py-2 text-sm font-medium text-gray-300 border-b border-gray-800">{title}</h2>
       <div className="flex flex-col flex-1 divide-y divide-gray-800/60">{children}</div>
     </div>
@@ -203,8 +202,7 @@ function ProblemList({ problems, onOpen, onDismiss }) {
     if (g?.id === p.tenant_id) g.items.push(p); else groups.push({ id: p.tenant_id, name: p.tenant_name, items: [p] });
   }
   return (
-    // od lg Problemi i Zakazano dele visinu desne kolone
-    <Drawer className="h-80 lg:h-auto lg:flex-1 lg:min-h-[10rem]" moreLabel={t('dashboard.showAll')} header={button => <>
+    <Drawer className="h-80 lg:h-auto lg:min-h-[10rem] lg:col-start-2 lg:row-start-1" moreLabel={t('dashboard.showAll')} header={button => <>
       <h2 className="text-sm font-medium text-gray-300">{t('dashboard.problems')}</h2>
       <div className="flex items-center gap-3">
         {Object.keys(counts).length > 1 && (
@@ -303,7 +301,7 @@ function ScheduleCard({ items, chips, onOpen, onTitle }) {
   const active = counts[cat] ? cat : '';
   const rows = active ? items.filter(s => s.category === active) : items;
   return (
-    <Drawer className="h-80 lg:h-auto lg:flex-1 lg:min-h-[10rem]" moreLabel={t('dashboard.showAll')} header={button => <>
+    <Drawer className="h-80 lg:h-auto lg:min-h-[10rem] lg:col-start-2 lg:row-start-2" moreLabel={t('dashboard.showAll')} header={button => <>
       <h2 className="text-sm font-medium text-gray-300 hover:text-white whitespace-nowrap cursor-pointer" onClick={() => onTitle(active)}>{t('dashboard.scheduled')}</h2>
       <div className="flex items-center gap-3">
         {Object.keys(counts).length > 1 && (
@@ -504,9 +502,11 @@ export default function Dashboard() {
         <HostStatus />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:flex-1">
-        <div className="flex flex-col gap-4 min-w-0">
-          <StatGroup title={t('dashboard.equipment')}>
+      {/* mreza 2x2: Oprema | Problemi, Servisi | Zakazano -- kartice u istom redu su uvek iste visine.
+          Na nizem ekranu gornji red uzima koliko mu treba, a donji ostatak, da stranica ne skroluje. */}
+      <div className={clsx('grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-[repeat(2,minmax(min-content,1fr))] gap-4 lg:flex-1',
+        services.total > 0 && '[@media(max-height:960px)]:lg:grid-rows-[min-content_minmax(10rem,1fr)]')}>
+          <StatGroup title={t('dashboard.equipment')} className={clsx('lg:col-start-1 lg:row-start-1', !services.total && 'lg:row-span-2')}>
           <StatRow icon={Server} title={t('dashboard.servers')} accent="sky" stats={stats} path="/servers" statusPath={overview('servers')}
             tip={tip(stats.osCounts, k => OS_LABELS[k] || k)} />
           {net.total > 0 && (
@@ -526,18 +526,15 @@ export default function Dashboard() {
           )}
           </StatGroup>
           {services.total > 0 && (
-            <StatGroup title={t('dashboard.services')}>
+            <StatGroup title={t('dashboard.services')} className="lg:col-start-1 lg:row-start-2">
               <StatRow icon={Globe} title={t('nav.webServices')} accent="pink" stats={services} path="/services" statusPath={st => `/services?status=${st}`}
                 tip={tip(services.typeCounts, k => t(`services.kind.${k}`))} />
             </StatGroup>
           )}
-        </div>
-        <div className="flex flex-col gap-4 min-w-0">
         <ProblemList problems={d.problems.filter(p => !hidden.has(`${p.kind}-${p.id}`))} onDismiss={dismiss}
           onOpen={p => open(p, `${KINDS[p.kind].path}?focus=${p.id}`)} />
         <ScheduleCard items={scheduled} chips={patchChips} onOpen={openSchedule}
           onTitle={cat => navigate(cat && cat !== 'entry' ? `/schedules?category=${cat}` : '/calendar')} />
-        </div>
       </div>
 
       <EventsCard logs={d.logs} onAll={() => navigate('/logs')} onReport={sendReport} reporting={reporting} />

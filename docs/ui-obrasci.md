@@ -259,7 +259,8 @@ Svaka lista ima isti raspored:
   `drawer-solid`): omotač drži mesto u rasporedu, pa se ostale kartice ne pomeraju. Problemi i
   Zakazano se šire nadole, Događaji nagore — koliko ima sadržaja, najviše koliko ima ekrana. Dugme se
   vidi samo kad ima više nego što staje; zatvara se dugmetom, Esc i klikom van (`useDismiss`).
-- Dashboard je od `lg` visok koliko ekran: Događaji su uvek na dnu, a dve kolone uzimaju prostor između.
+- Dashboard je od `lg` visok koliko ekran: Događaji su uvek na dnu, a mreža 2×2 (Oprema | Problemi, Servisi | Zakazano)
+  uzima prostor između, pa su kartice u istom redu uvek iste visine.
   Stranica ne skroluje, nego samo redovi unutar kartica; na niskom ekranu (do 780 px) semafori su
   zbijeniji po visini.
 
