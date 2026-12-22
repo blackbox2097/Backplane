@@ -1929,7 +1929,7 @@
       "alertServerPool": "Server pool or RAID problem (Proxmox, Windows) and its recovery — sent immediately, once",
       "alertServiceOffline": "A site or service is down (3 failed checks in a row)",
       "alertServiceRecovery": "A site or service works again",
-      "alertServiceWarning": "An SSL certificate expires soon"
+      "alertServiceWarning": "SSL certificate warning (expires soon, or the server does not send the intermediate certificate)"
     },
     "emailPh": "operator@company.com",
     "mailLang": "Email language",
@@ -3209,7 +3209,7 @@
       "interval": "Check every (s)",
       "timeout": "Wait for a response (s)",
       "emailAlerts": "Email for warnings",
-      "emailAlertsHint": "The certificate expiry warning. When the service is down, the email follows the alert settings of the tenant.",
+      "emailAlertsHint": "SSL certificate warnings. When the service is down, the email follows the alert settings of the tenant.",
       "test": "Check",
       "testError": "The check failed",
       "nameRequired": "Enter a name",

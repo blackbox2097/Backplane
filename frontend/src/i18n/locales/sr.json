@@ -1965,7 +1965,7 @@
       "alertServerPool": "Problem sa pool-om ili RAID-om servera (Proxmox, Windows) i njegov oporavak — šalje se odmah, jednom",
       "alertServiceOffline": "Sajt ili servis ne radi (3 neuspele provere zaredom)",
       "alertServiceRecovery": "Sajt ili servis ponovo radi",
-      "alertServiceWarning": "SSL sertifikat uskoro ističe"
+      "alertServiceWarning": "Upozorenje za SSL sertifikat (uskoro ističe ili server ne šalje međusertifikat)"
     },
     "emailPh": "operater@firma.com",
     "mailLang": "Jezik mejlova",
@@ -3276,7 +3276,7 @@
       "interval": "Provera na svakih (s)",
       "timeout": "Čekaj odgovor (s)",
       "emailAlerts": "Mejl za upozorenja",
-      "emailAlertsHint": "Upozorenje za istek sertifikata. Kad servis ne radi, mejl ide po podešavanjima alarma tenanta.",
+      "emailAlertsHint": "Upozorenja za SSL sertifikat. Kad servis ne radi, mejl ide po podešavanjima alarma tenanta.",
       "test": "Proveri",
       "testError": "Provera nije uspela",
       "nameRequired": "Upiši naziv",

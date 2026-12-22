@@ -158,6 +158,7 @@ function ServiceForm({ service, tenantId, defaults, onSave, onClose }) {
                 <div className="text-gray-300 space-y-1">
                   <div><span className="badge-green mr-1.5">OK</span>{[res.httpStatus && `HTTP ${res.httpStatus}`, `${res.ms} ms`, res.ip].filter(Boolean).join(' · ')}</div>
                   {res.answers && <div className="text-gray-400">{res.answers.join(', ')}</div>}
+                  {res.chain && <div className="text-yellow-400">{msgT(res.chain)}</div>}
                   {res.certExpiresAt && <div className={res.warning ? 'text-yellow-400' : 'text-gray-400'}>{certText(t, res.certExpiresAt, res.certDays)}</div>}
                 </div>
               ) : <span className="text-red-400">{msgT(res.error)}{res.ip ? ` (${res.ip})` : ''}</span>)}

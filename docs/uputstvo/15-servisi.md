@@ -32,7 +32,7 @@ Provera ide sa servera na kom radi aplikacija, pa mogu da se prate i interni ser
 | Status | Značenje |
 |---|---|
 | **Online** | Poslednja provera je uspela |
-| **Upozorenje** | Servis radi, ali SSL sertifikat uskoro ističe |
+| **Upozorenje** | Servis radi, ali SSL sertifikat uskoro ističe ili server ne šalje međusertifikat |
 | **Offline** | 3 provere zaredom nisu uspele; razlog stoji ispod statusa |
 
 Dok se neuspele provere broje, status ostaje isti, a razlog se već vidi. Istekao ili neispravan sertifikat znači **Offline**, jer
@@ -40,6 +40,10 @@ pregledač takav sajt ne otvara bez upozorenja.
 
 **Dostupnost** je procenat uspešnih provera u poslednja 24 sata i 30 dana. U nju ulazi svaka provera, i ona koja nije dovela do
 statusa Offline. Klik na red otvara istoriju: dostupnost po periodima (zeleno, žuto, crveno) i vreme odziva, do godinu dana.
+
+**„Server ne šalje međusertifikat“** znači da na sajtu nije instaliran ceo lanac sertifikata. Pregledači ga sami dopune, pa se sajt
+otvara, ali drugi programi (`curl`, veze između servera, neke mobilne aplikacije) prijavljuju grešku. Rešava se na serveru sajta: uz
+sertifikat se postavi i `.ca-bundle` fajl koji je izdavač poslao.
 
 ## Kad server aplikacije nema internet
 
@@ -51,5 +55,5 @@ Interni servisi se za to vreme proveravaju kao i obično.
 ## Obaveštenja
 
 Mejl za servis koji ne radi i za oporavak ide po prekidačima u **Alarmi** (poglavlje 9), u zbirnom mejlu. Prekidač **Mejl za
-upozorenja** u formi gasi samo upozorenje za sertifikat tog sajta. Događaji „ne radi“, „u upozorenju“ i „ponovo radi“ mogu da pokrenu
+upozorenja** u formi gasi samo upozorenja za sertifikat tog sajta. Događaji „ne radi“, „u upozorenju“ i „ponovo radi“ mogu da pokrenu
 i pravilo u Automatizaciji (poglavlje 8).

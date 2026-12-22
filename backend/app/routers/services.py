@@ -131,7 +131,8 @@ async def test_service(tid: str, body: ServiceIn, user=Depends(get_current_user)
         return {"ok": False, "error": str(e), "ip": e.ip}
     return {"ok": True, "ms": r["ms"], "ip": r.get("ip"), "httpStatus": r.get("http_status"), "finalUrl": r.get("final_url"),
             "answers": r.get("answers"), "certExpiresAt": r.get("cert_expires_at"), "certDays": sc.cert_days(r.get("cert_expires_at")),
-            "warning": poller.cert_warning(row, r.get("cert_expires_at"))}
+            "warning": poller.cert_warning(row, r.get("cert_expires_at")),
+            "chain": poller.warnings(row, {"chain_missing": r.get("chain_missing")}) if r.get("chain_missing") else None}
 
 
 @router.post("/{tid}/services", status_code=201)

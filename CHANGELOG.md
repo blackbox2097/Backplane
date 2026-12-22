@@ -13,6 +13,8 @@ napraviti git tag `vX.Y.Z`.
   portova i DNS zapisa, sa izborom DNS servera po servisu. Offline posle 3 neuspele provere zaredom; upozorenje 14 dana pre isteka sertifikata.
   Uz svaki servis stoje odziv, dostupnost za 24 h i 30 dana i istorija do godinu dana. Alarmi, Logovi, Automatizacija i Dashboard
   (kartica **Servisi**, Problemi) rade kao za ostale vrste. Nova dozvola **Upravljanje sajtovima i servisima**. <!-- SERVICES_V1 -->
+- Sajt čiji server ne šalje međusertifikat dobija **upozorenje** sa nazivom sertifikata koji nedostaje, a ne offline: u pregledačima radi, ali
+  u drugim programima ne mora. <!-- SERVICES_CHAIN_V1 -->
 - Kad server aplikacije ostane bez interneta, provere javnih adresa se pauziraju, a po povratku veze stiže jedan mejl za ceo prekid. <!-- SERVICES_V1 -->
 - **Dashboard:** brojevi u semaforima više nemaju okvire, nego tanke linije između, a iz kartice Zakazano je uklonjen broj servera sa
   dostupnim ažuriranjima (ostaju „čeka odobrenje“ i „za restart“). <!-- DASH_V4 -->

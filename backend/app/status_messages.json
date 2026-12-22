@@ -1104,6 +1104,11 @@
    "DNS: neocekivana vrednost \\((.*)\\)",
    "DNS: neočekivana vrednost ({0})",
    "DNS: unexpected value ({0})"
+  ],
+  [
+   "Server ne salje medjusertifikat \\((.+)\\)",
+   "Server ne šalje međusertifikat ({0})",
+   "The server does not send the intermediate certificate ({0})"
   ]
  ]
 }

@@ -32,7 +32,7 @@ Checks run from the server that runs the application, so internal services it ca
 | Status | Meaning |
 |---|---|
 | **Online** | The last check succeeded |
-| **Warning** | The service works, but the SSL certificate expires soon |
+| **Warning** | The service works, but the SSL certificate expires soon or the server does not send the intermediate certificate |
 | **Offline** | 3 checks in a row failed; the reason is below the status |
 
 While failed checks are being counted the status stays the same, but the reason is already shown. An expired or invalid certificate
@@ -40,6 +40,10 @@ means **Offline**, because a browser does not open such a site without a warning
 
 **Availability** is the percentage of successful checks in the last 24 hours and 30 days. Every check counts, including one that did not
 lead to the Offline status. Clicking a row opens the history: availability by period (green, yellow, red) and response time, up to a year.
+
+**“The server does not send the intermediate certificate”** means that the full certificate chain is not installed on the site. Browsers
+complete it themselves, so the site opens, but other programs (`curl`, connections between servers, some mobile applications) report an
+error. The fix is on the site's server: next to the certificate, install the `.ca-bundle` file sent by the issuer.
 
 ## When the application server has no internet
 
@@ -50,5 +54,5 @@ public addresses are paused, the status stays the same and that time does not co
 ## Notifications
 
 The email for a service that is down and for its recovery follows the switches in **Alerts** (chapter 9), in the summary email. The
-**Email for warnings** switch in the form turns off only the certificate warning of that site. The events “down”, “in warning” and
+**Email for warnings** switch in the form turns off only the certificate warnings of that site. The events “down”, “in warning” and
 “works again” can also start a rule in Automation (chapter 8).

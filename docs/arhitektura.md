@@ -221,7 +221,9 @@ Proveri u formi) i na grešku diže `CheckFail` sa razlogom iz `status_messages.
 - **DNS po servisu** (`dns_server`): NULL = sistemski, `public` = 1.1.1.1/8.8.8.8, ili IP. Za http to radi sopstveni `httpcore` backend
   (`_Backend`): sam razreši ime i poveže se na adresu, a SNI i `Host` ostaju ime sajta. Važi i za preusmerenja.
 - **Sertifikat** se čita iz TLS veze (`getpeercert(binary_form=True)`), i kad je provera isključena; kod preusmerenja važi onaj koji prvi ističe.
-- **Stanje:** offline posle `FAILS_TO_OFFLINE` (3) neuspele zaredom, a nov servis odmah; `warning` samo za istek sertifikata
+- **Nepotpun lanac** (`SERVICES_CHAIN_V1`): na grešku OpenSSL 20/21 međusertifikat se preuzme sa AIA adrese iz sertifikata (samo `http://` i
+  javna adresa, keš 24 h) i provera ponovi. Lanac i dalje mora da se završi u CA iz sistema; root sa AIA adrese se ne dodaje. Uspeh = `warning`.
+- **Stanje:** offline posle `FAILS_TO_OFFLINE` (3) neuspele zaredom, a nov servis odmah; `warning` za nepotpun lanac i istek sertifikata
   (`cert_warn_days`, NULL = `service_cert_warn_days`, 0 = ne prati). Svaka pojedinačna provera ulazi u dostupnost.
 - **Internet servera** (`_Net`): kad provera javne adrese ne uspe, a ne odgovara ni 1.1.1.1, 8.8.8.8 ni 9.9.9.9 (port 443), stanje se ne menja i
   merenje se ne upisuje. Po povratku ide `service.internet_back` i jedan mejl po primaocu (`notify_internet_back`). Proba se računa tek kad je

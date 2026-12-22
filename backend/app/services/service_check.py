@@ -18,7 +18,9 @@ import dns.resolver
 import httpcore
 import httpx
 from cryptography import x509
-from cryptography.x509.oid import NameOID
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.serialization import pkcs7
+from cryptography.x509.oid import AuthorityInformationAccessOID, NameOID
 
 from app.version import APP_NAME, __version__
 
@@ -31,9 +33,11 @@ MAX_REDIRECTS = 5
 
 class CheckFail(Exception):
     """Razlog neuspeha (tekst iz status_messages.json); ip = adresa do koje se stiglo, ako je poznata."""
-    def __init__(self, msg: str, ip: str | None = None):
+    def __init__(self, msg: str, ip: str | None = None, chain: bool = False):
         super().__init__(msg)
         self.ip = ip
+        self.last = None
+        self.chain = chain       # nedostaje izdavac: mozda server samo ne salje medjusertifikat
 
 
 # ── adresa ────────────────────────────────────────────────────────────────────
@@ -158,13 +162,16 @@ class _Backend(httpcore.AsyncNetworkBackend):
     """Povezivanje preko izabranog DNS-a; ime sajta ostaje u SNI-ju i Host zaglavlju. Pamti adresu."""
     def __init__(self, server, timeout):
         self.server, self.limit, self.ip = server, timeout, None
+        self.last = None                  # (ime, port, adresa) poslednje veze
+        self.fixed = None                 # vec proverene adrese (AIA)
         self.real = httpcore.AnyIOBackend()
 
     async def connect_tcp(self, host, port, timeout=None, local_address=None, socket_options=None):
-        ips = await resolve(host, port, self.server, self.limit)
+        ips = self.fixed or await resolve(host, port, self.server, self.limit)
         last = None
         for ip in ips[:3]:
             self.ip = ip
+            self.last = (host, port, ip)
             try:
                 return await self.real.connect_tcp(ip, port, timeout=timeout, local_address=local_address, socket_options=socket_options)
             except (httpcore.ConnectError, httpcore.ConnectTimeout) as e:
@@ -207,10 +214,128 @@ def _tls_fail(e: Exception, ip) -> CheckFail | None:
             return CheckFail("SSL sertifikat nije izdat za ovu adresu", ip)
         if "not yet valid" in s:
             return CheckFail("SSL sertifikat jos ne vazi", ip)
-        return CheckFail("SSL sertifikat nije od poznatog izdavaca", ip)
+        # OpenSSL kodovi 20 i 21; samopotpisani imaju svoju poruku i tu nema sta da se dopuni
+        return CheckFail("SSL sertifikat nije od poznatog izdavaca", ip, chain="local issuer" in s or "first certificate" in s)
     if "SSL" in s or "TLS" in s:
         return CheckFail("SSL veza nije uspela", ip)
     return None
+
+
+# ── nepotpun lanac ────────────────────────────────────────────────────────────
+# Server koji ne salje medjusertifikat radi u pregledacima, jer ga oni preuzmu sa adrese iz samog sertifikata (AIA). Isto
+# radimo i ovde, pa takav sajt dobija upozorenje, a ne offline. Preuzeti sertifikat sluzi samo da popuni lanac: lanac i dalje mora
+# da se zavrsi u CA kome sistem veruje, pa se samopotpisani (root) nikad ne dodaje.
+AIA_MAX, AIA_TTL, AIA_DEPTH = 64 * 1024, 24 * 3600, 3
+_aia: dict[str, tuple[float, x509.Certificate]] = {}
+
+
+def _aia_url(cert: x509.Certificate) -> str | None:
+    try:
+        ext = cert.extensions.get_extension_for_class(x509.AuthorityInformationAccess).value
+    except (x509.ExtensionNotFound, ValueError):
+        return None
+    for d in ext:
+        if d.access_method == AuthorityInformationAccessOID.CA_ISSUERS and isinstance(d.access_location, x509.UniformResourceIdentifier):
+            if d.access_location.value.lower().startswith("http://"):
+                return d.access_location.value
+    return None
+
+
+def _parse_cert(data: bytes, issuer: x509.Name) -> x509.Certificate | None:
+    for load in (lambda: [x509.load_der_x509_certificate(data)], lambda: pkcs7.load_der_pkcs7_certificates(data), lambda: x509.load_pem_x509_certificates(data)):
+        try:
+            return next((c for c in load() if c.subject == issuer), None)
+        except Exception:
+            continue
+    return None
+
+
+def _aia_allowed(ip: str) -> bool:
+    return not is_private(ip)        # adresu upisuje onaj ko je napravio sertifikat -- ne sme da vodi u internu mrezu
+
+
+async def _issuer_of(cert: x509.Certificate, timeout: float) -> x509.Certificate | None:
+    url = _aia_url(cert)
+    if not url:
+        return None
+    hit = _aia.get(url)
+    if hit and time.monotonic() - hit[0] < AIA_TTL and hit[1].subject == cert.issuer:
+        return hit[1]
+    try:
+        u = httpx.URL(url)
+        ips = await resolve(u.host, u.port or 80, None, timeout)
+        if not all(_aia_allowed(ip) for ip in ips):
+            return None
+        transport = httpx.AsyncHTTPTransport(trust_env=False)
+        backend = _Backend(None, timeout)
+        backend.fixed = ips
+        transport._pool = httpcore.AsyncConnectionPool(network_backend=backend, max_connections=1)
+        buf = b""
+        async with httpx.AsyncClient(transport=transport, timeout=timeout, trust_env=False) as c:
+            async with c.stream("GET", url) as r:
+                if r.status_code != 200:
+                    return None
+                async for chunk in r.aiter_bytes():
+                    buf += chunk
+                    if len(buf) > AIA_MAX:
+                        return None
+    except (CheckFail, httpx.HTTPError, httpx.InvalidURL):
+        return None
+    got = _parse_cert(buf, cert.issuer)
+    if got:
+        if len(_aia) > 200:
+            _aia.clear()
+        _aia[url] = (time.monotonic(), got)
+    return got
+
+
+async def _leaf(host: str, port: int, ip: str, timeout: float) -> x509.Certificate | None:
+    try:
+        _, w = await asyncio.wait_for(asyncio.open_connection(ip, port, ssl=_ssl(False), server_hostname=host), timeout)
+    except (OSError, asyncio.TimeoutError, ValueError):
+        return None
+    try:
+        return x509.load_der_x509_certificate(w.get_extra_info("ssl_object").getpeercert(binary_form=True))
+    except (TypeError, ValueError):
+        return None
+    finally:
+        w.close()
+
+
+async def _chain_context(last: tuple, timeout: float) -> tuple[ssl.SSLContext, str] | None:
+    """Kontekst sa medjusertifikatima koje server nije poslao, i ime prvog koji nedostaje."""
+    cert, extra = await _leaf(*last, timeout), []
+    while cert is not None and len(extra) < AIA_DEPTH:
+        cert = await _issuer_of(cert, timeout)
+        if cert is None or cert.subject == cert.issuer:
+            break
+        extra.append(cert)
+    if not extra:
+        return None
+    c = ssl.create_default_context(cadata="".join(x.public_bytes(serialization.Encoding.PEM).decode() for x in extra))
+    c.load_default_certs()           # uz cadata se sistemski CA ne ucitavaju sami
+    c.verify_flags &= ~ssl.VERIFY_X509_PARTIAL_CHAIN     # medjusertifikat sam po sebi nije dovoljan (od Pythona 3.13 je podrazumevano ukljuceno)
+    cn = extra[0].subject.get_attributes_for_oid(NameOID.COMMON_NAME)
+    return c, str(cn[0].value) if cn else extra[0].subject.rfc4514_string()
+
+
+async def _http(svc: dict, timeout: float) -> dict:
+    verify = svc.get("verify_tls") is not False
+    fail = None
+    try:
+        return await _http_once(svc, timeout, _ssl(verify))
+    except CheckFail as e:
+        if not (verify and e.chain and e.last):
+            raise
+        fail = e
+    full = await _chain_context(fail.last, timeout)
+    if not full:
+        raise fail
+    try:
+        return {**await _http_once(svc, timeout, full[0]), "chain_missing": full[1]}
+    except CheckFail as e:
+        e.chain = False
+        raise
 
 
 def status_ok(code: int, expected: str | None) -> bool:
@@ -219,7 +344,7 @@ def status_ok(code: int, expected: str | None) -> bool:
     return code in {int(x) for x in re.findall(r"\d{3}", expected)}
 
 
-async def _http(svc: dict, timeout: float) -> dict:
+async def _http_once(svc: dict, timeout: float, ctx: ssl.SSLContext) -> dict:
     backend, certs = _Backend(svc.get("dns_server"), timeout), []
 
     async def on_response(r: httpx.Response):       # i preusmerenja: bitan je sertifikat koji prvi istice
@@ -232,8 +357,8 @@ async def _http(svc: dict, timeout: float) -> dict:
             except ValueError:
                 pass
 
-    transport = httpx.AsyncHTTPTransport(verify=_ssl(svc.get("verify_tls") is not False), trust_env=False)
-    transport._pool = httpcore.AsyncConnectionPool(ssl_context=_ssl(svc.get("verify_tls") is not False), network_backend=backend, max_connections=4)
+    transport = httpx.AsyncHTTPTransport(verify=ctx, trust_env=False)
+    transport._pool = httpcore.AsyncConnectionPool(ssl_context=ctx, network_backend=backend, max_connections=4)
     t0 = time.monotonic()
     try:
         async with httpx.AsyncClient(transport=transport, timeout=timeout, follow_redirects=True, max_redirects=MAX_REDIRECTS, trust_env=False,
@@ -264,8 +389,10 @@ async def _http(svc: dict, timeout: float) -> dict:
     except (httpx.UnsupportedProtocol, httpx.InvalidURL, LookupError):
         raise CheckFail("Neispravan odgovor servera", backend.ip)
     except httpx.TransportError as e:
-        raise _tls_fail(e, backend.ip) or (CheckFail("Neispravan odgovor servera", backend.ip) if isinstance(e, httpx.ProtocolError)
-                                           else _conn_fail(e, backend.ip))
+        fail = _tls_fail(e, backend.ip) or (CheckFail("Neispravan odgovor servera", backend.ip) if isinstance(e, httpx.ProtocolError)
+                                            else _conn_fail(e, backend.ip))
+        fail.last = backend.last
+        raise fail
     first = min(certs, key=lambda x: x["expires"]) if certs else {}
     return {**base, "ms": ms, "cert_expires_at": first.get("expires"), "cert_issuer": first.get("issuer")}
 
@@ -301,7 +428,7 @@ async def run(svc: dict) -> dict:
     fn = {"http": _http, "tcp": _tcp, "dns": _dns}[svc["kind"]]
     try:
         # svaki korak ima svoj limit, a ovo je granica za sve zajedno (npr. sajt koji salje bajt po bajt)
-        return await asyncio.wait_for(fn(svc, timeout), timeout * 2 + 1)
+        return await asyncio.wait_for(fn(svc, timeout), timeout * 3 + 1)
     except asyncio.TimeoutError:
         raise CheckFail(f"Ne odgovara u roku od {round(timeout)} s")
 

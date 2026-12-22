@@ -22,7 +22,7 @@ listi; isti sažetak se šalje svakom primaocu na njegovom jeziku.
 | Mrežni uređaji | Uređaj ode offline · Uređaj se oporavi · Upozorenje (greške na portu) |
 | UPS | Na bateriji / prazna baterija (odmah) · Oporavak i povratak struje (odmah) · Nedostupan · Upozorenje (zameni bateriju, preopterećenje, bypass) |
 | NAS | Problem sa pool-om i oporavak (odmah, jednom) · Upozorenje · Novi događaj sa NAS-a · Nedostupan · Oporavak |
-| Sajtovi i servisi | Ne radi (3 neuspele provere zaredom) · Ponovo radi · SSL sertifikat uskoro ističe |
+| Sajtovi i servisi | Ne radi (3 neuspele provere zaredom) · Ponovo radi · Upozorenje za SSL sertifikat |
 | Izvršavanje skripti | Neuspešno izvršavanje · Izveštaj posle svakog izvršavanja |
 
 Pored prekidača tenanta, svaki server, mrežni uređaj, NAS i https sajt ima svoj prekidač **Mejl za upozorenja**.

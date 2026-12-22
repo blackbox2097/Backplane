@@ -3,6 +3,7 @@
 #
 # Pravila (Ivan, 22.12.2026):
 #   - offline tek posle FAILS_TO_OFFLINE neuspelih provera zaredom
+#   - upozorenje kad server ne salje medjusertifikat (u pregledacima radi, u drugim programima ne mora)
 #   - upozorenje kad SSL sertifikat istice za manje od cert_warn_days dana (NULL = globalno, 0 = ne prati)
 #   - kad sam Backplane server ostane bez interneta, javne adrese zadrzavaju stanje i ne racunaju se u dostupnost;
 #     kad se veza vrati, stize jedan mejl za ceo prekid (notify_internet_back)
@@ -101,6 +102,12 @@ def cert_warning(svc: dict, expires: datetime | None) -> str | None:
     return f"SSL sertifikat istice {expires.astimezone().strftime('%d.%m.%Y')}"
 
 
+def warnings(svc: dict, r: dict) -> str | None:
+    """Servis radi, ali nesto treba popraviti."""
+    miss = r.get("chain_missing")
+    return "; ".join(x for x in (f"Server ne salje medjusertifikat ({miss})" if miss else None, cert_warning(svc, r.get("cert_expires_at"))) if x) or None
+
+
 async def _audit(svc: dict, action: str, details: dict, success: bool = True, err: str | None = None):
     from app.services.audit import log_event
     create_bg_task(log_event(action, tenant_id=str(svc["tenant_id"]), resource_type="service", resource_id=str(svc["id"]),
@@ -152,7 +159,7 @@ async def _poll_and_save(svc: dict):
     _fails.pop(sid, None)
     if r.get("ip") and not sc.is_private(r["ip"]):
         _internet_seen()
-    reason = cert_warning(svc, r.get("cert_expires_at"))
+    reason = warnings(svc, r)
     new = "warning" if reason else "online"
     info = {k: r.get(k) for k in ("ip", "http_status", "final_url", "answers") if r.get(k) is not None}
     row = await fetchrow(
@@ -174,7 +181,7 @@ async def _guarded(svc: dict):
         _sem = asyncio.Semaphore(MAX_PARALLEL)
     try:
         async with _sem:
-            await asyncio.wait_for(_poll_and_save(svc), 90)
+            await asyncio.wait_for(_poll_and_save(svc), 110)
     except Exception:
         logger.exception(f"Servisi: provera nije zavrsena za {svc.get('name')}")
     finally:
