@@ -45,7 +45,7 @@ Dashboard daje pregled stanja kroz sve dostupne tenante.
 - **CPU, RAM i Disk (app)**, gore desno: opterećenje servera na kom radi sama aplikacija. Disk je najpunija
   particija koju aplikacija koristi (sistem, podaci, logovi, backup, baza); prelaz mišem pokazuje svaku i
   koliko je na njoj slobodno. Mrežni diskovi se ne prikazuju.
-- **Semafori:** po jedan red za servere, mrežne uređaje, UPS-ove i NAS-ove, sa brojem uređaja po statusu
+- **Oprema (semafori):** po jedan red za servere, mrežne uređaje, UPS-ove i NAS-ove, sa brojem uređaja po statusu
   (online, upozorenje, offline). Klik na broj otvara listu tih uređaja; ukupan broj stoji uz naziv
   (klik otvara celu listu, prelaz mišem pokazuje raspodelu po tipu).
 - **Problemi:** jedna lista svih uređaja koji su trenutno u upozorenju ili offline (serveri, mrežni
@@ -55,10 +55,14 @@ Dashboard daje pregled stanja kroz sve dostupne tenante.
   što staje, **Prikaži sve** širi karticu nadole.
 - **Sakrivanje problema:** dugme X uklanja uređaj sa liste samo za tebe. Uređaj se ponovo pojavljuje
   pri sledećoj promeni statusa.
-- **Zakazano — skripte** i **Zakazani patching:** aktivna zakazivanja iz svih tenanata, po sledećem
-  pokretanju, sa ishodom poslednjeg. Uz patching stoji i broj servera koji imaju ažuriranja, čekaju
-  odobrenje ili restart. Klik na naslov otvara listu zakazivanja, a klik na red to zakazivanje.
-  **Prikaži sve** širi karticu nadole, do dna ekrana (vidi se kad ima više nego što staje).
+- **Zakazano:** jedna lista svega što sledi u svim tenantima, po vremenu: skripte, patching i zadaci iz Kalendara.
+  Dugmad iznad liste prikazuju samo jednu vrstu. Za skripte i patching stoji i ishod poslednjeg pokretanja, a iznad liste
+  broj servera koji imaju ažuriranja, čekaju odobrenje ili restart.
+  - Zadatak koji nije označen kao završen, a rok mu je prošao, stoji na vrhu, crveno. Kod ponavljanja se računa samo
+    poslednji termin. Lične zadatke vidi samo onaj ko ih je napravio.
+  - Klik na skriptu ili patching otvara to zakazivanje, a klik na zadatak njegov dan u Kalendaru. Klik na naslov
+    otvara Kalendar (kad je izabrana vrsta, listu zakazivanja te vrste).
+  - **Prikaži sve** širi karticu nadole, do dna ekrana (vidi se kad ima više nego što staje).
 - **Događaji:** poslednji zapisi iz Logova, uvek na dnu ekrana. **Izvuci** podiže tabelu preko cele stranice (nazad:
   **Smanji**, Esc ili klik van nje); klik na red pokazuje detalje. Uz izvršenu skriptu stoji dugme za
   slanje izveštaja mejlom.

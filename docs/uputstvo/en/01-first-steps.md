@@ -45,7 +45,7 @@ The Dashboard gives an overview of the state across all available tenants.
 - **CPU, RAM and Disk (app)**, top right: the load of the server the application itself runs on. Disk is the
   fullest partition the application uses (system, data, logs, backup, database); hovering shows each one and
   how much is free on it. Network drives are not shown.
-- **Status rows:** one row each for servers, network devices, UPS devices and NAS devices, with the
+- **Equipment (status rows):** one row each for servers, network devices, UPS devices and NAS devices, with the
   number of devices per status (online, warning, offline). Clicking a number opens the list of those
   devices; the total stands next to the name (a click
   opens the whole list, hovering shows the breakdown by type).
@@ -56,11 +56,14 @@ The Dashboard gives an overview of the state across all available tenants.
   When there are more problems than fit, **Show all** extends the card downwards.
 - **Hiding problems:** the X button removes a device from the list only for you. The device shows up
   again on the next status change.
-- **Scheduled scripts** and **Scheduled patching:** active schedules from all tenants, by next run,
-  with the result of the last one. Patching also shows how many servers have updates, wait for approval
-  or need a restart. Clicking the title opens the list of schedules, clicking a row opens that
-  schedule. **Show all** extends the card down to the bottom of the screen (shown when there is more than
-  fits).
+- **Scheduled:** one list of everything that comes next in all tenants, by time: scripts, patching and tasks from the
+  Calendar. The buttons above the list show only one kind. Scripts and patching also show the result of the last run, and
+  above the list is the number of servers that have updates, wait for approval or need a restart.
+  - A task that is not marked as done and whose time has passed stands at the top, in red. For a repeating task only the
+    last occurrence counts. Personal tasks are visible only to the person who made them.
+  - Clicking a script or patching opens that schedule, and clicking a task opens its day in the Calendar. Clicking the
+    title opens the Calendar (when a kind is chosen, the list of schedules of that kind).
+  - **Show all** extends the card down to the bottom of the screen (shown when there is more than fits).
 - **Events:** the latest records from the Logs, always at the bottom of the screen. **Expand** raises the table over the whole page (back:
   **Collapse**, Esc or a click outside it); clicking a row shows the details. An executed script has a
   button for sending the report by email.

@@ -9,6 +9,7 @@ import psutil
 from fastapi import APIRouter, Depends, HTTPException, Query
 from app.config import get_settings
 from app.database import fetch, fetchrow, execute
+from app.services import planner
 from app.services.auth import get_current_user
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -141,7 +142,7 @@ async def dismiss(kind: str, rid: str, user=Depends(get_current_user)):
 @router.get("/schedules")
 async def dashboard_schedules(user=Depends(get_current_user)):
     """Aktivna zakazivanja iz svih dostupnih tenanata (po sledecem pokretanju) i stanje patchinga
-    (poslednja provera/primena po serveru) -- DASH_V2."""
+    (poslednja provera/primena po serveru) -- DASH_V2; tasks = nezavrseni zadaci iz Kalendara (DASH_V3)."""
     from app.routers.schedules import _out
     tids = await _accessible_tenant_ids(user)
     rows = await fetch(
@@ -169,7 +170,15 @@ async def dashboard_schedules(user=Depends(get_current_user)):
                   SELECT status, reboot_status, reboot_required FROM patch_runs
                    WHERE server_id = s.id ORDER BY created_at DESC LIMIT 1) r ON true
             WHERE s.active AND ($1::uuid[] IS NULL OR s.tenant_id = ANY($1::uuid[]))""", tids)
-    return {"items": items, "patch": dict(p)}
+    mine = await planner.visible(user, tids)
+    marks = await planner.dates([i["id"] for i in mine])
+    names = {r["id"]: r["name"] for r in await fetch(
+        "SELECT id, name FROM tenants WHERE id = ANY($1::uuid[])", [i["tenant_id"] for i in mine if i["tenant_id"]])}
+    tasks = [{"id": f"{it['id']}:{occ}", "occ": occ, "tenant_id": it["tenant_id"], "tenant_name": names.get(it["tenant_id"]),
+              "category": "entry", "name": it["title"], "author": it["created_by_name"], "at": a, "ends_at": b, "overdue": late,
+              "all_day": it["start_time"] is None, "rec_unit": it["rec_unit"], "rec_every": it["rec_every"]}
+             for it in mine for occ, a, b, late in planner.due(it, marks)]
+    return {"items": items, "tasks": tasks, "patch": dict(p)}
 
 
 @router.get("/network-stats")

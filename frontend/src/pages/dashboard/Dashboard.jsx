@@ -1,12 +1,13 @@
 // src/pages/dashboard/Dashboard.jsx
-// DASH_V2 (15.12.2026): semafori (pola sirine) + jedna lista problema za servere, mrezu, UPS i NAS;
-// ispod zakazane skripte i patching; na dnu niska tabela dogadjaja koja se izvlaci preko stranice.
+// DASH_V3 (22.12.2026): levo semafori u karticama po grupama (Oprema; sledeca grupa ide ispod), desno jedna
+// lista problema i ispod nje jedna lista zakazanog (skripte, patching, zadaci iz Kalendara); na dnu niska
+// tabela dogadjaja koja se izvlaci preko stranice.
 // Sve se osvezava uzivo: promena stanja sa WebSocket-a -> ponovno ucitavanje (sa zadrskom), i na 60 s.
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Server, Wifi, WifiOff, AlertTriangle, CheckCircle2, Mail, FileText, X, Router, BatteryCharging,
-  HardDrive, CalendarClock, ShieldCheck, ChevronUp, ChevronDown
+  HardDrive, CalendarClock, ShieldCheck, StickyNote, ChevronUp, ChevronDown
 } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../../services/api';
@@ -96,8 +97,8 @@ function StatRow({ icon: Icon, title, accent = 'sky', stats, path, statusPath, t
   const navigate = useNavigate();
   const a = STAT_ACCENTS[accent] || STAT_ACCENTS.sky;
   return (
-    <div className="card !p-2 [@media(max-height:780px)]:lg:!py-1 flex-1 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
-      <div className="pl-1 min-w-0">
+    <div className="px-4 py-2 [@media(max-height:780px)]:lg:py-1 flex-1 lg:max-h-20 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div className="min-w-0">
         <div className="flex items-center gap-2 text-sm font-medium text-gray-200 cursor-pointer hover:text-white" title={[`${t('dashboard.total')}: ${stats.total}`, tip].filter(Boolean).join('\n')} onClick={() => navigate(path)}>
           <span className={`w-1 h-5 rounded-full flex-shrink-0 ${a.bar}`} />
           <Icon size={16} className={`flex-shrink-0 ${a.icon}`} />
@@ -111,6 +112,17 @@ function StatRow({ icon: Icon, title, accent = 'sky', stats, path, statusPath, t
         <StatCard icon={AlertTriangle} label={t('status.warning')}  value={stats.warning} color="text-yellow-400" valueColor="text-yellow-400" mutedWhenZero onClick={() => navigate(statusPath('warning'))} />
         <StatCard icon={WifiOff}       label={t('status.offline')}  value={stats.offline} color="text-red-400" valueColor="text-red-400" mutedWhenZero onClick={() => navigate(statusPath('offline'))} />
       </div>
+    </div>
+  );
+}
+
+// Grupa semafora. Redovi se blago razmaknu kad ima mesta (do 80px), a ostatak kolone ostaje za sledece grupe.
+function StatGroup({ title, children }) {
+  const n = React.Children.toArray(children).length;
+  return (
+    <div className="card !p-0 flex flex-col min-w-0 lg:max-h-[var(--max)]" style={{ flex: `${n} 0 auto`, '--max': `${40 + n * 80}px` }}>
+      <h2 className="px-4 py-2.5 [@media(max-height:780px)]:lg:py-2 text-sm font-medium text-gray-300 border-b border-gray-800">{title}</h2>
+      <div className="flex flex-col flex-1 divide-y divide-gray-800/60">{children}</div>
     </div>
   );
 }
@@ -184,8 +196,8 @@ function ProblemList({ problems, onOpen, onDismiss }) {
     if (g?.id === p.tenant_id) g.items.push(p); else groups.push({ id: p.tenant_id, name: p.tenant_name, items: [p] });
   }
   return (
-    // od lg visinu odredjuju semafori levo
-    <Drawer className="h-80 lg:h-auto lg:min-h-[20rem] [@media(max-height:780px)]:lg:min-h-[14rem]" moreLabel={t('dashboard.showAll')} header={button => <>
+    // od lg Problemi i Zakazano dele visinu desne kolone
+    <Drawer className="h-80 lg:h-auto lg:flex-1 lg:min-h-[10rem]" moreLabel={t('dashboard.showAll')} header={button => <>
       <h2 className="text-sm font-medium text-gray-300">{t('dashboard.problems')}</h2>
       <div className="flex items-center gap-3">
         {Object.keys(counts).length > 1 && (
@@ -241,52 +253,100 @@ function ProblemList({ problems, onOpen, onDismiss }) {
   );
 }
 
-// ── zakazano (skripte | patching) ────────────────────────────────────────────
+// ── zakazano: skripte, patching i zadaci iz Kalendara, jedna lista po vremenu ──
 const LAST_CLS = { done: 'text-green-500', failed: 'text-red-500', running: 'text-yellow-500', cancelled: 'text-gray-500' };
+const SCHED_CATS = {
+  script: { icon: CalendarClock, color: 'text-sky-400',    label: 'schedule.cat.script' },
+  patch:  { icon: ShieldCheck,   color: 'text-orange-400', label: 'schedule.cat.patch' },
+  entry:  { icon: StickyNote,    color: 'text-violet-400', label: 'calendar.item.cats' },
+};
 
-function ScheduleCard({ category, icon: Icon, title, items, chips, onOpen, onTitle }) {
+// zadatak za ceo dan pocinje u ponoc, pa se broji u danima a ne u satima
+function taskWhen(s, t) {
+  if (s.overdue) return relTime(s.ends_at);
+  const at = new Date(s.at), now = new Date();
+  if (at <= now) return t(s.all_day ? 'dashboard.today' : 'dashboard.now');
+  if (!s.all_day) return relTime(s.at);
+  const days = Math.round((new Date(at.getFullYear(), at.getMonth(), at.getDate()) - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+  return days <= 1 ? t('dashboard.tomorrow') : t('common.inTime', { value: `${days}d` });
+}
+
+function schedRow(s, t) {
+  if (s.category !== 'entry') {
+    const text = describeSchedule(s.cron_expression, s.run_once_at);
+    return {
+      tenant: s.tenant_name, plan: text, next: relTime(s.next_run_at) || '—', nextTip: s.next_run_at ? fmtWhen(s.next_run_at) : '',
+      sub: s.category === 'patch'
+        ? [t(`schedule.action.${s.action}`), s.server_count ? t('dashboard.serverCount', { count: s.server_count }) : t('dashboard.allServers')].join(' · ')
+        : [s.script_name, t('dashboard.serverCount', { count: s.server_count })].filter(Boolean).join(' · '),
+    };
+  }
+  const time = s.all_day ? t('calendar.item.allDay') : fmtTime(s.at);
+  return {
+    tenant: s.tenant_name || t('calendar.item.onlyMe'), sub: s.tenant_id && s.author ? t('calendar.item.author', { name: s.author }) : t('calendar.item.cat'),
+    plan: `${s.rec_unit ? t(`calendar.item.rec.${s.rec_unit}`, { count: s.rec_every }) : fmtDate(s.at)}, ${s.all_day ? time.toLowerCase() : time}`,
+    next: taskWhen(s, t), nextTip: s.all_day ? fmtDate(s.at) : fmtWhen(s.at),
+  };
+}
+
+function ScheduleCard({ items, chips, onOpen, onTitle }) {
   const { t } = useTranslation();
-  const sub = (s) => category === 'patch'
-    ? [t(`schedule.action.${s.action}`), s.server_count ? t('dashboard.serverCount', { count: s.server_count }) : t('dashboard.allServers')].join(' · ')
-    : [s.script_name, t('dashboard.serverCount', { count: s.server_count })].filter(Boolean).join(' · ');
+  const [cat, setCat] = useState('');
+  const counts = items.reduce((m, s) => ({ ...m, [s.category]: (m[s.category] || 0) + 1 }), {});
+  const active = counts[cat] ? cat : '';
+  const rows = active ? items.filter(s => s.category === active) : items;
   return (
-    <Drawer className="h-64 lg:h-auto" moreLabel={t('dashboard.showAll')} header={button => <>
-      <h2 className="text-sm font-medium text-gray-300 hover:text-white flex items-center gap-1.5 whitespace-nowrap cursor-pointer" onClick={onTitle}>
-        <Icon size={14} /> {title}
-      </h2>
-      <div className="flex items-center gap-3 text-xs">{chips}{button}</div>
+    <Drawer className="h-80 lg:h-auto lg:flex-1 lg:min-h-[10rem]" moreLabel={t('dashboard.showAll')} header={button => <>
+      <h2 className="text-sm font-medium text-gray-300 hover:text-white whitespace-nowrap cursor-pointer" onClick={() => onTitle(active)}>{t('dashboard.scheduled')}</h2>
+      <div className="flex items-center gap-3">
+        {Object.keys(counts).length > 1 && (
+          <SlideGroup className="gap-1" value={active} onChange={setCat}
+            items={[['', `${t('schedule.all')} ${items.length}`], ...Object.keys(SCHED_CATS).filter(k => counts[k]).map(k => [k, `${t(SCHED_CATS[k].label)} ${counts[k]}`])]}
+            item="px-2 py-0.5 rounded text-xs" on="text-white" off="text-gray-500 hover:text-gray-300 hover:bg-gray-800" marker="rounded bg-brand-600" />
+        )}
+        {button}
+      </div>
+      {chips.length > 0 && active !== 'script' && active !== 'entry' && <div className="w-full flex flex-wrap gap-x-4 text-xs">{chips}</div>}
     </>}>
-      {items.length === 0 ? (
+      {rows.length === 0 ? (
         <div className="py-8 text-center text-gray-600 text-sm">{t('dashboard.noSchedules')}</div>
       ) : (
         <table className="w-full text-xs table-fixed">
           <thead>
             <tr className="text-left text-gray-500 uppercase tracking-wider">
-              {[['name', 'w-[38%]'], ['schedule', 'w-[27%]'], ['next', 'w-[17%]'], ['last', 'w-[18%]']].map(([k, w]) => (
-                <th key={k} className={`${w} sticky top-0 z-10 bg-gray-900 font-medium py-2 px-2 first:pl-4`}>{t(`schedule.col.${k}`)}</th>
+              {[['name', 'w-[38%]'], ['schedule', 'w-[24%]'], ['next', 'w-[19%]'], ['last', 'w-[19%]']].map(([k, w]) => (
+                <th key={k} className={`${w} sticky top-0 z-10 bg-gray-900 font-medium py-1.5 px-2 first:pl-4 truncate`}>{t(`schedule.col.${k}`)}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {items.map(s => (
-              <tr key={s.id} className="border-t border-gray-800/50 cursor-pointer hover:bg-gray-800/30 transition-colors" onClick={() => onOpen(s)}>
-                <td className="py-2 pl-4 pr-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="text-sm text-gray-200 truncate" title={s.name}>{s.name}</span>
-                    <span className="badge-gray flex-shrink-0 max-w-[45%]"><span className="truncate">{s.tenant_name}</span></span>
-                  </div>
-                  <div className="text-gray-600 truncate">{sub(s)}</div>
-                </td>
-                <td className="py-2 px-2 text-gray-400 truncate" title={describeSchedule(s.cron_expression, s.run_once_at)}>{describeSchedule(s.cron_expression, s.run_once_at)}</td>
-                <td className="py-2 px-2 text-gray-300 truncate" title={s.next_run_at ? fmtWhen(s.next_run_at) : ''}>{relTime(s.next_run_at) || '—'}</td>
-                <td className="py-2 px-2 truncate" title={s.last_run_at ? fmtWhen(s.last_run_at) : ''}>
-                  {s.last_run_at ? <>
-                    <div className="text-gray-500 truncate">{relTime(s.last_run_at)}</div>
-                    {s.last_status && <div className={LAST_CLS[s.last_status]}>{t(`schedule.last.${s.last_status}`)}</div>}
-                  </> : <span className="text-gray-600">{t('common.never')}</span>}
-                </td>
-              </tr>
-            ))}
+            {rows.map(s => {
+              const C = SCHED_CATS[s.category], r = schedRow(s, t);
+              return (
+                <tr key={s.id} className="border-t border-gray-800/50 cursor-pointer hover:bg-gray-800/30 transition-colors" onClick={() => onOpen(s)}>
+                  <td className="py-2 pl-4 pr-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="flex-shrink-0" title={t(C.label)}><C.icon size={15} className={C.color} /></span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm text-gray-200 truncate" title={s.name}>{s.name}</div>
+                        <div className="text-gray-600 truncate" title={`${r.tenant} · ${r.sub}`}><span className="text-gray-400">{r.tenant}</span> · {r.sub}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="py-2 px-2 text-gray-400 truncate" title={r.plan}>{r.plan}</td>
+                  <td className={clsx('py-2 px-2 truncate', s.overdue ? 'text-red-400' : 'text-gray-300')} title={r.nextTip}>
+                    {r.next}
+                    {s.overdue && <div className="truncate">{t('calendar.item.overdue')}</div>}
+                  </td>
+                  <td className="py-2 px-2 truncate" title={s.last_run_at ? fmtWhen(s.last_run_at) : ''}>
+                    {s.last_run_at ? <>
+                      <div className="text-gray-500 truncate">{relTime(s.last_run_at)}</div>
+                      {s.last_status && <div className={LAST_CLS[s.last_status]}>{t(`schedule.last.${s.last_status}`)}</div>}
+                    </> : <span className="text-gray-600">{s.category === 'entry' ? '—' : t('common.never')}</span>}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}
@@ -355,7 +415,7 @@ export default function Dashboard() {
     // neuspeo zahtev ne brise ono sto je vec prikazano
     setD(prev => ({
       stats: stats || prev?.stats || ZERO, net: net || prev?.net || ZERO, ups: ups || prev?.ups || ZERO, nas: nas || prev?.nas || ZERO,
-      problems: problems || prev?.problems || [], sched: sched || prev?.sched || { items: [], patch: {} }, logs: logs || prev?.logs || [],
+      problems: problems || prev?.problems || [], sched: sched || prev?.sched || { items: [], tasks: [], patch: {} }, logs: logs || prev?.logs || [],
     }));
   }, []);
 
@@ -416,10 +476,15 @@ export default function Dashboard() {
   const patchChips = [['available', 'text-yellow-400'], ['approval', 'text-orange-300'], ['reboot', 'text-orange-300']]
     .filter(([k]) => sched.patch?.[k] > 0)
     .map(([k, cls]) => <span key={k} className={`${cls} whitespace-nowrap`} title={t(`dashboard.patch.${k}Tip`)}>{t(`dashboard.patch.${k}`, { count: sched.patch[k] })}</span>);
-  const openSchedule = (s) => open(s, `/schedules?category=${s.category}&focus=${s.id}`);
+  // propusteni zadaci su prvi, ostalo ide po vremenu; bez sledeceg pokretanja na kraj
+  const when = (s) => (s.category === 'entry' ? s.at : s.next_run_at);
+  const rank = (s) => (s.overdue ? 0 : 1);
+  const scheduled = [...(sched.tasks || []), ...sched.items].sort((a, b) => rank(a) - rank(b)
+    || (when(a) ? Date.parse(when(a)) : Infinity) - (when(b) ? Date.parse(when(b)) : Infinity) || a.name.localeCompare(b.name));
+  const openSchedule = (s) => (s.category === 'entry' ? navigate(`/calendar?day=${s.occ}`) : open(s, `/schedules?category=${s.category}&focus=${s.id}`));
 
   return (
-    // od lg stranica je visoka tacno koliko ekran i ne skroluje: zakazivanja uzimaju sve izmedju semafora
+    // od lg stranica je visoka tacno koliko ekran i ne skroluje: kolone uzimaju sve izmedju zaglavlja
     // i dogadjaja (redovi skroluju u kartici); na niskom ekranu (do 780 px) semafori su zbijeniji po visini
     <div className="flex flex-col gap-4 lg:min-h-full">
       <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -430,8 +495,9 @@ export default function Dashboard() {
         <HostStatus />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="flex flex-col gap-3 [@media(max-height:780px)]:lg:gap-1.5 min-w-0">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:flex-1">
+        <div className="flex flex-col gap-4 min-w-0">
+          <StatGroup title={t('dashboard.equipment')}>
           <StatRow icon={Server} title={t('dashboard.servers')} accent="sky" stats={stats} path="/servers" statusPath={overview('servers')}
             tip={tip(stats.osCounts, k => OS_LABELS[k] || k)} />
           {net.total > 0 && (
@@ -449,16 +515,14 @@ export default function Dashboard() {
             <StatRow icon={HardDrive} title="NAS" accent="amber" stats={nas} path="/nas" statusPath={st => `/nas?status=${st}`}
               notes={nas.poolProblem > 0 && <div className="text-xs text-red-400 mt-0.5 pl-3">{t('dashboard.poolProblem', { count: nas.poolProblem })}</div>} />
           )}
+          </StatGroup>
         </div>
+        <div className="flex flex-col gap-4 min-w-0">
         <ProblemList problems={d.problems.filter(p => !hidden.has(`${p.kind}-${p.id}`))} onDismiss={dismiss}
           onOpen={p => open(p, `${KINDS[p.kind].path}?focus=${p.id}`)} />
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:flex-1 lg:min-h-[3rem]">
-        <ScheduleCard category="script" icon={CalendarClock} title={t('dashboard.scheduled')} items={sched.items.filter(s => s.category === 'script')}
-          onOpen={openSchedule} onTitle={() => navigate('/schedules?category=script')} />
-        <ScheduleCard category="patch" icon={ShieldCheck} title={t('dashboard.patching')} items={sched.items.filter(s => s.category === 'patch')} chips={patchChips}
-          onOpen={openSchedule} onTitle={() => navigate('/schedules?category=patch')} />
+        <ScheduleCard items={scheduled} chips={patchChips} onOpen={openSchedule}
+          onTitle={cat => navigate(cat && cat !== 'entry' ? `/schedules?category=${cat}` : '/calendar')} />
+        </div>
       </div>
 
       <EventsCard logs={d.logs} onAll={() => navigate('/logs')} onReport={sendReport} reporting={reporting} />

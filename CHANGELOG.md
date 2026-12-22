@@ -11,6 +11,10 @@ napraviti git tag `vX.Y.Z`.
 
 - Dok ne postoji nijedan tenant, strane vezane za tenanta (Inventar, Serveri, Mrežni uređaji i ostale) odmah nude pravljenje prvog.
   Do sada je Inventar bio prazan, a ostale su tražile izbor iz praznog spiska. Operater bez tenanta dobija poruku. <!-- TENANT_GATE_V1 -->
+- **Nov raspored Dashboard-a:** levo su semafori u kartici **Oprema** (serveri, mrežni uređaji, UPS, NAS), sa mestom za sledeće grupe,
+  a desno Problemi i ispod njih jedna lista **Zakazano**. <!-- DASH_V3 -->
+- **Zakazano** spaja skripte, patching i zadatke iz Kalendara, po vremenu, sa izborom vrste. Nezavršen zadatak kom je prošao rok stoji
+  na vrhu, crveno; klik na zadatak otvara njegov dan u Kalendaru. <!-- DASH_V3 -->
 - **Dashboard:** uz CPU i RAM servera na kom radi aplikacija stoji i **Disk**. Prikazuje se najpunija particija koju aplikacija koristi,
   a prelaz mišem daje slobodan prostor na svakoj. <!-- HOST_DISK_V1 -->
 - Izmena tenanata u Admin delu odmah se vidi u izboru tenanta na vrhu strane.

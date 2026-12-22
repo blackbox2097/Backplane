@@ -249,16 +249,17 @@ Svaka lista ima isti raspored:
   - prikaz detalja u `LogRow`, ako ima posebne detalje
   - filter dugme u `CATEGORIES` na obe stranice, ako je u pitanju nova grupa akcija (prefiks, npr.
     `ups.`)
-- **Dashboard:** svaka kategorija (Serveri, Mrežni uređaji, UPS, NAS) je jedan `StatRow`: naslov i ukupan broj levo,
+- **Dashboard:** svaka kategorija (Serveri, Mrežni uređaji, UPS, NAS) je jedan `StatRow` u kartici svoje grupe (`StatGroup`, npr. Oprema): naslov i ukupan broj levo,
   kompaktne kartice po statusu desno, sopstvena boja akcenta, prigušene nule. Klik na karticu vodi
-  na pregled statusa. Semafori zauzimaju levu polovinu, desno je jedna lista problema (visinu joj
-  daju semafori, skroluje unutra). Nova vrsta uređaja: red u `_KINDS` (`routers/dashboard.py`), kolona
+  na pregled statusa. Semafori zauzimaju levu polovinu (nova grupa ide ispod postojeće), a desnu na pola dele
+  Problemi i Zakazano (skroluju unutra). Zakazano (`ScheduleCard`) je jedna lista za skripte, patching i zadatke; koji
+  termini zadatka ulaze određuje `planner.due()`, a nova vrsta je red u `SCHED_CATS` — DASH_V3. Nova vrsta uređaja: red u `_KINDS` (`routers/dashboard.py`), kolona
   u `dashboard_dismissals` i red u `KINDS` (`Dashboard.jsx`) — DASH_V2.
 - **Kartica koja se širi preko stranice** (`Drawer` u `Dashboard.jsx`; `drawer-down` / `drawer-up` +
   `drawer-solid`): omotač drži mesto u rasporedu, pa se ostale kartice ne pomeraju. Problemi i
-  zakazivanja se šire nadole, Događaji nagore — koliko ima sadržaja, najviše koliko ima ekrana. Dugme se
+  Zakazano se šire nadole, Događaji nagore — koliko ima sadržaja, najviše koliko ima ekrana. Dugme se
   vidi samo kad ima više nego što staje; zatvara se dugmetom, Esc i klikom van (`useDismiss`).
-- Dashboard je od `lg` visok koliko ekran: Događaji su uvek na dnu, a zakazivanja uzimaju prostor između.
+- Dashboard je od `lg` visok koliko ekran: Događaji su uvek na dnu, a dve kolone uzimaju prostor između.
   Stranica ne skroluje, nego samo redovi unutar kartica; na niskom ekranu (do 780 px) semafori su
   zbijeniji po visini.
 

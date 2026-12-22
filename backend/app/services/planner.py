@@ -80,6 +80,31 @@ def terms(it: dict, marks: dict, start: datetime, end: datetime) -> list[tuple[d
     return out
 
 
+def due(it: dict, marks: dict) -> list[tuple[date, datetime, datetime, bool]]:
+    """DASH_V3: sta od zadatka jos ceka -- [(dan, pocetak, kraj, propusten)]. Najvise dva: poslednji prosli termin ako
+    nije zavrsen, i prvi naredni (ili onaj u toku) koji nije zavrsen. Raniji propusteni termini se ne nizu."""
+    now, s = core.now_local(), it["start_date"]
+    if it["rec_unit"]:
+        # dovoljno za vise uzastopnih preskocenih ili unapred zavrsenih termina
+        days = {"day": 1, "week": 7, "month": 31, "year": 366}[it["rec_unit"]] * max(it["rec_every"] or 1, 1) * 6 + MAX_DAYS
+        today = now.date()
+        first = max(s, today - timedelta(days=min(days, (today - date.min).days)))
+        last = today + timedelta(days=min(days, (date.max - today).days - 1))
+    else:
+        first = last = s
+    past, following = None, None
+    for occ in occurrences(it, first, last):
+        m = marks.get((it["id"], occ))
+        done = m is not None and (m["skipped"] or m["done_at"] is not None)      # obrisan termin vise ne ceka nikoga
+        a, b = span(it, occ)
+        if b < now:
+            past = None if done else (occ, a, b, True)
+        elif not done:
+            following = (occ, a, b, False)
+            break
+    return [x for x in (past, following) if x]
+
+
 def out(it: dict, occ: date, a: datetime, b: datetime, mark, user: dict) -> dict:
     done = mark is not None and mark["done_at"] is not None
     return {"itemId": str(it["id"]), "occ": occ.isoformat(), "category": "entry", "tenantId": str(it["tenant_id"]) if it["tenant_id"] else None,
