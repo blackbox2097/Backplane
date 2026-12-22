@@ -135,7 +135,8 @@ function StatGroup({ title, className, children }) {
 // ── kartica koja se siri preko ostatka stranice ──────────────────────────────
 // dir="down": od svog vrha nadole, do dna ekrana; dir="up": od svog dna nagore (Dogadjaji).
 // Siri se koliko ima sadrzaja, najvise koliko ima ekrana. Dugme se vidi samo kad ima vise nego sto
-// staje. Omotac (className) drzi mesto u rasporedu, pa se ostale kartice ne pomeraju.
+// staje. "down" se skroluje samo rasirena; kad tastatura (Tab) dodje do reda koji se ne vidi, sama se siri.
+// Omotac (className) drzi mesto u rasporedu, pa se ostale kartice ne pomeraju.
 function Drawer({ dir = 'down', className, style, header, moreLabel, floating, children }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -175,7 +176,8 @@ function Drawer({ dir = 'down', className, style, header, moreLabel, floating, c
       <div ref={panel} className={clsx('card p-0 overflow-hidden flex flex-col', dir === 'up' ? 'drawer-up' : 'drawer-down', (solid || floating) && 'drawer-solid')}
         style={{ height: height ?? '100%' }}>
         <div className="px-4 py-2.5 border-b border-gray-800 flex items-center justify-between gap-x-3 gap-y-1 flex-wrap flex-shrink-0">{header(button)}</div>
-        <div ref={list} className="flex-1 min-h-0 overflow-y-auto"><div ref={inner}>{children}</div></div>
+        <div ref={list} className={clsx('flex-1 min-h-0', dir === 'up' || open ? 'overflow-y-auto' : 'overflow-hidden')}
+          onScroll={e => { if (dir === 'down' && !open && e.currentTarget.scrollTop > 0) setOpen(true); }}><div ref={inner}>{children}</div></div>
       </div>
     </div>
   );

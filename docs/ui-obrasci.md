@@ -252,7 +252,7 @@ Svaka lista ima isti raspored:
 - **Dashboard:** svaka kategorija (Serveri, Mrežni uređaji, UPS, NAS) je jedan `StatRow` u kartici svoje grupe (`StatGroup`: Oprema, Servisi): naslov i ukupan broj levo,
   brojevi po statusu desno, bez okvira i sa linijom između (`StatSep`), sopstvena boja akcenta, prigušene nule. Klik na karticu vodi
   na pregled statusa. Semafori zauzimaju levu polovinu (nova grupa ide ispod postojeće), a desnu na pola dele
-  Problemi i Zakazano (skroluju unutra). Zakazano (`ScheduleCard`) je jedna lista za skripte, patching i zadatke; koji
+  Problemi i Zakazano (skroluju se samo kad su raširene). Zakazano (`ScheduleCard`) je jedna lista za skripte, patching i zadatke; koji
   termini zadatka ulaze određuje `planner.due()`, a nova vrsta je red u `SCHED_CATS` — DASH_V3. Nova vrsta uređaja: red u `_KINDS` (`routers/dashboard.py`), kolona
   u `dashboard_dismissals` i red u `KINDS` (`Dashboard.jsx`) — DASH_V2.
 - **Kartica koja se širi preko stranice** (`Drawer` u `Dashboard.jsx`; `drawer-down` / `drawer-up` +
