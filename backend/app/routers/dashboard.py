@@ -92,6 +92,7 @@ _KINDS = {
     "network": ("network_devices", "networkdevice", ("warning", "offline"), "device_id", "host(x.ip_address)", "x.device_type"),
     "ups":     ("ups_devices", "ups", ("warning", "on_battery", "low_battery", "offline"), "ups_id", "x.host", "NULL::text"),
     "nas":     ("nas_devices", "nas", ("warning", "offline"), "nas_id", "x.host", "NULL::text"),
+    "service": ("service_checks", "service", ("warning", "offline"), "service_id", "x.target || COALESCE(':' || x.port, '')", "x.kind"),   # SERVICES_V1
 }
 _SEVERITY = {"offline": 0, "low_battery": 1, "on_battery": 2, "warning": 3}
 
@@ -163,8 +164,7 @@ async def dashboard_schedules(user=Depends(get_current_user)):
     far = datetime.max.replace(tzinfo=timezone.utc)
     items.sort(key=lambda d: datetime.fromisoformat(d["next_run_at"]) if d["next_run_at"] else far)
     p = await fetchrow(
-        """SELECT count(*) FILTER (WHERE r.status = 'available') AS available,
-                  count(*) FILTER (WHERE r.status = 'pending_approval' OR r.reboot_status = 'pending_approval') AS approval,
+        """SELECT count(*) FILTER (WHERE r.status = 'pending_approval' OR r.reboot_status = 'pending_approval') AS approval,
                   count(*) FILTER (WHERE r.reboot_required) AS reboot
              FROM servers s JOIN LATERAL (
                   SELECT status, reboot_status, reboot_required FROM patch_runs
@@ -213,6 +213,19 @@ async def nas_stats(user=Depends(get_current_user)):
         if r["status"] in c:
             c[r["status"]] += 1
     return {"total": len(rows), **c, "poolProblem": sum(1 for r in rows if r["pool_alarm"])}
+
+
+@router.get("/service-stats")
+async def service_stats(user=Depends(get_current_user)):
+    """Semafor za sajtove i servise (SERVICES_V1)."""
+    tids = await _accessible_tenant_ids(user)
+    r = await fetchrow(
+        """SELECT count(*) AS total, count(*) FILTER (WHERE status = 'online') AS online, count(*) FILTER (WHERE status = 'warning') AS warning,
+                  count(*) FILTER (WHERE status = 'offline') AS offline, count(*) FILTER (WHERE kind = 'http') AS http,
+                  count(*) FILTER (WHERE kind = 'tcp') AS tcp, count(*) FILTER (WHERE kind = 'dns') AS dns
+             FROM service_checks WHERE $1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[])""", tids)
+    d = dict(r)
+    return {**{k: d[k] for k in ("total", "online", "warning", "offline")}, "typeCounts": {k: d[k] for k in ("http", "tcp", "dns") if d[k]}}
 
 
 @router.get("/ups-stats")

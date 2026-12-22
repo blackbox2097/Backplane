@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';   // MENU_DISMISS_V1
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   AtSign, CalendarDays, Server, Activity, Terminal, BookOpen, Users,
-  ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages
+  ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages, Globe, MonitorCheck
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -30,6 +30,9 @@ const nav = [
   { to: '/network-devices', icon: Router, label: 'nav.networkDevices' },
   { to: '/ups', icon: BatteryCharging, label: 'nav.ups' },
   { to: '/nas', icon: HardDrive, label: 'nav.nas' },   // NAS_V1
+  { id: 'Servisi', label: 'nav.services', icon: Globe, items: [   // SERVICES_V1; kasnije i Domeni i Cloud
+    { to: '/services', icon: MonitorCheck, label: 'nav.webServices' },
+  ] },
   // SCHED_UNIFIED_V1 (3.12.2026): Patching pod Operacijama; "Zakazano" -> objedinjeno "Zakazivanje"
   { id: 'Operacije', label: 'nav.operations', icon: Workflow, items: [
     { to: '/scripts',    icon: BookOpen,     label: 'nav.scripts' },

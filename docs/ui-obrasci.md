@@ -249,8 +249,8 @@ Svaka lista ima isti raspored:
   - prikaz detalja u `LogRow`, ako ima posebne detalje
   - filter dugme u `CATEGORIES` na obe stranice, ako je u pitanju nova grupa akcija (prefiks, npr.
     `ups.`)
-- **Dashboard:** svaka kategorija (Serveri, Mrežni uređaji, UPS, NAS) je jedan `StatRow` u kartici svoje grupe (`StatGroup`, npr. Oprema): naslov i ukupan broj levo,
-  kompaktne kartice po statusu desno, sopstvena boja akcenta, prigušene nule. Klik na karticu vodi
+- **Dashboard:** svaka kategorija (Serveri, Mrežni uređaji, UPS, NAS) je jedan `StatRow` u kartici svoje grupe (`StatGroup`: Oprema, Servisi): naslov i ukupan broj levo,
+  brojevi po statusu desno, bez okvira i sa linijom između (`StatSep`), sopstvena boja akcenta, prigušene nule. Klik na karticu vodi
   na pregled statusa. Semafori zauzimaju levu polovinu (nova grupa ide ispod postojeće), a desnu na pola dele
   Problemi i Zakazano (skroluju unutra). Zakazano (`ScheduleCard`) je jedna lista za skripte, patching i zadatke; koji
   termini zadatka ulaze određuje `planner.due()`, a nova vrsta je red u `SCHED_CATS` — DASH_V3. Nova vrsta uređaja: red u `_KINDS` (`routers/dashboard.py`), kolona
@@ -270,6 +270,7 @@ Svaka lista ima isti raspored:
 | — | Dashboard |
 | Serveri | Spisak servera, Monitoring, SSH ključevi |
 | — | Mrežni uređaji, UPS, NAS |
+| Servisi | Sajtovi i servisi (kasnije Domeni i Cloud) |
 | Operacije | Skripte, Izvršavanje, Patching, Zakazivanje, Automatizacija |
 | — | Alarmi, Logovi |
 | Infrastruktura | Lokacije i rackovi, Modeli uređaja (superadmin) |

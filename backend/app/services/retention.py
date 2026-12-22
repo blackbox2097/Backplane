@@ -231,6 +231,27 @@ async def _rollup_nas(nas: dict) -> int:
     return total
 
 
+async def _rollup_service(s: dict) -> int:
+    """SERVICES_V1: service_metrics stariji od raw_retention_hours -> sati; dostupnost = ok_count / sample_count."""
+    cutoff     = datetime.now(timezone.utc) - timedelta(hours=s["raw_retention_hours"])
+    rollup_cut = datetime.now(timezone.utc) - timedelta(days=s["rollup_retention_days"])
+    result = await execute(
+        """INSERT INTO service_metrics_rollup AS r (service_id, bucket_start, bucket_minutes, sample_count, ok_count, ms_avg, ms_max)
+           SELECT $1::uuid, to_timestamp(floor(extract(epoch FROM checked_at) / $3) * $3), $2, count(*), count(*) FILTER (WHERE ok),
+                  avg(response_ms), max(response_ms)
+             FROM service_metrics WHERE service_id = $1::uuid AND checked_at < $4 GROUP BY 2
+           ON CONFLICT (service_id, bucket_start, bucket_minutes) DO UPDATE SET
+                  ms_avg = COALESCE((COALESCE(r.ms_avg * r.ok_count, 0) + COALESCE(EXCLUDED.ms_avg * EXCLUDED.ok_count, 0)) / NULLIF(r.ok_count + EXCLUDED.ok_count, 0), r.ms_avg),
+                  ms_max = GREATEST(r.ms_max, EXCLUDED.ms_max),
+                  ok_count = r.ok_count + EXCLUDED.ok_count, sample_count = r.sample_count + EXCLUDED.sample_count""",
+        s["id"], s["rollup_bucket_minutes"], s["rollup_bucket_minutes"] * 60, cutoff)
+    n = int(result.split()[-1])
+    if n:
+        await execute("DELETE FROM service_metrics WHERE service_id=$1 AND checked_at < $2", s["id"], cutoff)
+    await execute("DELETE FROM service_metrics_rollup WHERE service_id=$1 AND bucket_start < $2", s["id"], rollup_cut)
+    return n
+
+
 async def _rollup_network_device(device: dict) -> int:
     """Isto kao _rollup_server, ali za interface metrike mreznog uredjaja
     (preko svih njegovih interfejsa). in/out_errors i discards su DELTE
@@ -358,6 +379,16 @@ async def run_retention():
             logger.error(f"Retention: greska za NAS {n['id']}: {e}")
     if nas_buckets:
         logger.info(f"Retention: agregirano {nas_buckets} NAS bucket-a preko {len(nas_rows)} NAS uredjaja")
+
+    # --- sajtovi i servisi (SERVICES_V1) -- takodje PRE mreznih ---
+    try:
+        for s in await fetch("SELECT id, raw_retention_hours, rollup_bucket_minutes, rollup_retention_days FROM service_checks"):
+            try:
+                await _rollup_service(dict(s))
+            except Exception as e:
+                logger.error(f"Retention: greska za servis {s['id']}: {e}")
+    except Exception as e:
+        logger.error(f"Retention: greska dohvatanja servisa: {e}")
 
     # --- mrezni uredjaji (interface metrike) -- svi, i neaktivni, da im podaci ne ostaju zauvek ---
     try:

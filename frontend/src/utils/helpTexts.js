@@ -3,6 +3,17 @@
 // **tekst** = podebljano. Osnova i za korisnicku dokumentaciju.
 
 export const HELP = {
+  services: {   // SERVICES_V1
+    title: 'Kako radi nadzor sajtova i servisa?',
+    items: [
+      '**Sajt** proverava da li adresa odgovara i, ako upišeš, da li stranica sadrži određeni tekst. Tako se vidi i kad se umesto sajta otvara greška ili prazna strana.',
+      '**Port** proverava samo da li se servis odaziva (npr. mejl, RDP, baza). **DNS** proverava da li ime ima zapis i, ako upišeš, da li je vrednost očekivana.',
+      'Offline se javlja tek posle **3 neuspele provere zaredom**. Dostupnost računa svaku proveru, pa i kratak prekid malo spušta procenat.',
+      'Za https adrese prati se istek SSL sertifikata: upozorenje stiže 14 dana ranije, ili koliko upišeš.',
+      'Sve se proverava sa servera na kom radi aplikacija. Ako interni DNS za sajt daje internu adresu, izaberi **Javni DNS** da se proverava javna.',
+      'Kad taj server ostane bez interneta, provere javnih adresa se pauziraju. Kad se veza vrati, stiže jedan mejl za ceo prekid.',
+    ],
+  },
   calendar: {   // GLOBAL_CAL_V1
     title: 'Kako radi kalendar?',
     items: [

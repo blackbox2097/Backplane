@@ -75,6 +75,7 @@ FastAPI + asyncpg. Kod je podeljen na:
 | Nadzor servera | `monitor.py` (poller, VM/kontejner sync), `conn_dispatch.py` (izbor SSH/WinRM/API), `ssh.py`, `winrm.py`, `proxmox.py`, `esxi.py` |
 | Mrežni uređaji | `snmp.py` (poller, interfejsi, upozorenja po portu) |
 | UPS | `ups_poller.py` (opšta logika) + adapteri `nut.py`, `viewpower.py`, `ups_snmp.py` |
+| Sajtovi i servisi | `service_poller.py` (stanje, istorija, internet servera) + `service_check.py` (jedna provera, bez baze) |
 | NAS | `nas_poller.py` (opšta logika, pragovi, statusi) + adapteri `truenas.py`, `synology.py`, `qnap.py` |
 | Čuvanje metrika | `retention.py` (raw → rollup) |
 | Obaveštenja | `notify.py` (SMTP, digest), `automation.py` (pravila na događaje) |
@@ -114,6 +115,7 @@ Postoji **jedan** `AsyncIOScheduler` (`monitor.scheduler`). Svi moduli dodaju po
 | `snmp_poll` — mrežni uređaji | tik 5 s | `snmp.py` |
 | `ups_poll` — UPS-ovi | tik 5 s | `ups_poller.py` |
 | `nas_poll` — NAS-ovi | tik 5 s, neblokirajući (semafor 5) | `nas_poller.py` |
+| `service_poll` — sajtovi i servisi | tik 5 s, neblokirajući (semafor 10) | `service_poller.py` |
 | `retention` — raw → rollup | 300 s (`retention_tick_sec`) | `retention.py` |
 | `notify_digest` — zbirni mejlovi | 300 s (`notification_digest_interval_sec`) | `notify.py` |
 | `sched_<id>` — korisnički rasporedi | cron ili jednom | `schedules.py` |
@@ -210,6 +212,20 @@ ista imena kao u `network_devices`). Tumačenje ide kroz **profil** izabran po `
 Nule za napon baterije, temperaturu i frekvenciju znače „nema podatka“; ulazni napon 0 je stvaran
 podatak. Novi profil (npr. APC PowerNet-MIB) se dodaje u `detect_profile()` / `derive_status()`,
 bez izmene šeme ili forme.
+
+### Sajtovi i servisi
+
+`SERVICES_V1`: `service_checks.kind` je `http`, `tcp` ili `dns`. `service_check.run(svc)` radi jednu proveru bez baze (koristi je i dugme
+Proveri u formi) i na grešku diže `CheckFail` sa razlogom iz `status_messages.json`.
+
+- **DNS po servisu** (`dns_server`): NULL = sistemski, `public` = 1.1.1.1/8.8.8.8, ili IP. Za http to radi sopstveni `httpcore` backend
+  (`_Backend`): sam razreši ime i poveže se na adresu, a SNI i `Host` ostaju ime sajta. Važi i za preusmerenja.
+- **Sertifikat** se čita iz TLS veze (`getpeercert(binary_form=True)`), i kad je provera isključena; kod preusmerenja važi onaj koji prvi ističe.
+- **Stanje:** offline posle `FAILS_TO_OFFLINE` (3) neuspele zaredom, a nov servis odmah; `warning` samo za istek sertifikata
+  (`cert_warn_days`, NULL = `service_cert_warn_days`, 0 = ne prati). Svaka pojedinačna provera ulazi u dostupnost.
+- **Internet servera** (`_Net`): kad provera javne adrese ne uspe, a ne odgovara ni 1.1.1.1, 8.8.8.8 ni 9.9.9.9 (port 443), stanje se ne menja i
+  merenje se ne upisuje. Po povratku ide `service.internet_back` i jedan mejl po primaocu (`notify_internet_back`). Proba se računa tek kad je
+  bar jednom uspela, jer je firewall može blokirati.
 
 ### NAS
 
@@ -380,7 +396,7 @@ kao `snmp.py`).
   izlazu (`exec_output_chunk` dopisuje).
 - `ws_manager.broadcast(event, data, tenant_id)` šalje događaj samo korisnicima koji imaju pristup
   tom tenantu (superadmin dobija sve).
-- Događaji: `metrics`, `network_status`, `ups_status`, `nas_status`, `inventory` (samo `tenantId`; stranica ponovo učitava listu), `exec_created`, `exec_server_start`,
+- Događaji: `metrics`, `network_status`, `ups_status`, `nas_status`, `service_status`, `inventory` (samo `tenantId`; stranica ponovo učitava listu), `exec_created`, `exec_server_start`,
   `exec_output_chunk`, `exec_server_done`, `exec_finished`, `patch_run`, `patch_output`.
 - `/ws/terminal/{tenant}/{server}` — interaktivni SSH terminal (Paramiko shell ↔ WebSocket).
 - Keepalive: uvicorn šalje ping na 20 s, a Nginx `/ws` ima `proxy_read_timeout 3600s`.
@@ -480,6 +496,7 @@ Grupe tabela:
 | Serveri (`/monitoring/{id}/history?minutes=` = raw + rollup za period, svedeno na ~300 tačaka u SQL-u; stari `?limit=` = poslednjih N merenja) | `servers`, `ssh_keys`, `metrics`, `metrics_rollup`, `virtual_machines`, `docker_stack_monitoring`, `server_nics`, `server_sysinfo` |
 | Mrežni uređaji | `network_devices`, `network_device_interfaces`, `network_device_interface_metrics`, `…_rollup` |
 | UPS | `ups_devices`, `ups_metrics`, `ups_metrics_rollup` |
+| Sajtovi i servisi | `service_checks`, `service_metrics`, `service_metrics_rollup` |
 | NAS | `nas_devices`, `nas_metrics`, `nas_pool_metrics`, `nas_metrics_rollup`, `nas_pool_metrics_rollup` |
 | Skripte i izvršavanje | `scripts`, `executions`, `execution_results` |
 | Zakazivanje i patching | `schedules`, `schedule_runs`, `patch_runs` |
@@ -496,6 +513,7 @@ uzoraka) i čuvaju `rollup_retention_days`. Podrazumevano:
 - interfejsi mrežnih uređaja — 72 h raw, bucket 60 min, 90 dana
 - UPS — 72 h raw, bucket 5 min, 90 dana
 - NAS — 72 h raw, bucket 60 min, 365 dana (trend popunjenosti pool-a)
+- sajtovi i servisi — 72 h raw, bucket 60 min, 365 dana (dostupnost = `ok_count / sample_count`)
 
 Svaka nova tabela metrika mora od početka imati rollup i brisanje: tabela interfejsa je bez njega
 narasla na 14 GB.
@@ -510,7 +528,7 @@ korisnici se brišu meko (soft delete).
 - **Uloge:** `superadmin` (sve, uključujući admin deo) i `operator`. Operater ima pristup samo
   dodeljenim tenantima, sa dozvolama po tenantu u `operator_tenants`: `perm_view`,
   `perm_scripts_run`, `perm_scripts_manage`, `perm_servers_manage`, `perm_keys_manage`,
-  `perm_network_manage`, `perm_ups_manage`, `perm_nas_manage`, `perm_inventory_manage`. Provera ide kroz `check_tenant_perm()`.
+  `perm_network_manage`, `perm_ups_manage`, `perm_nas_manage`, `perm_services_manage`, `perm_inventory_manage`. Provera ide kroz `check_tenant_perm()`.
 - **Tajne u bazi** (lozinke, SSH ključevi, API tokeni) su šifrovane AES-256-GCM ključem
   `ENCRYPTION_KEY` iz `.env` (`crypto.py`). Bez tog ključa baza iz backupa je neupotrebljiva, pa ga
   `.smbak` nosi zaštićenog backup lozinkom (poglavlje 14). Promena formata u `crypto.py` traži

@@ -599,14 +599,17 @@ CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_device_unique
 -- Strani kljucevi na ups_devices/nas_devices dodaju se ispod, kad te tabele postoje.
 ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS ups_id UUID;
 ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS nas_id UUID;
+ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS service_id UUID;   -- SERVICES_V1
 ALTER TABLE dashboard_dismissals DROP CONSTRAINT IF EXISTS dashboard_dismissals_target_check;
 ALTER TABLE dashboard_dismissals ADD CONSTRAINT dashboard_dismissals_target_check CHECK (
-    num_nonnulls(server_id, device_id, ups_id, nas_id) = 1
+    num_nonnulls(server_id, device_id, ups_id, nas_id, service_id) = 1
 );
 CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_ups_unique
     ON dashboard_dismissals (operator_id, ups_id) WHERE ups_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_nas_unique
     ON dashboard_dismissals (operator_id, nas_id) WHERE nas_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_service_unique
+    ON dashboard_dismissals (operator_id, service_id) WHERE service_id IS NOT NULL;
 -- "od kada traje" i vracanje sakrivenog problema traze poslednji prelaz resursa
 CREATE INDEX IF NOT EXISTS idx_audit_resource ON audit_log (resource_id, occurred_at DESC) WHERE resource_id IS NOT NULL;
 
@@ -1938,3 +1941,70 @@ BEGIN
     UPDATE smtp_settings SET from_name = 'Backplane' WHERE from_name = 'Server Manager';
     INSERT INTO schema_versions (version, description) VALUES (120, 'APP_NAME_V1: aplikacija se zove Backplane');
 END $$;
+
+-- ── SERVICES_V1 (22.12.2026): nadzor sajtova i servisa ──
+-- kind: http (target = URL), tcp (target = ime/IP + port), dns (target = ime + record_type).
+-- keyword: ocekivani tekst na stranici, odnosno ocekivana vrednost DNS zapisa.
+-- dns_server: NULL = DNS servera aplikacije, 'public' = javni, inace IP adresa.
+CREATE TABLE IF NOT EXISTS service_checks (
+    id                    UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id             UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    name                  TEXT        NOT NULL,
+    description           TEXT,
+    kind                  TEXT        NOT NULL CHECK (kind IN ('http', 'tcp', 'dns')),
+    target                TEXT        NOT NULL,
+    port                  INTEGER     CHECK (port BETWEEN 1 AND 65535),
+    record_type           TEXT,
+    keyword               TEXT,
+    expected_status       TEXT,                               -- '200' ili '200, 401'; NULL = 200-399
+    verify_tls            BOOLEAN     NOT NULL DEFAULT TRUE,
+    cert_warn_days        INTEGER,                            -- NULL = globalno (service_cert_warn_days), 0 = ne prati
+    dns_server            TEXT,
+    poll_interval_sec     INTEGER     NOT NULL DEFAULT 60 CHECK (poll_interval_sec >= 30),
+    timeout_sec           INTEGER     NOT NULL DEFAULT 10 CHECK (timeout_sec BETWEEN 1 AND 30),
+    email_alerts          BOOLEAN     NOT NULL DEFAULT TRUE,  -- gasi samo mejl za upozorenja, kao kod NAS-a
+    raw_retention_hours   INTEGER     NOT NULL DEFAULT 72,
+    rollup_bucket_minutes INTEGER     NOT NULL DEFAULT 60,
+    rollup_retention_days INTEGER     NOT NULL DEFAULT 365,
+    status                TEXT        NOT NULL DEFAULT 'unknown' CHECK (status IN ('online', 'warning', 'offline', 'unknown')),
+    active                BOOLEAN     NOT NULL DEFAULT TRUE,  -- zajednicki upiti Dashboard-a je traze; brisanje je stvarno
+    last_error            TEXT,
+    last_checked_at       TIMESTAMPTZ,
+    last_seen_at          TIMESTAMPTZ,                        -- poslednja uspesna provera
+    response_ms           INTEGER,
+    cert_expires_at       TIMESTAMPTZ,
+    cert_issuer           TEXT,
+    info                  JSONB,                              -- ip, http_status, final_url, answers
+    created_by            UUID        REFERENCES users(id) ON DELETE SET NULL,
+    created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_service_checks_tenant ON service_checks (tenant_id);
+CREATE TABLE IF NOT EXISTS service_metrics (
+    service_id  UUID        NOT NULL REFERENCES service_checks(id) ON DELETE CASCADE,
+    checked_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    ok          BOOLEAN     NOT NULL,
+    response_ms INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_service_metrics_time ON service_metrics (service_id, checked_at DESC);
+CREATE TABLE IF NOT EXISTS service_metrics_rollup (
+    service_id     UUID        NOT NULL REFERENCES service_checks(id) ON DELETE CASCADE,
+    bucket_start   TIMESTAMPTZ NOT NULL,
+    bucket_minutes INTEGER     NOT NULL,
+    sample_count   INTEGER     NOT NULL,
+    ok_count       INTEGER     NOT NULL,
+    ms_avg         NUMERIC(8,1),                              -- samo uspesne provere
+    ms_max         INTEGER,
+    PRIMARY KEY (service_id, bucket_start, bucket_minutes)
+);
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS alert_service_offline  BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS alert_service_recovery BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS alert_service_warning  BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE operator_tenants ADD COLUMN IF NOT EXISTS perm_services_manage BOOLEAN NOT NULL DEFAULT FALSE;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'dashboard_dismissals_service_fkey') THEN
+        ALTER TABLE dashboard_dismissals ADD CONSTRAINT dashboard_dismissals_service_fkey
+            FOREIGN KEY (service_id) REFERENCES service_checks(id) ON DELETE CASCADE;
+    END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON service_checks, service_metrics, service_metrics_rollup TO backplane;

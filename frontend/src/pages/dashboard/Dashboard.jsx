@@ -1,5 +1,5 @@
 // src/pages/dashboard/Dashboard.jsx
-// DASH_V3 (22.12.2026): levo semafori u karticama po grupama (Oprema; sledeca grupa ide ispod), desno jedna
+// DASH_V3 (22.12.2026): levo semafori u karticama po grupama (Oprema, Servisi), desno jedna
 // lista problema i ispod nje jedna lista zakazanog (skripte, patching, zadaci iz Kalendara); na dnu niska
 // tabela dogadjaja koja se izvlaci preko stranice.
 // Sve se osvezava uzivo: promena stanja sa WebSocket-a -> ponovno ucitavanje (sa zadrskom), i na 60 s.
@@ -7,7 +7,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Server, Wifi, WifiOff, AlertTriangle, CheckCircle2, Mail, FileText, X, Router, BatteryCharging,
-  HardDrive, CalendarClock, ShieldCheck, StickyNote, ChevronUp, ChevronDown
+  HardDrive, CalendarClock, ShieldCheck, StickyNote, Globe, ChevronUp, ChevronDown
 } from 'lucide-react';
 import clsx from 'clsx';
 import api from '../../services/api';
@@ -69,7 +69,7 @@ function HostStatus() {
 function StatCard({ icon: Icon, label, value, color = 'text-gray-100', valueColor, mutedWhenZero = false, onClick }) {
   const muted = mutedWhenZero && !value;
   return (
-    <div className="card !py-1.5 !px-2.5 [@media(max-height:780px)]:lg:!py-0.5 cursor-pointer hover:bg-gray-800/40 transition-colors min-w-0" onClick={onClick}>
+    <div className="py-1.5 px-2.5 [@media(max-height:780px)]:lg:py-0.5 rounded-lg cursor-pointer hover:bg-gray-800/50 transition-colors min-w-0 flex-1 sm:w-[86px] sm:flex-none" onClick={onClick}>
       <div className="flex items-center gap-2">
         <Icon size={15} className={muted ? 'text-gray-600' : color} />
         <span className={`text-lg leading-tight font-semibold tabular-nums ${muted ? 'text-gray-500' : (valueColor || 'text-gray-100')}`}>{value}</span>
@@ -78,6 +78,9 @@ function StatCard({ icon: Icon, label, value, color = 'text-gray-100', valueColo
     </div>
   );
 }
+
+// izmedju brojeva: linija koja na krajevima bledi, kao okviri kartica
+const StatSep = () => <span aria-hidden="true" className="w-px my-1 flex-shrink-0 bg-gradient-to-b from-transparent via-gray-600 to-transparent" />;
 
 const NET_TYPE_ORDER = ['router', 'switch', 'ap', 'other'];
 const NET_TYPE_CHIP_LABELS = { router: 'Router', switch: 'Switch', ap: 'Access Point', other: 'dashboard.other' };   // I18N_V1: other je kljuc
@@ -89,6 +92,7 @@ const STAT_ACCENTS = {
   violet: { bar: 'bg-violet-500', icon: 'text-violet-400' },
   teal:   { bar: 'bg-teal-500',   icon: 'text-teal-400' },
   amber:  { bar: 'bg-amber-500',  icon: 'text-amber-400' },   // NAS_V1
+  pink:   { bar: 'bg-pink-500',   icon: 'text-pink-400' },    // SERVICES_V1
 };
 
 // ukupan broj stoji uz naziv (link na celu listu); tip: raspodela po OS-u / tipu, na prelaz misem
@@ -107,9 +111,11 @@ function StatRow({ icon: Icon, title, accent = 'sky', stats, path, statusPath, t
         </div>
         {notes}
       </div>
-      <div className="grid grid-cols-3 sm:grid-cols-[repeat(3,86px)] gap-2">
+      <div className="flex items-stretch gap-1.5">
         <StatCard icon={Wifi}          label={t('status.online')}   value={stats.online}  color="text-green-400" onClick={() => navigate(statusPath('online'))} />
+        <StatSep />
         <StatCard icon={AlertTriangle} label={t('status.warning')}  value={stats.warning} color="text-yellow-400" valueColor="text-yellow-400" mutedWhenZero onClick={() => navigate(statusPath('warning'))} />
+        <StatSep />
         <StatCard icon={WifiOff}       label={t('status.offline')}  value={stats.offline} color="text-red-400" valueColor="text-red-400" mutedWhenZero onClick={() => navigate(statusPath('offline'))} />
       </div>
     </div>
@@ -182,6 +188,7 @@ const KINDS = {
   network: { icon: Router,          color: 'text-violet-400', path: '/network-devices', label: 'dashboard.network' },
   ups:     { icon: BatteryCharging, color: 'text-teal-400',   path: '/ups',             label: 'dashboard.ups' },
   nas:     { icon: HardDrive,       color: 'text-amber-400',  path: '/nas',             label: 'dashboard.nas' },
+  service: { icon: Globe,           color: 'text-pink-400',   path: '/services',        label: 'dashboard.services' },   // SERVICES_V1
 };
 
 function ProblemList({ problems, onOpen, onDismiss }) {
@@ -409,12 +416,13 @@ export default function Dashboard() {
   const fetchAll = useCallback(async () => {
     // sve u istom talasu -- kartica koja stigne kasnije izranja posle ostalih (DASH_NAS_SYNC_V1)
     const get = (u, def) => api.get(`/dashboard/${u}`).then(r => r.data).catch(() => def);
-    const [stats, net, ups, nas, problems, sched, logs] = await Promise.all([
-      get('stats'), get('network-stats'), get('ups-stats'), get('nas-stats'), get('problems'), get('schedules'), get('logs?limit=100'),
+    const [stats, net, ups, nas, services, problems, sched, logs] = await Promise.all([
+      get('stats'), get('network-stats'), get('ups-stats'), get('nas-stats'), get('service-stats'), get('problems'), get('schedules'), get('logs?limit=100'),
     ]);
     // neuspeo zahtev ne brise ono sto je vec prikazano
     setD(prev => ({
       stats: stats || prev?.stats || ZERO, net: net || prev?.net || ZERO, ups: ups || prev?.ups || ZERO, nas: nas || prev?.nas || ZERO,
+      services: services || prev?.services || ZERO,
       problems: problems || prev?.problems || [], sched: sched || prev?.sched || { items: [], tasks: [], patch: {} }, logs: logs || prev?.logs || [],
     }));
   }, []);
@@ -439,6 +447,7 @@ export default function Dashboard() {
     const off = [
       ws.on('metrics', onStatus('server', 'serverId')), ws.on('network_status', onStatus('network', 'deviceId')),
       ws.on('ups_status', onStatus('ups', 'upsId')), ws.on('nas_status', onStatus('nas', 'nasId')),
+      ws.on('service_status', onStatus('service', 'serviceId')),
       ws.on('exec_finished', soon), ws.on('patch_run', soon),
     ];
     return () => { clearTimeout(timer); clearInterval(every); off.forEach(f => f()); };
@@ -468,12 +477,12 @@ export default function Dashboard() {
   if (!d) return <div className="flex items-center justify-center h-64"><Spinner size={32} className="text-brand-500" /></div>;
   if (!user) return null;
 
-  const { stats, net, ups, nas, sched } = d;
+  const { stats, net, ups, nas, services, sched } = d;
   const tip = (counts, label) => Object.entries(counts || {}).map(([k, n]) => `${label(k)}: ${n}`).join('\n');
   const netTypes = Object.fromEntries(Object.entries(net.typeCounts || {})
     .sort(([a], [b]) => (NET_TYPE_ORDER.indexOf(a) + 99) % 99 - (NET_TYPE_ORDER.indexOf(b) + 99) % 99));
   const overview = (type) => (st) => `/status-overview/${type}?status=${st}`;
-  const patchChips = [['available', 'text-yellow-400'], ['approval', 'text-orange-300'], ['reboot', 'text-orange-300']]
+  const patchChips = [['approval', 'text-orange-300'], ['reboot', 'text-orange-300']]
     .filter(([k]) => sched.patch?.[k] > 0)
     .map(([k, cls]) => <span key={k} className={`${cls} whitespace-nowrap`} title={t(`dashboard.patch.${k}Tip`)}>{t(`dashboard.patch.${k}`, { count: sched.patch[k] })}</span>);
   // propusteni zadaci su prvi, ostalo ide po vremenu; bez sledeceg pokretanja na kraj
@@ -516,6 +525,12 @@ export default function Dashboard() {
               notes={nas.poolProblem > 0 && <div className="text-xs text-red-400 mt-0.5 pl-3">{t('dashboard.poolProblem', { count: nas.poolProblem })}</div>} />
           )}
           </StatGroup>
+          {services.total > 0 && (
+            <StatGroup title={t('dashboard.services')}>
+              <StatRow icon={Globe} title={t('nav.webServices')} accent="pink" stats={services} path="/services" statusPath={st => `/services?status=${st}`}
+                tip={tip(services.typeCounts, k => t(`services.kind.${k}`))} />
+            </StatGroup>
+          )}
         </div>
         <div className="flex flex-col gap-4 min-w-0">
         <ProblemList problems={d.problems.filter(p => !hidden.has(`${p.kind}-${p.id}`))} onDismiss={dismiss}

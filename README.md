@@ -29,6 +29,9 @@ Verzija: **1.3.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 - NAS: TrueNAS (REST API), Synology i QNAP (SNMP): pool-ovi, diskovi, temperature, istorija i hitan
   mejl za problem sa pool-om.
 
+**Sajtovi i servisi**
+- Sajt (odgovor, HTTP kod, očekivani tekst, istek SSL sertifikata), port i DNS zapis, sa vremenom odziva, dostupnošću i istorijom.
+
 **Operacije**
 - Biblioteka skripti, paralelno izvršavanje sa živim izlazom, otkazivanje (ubija proces na
   serveru), tvrdi timeout.

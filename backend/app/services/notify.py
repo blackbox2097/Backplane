@@ -113,6 +113,10 @@ MAIL = {
     "exec.exit":       ("Exit kod", "Exit code"),
     "exec.duration":   ("Trajanje", "Duration"),
     "exec.footer":     (f"{APP_NAME} — automatski izveštaj", f"{APP_NAME} — automatic report"),
+    "net.subject":     (f"[{APP_NAME}] Server aplikacije nije imao internet ({{d}})", f"[{APP_NAME}] The application server had no internet ({{d}})"),
+    "net.title":       ("Internet se vratio", "The internet is back"),
+    "net.body":        ("Server na kom radi aplikacija nije imao internet od {a} do {b} ({d}). Za to vreme su bile pauzirane provere sajtova i servisa ({n}), pa za njih nije slato ništa posebno.",
+                        "The server that runs the application had no internet from {a} to {b} ({d}). Checks of sites and services were paused during that time ({n}), so nothing was sent for them separately."),
     "smtp.subject":    (f"{APP_NAME} — Test email", f"{APP_NAME} — Test email"),
     "smtp.body":       (f"Ovo je test email iz aplikacije {APP_NAME}. Ako ovo vidiš, SMTP podešavanja rade ispravno.",
                         f"This is a test email from the {APP_NAME} application. If you see it, the SMTP settings work."),
@@ -618,6 +622,49 @@ async def notify_nas_event(nas: dict, text: str):
              (tenant_id, resource_type, resource_id, resource_name, old_status, new_status, error_message)
            VALUES ($1,'nas_event',gen_random_uuid(),$2,'online','nas_event',$3)""",
         nas["tenant_id"], nas["name"], text[:300])
+
+
+# ── sajtovi i servisi (SERVICES_V1, 22.12.2026) ─────────────────────────────
+async def notify_service_status(svc: dict, old_status: str, new_status: str):
+    """Potvrdjena promena stanja sajta/servisa -- digest. Prekidac po servisu (email_alerts) gasi samo upozorenja i oporavak iz njih."""
+    if old_status == new_status:
+        return
+    t = await fetchrow("SELECT alerts_enabled, alert_service_offline, alert_service_recovery, alert_service_warning FROM tenants WHERE id=$1", svc["tenant_id"])
+    if not t or not t["alerts_enabled"]:
+        return
+    warn_mail   = svc.get("email_alerts") is not False
+    is_offline  = new_status == "offline"
+    # za razliku od uredjaja: posle ispada moze da ostane upozorenje (sertifikat), a servis ponovo radi
+    is_recovery = (new_status == "online" and (old_status == "offline" or (old_status == "warning" and warn_mail))) or (new_status == "warning" and old_status == "offline")
+    is_warning  = new_status == "warning" and old_status != "offline" and warn_mail
+    if not ((is_offline and t["alert_service_offline"]) or (is_recovery and t["alert_service_recovery"]) or (is_warning and t["alert_service_warning"])):
+        return
+    err = svc.get("last_error")
+    await execute(
+        """INSERT INTO pending_notifications
+             (tenant_id, resource_type, resource_id, resource_name, old_status, new_status, error_message)
+           VALUES ($1,'service',$2,$3,$4,$5,$6)""",
+        svc["tenant_id"], svc["id"], svc["name"], old_status, "online" if is_recovery else new_status,
+        err[:300] if err and (is_offline or is_warning) else None)
+
+
+async def notify_internet_back(since, until, paused: dict[str, str]):
+    """Server aplikacije je bio bez interneta: jedan mejl po primaocu za ceo prekid, bez obzira na broj tenanata i sajtova."""
+    rows = await fetch(
+        """SELECT DISTINCT ON (lower(r.email)) r.email, r.language FROM alert_recipients r JOIN tenants t ON t.id = r.tenant_id
+            WHERE r.active AND t.active AND t.alerts_enabled AND t.alert_service_offline AND t.id = ANY($1::uuid[]) ORDER BY lower(r.email)""",
+        list(set(paused.values())))
+    mins = max(1, round((until - since).total_seconds() / 60))
+    dur = f"{mins} min" if mins < 60 else f"{mins // 60} h {mins % 60} min"
+    fmt = lambda x: x.astimezone().strftime("%d.%m.%Y %H:%M")
+    for r in rows:                  # zasebno: primaoci iz raznih tenanata ne treba da vide jedni druge
+        lang = r["language"] or "en"
+        await send_email([r["email"]], mt(lang, "net.subject", d=dur), f"""
+    <div style="font-family:-apple-system,sans-serif;max-width:560px;">
+      <h2 style="color:#22c55e;">{mt(lang, "net.title")}</h2>
+      <p style="font-size:14px;">{mt(lang, "net.body", a=fmt(since), b=fmt(until), d=dur, n=len(paused))}</p>
+      <p style="color:#888; font-size:12px; margin-top:20px;">{mt(lang, "exec.footer")}</p>
+    </div>""")
 
 
 async def notify_execution(execution_id: str):

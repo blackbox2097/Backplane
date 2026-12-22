@@ -3,6 +3,17 @@
 // helpTexts.js (srpski) -- prevodi se zajedno sa modulom kome pripada. **tekst** = podebljano.
 
 export const HELP_EN = {
+  services: {   // SERVICES_V1
+    title: 'How does monitoring of sites and services work?',
+    items: [
+      '**Site** checks whether the address responds and, if you enter it, whether the page contains a certain text. This also shows when an error or an empty page opens instead of the site.',
+      '**Port** only checks whether the service answers (e.g. mail, RDP, a database). **DNS** checks whether the name has a record and, if you enter it, whether the value is the expected one.',
+      'Offline is reported only after **3 failed checks in a row**. Availability counts every check, so even a short outage lowers the percentage a little.',
+      'For https addresses the expiry of the SSL certificate is tracked: the warning comes 14 days ahead, or as many as you enter.',
+      'Everything is checked from the server that runs the application. If your internal DNS gives an internal address for the site, choose **Public DNS** to check the public one.',
+      'When that server has no internet, checks of public addresses are paused. When the connection is back, one email arrives for the whole outage.',
+    ],
+  },
   calendar: {   // GLOBAL_CAL_V1
     title: 'How does the calendar work?',
     items: [

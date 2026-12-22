@@ -580,6 +580,70 @@
   "neocekivan izlaz diskpart-a": [
    "neočekivan izlaz diskpart-a",
    "unexpected diskpart output"
+  ],
+  "DNS: ime ne postoji": [
+   null,
+   "DNS: the name does not exist"
+  ],
+  "DNS server ne odgovara": [
+   null,
+   "The DNS server does not respond"
+  ],
+  "Veza odbijena": [
+   null,
+   "Connection refused"
+  ],
+  "Veza prekinuta": [
+   null,
+   "Connection reset"
+  ],
+  "Adresa nije dostupna": [
+   null,
+   "The address is unreachable"
+  ],
+  "Povezivanje nije uspelo": [
+   null,
+   "Connecting failed"
+  ],
+  "SSL sertifikat je istekao": [
+   null,
+   "The SSL certificate has expired"
+  ],
+  "SSL sertifikat nije izdat za ovu adresu": [
+   null,
+   "The SSL certificate is not issued for this address"
+  ],
+  "SSL sertifikat jos ne vazi": [
+   "SSL sertifikat još ne važi",
+   "The SSL certificate is not valid yet"
+  ],
+  "SSL sertifikat nije od poznatog izdavaca": [
+   "SSL sertifikat nije od poznatog izdavača",
+   "The SSL certificate is not from a known issuer"
+  ],
+  "SSL veza nije uspela": [
+   null,
+   "The SSL connection failed"
+  ],
+  "Previse preusmeravanja": [
+   "Previše preusmeravanja",
+   "Too many redirects"
+  ],
+  "Stranica ne sadrzi ocekivani tekst": [
+   "Stranica ne sadrži očekivani tekst",
+   "The page does not contain the expected text"
+  ],
+  "Neispravan odgovor servera": [
+   null,
+   "Invalid response from the server"
+  ],
+  "Provera nije uspela": [
+   null,
+   "The check failed"
+  ],
+  "Server aplikacije nema internet, provera je pauzirana": [
+   null,
+   "The application server has no internet, the check is paused"
   ]
  },
  "words": {
@@ -1020,6 +1084,26 @@
    "disk (.+): (Warning|Unhealthy)",
    "disk {0}: {1}",
    "disk {0}: {1}"
+  ],
+  [
+   "Ne odgovara u roku od (\\d+) s",
+   "Ne odgovara u roku od {0} s",
+   "No response within {0} s"
+  ],
+  [
+   "SSL sertifikat istice (\\d\\d\\.\\d\\d\\.\\d{4})",
+   "SSL sertifikat ističe {0}",
+   "The SSL certificate expires on {0}"
+  ],
+  [
+   "DNS: nema (\\w+) zapisa",
+   "DNS: nema {0} zapisa",
+   "DNS: no {0} record"
+  ],
+  [
+   "DNS: neocekivana vrednost \\((.*)\\)",
+   "DNS: neočekivana vrednost ({0})",
+   "DNS: unexpected value ({0})"
   ]
  ]
 }

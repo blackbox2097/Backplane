@@ -9,6 +9,13 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Sajtovi i servisi** (nova stranica, grupa **Servisi** u meniju): nadzor sajtova (odgovor, HTTP kod, očekivani tekst, istek SSL sertifikata),
+  portova i DNS zapisa, sa izborom DNS servera po servisu. Offline posle 3 neuspele provere zaredom; upozorenje 14 dana pre isteka sertifikata.
+  Uz svaki servis stoje odziv, dostupnost za 24 h i 30 dana i istorija do godinu dana. Alarmi, Logovi, Automatizacija i Dashboard
+  (kartica **Servisi**, Problemi) rade kao za ostale vrste. Nova dozvola **Upravljanje sajtovima i servisima**. <!-- SERVICES_V1 -->
+- Kad server aplikacije ostane bez interneta, provere javnih adresa se pauziraju, a po povratku veze stiže jedan mejl za ceo prekid. <!-- SERVICES_V1 -->
+- **Dashboard:** brojevi u semaforima više nemaju okvire, nego tanke linije između, a iz kartice Zakazano je uklonjen broj servera sa
+  dostupnim ažuriranjima (ostaju „čeka odobrenje“ i „za restart“). <!-- DASH_V4 -->
 - Dok ne postoji nijedan tenant, strane vezane za tenanta (Inventar, Serveri, Mrežni uređaji i ostale) odmah nude pravljenje prvog.
   Do sada je Inventar bio prazan, a ostale su tražile izbor iz praznog spiska. Operater bez tenanta dobija poruku. <!-- TENANT_GATE_V1 -->
 - **Nov raspored Dashboard-a:** levo su semafori u kartici **Oprema** (serveri, mrežni uređaji, UPS, NAS), sa mestom za sledeće grupe,

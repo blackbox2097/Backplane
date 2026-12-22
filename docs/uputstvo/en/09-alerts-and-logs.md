@@ -22,9 +22,10 @@ that existed before the translation receive Serbian; new ones get English by def
 | Network devices | Device goes offline · Device recovers · Warning (port errors) |
 | UPS | On battery / battery low (immediately) · Recovery and power restoration (immediately) · Unavailable · Warning (replace battery, overload, bypass) |
 | NAS | Pool problem and recovery (immediately, once) · Warning · New event from the NAS · Unavailable · Recovery |
+| Sites and services | Down (3 failed checks in a row) · Works again · SSL certificate expires soon |
 | Script execution | Failed execution · Report after every execution |
 
-Besides the tenant switches, every server, network device and NAS has its own **Email for warnings**
+Besides the tenant switches, every server, network device, NAS and https site has its own **Email for warnings**
 switch. It turns off only the warning emails of that device; offline and recovery follow the tenant
 switches. Monitored Docker containers use the server switches.
 
@@ -53,7 +54,7 @@ own email settings (chapter 7), but use the same recipients and the same main sw
 The **Logs** page shows everything that happened in the tenant: user actions (sign-ins, changes,
 runs, deletions) and system events (status changes, alerts, scheduled executions, patching).
 
-- **Category filters:** All, Servers, Network devices, UPS, NAS, Patching, Scripts, Scheduling,
+- **Category filters:** All, Servers, Network devices, UPS, NAS, Services, Patching, Scripts, Scheduling,
   Sign-ins, Terminal, SSH keys, Tenant/Users.
 - **Search** (user, ID, text), **Status** (successful / failed), **From date** and **To date**.
 - Clicking a row opens the details: who, from which IP address, on what and with what result (e.g. a

@@ -86,7 +86,9 @@
     "version": "Verzija aplikacije",
     "inventory": "Inventar",
     "itventar": "ITventar",
-    "calendar": "Kalendar"
+    "calendar": "Kalendar",
+    "services": "Servisi",
+    "webServices": "Sajtovi i servisi"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -187,19 +189,16 @@
     "expand": "Izvuci",
     "collapse": "Smanji",
     "patch": {
-      "availableTip": "Broj servera koji imaju dostupna ažuriranja",
       "approvalTip": "Ažuriranje ili restart čeka odobrenje superadmina",
       "rebootTip": "Broj servera kojima treba restart",
-      "available_one": "{{count}} server sa dostupnim ažuriranjima",
-      "available_few": "{{count}} servera sa dostupnim ažuriranjima",
-      "available_other": "{{count}} servera sa dostupnim ažuriranjima",
       "approval_one": "{{count}} čeka odobrenje",
       "approval_few": "{{count}} čekaju odobrenje",
       "approval_other": "{{count}} čeka odobrenje",
       "reboot_one": "{{count}} za restart",
       "reboot_few": "{{count}} za restart",
       "reboot_other": "{{count}} za restart"
-    }
+    },
+    "services": "Servisi"
   },
   "servers": {
     "title": "Serveri",
@@ -972,6 +971,11 @@
       },
       "automation": {
         "rule_done": "Pravilo završeno"
+      },
+      "service": {
+        "status_offline": "Sajt/servis ne radi",
+        "status_warning": "Sajt/servis u upozorenju",
+        "recovery": "Sajt/servis ponovo radi"
       }
     },
     "res": {
@@ -979,7 +983,8 @@
       "network_device": "Mrežni uređaji",
       "ups": "UPS",
       "nas": "NAS",
-      "automation_rule": "Automatizacija"
+      "automation_rule": "Automatizacija",
+      "service": "Sajtovi i servisi"
     },
     "allOf": "Svi — {{what}}",
     "events": "Događaji",
@@ -1641,7 +1646,8 @@
       "backup": "Backup",
       "inventory": "Inventar",
       "itventar": "ITventar",
-      "calendar": "Kalendar"
+      "calendar": "Kalendar",
+      "services": "Servisi"
     },
     "scriptStatus": {
       "cancelled": "Skripta otkazana",
@@ -1701,7 +1707,8 @@
       "downFor": " — nedostupan {{sec}} s",
       "withAutoReboot": " — uz automatski restart",
       "byRule": "pravilo „{{rule}}“",
-      "invImport": "dodato {{added}}, izmenjeno {{updated}}"
+      "invImport": "dodato {{added}}, izmenjeno {{updated}}",
+      "service": "Servis"
     },
     "action": {
       "auth": {
@@ -1906,6 +1913,16 @@
         "item_delete": "Zadatak obrisan",
         "item_done": "Zadatak završen",
         "item_undone": "Zadatak vraćen kao nezavršen"
+      },
+      "service": {
+        "create": "Servis dodat",
+        "update": "Servis izmenjen",
+        "delete": "Servis obrisan",
+        "status_warning": "Upozorenje na servisu",
+        "status_offline": "Servis ne radi",
+        "status_online": "Servis radi",
+        "recovery": "Servis ponovo radi",
+        "internet_back": "Server aplikacije nije imao internet"
       }
     }
   },
@@ -1945,11 +1962,15 @@
       "alertUpsWarning": "Upozorenje na UPS-u (zameni bateriju, preopterećenje, bypass)",
       "alertOnExecutionFailure": "Neuspešno izvršavanje skripte",
       "alertOnExecutionReport": "Izveštaj posle SVAKOG izvršavanja skripte",
-      "alertServerPool": "Problem sa pool-om ili RAID-om servera (Proxmox, Windows) i njegov oporavak — šalje se odmah, jednom"
+      "alertServerPool": "Problem sa pool-om ili RAID-om servera (Proxmox, Windows) i njegov oporavak — šalje se odmah, jednom",
+      "alertServiceOffline": "Sajt ili servis ne radi (3 neuspele provere zaredom)",
+      "alertServiceRecovery": "Sajt ili servis ponovo radi",
+      "alertServiceWarning": "SSL sertifikat uskoro ističe"
     },
     "emailPh": "operater@firma.com",
     "mailLang": "Jezik mejlova",
-    "langError": "Promena jezika nije uspela"
+    "langError": "Promena jezika nije uspela",
+    "services": "Sajtovi i servisi — kada slati alarme"
   },
   "infra": {
     "title": "Lokacije i rackovi",
@@ -2402,7 +2423,8 @@
         "permNetworkManage": "Upravljanje mrežnim uređajima",
         "permUpsManage": "Upravljanje UPS uređajima",
         "permNasManage": "Upravljanje NAS uređajima",
-        "permInventoryManage": "Upravljanje inventarom"
+        "permInventoryManage": "Upravljanje inventarom",
+        "permServicesManage": "Upravljanje sajtovima i servisima"
       }
     },
     "smtp": {
@@ -3158,5 +3180,109 @@
     "label": "Podsetnici, nepročitanih: {{count}}",
     "readAll": "Sve pročitano",
     "empty": "Nema podsetnika. Dodaju se uz zadatak u kalendaru."
+  },
+  "services": {
+    "title": "Sajtovi i servisi",
+    "add": "Dodaj servis",
+    "emptyTitle": "Nema sajtova ni servisa",
+    "emptySubtitle": "Dodaj sajt, port ili DNS zapis koji treba da se proverava",
+    "noMatchFilter": "Nijedan servis ne odgovara izabranom filteru",
+    "allKinds": "Sve vrste",
+    "checkNow": "Proveri odmah",
+    "deleteTitle": "Obriši servis",
+    "deleteMsg": "Da li hoćeš da obrišeš „{{name}}“? Istorija provera se briše zajedno sa njim.",
+    "kind": {
+      "http": "Sajt",
+      "tcp": "Port",
+      "dns": "DNS"
+    },
+    "kindHint": {
+      "http": "Da li adresa odgovara i da li stranica sadrži očekivani tekst.",
+      "tcp": "Da li se servis odaziva na portu, npr. mejl server ili baza.",
+      "dns": "Da li ime ima DNS zapis i da li je vrednost očekivana."
+    },
+    "col": {
+      "name": "Naziv",
+      "target": "Adresa",
+      "status": "Status",
+      "response": "Odziv",
+      "uptime": "Dostupnost",
+      "cert": "Sertifikat"
+    },
+    "days_one": "još {{count}} dan",
+    "days_few": "još {{count}} dana",
+    "days_other": "još {{count}} dana",
+    "expired": "istekao",
+    "certUntil_one": "Sertifikat važi do {{date}} (još {{count}} dan)",
+    "certUntil_few": "Sertifikat važi do {{date}} (još {{count}} dana)",
+    "certUntil_other": "Sertifikat važi do {{date}} (još {{count}} dana)",
+    "d": {
+      "address": "Adresa",
+      "ip": "IP",
+      "code": "HTTP kod",
+      "redirect": "Preusmerava na",
+      "answers": "Zapisi",
+      "cert": "SSL",
+      "checked": "Provereno",
+      "lastOk": "Poslednji put radio"
+    },
+    "hist": {
+      "title": "Istorija",
+      "error": "Greška pri učitavanju istorije",
+      "uptime": "Dostupnost",
+      "checks_one": "{{count}} provera",
+      "checks_few": "{{count}} provere",
+      "checks_other": "{{count}} provera",
+      "failed_one": "{{count}} neuspela",
+      "failed_few": "{{count}} neuspele",
+      "failed_other": "{{count}} neuspelih",
+      "none": "nema provera",
+      "response": "Vreme odziva",
+      "max": "Najsporije",
+      "avg": "Prosek"
+    },
+    "form": {
+      "kind": "Šta se proverava",
+      "name": "Naziv *",
+      "namePh": "npr. Sajt firme",
+      "description": "Opis",
+      "target": {
+        "http": "Adresa sajta *",
+        "tcp": "Server (ime ili IP) *",
+        "dns": "Ime *"
+      },
+      "port": "Port *",
+      "record": "Zapis",
+      "keyword": {
+        "http": "Očekivani tekst",
+        "dns": "Očekivana vrednost"
+      },
+      "keywordHint": {
+        "http": "Neobavezno. Tekst koji mora da postoji na stranici, npr. naziv firme. Velika i mala slova nisu bitna.",
+        "dns": "Neobavezno. Dovoljan je deo vrednosti, npr. IP adresa ili ime mejl servera."
+      },
+      "status": "Očekivani HTTP kod",
+      "statusHint": "Prazno = 200–399. Može i više, npr. 200, 401.",
+      "certDays": "Upozorenje pre isteka (dana)",
+      "certDaysHint": "0 = ne prati istek.",
+      "verifyTls": "Proveravaj SSL sertifikat",
+      "verifyTlsHint": "Isključi samo za uređaje i interne servise sa sopstvenim (self-signed) sertifikatom.",
+      "dns": "DNS server",
+      "dnsHint": "Javni DNS izaberi kad interni za isto ime daje drugu adresu.",
+      "dnsSystem": "Kao server aplikacije",
+      "dnsPublic": "Javni (1.1.1.1, 8.8.8.8)",
+      "dnsOwn": "Drugi",
+      "dnsIp": "Adresa DNS servera",
+      "interval": "Provera na svakih (s)",
+      "timeout": "Čekaj odgovor (s)",
+      "emailAlerts": "Mejl za upozorenja",
+      "emailAlertsHint": "Upozorenje za istek sertifikata. Kad servis ne radi, mejl ide po podešavanjima alarma tenanta.",
+      "test": "Proveri",
+      "testError": "Provera nije uspela",
+      "nameRequired": "Upiši naziv",
+      "targetRequired": "Upiši adresu",
+      "dnsRequired": "Upiši adresu DNS servera",
+      "saveError": "Greška pri čuvanju"
+    }
   }
 }

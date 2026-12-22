@@ -18,6 +18,7 @@ register_resource("server", "servers", "Serveri", "server.delete", where="AND ac
 register_resource("network_device", "network_devices", "Mrežni uređaji", "networkdevice.delete")
 register_resource("ups", "ups_devices", "UPS", "ups.delete")
 register_resource("nas", "nas_devices", "NAS", "nas.delete")
+register_resource("service", "service_checks", "Sajtovi i servisi", "service.delete")   # SERVICES_V1
 
 PCT = {"unit": "%", "min": 1, "max": 100}
 
@@ -63,6 +64,10 @@ register_event("nas.pool_problem", "nas", "Problem sa pool-om/volumenom", cancel
 register_event("nas.disk_failed", "nas", "Disk u kvaru", audit=False, cancel_by=["nas.pool_ok"])   # AUTO_EVENTS_V5
 register_event("nas.pool_ok", "nas", "Pool/volumen ponovo u redu")
 register_event("nas.alert", "nas", "Upozorenje sa NAS-a")
+# ── sajtovi i servisi (service_poller.py) ─────────────────────────────────────
+register_event("service.status_offline", "service", "Sajt/servis ne radi", cancel_by=["service.recovery"], state=("status", ["offline"]))
+register_event("service.status_warning", "service", "Sajt/servis u upozorenju", cancel_by=["service.recovery"], state=("status", ["warning", "offline"]))
+register_event("service.recovery", "service", "Sajt/servis ponovo radi")
 
 # engleski nazivi (isti kao frontend automation.ev.*) -- za tekst mejla/webhook-a; nov dogadjaj bez
 # engleskog naziva koristi srpski label
@@ -104,6 +109,9 @@ LABEL_EN = {
     "patch.reboot_needed": "Server restart needed",
     "nas.pool_ok": "Pool/volume OK again",
     "nas.alert": "Alert from NAS",
+    "service.status_offline": "Site/service is down",
+    "service.status_warning": "Site/service in warning",
+    "service.recovery": "Site/service works again",
     "automation.rule_done": "Rule finished",
 }
 

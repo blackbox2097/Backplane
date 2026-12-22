@@ -86,7 +86,9 @@
     "version": "Application version",
     "inventory": "Inventory",
     "itventar": "ITventar",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "services": "Services",
+    "webServices": "Sites and services"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -186,16 +188,14 @@
     "expand": "Expand",
     "collapse": "Collapse",
     "patch": {
-      "availableTip": "Number of servers with available updates",
       "approvalTip": "An update or a restart is waiting for a superadmin's approval",
       "rebootTip": "Number of servers that need a restart",
-      "available_one": "{{count}} server with available updates",
-      "available_other": "{{count}} servers with available updates",
       "approval_one": "{{count}} awaiting approval",
       "approval_other": "{{count}} awaiting approval",
       "reboot_one": "{{count}} needs a restart",
       "reboot_other": "{{count}} need a restart"
-    }
+    },
+    "services": "Services"
   },
   "servers": {
     "title": "Servers",
@@ -949,6 +949,11 @@
       },
       "automation": {
         "rule_done": "Rule finished"
+      },
+      "service": {
+        "status_offline": "Site/service is down",
+        "status_warning": "Site/service in warning",
+        "recovery": "Site/service works again"
       }
     },
     "res": {
@@ -956,7 +961,8 @@
       "network_device": "Network devices",
       "ups": "UPS",
       "nas": "NAS",
-      "automation_rule": "Automation"
+      "automation_rule": "Automation",
+      "service": "Sites and services"
     },
     "allOf": "All — {{what}}",
     "events": "Events",
@@ -1605,7 +1611,8 @@
       "backup": "Backup",
       "inventory": "Inventory",
       "itventar": "ITventar",
-      "calendar": "Calendar"
+      "calendar": "Calendar",
+      "services": "Services"
     },
     "scriptStatus": {
       "cancelled": "Script cancelled",
@@ -1664,7 +1671,8 @@
       "downFor": " — unavailable {{sec}} s",
       "withAutoReboot": " — with automatic restart",
       "byRule": "rule “{{rule}}”",
-      "invImport": "added {{added}}, updated {{updated}}"
+      "invImport": "added {{added}}, updated {{updated}}",
+      "service": "Service"
     },
     "action": {
       "auth": {
@@ -1869,6 +1877,16 @@
         "item_delete": "Task deleted",
         "item_done": "Task done",
         "item_undone": "Task marked as not done"
+      },
+      "service": {
+        "create": "Service added",
+        "update": "Service changed",
+        "delete": "Service deleted",
+        "status_warning": "Service warning",
+        "status_offline": "Service is down",
+        "status_online": "Service is up",
+        "recovery": "Service works again",
+        "internet_back": "The application server had no internet"
       }
     }
   },
@@ -1908,11 +1926,15 @@
       "alertUpsWarning": "Warning on the UPS (replace battery, overload, bypass)",
       "alertOnExecutionFailure": "Failed script execution",
       "alertOnExecutionReport": "Report after EVERY script execution",
-      "alertServerPool": "Server pool or RAID problem (Proxmox, Windows) and its recovery — sent immediately, once"
+      "alertServerPool": "Server pool or RAID problem (Proxmox, Windows) and its recovery — sent immediately, once",
+      "alertServiceOffline": "A site or service is down (3 failed checks in a row)",
+      "alertServiceRecovery": "A site or service works again",
+      "alertServiceWarning": "An SSL certificate expires soon"
     },
     "emailPh": "operator@company.com",
     "mailLang": "Email language",
-    "langError": "Changing the language failed"
+    "langError": "Changing the language failed",
+    "services": "Sites and services — when to send alerts"
   },
   "infra": {
     "title": "Sites & racks",
@@ -2354,7 +2376,8 @@
         "permNetworkManage": "Managing network devices",
         "permUpsManage": "Managing UPS devices",
         "permNasManage": "Managing NAS devices",
-        "permInventoryManage": "Managing the inventory"
+        "permInventoryManage": "Managing the inventory",
+        "permServicesManage": "Managing sites and services"
       }
     },
     "smtp": {
@@ -3094,5 +3117,105 @@
     "label": "Reminders, unread: {{count}}",
     "readAll": "Mark all as read",
     "empty": "No reminders. They are added to a task in the calendar."
+  },
+  "services": {
+    "title": "Sites and services",
+    "add": "Add service",
+    "emptyTitle": "No sites or services",
+    "emptySubtitle": "Add a site, a port or a DNS record to check",
+    "noMatchFilter": "No service matches the selected filter",
+    "allKinds": "All kinds",
+    "checkNow": "Check now",
+    "deleteTitle": "Delete service",
+    "deleteMsg": "Do you want to delete “{{name}}”? Its check history is deleted with it.",
+    "kind": {
+      "http": "Site",
+      "tcp": "Port",
+      "dns": "DNS"
+    },
+    "kindHint": {
+      "http": "Whether the address responds and the page contains the expected text.",
+      "tcp": "Whether the service answers on the port, e.g. a mail server or a database.",
+      "dns": "Whether the name has a DNS record and the value is the expected one."
+    },
+    "col": {
+      "name": "Name",
+      "target": "Address",
+      "status": "Status",
+      "response": "Response",
+      "uptime": "Availability",
+      "cert": "Certificate"
+    },
+    "days_one": "{{count}} day left",
+    "days_other": "{{count}} days left",
+    "expired": "expired",
+    "certUntil_one": "Certificate valid until {{date}} ({{count}} day left)",
+    "certUntil_other": "Certificate valid until {{date}} ({{count}} days left)",
+    "d": {
+      "address": "Address",
+      "ip": "IP",
+      "code": "HTTP code",
+      "redirect": "Redirects to",
+      "answers": "Records",
+      "cert": "SSL",
+      "checked": "Checked",
+      "lastOk": "Last worked"
+    },
+    "hist": {
+      "title": "History",
+      "error": "Error loading the history",
+      "uptime": "Availability",
+      "checks_one": "{{count}} check",
+      "checks_other": "{{count}} checks",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed",
+      "none": "no checks",
+      "response": "Response time",
+      "max": "Slowest",
+      "avg": "Average"
+    },
+    "form": {
+      "kind": "What is checked",
+      "name": "Name *",
+      "namePh": "e.g. Company site",
+      "description": "Description",
+      "target": {
+        "http": "Site address *",
+        "tcp": "Server (name or IP) *",
+        "dns": "Name *"
+      },
+      "port": "Port *",
+      "record": "Record",
+      "keyword": {
+        "http": "Expected text",
+        "dns": "Expected value"
+      },
+      "keywordHint": {
+        "http": "Optional. Text that must be on the page, e.g. the company name. Upper and lower case do not matter.",
+        "dns": "Optional. A part of the value is enough, e.g. an IP address or the name of a mail server."
+      },
+      "status": "Expected HTTP code",
+      "statusHint": "Empty = 200–399. Several are possible, e.g. 200, 401.",
+      "certDays": "Warn before expiry (days)",
+      "certDaysHint": "0 = do not track expiry.",
+      "verifyTls": "Verify the SSL certificate",
+      "verifyTlsHint": "Turn off only for devices and internal services with their own (self-signed) certificate.",
+      "dns": "DNS server",
+      "dnsHint": "Choose public DNS when the internal one gives a different address for the same name.",
+      "dnsSystem": "Same as the application server",
+      "dnsPublic": "Public (1.1.1.1, 8.8.8.8)",
+      "dnsOwn": "Other",
+      "dnsIp": "DNS server address",
+      "interval": "Check every (s)",
+      "timeout": "Wait for a response (s)",
+      "emailAlerts": "Email for warnings",
+      "emailAlertsHint": "The certificate expiry warning. When the service is down, the email follows the alert settings of the tenant.",
+      "test": "Check",
+      "testError": "The check failed",
+      "nameRequired": "Enter a name",
+      "targetRequired": "Enter an address",
+      "dnsRequired": "Enter the address of the DNS server",
+      "saveError": "Error while saving"
+    }
   }
 }

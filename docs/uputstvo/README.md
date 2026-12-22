@@ -20,6 +20,7 @@ korenu projekta. Uputstvo na engleskom je u `docs/uputstvo/en/`.
 12. [NAS](12-nas.md) — TrueNAS Core (API ključ) i Synology (SNMP), pool-ovi i volumeni, diskovi, hitna obaveštenja
 13. [Inventar](13-inventar.md) — računari, zaduženja i istorija, revers i razduženje, spiskovi, uvoz i izvoz Excela
 14. [ITventar](14-itventar.md) — inventar za klijente: povezivanje servera, klijenti, inventar povezanog tenanta
+15. [Sajtovi i servisi](15-servisi.md) — sajtovi, portovi i DNS zapisi, SSL sertifikati, dostupnost
 
 ## Ko šta vidi
 
@@ -40,6 +41,7 @@ ostale dozvole se uključuju po potrebi:
 | Upravljanje mrežnim uređajima | Mrežni uređaji i njihov web interfejs |
 | Upravljanje UPS uređajima | UPS uređaji |
 | Upravljanje NAS uređajima | NAS uređaji |
+| Upravljanje sajtovima i servisima | Dodavanje, izmena i brisanje sajtova i servisa |
 | **Upravljanje inventarom** | dodavanje, izmena, brisanje i uvoz uređaja u inventaru |
 
 ## Pomoć u aplikaciji

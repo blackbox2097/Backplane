@@ -49,8 +49,9 @@ The Dashboard gives an overview of the state across all available tenants.
   number of devices per status (online, warning, offline). Clicking a number opens the list of those
   devices; the total stands next to the name (a click
   opens the whole list, hovering shows the breakdown by type).
+- **Services:** the same kind of row for sites and services (chapter 15); shown when at least one is added.
 - **Problems:** one list of all devices that are currently in warning or offline (servers, network
-  devices, UPS, NAS), grouped by tenant, the most serious first, with the reason and how long it has
+  devices, UPS, NAS, sites and services), grouped by tenant, the most serious first, with the reason and how long it has
   lasted. The buttons above the list show only one kind. Clicking a row opens the list in that tenant,
   right at that device: the row lights up briefly, and a network device, UPS or NAS also expands.
   When there are more problems than fit, **Show all** extends the card downwards.
@@ -58,7 +59,7 @@ The Dashboard gives an overview of the state across all available tenants.
   again on the next status change.
 - **Scheduled:** one list of everything that comes next in all tenants, by time: scripts, patching and tasks from the
   Calendar. The buttons above the list show only one kind. Scripts and patching also show the result of the last run, and
-  above the list is the number of servers that have updates, wait for approval or need a restart.
+  above the list is the number of servers that wait for approval or need a restart.
   - A task that is not marked as done and whose time has passed stands at the top, in red. For a repeating task only the
     last occurrence counts. Personal tasks are visible only to the person who made them.
   - Clicking a script or patching opens that schedule, and clicking a task opens its day in the Calendar. Clicking the

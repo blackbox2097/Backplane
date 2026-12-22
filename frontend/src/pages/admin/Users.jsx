@@ -11,7 +11,7 @@ import { fmtDate } from '../../utils/dates';   // H24_V1
 const PERMS = [
   // I18N_V1: naziv dozvole u admin.users.perm.<key>
   { key: 'permScriptsRun' }, { key: 'permScriptsManage' }, { key: 'permServersManage' }, { key: 'permKeysManage' },
-  { key: 'permNetworkManage' }, { key: 'permUpsManage' }, { key: 'permNasManage' }, { key: 'permInventoryManage' },
+  { key: 'permNetworkManage' }, { key: 'permUpsManage' }, { key: 'permNasManage' }, { key: 'permServicesManage' }, { key: 'permInventoryManage' },
 ];
 
 // ── Forma za kreiranje/editovanje operatera ───────────────────────────────────
@@ -40,6 +40,7 @@ function UserForm({ operator, tenants, onSave, onClose }) {
       permUpsManage:      x.permUpsManage      || false,
       permNasManage:      x.permNasManage      || false,
       permInventoryManage: x.permInventoryManage || false,
+      permServicesManage: x.permServicesManage || false,
     })) || []
   );
   const [saving, setSaving] = useState(false);
@@ -52,7 +53,7 @@ function UserForm({ operator, tenants, onSave, onClose }) {
     setAssignments(prev =>
       hasTenant(tenantId)
         ? prev.filter(a => a.tenantId !== tenantId)
-        : [...prev, { tenantId, permScriptsRun: false, permScriptsManage: false, permServersManage: false, permKeysManage: false, permNetworkManage: false, permUpsManage: false, permNasManage: false, permInventoryManage: false }]
+        : [...prev, { tenantId, permScriptsRun: false, permScriptsManage: false, permServersManage: false, permKeysManage: false, permNetworkManage: false, permUpsManage: false, permNasManage: false, permServicesManage: false, permInventoryManage: false }]
     );
   };
 
