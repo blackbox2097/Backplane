@@ -4,7 +4,7 @@ Interna web aplikacija za nadzor i upravljanje serverima, mrežnom opremom, UPS 
 uređajima u intranetu ili preko VPN-a. Namenjena je za 50–200 servera raspoređenih po tenantima (klijentima),
 sa dozvolama po operateru i tenantu.
 
-Verzija: **1.2.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
+Verzija: **1.3.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 
 ## Mogućnosti
 
