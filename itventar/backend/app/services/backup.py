@@ -1,5 +1,5 @@
 # app/services/backup.py -- nocni posao: ciscenje dnevnika i, samo u instalaciji bez Dockera (BACKUP_DIR), backup baze (pg_dump)
-# U Dockeru backup prave itventar-ctl i Server Manager, pa ga aplikacija nema.
+# U Dockeru backup prave itventar-ctl i Backplane, pa ga aplikacija nema.
 # Vracanje: sudo itventar-restore <fajl> (install/itventar-restore).
 import asyncio
 import logging

@@ -13,7 +13,7 @@
 # "Automatic Stop Action" (Save/ShutDown); VM sa TurnOff zaustavlja korak.
 #
 # ZASTITE:
-#   - Server Manager ne gasi i ne restartuje masinu na kojoj radi, ni hipervizor na kome je njegov VM
+#   - Backplane ne gasi i ne restartuje masinu na kojoj radi, ni hipervizor na kome je njegov VM
 #     (lokalne IP i MAC adrese) -- inace bi prekinuo sopstveni posao na pola.
 #   - jedan posao po serveru: ceka patching i skripte na serveru i na povezanim VM serverima
 #     (conditions.maxWaitMinutes), a druga pravila cekaju ovaj (active() -> event_catalog.server_busy).

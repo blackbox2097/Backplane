@@ -297,7 +297,7 @@ export default function Itventar() {
     return !err;
   };
   const outdated = (list?.firms || []).filter(f => older(f.version, list.installed));
-  // ITVENTAR_PUSH_V1: verzija napravljena uz ovaj Server Manager, a nije na ITventar serveru
+  // ITVENTAR_PUSH_V1: verzija napravljena uz ovaj Backplane, a nije na ITventar serveru
   const fresh = list && data?.available && older(list.installed, data.available) ? data.available : null;
   const manual = list && (list.hostApi || 0) < data.hostApi;      // i skripta na ITventar serveru je stara; ona se ne menja odavde
   const update = async () => {

@@ -1,5 +1,5 @@
 # app/services/inventory_licenses.py -- INVENTORY_LICENSES_V1 (17.12.2026): evidencija licenci za softver
-# Samo evidencija, bez upozorenja na istek (planiran je poseban modul u Server Manageru, vezan za ove tabele).
+# Samo evidencija, bez upozorenja na istek (planiran je poseban modul u Backplane-u, vezan za ove tabele).
 # Kljuc je sifrovan (services/crypto.py); lista vraca samo hasKey, a sam kljuc posebna ruta uz dozvolu za izmene.
 # Jedna dodela = jedno zauzeto mesto, na uredjaj, osobu/mesto ili oboje. Oslobodjena dodela ostaje kao istorija.
 # Vise dodela nego mesta je dozvoljeno (evidencija prati stvarno stanje); interfejs to obelezava.

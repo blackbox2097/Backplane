@@ -2400,7 +2400,7 @@
       "wipeSub": "This action cannot be undone. The application will be unavailable until the restore finishes.",
       "file": "Backup file:",
       "oldFormat": "Old format (database only, without the encryption key). Saved passwords will work only if ENCRYPTION_KEY is the same as when the backup was created.",
-      "otherKey": "This backup was created with a different encryption key. The key from the backup will replace the current one in /etc/servermanager/.env (the old .env is kept as .env.bak-…).",
+      "otherKey": "This backup was created with a different encryption key. The key from the backup will replace the current one in /etc/backplane/.env (the old .env is kept as .env.bak-…).",
       "oldPw": "Backup password from the time the backup was created",
       "current": "Currently in the database (will be replaced):",
       "sTenants": "Tenants:",

@@ -38,17 +38,17 @@ između procesa.
 
 | Šta | Gde |
 |---|---|
-| Repo (razvoj) | `/home/blackbox/server-manager` |
-| Aplikacija (produkcija) | `/opt/servermanager` — `backend/`, `frontend/dist/` (bez `frontend/src`), `scripts/` |
-| Python okruženje | `/opt/servermanager/venv` |
-| Konfiguracija | `/etc/servermanager/.env` (čita je `backend/app/config.py`) |
-| Logovi aplikacije | `/var/log/servermanager/app.log`, `error.log` |
+| Repo (razvoj) | `/home/blackbox/backplane` |
+| Aplikacija (produkcija) | `/opt/backplane` — `backend/`, `frontend/dist/` (bez `frontend/src`), `scripts/` |
+| Python okruženje | `/opt/backplane/venv` |
+| Konfiguracija | `/etc/backplane/.env` (čita je `backend/app/config.py`) |
+| Logovi aplikacije | `/var/log/backplane/app.log`, `error.log` |
 | Logovi web proxy-ja | `/var/log/nginx/sm-webproxy.access.log`, `sm-webproxy.error.log` |
-| Podaci | `/var/lib/servermanager` (SSH ključevi, status restore-a) |
-| Backupi | `/var/backups/servermanager` |
-| TLS za web proxy | `/etc/servermanager/webproxy-tls/` (lokalna CA) |
+| Podaci | `/var/lib/backplane` (SSH ključevi, status restore-a) |
+| Backupi | `/var/backups/backplane` |
+| TLS za web proxy | `/etc/backplane/webproxy-tls/` (lokalna CA) |
 | njs skripte web proxy-ja | `/etc/nginx/sm-webproxy/` |
-| Nginx | `/etc/nginx/sites-available/servermanager`, `servermanager-webproxy` |
+| Nginx | `/etc/nginx/sites-available/backplane`, `backplane-webproxy` |
 
 ## 3. Backend
 
@@ -63,7 +63,8 @@ FastAPI + asyncpg. Kod je podeljen na:
 - **`database.py`** — asyncpg pool i pomoćne funkcije `fetch/fetchrow/fetchval/execute`. `inet` i
   `cidr` se vraćaju kao string, `json/jsonb` kao Python objekti.
 - **`version.py`** — jedini izvor verzije i imena aplikacije (`APP_NAME`); čitaju ga backend i build frontenda
-  (`__APP_VERSION__`, `__APP_NAME__`). Putanje, baza i PM2 proces se i dalje zovu `servermanager`.
+  (`__APP_VERSION__`, `__APP_NAME__`). Staro ime (`servermanager`) ostaje samo u: oznaci za šifrovanje ključa u
+  backup-u (`_KEY_AAD`), prepoznavanju starih backup fajlova, prevodu starih zapisa u bazi i nazivu veze na ITventar serveru.
 - **`schema.sql`** — kompletna šema baze (poglavlje 12).
 - **`device_models/`** — JSON definicije modela uređaja za rack modul.
 
@@ -559,7 +560,7 @@ vraća prethodnu konfiguraciju ako provera ne prođe. Ručne izmene u generisano
 
 ## 15. Frontend
 
-React + Vite + Tailwind; build se kopira u `/opt/servermanager/frontend/dist`.
+React + Vite + Tailwind; build se kopira u `/opt/backplane/frontend/dist`.
 
 - `src/App.jsx` — rute, zaštita ruta (`superadminOnly`), jedini `ws.connect()`.
 - `src/store/authStore.js` — zustand sa `persist` (`localStorage` ključ `sm-auth`): korisnik,
@@ -681,7 +682,7 @@ fajlove, a `itventar/build.py` od njih i od `itventar/` pravi paket za instalaci
 - Tabele inventara su u `schema.sql` između oznaka `>>> INVENTAR` i `<<< INVENTAR`, i vezuju se samo za `tenants(id)`.
 - Posle izmene inventara pokrenuti `python3 itventar/build.py`; staje sa greškom ako je neko od ovih pravila prekršeno.
 - **Slanje na ITventar server (ITVENTAR_PUSH_V1):** svaki deploy Backplane-a pokreće `python3 itventar/build.py --publish
-  /opt/servermanager/itventar`. Paket se pravi samo za novu verziju, pa uz svaku izmenu deljenog koda ide i nova
+  /opt/backplane/itventar`. Paket se pravi samo za novu verziju, pa uz svaku izmenu deljenog koda ide i nova
   `itventar/backend/app/version.py`; inače skripta ispisuje upozorenje. Stranica Admin → ITventar šalje paket kroz SSH komandi
   `itventar-ctl install`, koja uzima samo `backend/` i `frontend/` i sliku pravi po Dockerfile-u sa servera. Izmena u
   `itventar/docker/` traži veći `HOST_API` u `itventar-ctl` i jednu ručnu instalaciju (`docker/install.sh`).
@@ -706,7 +707,7 @@ Ova pravila proizlaze iz problema koji su se već desili:
 7. **Markeri izmena.** Veće izmene nose marker u komentaru (npr. `WEBPROXY_COOKIES_V1`, sa datumom).
    Po markeru se izmena lako pronađe i patch skripte proveravaju idempotentnost.
 8. **Proveru importa** raditi venv-om aplikacije
-   (`/opt/servermanager/venv/bin/python3 -c "from app.… import …"`), ne sistemskim Python-om.
+   (`/opt/backplane/venv/bin/python3 -c "from app.… import …"`), ne sistemskim Python-om.
    Import hvata i funkcije koje ne postoje, a `py_compile` ne.
 9. **Dijagnostika:**
    - `DIAG-SLOW` u logu označava zahtev duži od 300 ms

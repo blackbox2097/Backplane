@@ -95,7 +95,7 @@ const DeviceForm = memo(function DeviceForm({ deviceRef, tenantId, locations, on
           </datalist>
         </F>
       </div>
-      {/* WEBPROXY_V1: web interfejs kroz Server Manager */}
+      {/* WEBPROXY_V1: web interfejs kroz Backplane */}
       <div className="grid grid-cols-2 gap-3">
         <F label={t('network.form.web')}>
           <Select className="input" value={form.webScheme} onChange={e => set('webScheme', e.target.value)}>
@@ -388,7 +388,7 @@ export default function NetworkDevices() {
     setDelConfirm(null); fetchDevices();
   };
 
-  // WEBPROXY_V1: web interfejs uredjaja kroz Server Manager -- tab se otvara
+  // WEBPROXY_V1: web interfejs uredjaja kroz Backplane -- tab se otvara
   // ODMAH (inace ga browser blokira kao popup), adresa se upisuje kad backend
   // dodeli port
   const handleWeb = async (device) => {

@@ -96,7 +96,7 @@ export default function Inventory() {
   const { activeTenant, tenants, hasPerm, user, multiFirm, setActiveTenant } = useAuthStore();
   const tenantId = activeTenant?.id;
   const canManage = hasPerm('perm_inventory_manage');
-  // INVENTORY_FIRMS_V1: u ITventaru (multiFirm) firma = activeTenant, bira se u zaglavlju aplikacije. U Server Manageru povezan tenant
+  // INVENTORY_FIRMS_V1: u ITventaru (multiFirm) firma = activeTenant, bira se u zaglavlju aplikacije. U Backplane-u povezan tenant
   // vidi sve firme klijenta: spisak daje /firms, a izabrana je deo adrese.
   const [pick, setPick] = useState({});           // { tenant, id }
   const [remoteFirms, setRemoteFirms] = useState({});   // { tenant, list }
@@ -138,7 +138,7 @@ export default function Inventory() {
   const [licForm, setLicForm] = useState(null);   // null | { lic? }
   const [partForm, setPartForm] = useState(null); // null | { part? }
   const [company, setCompany] = useState(null);
-  // ITVENTAR_HOST_V1: adresa ITventara koji vodi ovaj inventar (samo u Server Manageru); vazi samo za tenanta za kog je stigla,
+  // ITVENTAR_HOST_V1: adresa ITventara koji vodi ovaj inventar (samo u Backplane-u); vazi samo za tenanta za kog je stigla,
   // da posle promene tenanta ne bi trazili firme i za onog koji nije povezan (INVENTORY_SWITCH_FIX)
   const [remoteOf, setRemoteOf] = useState({});   // { tenant, host }
   const remote = remoteOf.tenant === tenantId ? remoteOf.host : '';
@@ -304,7 +304,7 @@ export default function Inventory() {
   const moveButton = canManage && targets.length > 0 && <button className="btn-secondary flex-shrink-0" title={t('inventory.firm.move')} onClick={() => setMoving({})}><ArrowRightLeft size={15} /> {t('inventory.firm.moveBtn')}</button>;
 
   const tabRows = { parts: partRows, licenses: licRows, purchases: buyRows, docs: docRows }[tab] || rows;
-  const isAdmin = ['superadmin', 'admin'].includes(user?.role);   // superadmin u Server Manageru, administrator u ITventaru
+  const isAdmin = ['superadmin', 'admin'].includes(user?.role);   // superadmin u Backplane-u, administrator u ITventaru
   const exportMenu = (wide) => <ExportMenu wide={wide} base={base} tabName={t(`inventory.tab.${tab}`)} tabCount={tabRows.length} fillable={cat ? !inTab.length : tab === 'parts' && !parts.length} onExport={exportXlsx} onError={setError}
     total={devices.length + parts.length + licenses.length + purchases.length + docs.length} licenses={tab === 'licenses' && isAdmin && licRows.some(l => l.hasKey) ? licRows : null} />;
 

@@ -1,6 +1,6 @@
--- ITventar: sema baze (bez inventara -- njega build.sh dodaje iz backend/schema.sql Server Managera).
+-- ITventar: sema baze (bez inventara -- njega build.sh dodaje iz backend/schema.sql Backplane-a).
 -- Moze da se pokrene vise puta. Pokrece je vlasnik baze (uloga itventar).
--- "tenants" = firme; naziv tabele je isti kao u Server Manageru jer se inventar oslanja na njega.
+-- "tenants" = firme; naziv tabele je isti kao u Backplane-u jer se inventar oslanja na njega.
 CREATE TABLE IF NOT EXISTS tenants (
     id          UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     name        TEXT        NOT NULL,
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     expires_at  TIMESTAMPTZ NOT NULL
 );
 
--- Pristup Server Managera (python -m app.cli token): cuva se samo otisak. Vazi samo za inventar i /api/service.
+-- Pristup Backplane-a (python -m app.cli token): cuva se samo otisak. Vazi samo za inventar i /api/service.
 CREATE TABLE IF NOT EXISTS service_tokens (
     name          TEXT        PRIMARY KEY,
     token_hash    TEXT        NOT NULL UNIQUE,
@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS app_policy (
 );
 INSERT INTO app_policy DEFAULT VALUES ON CONFLICT DO NOTHING;
 
--- INVENTORY_TRANSFER_V1 (0.9.0): prijem inventara iz Server Managera. transfers = poslednji uspeo prenos po firmi (name =
+-- INVENTORY_TRANSFER_V1 (0.9.0): prijem inventara iz Backplane-a. transfers = poslednji uspeo prenos po firmi (name =
 -- koji inventar), transfer_parts = primljeni delovi do zavrsetka.
 CREATE TABLE IF NOT EXISTS transfers (
     tenant_id  UUID        PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,

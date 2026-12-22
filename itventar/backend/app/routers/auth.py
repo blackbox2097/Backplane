@@ -1,4 +1,4 @@
-# app/routers/auth.py -- odgovori su istog oblika kao u Server Manageru (services/api.js i store)
+# app/routers/auth.py -- odgovori su istog oblika kao u Backplane-u (services/api.js i store)
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 

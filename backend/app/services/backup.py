@@ -24,6 +24,9 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
 SMBAK_FORMAT = "smbak/1"
 _EXTS = (".dump", ".smbak")
+# NE MENJATI: deo sifrovanja kljuca u svakom postojecem backup-u; sa drugom vrednoscu kljuc vise ne moze da se otkljuca
+_KEY_AAD = b"servermanager-backup-key"
+_PREFIXES = ("backplane_", "servermanager_")   # drugi = backup-i iz vremena pre preimenovanja (RENAME_V1)
 _SCRYPT = {"n": 2**15, "r": 8, "p": 1}
 
 
@@ -41,7 +44,7 @@ def wrap_key(passphrase: str) -> dict:
     """Sifruje trenutni ENCRYPTION_KEY backup lozinkom."""
     salt, nonce = os.urandom(16), os.urandom(12)
     k = _kdf(passphrase, salt, **_SCRYPT)
-    ct = AESGCM(k).encrypt(nonce, get_settings().encryption_key.encode(), b"servermanager-backup-key")
+    ct = AESGCM(k).encrypt(nonce, get_settings().encryption_key.encode(), _KEY_AAD)
     e = lambda b: _b64.b64encode(b).decode()
     return {"kdf": "scrypt", **_SCRYPT, "salt": e(salt), "nonce": e(nonce), "ct": e(ct),
             "keyFp": key_fingerprint()}
@@ -51,7 +54,7 @@ def unwrap_key(wrapped: dict, passphrase: str) -> str:
     d = lambda k: _b64.b64decode(wrapped[k])
     k = _kdf(passphrase, d("salt"), int(wrapped["n"]), int(wrapped["r"]), int(wrapped["p"]))
     try:
-        key = AESGCM(k).decrypt(d("nonce"), d("ct"), b"servermanager-backup-key").decode()
+        key = AESGCM(k).decrypt(d("nonce"), d("ct"), _KEY_AAD).decode()
     except Exception:
         raise ValueError("Pogresna backup lozinka")
     if len(key) != 64 or any(c not in "0123456789abcdefABCDEF" for c in key):
@@ -93,7 +96,7 @@ def read_wrapped_key(path: Path) -> dict:
 
 logger = logging.getLogger(__name__)
 
-SCRIPTS_DIR = "/opt/servermanager/scripts"
+SCRIPTS_DIR = "/opt/backplane/scripts"
 
 
 def _backup_dir() -> Path:
@@ -117,7 +120,7 @@ async def create_backup() -> dict:
         raise RuntimeError("Backup lozinka je podesena za drugi ENCRYPTION_KEY -- podesi je ponovo.")
 
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"servermanager_{ts}.smbak"
+    filename = f"backplane_{ts}.smbak"
     final_path = _backup_dir() / filename
     out_path = _backup_dir() / f".work_{ts}.dump"
 
@@ -159,7 +162,7 @@ async def create_backup() -> dict:
 def list_backups() -> list[dict]:
     d = _backup_dir()
     items = []
-    files = [f for f in d.glob("servermanager_*") if f.suffix in _EXTS]
+    files = [f for f in d.iterdir() if f.name.startswith(_PREFIXES) and f.suffix in _EXTS]
     for f in sorted(files, key=lambda x: x.stat().st_mtime, reverse=True):
         stat = f.stat()
         try:
@@ -178,7 +181,7 @@ def list_backups() -> list[dict]:
 def get_backup_path(filename: str) -> Path:
     # Sprecava path traversal — dozvoljena su samo imena fajlova iz naseg formata
     safe_name = os.path.basename(filename)
-    if not safe_name.startswith("servermanager_") or not safe_name.endswith(_EXTS):
+    if not safe_name.startswith(_PREFIXES) or not safe_name.endswith(_EXTS):
         raise ValueError("Neispravno ime backup fajla")
     path = _backup_dir() / safe_name
     if not path.exists():
@@ -196,8 +199,8 @@ async def save_uploaded_backup(filename: str, content: bytes) -> dict:
     ext = ".smbak" if safe_name.endswith(".smbak") or content[257:262] == b"ustar" else ".dump"
     if not safe_name.endswith(ext):
         safe_name += ext
-    if not safe_name.startswith("servermanager_"):
-        safe_name = f"servermanager_uploaded_{datetime.now().strftime('%Y%m%d_%H%M%S')}{ext}"
+    if not safe_name.startswith(_PREFIXES):
+        safe_name = f"backplane_uploaded_{datetime.now().strftime('%Y%m%d_%H%M%S')}{ext}"
     path = _backup_dir() / safe_name
     path.write_bytes(content)
     os.chmod(path, 0o640)

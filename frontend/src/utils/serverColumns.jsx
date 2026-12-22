@@ -182,7 +182,7 @@ export function getServerColumns({
               {restarting === s.id ? <Spinner size={14} /> : <RotateCw size={14} />}
             </button>
           )}
-          {/* WEBPROXY_SRV_V1: web servera i iLO/iDRAC kroz Server Manager */}
+          {/* WEBPROXY_SRV_V1: web servera i iLO/iDRAC kroz Backplane */}
           {handleWeb && (['proxmox', 'esxi'].includes(s.os_type) || s.web_scheme || s.web_port) && (
             <button className="btn-ghost py-1 px-2 text-purple-400 hover:text-purple-300"
               onClick={() => handleWeb(s, 'server')} disabled={webOpening === `${s.id}:server`}

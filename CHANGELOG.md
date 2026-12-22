@@ -11,8 +11,14 @@ napraviti git tag `vX.Y.Z`.
 
 - **Server Manager se sada zove Backplane.** Novo ime je u interfejsu, mejlovima (naslov počinje sa `[Backplane]`, pa treba prilagoditi
   filtere u pošti), porukama, uputstvu i u nazivu CA fajla za preuzimanje. Podrazumevano ime pošiljaoca mejla se menja samo; ručno
-  upisano ostaje. Putanje, baza, PM2 proces, postojeći backup-i i već uvezen CA sertifikat su isti. Uz ovo ide ITventar 0.15.2.
-  <!-- APP_NAME_V1 -->
+  upisano ostaje. <!-- APP_NAME_V1 -->
+- **Novo ime i u sistemu**: `/opt/backplane`, `/etc/backplane`, `/var/{lib,log,backups}/backplane`, baza, njena uloga, sistemski korisnik,
+  PM2 proces, Nginx, sudoers i logrotate. Postojeća instalacija se prebacuje sa `sudo bash scripts/rename_to_backplane.sh`: skripta
+  napravi kopiju, preimenuje, proveri i na grešku sama vrati staro. Kasniji povratak: `vrati.sh` u folderu koji ispiše. <!-- RENAME_V1 -->
+- Stari backup-i (`servermanager_*.smbak`) se i dalje vide i vraćaju; novi se zovu `backplane_*.smbak`. Već uvezen CA sertifikat i
+  Proxmox tokeni važe i dalje. Uz ovo ide ITventar 0.15.3.
+- Bezbednost: `.env` (lozinka baze i ključ za šifrovanje) posle prebacivanja može da čita samo aplikacija; na nekim instalacijama ga je
+  mogao čitati svaki korisnik servera.
 
 ## [1.2.0] — 2026-12-21
 

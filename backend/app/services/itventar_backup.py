@@ -1,9 +1,9 @@
-# app/services/itventar_backup.py -- ITVENTAR_BACKUP_V1 (18.12.2026): backup-i ITventar klijenata cuvaju se u Server Manageru
+# app/services/itventar_backup.py -- ITVENTAR_BACKUP_V1 (18.12.2026): backup-i ITventar klijenata cuvaju se u Backplane-u
 #
-# Server Manager ih povlaci preko SSH-a (itventar-ctl export) i vraca istim putem (itventar-ctl restore <klijent> -).
+# Backplane ih povlaci preko SSH-a (itventar-ctl export) i vraca istim putem (itventar-ctl restore <klijent> -).
 # Fajl *.itvbak = tar: manifest.json (klijent, verzija, otisak kljuca, povezani tenanti), firma.json, baza.dump,
-#   kljuc.enc -- ENCRYPTION_KEY klijenta (njegove licence, kodovi za prijavu), sifrovan kljucem Server Managera
-#   key.json  -- kljuc Server Managera zasticen backup lozinkom (kao u *.smbak), da fajl vredi i na drugoj instalaciji
+#   kljuc.enc -- ENCRYPTION_KEY klijenta (njegove licence, kodovi za prijavu), sifrovan kljucem Backplane-a
+#   key.json  -- kljuc Backplane-a zasticen backup lozinkom (kao u *.smbak), da fajl vredi i na drugoj instalaciji
 import asyncio
 import hashlib
 import io
@@ -117,7 +117,7 @@ def _pack(src: Path, dest: Path, slug: str, links: list[dict], wrapped: dict | N
 
 
 async def pull(slug: str, kind: str, source: str | None = None) -> dict:
-    """Nov backup klijenta (ili arhiviranog: source = ime u arhivi), povucen u Server Manager. Fajl dobija pravo ime tek kad je ceo i proveren."""
+    """Nov backup klijenta (ili arhiviranog: source = ime u arhivi), povucen u Backplane. Fajl dobija pravo ime tek kad je ceo i proveren."""
     async with _lock:
         links = [{"tenant": str(r["tenant_id"]), "firm": str(r["remote_tenant_id"]), "main": r["main"]} for r in await fetch("SELECT tenant_id, remote_tenant_id, main FROM itventar_links WHERE slug=$1", slug)]
         st = await get_backup_settings()
@@ -196,7 +196,7 @@ async def restore(name: str, passphrase: str | None, user: str, lang: str) -> di
 
 
 async def _relink(slug: str, man: dict, created: bool, user: str, lang: str) -> str | None:
-    """Pristup Server Managera je deo baze klijenta, pa posle vracanja vise ne vazi: pravi se nov. Klijentu koji je ponovo
+    """Pristup Backplane-a je deo baze klijenta, pa posle vracanja vise ne vazi: pravi se nov. Klijentu koji je ponovo
     napravljen vracaju se i tenanti iz vremena backup-a. Podaci su tada vec vraceni, pa je greska ovde samo upozorenje."""
     try:
         have = {str(r["tenant_id"]): str(r["remote_tenant_id"]) for r in await fetch("SELECT tenant_id, remote_tenant_id FROM itventar_links WHERE slug=$1", slug)}
@@ -241,7 +241,7 @@ async def delete_client(slug: str, confirm: str) -> dict:
 
 
 async def save_upload(up) -> dict:
-    """Ranije preuzet fajl, ili fajl sa druge instalacije Server Managera."""
+    """Ranije preuzet fajl, ili fajl sa druge instalacije Backplane-a."""
     tmp = folder() / f".otpremanje_{datetime.now():%Y%m%d_%H%M%S_%f}"
     try:
         with open(tmp, "wb") as o:

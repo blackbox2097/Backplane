@@ -1,4 +1,4 @@
-# Iste verzije kao Server Manager (backend/requirements.txt), samo ono sto ITventar koristi. Python 3.12.
+# Iste verzije kao Backplane (backend/requirements.txt), samo ono sto ITventar koristi. Python 3.12.
 annotated-types==0.7.0
 anyio==4.14.1
 asyncpg==0.29.0

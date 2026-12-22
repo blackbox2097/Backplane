@@ -7,8 +7,8 @@ from functools import lru_cache
 class Settings(BaseSettings):
     db_host: str = "localhost"
     db_port: int = 5432
-    db_name: str = "servermanager"
-    db_user: str = "servermanager"
+    db_name: str = "backplane"
+    db_user: str = "backplane"
     db_pass: str = ""
     db_pool_min: int = 5
     db_pool_max: int = 25
@@ -56,19 +56,19 @@ class Settings(BaseSettings):
     nas_warn_pool_pct:    int = 80   # popunjenost pool-a (%)
     nas_warn_disk_temp_c: int = 50   # temperatura diska (°C)
 
-    # WEBPROXY_V1 (2.12.2026): web interfejs uredjaja kroz Server Manager (Nginx portovi)
+    # WEBPROXY_V1 (2.12.2026): web interfejs uredjaja kroz Backplane (Nginx portovi)
     webproxy_secret:    str = ""     # deli se sa Nginx konfiguracijom (X-SMP-Secret); prazno = iskljuceno
     webproxy_port_min:  int = 20000
     webproxy_port_max:  int = 20100
     # WEBPROXY_TLS_V1: od ovog porta do webproxy_port_max su https portovi (uredjaji na https);
     # ispod su http. Mora se poklapati sa scripts/webproxy-nginx.sh (isti kljuc u .env).
     webproxy_tls_port_min: int = 20050
-    webproxy_ca_cert:   str = "/etc/servermanager/webproxy-tls/ca.crt"   # lokalna CA (preuzimanje iz aplikacije)
+    webproxy_ca_cert:   str = "/etc/backplane/webproxy-tls/ca.crt"   # lokalna CA (preuzimanje iz aplikacije)
     webproxy_idle_min:  int = 15     # sesija istice posle ovoliko minuta bez zahteva
     webproxy_max_hours: int = 8      # i najkasnije posle ovoliko sati od otvaranja
 
-    backup_dir: str = "/var/backups/servermanager"
-    pm2_user:   str = "servermanager"
+    backup_dir: str = "/var/backups/backplane"
+    pm2_user:   str = "backplane"
 
     ssh_connect_timeout_ms:   int = 10000
     script_hard_timeout_sec:  int = 900  # TVRDI max limit trajanja izvrsavanja skripte
@@ -84,9 +84,9 @@ class Settings(BaseSettings):
     # premali za monitor_max_parallel + otvorene terminal sesije istovremeno.
     executor_max_workers: int = 50
 
-    data_dir:     str = "/var/lib/servermanager"
-    log_dir:      str = "/var/log/servermanager"
-    ssh_keys_dir: str = "/var/lib/servermanager/ssh-keys"
+    data_dir:     str = "/var/lib/backplane"
+    log_dir:      str = "/var/log/backplane"
+    ssh_keys_dir: str = "/var/lib/backplane/ssh-keys"
 
     module_monitoring:  bool = True
     module_script_exec: bool = True
@@ -99,7 +99,7 @@ class Settings(BaseSettings):
         if not v or len(v) < 32:
             raise ValueError(
                 "JWT_SECRET mora biti postavljen i imati bar 32 karaktera "
-                "(proveri /etc/servermanager/.env) -- kritican bezbednosni parametar."
+                "(proveri /etc/backplane/.env) -- kritican bezbednosni parametar."
             )
         return v
 
@@ -109,12 +109,12 @@ class Settings(BaseSettings):
         if not v or len(v) != 64:
             raise ValueError(
                 "ENCRYPTION_KEY mora biti postavljen i imati tacno 64 hex karaktera "
-                "(proveri /etc/servermanager/.env) -- kritican bezbednosni parametar."
+                "(proveri /etc/backplane/.env) -- kritican bezbednosni parametar."
             )
         return v
 
     class Config:
-        env_file = "/etc/servermanager/.env"
+        env_file = "/etc/backplane/.env"
         env_file_encoding = "utf-8"
         extra = "ignore"
 

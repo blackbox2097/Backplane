@@ -4,7 +4,7 @@ import useAuthStore from './store/authStore';
 import ws from './services/ws';
 import Layout from './components/Layout';
 import Login from './pages/Login';
-import Inventory from './pages/inventory/Inventory';   // zajednicko sa Server Managerom
+import Inventory from './pages/inventory/Inventory';   // zajednicko sa Backplane-om
 import Firms from './pages/Firms';
 import Users from './pages/Users';
 import Log from './pages/Log';

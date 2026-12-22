@@ -43,7 +43,7 @@ function setCookie(r) {
     var p = prefix(r);
     var list = Array.isArray(sc) ? sc : [sc];
     r.headersOut['Set-Cookie'] = list.map(function (c) {
-        // Domain=<IP uredjaja> browser ne bi prihvatio na adresi Server Managera
+        // Domain=<IP uredjaja> browser ne bi prihvatio na adresi Backplane-a
         c = c.trim().replace(/;\s*domain=[^;]*/ig, '');
         return c.indexOf('=') > 0 ? p + c : c;
     });

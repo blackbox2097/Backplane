@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ITventar za vise klijenata na jednom Docker serveru. Pokrece se iz raspakovanog paketa:
 #     sudo ./docker/install.sh [--domain itventar.rs] [--port 26000] [--npm IP_ADRESA_NPM-a]
-# Sledece verzije salje Server Manager (itventar-ctl install); ponovo rucno samo kad to on javi. Klijenti ostaju na staroj verziji do: sudo itventar-ctl upgrade --all
+# Sledece verzije salje Backplane (itventar-ctl install); ponovo rucno samo kad to on javi. Klijenti ostaju na staroj verziji do: sudo itventar-ctl upgrade --all
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.."
 die() { printf '\nGRESKA: %s\n' "$*" >&2; exit 1; }

@@ -2448,7 +2448,7 @@
       "wipeSub": "Ova akcija se ne može poništiti. Aplikacija će biti nedostupna dok se restore ne završi.",
       "file": "Backup fajl:",
       "oldFormat": "Stari format (samo baza, bez ključa za šifrovanje). Sačuvane lozinke će raditi samo ako je ENCRYPTION_KEY isti kao kad je backup napravljen.",
-      "otherKey": "Ovaj backup je napravljen sa drugim ključem za šifrovanje. Ključ iz backup-a zameniće trenutni u /etc/servermanager/.env (stari .env se čuva kao .env.bak-…).",
+      "otherKey": "Ovaj backup je napravljen sa drugim ključem za šifrovanje. Ključ iz backup-a zameniće trenutni u /etc/backplane/.env (stari .env se čuva kao .env.bak-…).",
       "oldPw": "Backup lozinka iz vremena kad je backup napravljen",
       "current": "Trenutno u bazi (biće zamenjeno):",
       "sTenants": "Tenanti:",

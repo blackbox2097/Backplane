@@ -1,8 +1,8 @@
 #!/bin/bash
 # scripts/webproxy-nginx.sh -- WEBPROXY_V1 (2.12.2026), WEBPROXY_TLS_V1 (3.12.2026)
-# Nginx konfiguracija za "web interfejs uredjaja kroz Server Manager".
+# Nginx konfiguracija za "web interfejs uredjaja kroz Backplane".
 # Idempotentno: dopisuje WEBPROXY_SECRET u .env ako ga nema, generise
-# /etc/nginx/sites-available/servermanager-webproxy za opseg portova iz .env,
+# /etc/nginx/sites-available/backplane-webproxy za opseg portova iz .env,
 # otvara opseg u ufw-u i reload-uje Nginx (samo ako nginx -t prodje).
 #
 # WEBPROXY_TLS_V1: proxy port ima istu semu kao uredjaj. Web interfejsi na https (ESXi,
@@ -10,9 +10,9 @@
 # kolacic sa oznakom Secure -- pa preko http proxy-ja prijava ne radi.
 #   WEBPROXY_PORT_MIN .. WEBPROXY_TLS_PORT_MIN-1  -> http  (uredjaji na http)
 #   WEBPROXY_TLS_PORT_MIN .. WEBPROXY_PORT_MAX    -> https (uredjaji na https)
-# Sertifikat Server Managera za https portove:
+# Sertifikat Backplane-a za https portove:
 #   - WEBPROXY_TLS_CERT / WEBPROXY_TLS_KEY u .env -> sopstveni (npr. od interne CA firme)
-#   - inace lokalna CA Server Managera u /etc/servermanager/webproxy-tls/ (pravi se jednom);
+#   - inace lokalna CA Backplane-a u /etc/backplane/webproxy-tls/ (pravi se jednom);
 #     ca.crt se jednom uveze u browser/Windows i upozorenja nestaju na svim portovima
 #     (preuzimanje iz aplikacije: korisnicki meni -> "CA sertifikat za web interfejse").
 #
@@ -20,12 +20,12 @@
 # portu, pa su se kolacici svih uredjaja slali svakom uredjaju i rasli preko bafera Nginx-a;
 # dva uredjaja sa istim imenom kolacica su se medjusobno odjavljivala). Treba njs modul
 # (libnginx-mod-http-js) i fajlove iz scripts/webproxy/ (webproxy.js, shim.js).
-# Pokretanje: sudo bash webproxy-nginx.sh [/etc/servermanager/.env] [app_port]
-ENV_FILE="${1:-/etc/servermanager/.env}"
+# Pokretanje: sudo bash webproxy-nginx.sh [/etc/backplane/.env] [app_port]
+ENV_FILE="${1:-/etc/backplane/.env}"
 APP_PORT="${2:-3000}"
-CONF=/etc/nginx/sites-available/servermanager-webproxy
-LINK=/etc/nginx/sites-enabled/servermanager-webproxy
-TLS_DIR=/etc/servermanager/webproxy-tls
+CONF=/etc/nginx/sites-available/backplane-webproxy
+LINK=/etc/nginx/sites-enabled/backplane-webproxy
+TLS_DIR=/etc/backplane/webproxy-tls
 JS_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/webproxy"
 JS_DIR=/etc/nginx/sm-webproxy
 
@@ -76,7 +76,7 @@ if [[ $TMIN -le $PMAX ]]; then
         [[ -f "$CERT" && -f "$KEY" ]] || { echo "WEBPROXY_TLS_CERT/KEY iz .env ne postoje: $CERT / $KEY"; exit 1; }
         echo "https portovi: sopstveni sertifikat $CERT"
     else
-        # lokalna CA Server Managera (10 god.) + sertifikat servera (825 dana, obnavlja se sam)
+        # lokalna CA Backplane-a (10 god.) + sertifikat servera (825 dana, obnavlja se sam)
         mkdir -p "$TLS_DIR"; chmod 755 "$TLS_DIR"
         if [[ ! -f "$TLS_DIR/ca.key" || ! -f "$TLS_DIR/ca.crt" ]]; then
             openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes \
@@ -210,7 +210,7 @@ NEW=$(mktemp)
 {
 cat << NGINXEOF
 # GENERISANO: scripts/webproxy-nginx.sh (WEBPROXY_V1 + WEBPROXY_TLS_V1 + WEBPROXY_COOKIES_V1) -- ne menjati rucno
-# Web interfejs uredjaja kroz Server Manager. Port vazi samo za IP i token
+# Web interfejs uredjaja kroz Backplane. Port vazi samo za IP i token
 # korisnika koji ga je otvorio (backend /api/webproxy/auth), istice posle
 # neaktivnosti. Portovi ${PMIN}-${HMAX}: http, ${TMIN}-${PMAX}: https (ista sema kao uredjaj).
 # WEBPROXY_KEEPALIVE: bez "Connection: close" ka uredjaju (stariji Allied Telesis

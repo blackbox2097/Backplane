@@ -1,6 +1,6 @@
-# app/services/transfer.py -- INVENTORY_TRANSFER_V1 (0.9.0): prijem inventara iz Server Managera
+# app/services/transfer.py -- INVENTORY_TRANSFER_V1 (0.9.0): prijem inventara iz Backplane-a
 # Delovi se prvo odlazu u transfer_parts, a finish ih upisuje jednom transakcijom: ili sve, ili nista. Upisuje se samo u praznu
-# firmu, sa istim UUID-ovima, a potvrda ide tek kad se otisak svake tabele slaze sa onim koji je poslao Server Manager.
+# firmu, sa istim UUID-ovima, a potvrda ide tek kad se otisak svake tabele slaze sa onim koji je poslao Backplane.
 import json
 import logging
 
@@ -45,7 +45,7 @@ async def part(firm: str, seq: int, data: dict):
     have = {r[0] for r in await fetch("SELECT attname::text FROM pg_attribute WHERE attrelid=$1::text::regclass AND attnum > 0 AND NOT attisdropped", t)}
     if any(r.keys() != rows[0].keys() for r in rows) or {"tenant_id", "rev"} & rows[0].keys():
         raise HTTPException(400, "Neispravan prenos")
-    if not rows[0].keys() <= have:      # Server Manager ima polje koje ova verzija nema
+    if not rows[0].keys() <= have:      # Backplane ima polje koje ova verzija nema
         raise HTTPException(409, OLD)
     await execute("INSERT INTO transfer_parts (tenant_id, seq, tbl, rows) VALUES ($1,$2,$3,$4) ON CONFLICT (tenant_id, seq) DO UPDATE SET tbl=$3, rows=$4", firm, seq, t, json.dumps(rows))
 

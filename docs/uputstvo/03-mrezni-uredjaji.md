@@ -79,7 +79,7 @@ korisnika ne mora imati pristup mreži uređaja (npr. kada je uređaj na udaljen
 samo Backplane-u). Isto važi za web interfejs servera.
 
 - Backplane dodeljuje poseban port (iz opsega 20000–20100), pa adresa u tabu izgleda kao
-  `http://<server-manager>:20017/`.
+  `http://<backplane>:20017/`.
 - Pristup važi samo za korisnika koji ga je otvorio i samo sa njegovog računara (IP adrese).
 - Pristup ističe posle 15 minuta neaktivnosti, a najkasnije posle 8 sati. Tada se prikazuje
   stranica „Web interfejs nije dostupan“; treba ga ponovo otvoriti iz Backplane-a.

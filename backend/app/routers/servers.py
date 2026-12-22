@@ -387,7 +387,7 @@ _HV_WEB_DEFAULT = {"proxmox": 8006, "esxi": 443}
 async def open_server_web(tid: str, sid: str, req: Request, kind: str = "server",
                           user=Depends(get_current_user)):
     """WEBPROXY_SRV_V1: web interfejs servera (kind=server) ili iLO/iDRAC (kind=mgmt)
-    kroz Server Manager. Proxmox/ESXi uvek imaju web; ostali samo ako je podesen."""
+    kroz Backplane. Proxmox/ESXi uvek imaju web; ostali samo ako je podesen."""
     await check_tenant_perm(tid, user, "perm_servers_manage")
     from app.services import webproxy
     from app.config import get_settings

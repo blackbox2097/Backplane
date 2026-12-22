@@ -2,7 +2,7 @@
 #
 # Autentikacija: API Token (preporuceno od strane Proxmox-a umesto lozinke).
 # Token format u Proxmox UI-ju: Datacenter -> Permissions -> API Tokens.
-#   hv_auth_id     = "user@realm!tokenname" (npr. "root@pam!servermanager")
+#   hv_auth_id     = "user@realm!tokenname" (npr. "root@pam!backplane")
 #   hv_secret_enc  = enkriptovan token secret (isti crypto.py mehanizam kao
 #                    ostale lozinke)
 #

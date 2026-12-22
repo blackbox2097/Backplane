@@ -1,5 +1,9 @@
 # Promene — ITventar
 
+## [0.15.3]
+
+- Usklađeno sa Backplane-om; u radu kod klijenta nema promena.
+
 ## [0.15.2]
 
 - Server Manager se sada zove **Backplane**; novo ime je i u dnevniku i spisku pristupa. Ostalo radi isto.

@@ -1,5 +1,5 @@
 # app/services/auth.py -- prijava i dozvole. get_current_user i check_tenant_perm imaju isti potpis kao u
-# Server Manageru, jer ih koristi ruter inventara.
+# Backplane-u, jer ih koristi ruter inventara.
 import asyncio
 import hashlib
 import secrets
@@ -117,7 +117,7 @@ async def new_service_token(name: str) -> str:
 
 
 async def service_user(token: str, request: Request) -> dict | None:
-    """Server Manager radi u ime svog korisnika: ime i pravo izmene javlja u zaglavljima. Samo inventar i /api/service."""
+    """Backplane radi u ime svog korisnika: ime i pravo izmene javlja u zaglavljima. Samo inventar i /api/service."""
     if not request.url.path.startswith(("/api/tenants/", "/api/service/")):
         return None
     if not await fetchrow("UPDATE service_tokens SET last_used_at=NOW() WHERE token_hash=$1 RETURNING name", _h(token)):
@@ -142,7 +142,7 @@ async def require_admin(user: dict = Depends(get_current_user)) -> dict:
 
 
 async def confirm_admin(user: dict, password: str):
-    """Osetljiva radnja: samo administrator, uz ponovo upisanu lozinku. Za Server Manager to proverava on sam (X-Confirmed)."""
+    """Osetljiva radnja: samo administrator, uz ponovo upisanu lozinku. Za Backplane to proverava on sam (X-Confirmed)."""
     if user["role"] == "service":
         if not user["confirmed"]:
             raise HTTPException(403, "Samo administrator moze ovo")

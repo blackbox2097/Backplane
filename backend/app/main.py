@@ -188,7 +188,7 @@ async def health():
     return {"status": "ok", "db": str(await fetchval("SELECT NOW()")), "version": __version__}
 
 
-FRONTEND = Path("/opt/servermanager/frontend/dist")
+FRONTEND = Path("/opt/backplane/frontend/dist")
 if FRONTEND.exists():
     app.mount("/assets", StaticFiles(directory=FRONTEND / "assets"), name="assets")
 

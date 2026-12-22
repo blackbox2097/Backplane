@@ -80,7 +80,7 @@ user's computer does not need access to the device's network (e.g. when the devi
 site reachable only by Backplane). The same applies to the server web interface.
 
 - Backplane assigns a separate port (from the range 20000–20100), so the address in the tab
-  looks like `http://<server-manager>:20017/`.
+  looks like `http://<backplane>:20017/`.
 - Access is valid only for the user who opened it and only from their computer (IP address).
 - Access expires after 15 minutes of inactivity, and at the latest after 8 hours. Then the page “Web
   interface not available” is shown; open it again from Backplane.

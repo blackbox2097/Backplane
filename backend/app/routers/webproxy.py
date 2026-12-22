@@ -61,7 +61,7 @@ async def start(req: Request, t: str | None = None):
 
 
 
-# WEBPROXY_TLS_V1: CA sertifikat Server Managera (javni deo) -- korisnik ga jednom uveze u
+# WEBPROXY_TLS_V1: CA sertifikat Backplane-a (javni deo) -- korisnik ga jednom uveze u
 # browser/Windows i https proxy portovi su bez upozorenja. Treba samo prijava, ne i tajna.
 from app.services.auth import get_current_user   # noqa: E402
 

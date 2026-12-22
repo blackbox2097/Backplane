@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Sklapa samostalno izdanje ITventar-a: zajednicki fajlovi iz Server Managera + itventar/.
+"""Sklapa samostalno izdanje ITventar-a: zajednicki fajlovi iz Backplane-a + itventar/.
 
     python3 itventar/build.py            -> itventar/release/itventar-<verzija>.tgz
-    python3 itventar/build.py --publish D -> isto, pa u D (odakle ga Server Manager salje na ITventar server); bez izmene ne radi nista
+    python3 itventar/build.py --publish D -> isto, pa u D (odakle ga Backplane salje na ITventar server); bez izmene ne radi nista
     python3 itventar/build.py --stage D  -> samo sklopljen izvor u folder D (za razvoj i testove)
 
-Koristi frontend/node_modules Server Managera (isti paketi), pa npm install nije potreban ako je vec uradjen.
+Koristi frontend/node_modules Backplane-a (isti paketi), pa npm install nije potreban ako je vec uradjen.
 """
 import hashlib
 import json
@@ -20,7 +20,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SM = HERE.parent
-SHARED_KEYS = ("common", "ui", "status", "inventory")   # iz locales Server Managera
+SHARED_KEYS = ("common", "ui", "status", "inventory")   # iz locales Backplane-a
 
 
 def merge(a: dict, b: dict) -> dict:
@@ -44,14 +44,14 @@ def stage(out: Path):
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(src, dst, ignore=ign, dirs_exist_ok=True) if src.is_dir() else shutil.copy2(src, dst)
 
-    # sema: ITventar + deo izmedju oznaka iz Server Managera (bez GRANT-ova, uloga je vlasnik baze)
+    # sema: ITventar + deo izmedju oznaka iz Backplane-a (bez GRANT-ova, uloga je vlasnik baze)
     sm = (SM / "backend/schema.sql").read_text()
     m = re.search(r"-- >>> INVENTAR[^\n]*\n(.*?)\n-- <<< INVENTAR", sm, re.S)
     if not m:
         sys.exit("GRESKA: oznake INVENTAR ne postoje u backend/schema.sql")
     inv = re.sub(r"^GRANT [^;]+;\n?", "", m.group(1), flags=re.M)
-    if "servermanager" in inv or "operator_tenants" in inv:
-        sys.exit("GRESKA: deo INVENTAR u schema.sql zavisi od ostatka Server Managera")
+    if "backplane" in inv or "operator_tenants" in inv:
+        sys.exit("GRESKA: deo INVENTAR u schema.sql zavisi od ostatka Backplane-a")
     (out / "backend/schema.sql").write_text((HERE / "backend/schema.sql").read_text() + "\n" + inv + "\n")
 
     # prevodi i pomoc: samo deo za inventar

@@ -1,5 +1,5 @@
 # app/services/inventory_messages.py -- prevodi poruka inventara (srpski sa kvacicama, engleski)
-# Zajednicki za Server Manager i ITventar (itventar/shared.txt). Oblik je isti kao u services/i18n.py.
+# Zajednicki za Backplane i ITventar (itventar/shared.txt). Oblik je isti kao u services/i18n.py.
 EXACT: dict[str, tuple[str | None, str]] = {
     # -- prenos iz firme u firmu (INVENTORY_FIRMS_V1)
     "Uredjaj je prenet u drugu firmu i vise se ne menja": ("Uređaj je prenet u drugu firmu i više se ne menja", "The device was transferred to another company and can no longer be changed"),

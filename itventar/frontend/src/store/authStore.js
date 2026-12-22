@@ -1,4 +1,4 @@
-// Isti oblik kao u Server Manageru (koriste ga services/api.js i stranice inventara): activeTenant = izabrana firma.
+// Isti oblik kao u Backplane-u (koriste ga services/api.js i stranice inventara): activeTenant = izabrana firma.
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import api from '../services/api';
@@ -8,7 +8,7 @@ const EMPTY = { user: null, accessToken: null, refreshToken: null, tenants: [], 
 
 const useAuthStore = create(persist((set, get) => ({
   ...EMPTY,
-  multiFirm: true,      // deljena strana Inventar: firme su tenants, a ne spisak sa /inventory/firms (Server Manager)
+  multiFirm: true,      // deljena strana Inventar: firme su tenants, a ne spisak sa /inventory/firms (Backplane)
 
   // odgovor prijave: pristup, ili { mfa, challenge } kad treba i drugi korak (pages/Login.jsx)
   signIn: (data) => {

@@ -1,6 +1,6 @@
 # app/services/webproxy.py
 # WEBPROXY_V1 (2.12.2026): "browser u browseru" -- web interfejs uredjaja kroz
-# Server Manager. Saobracaj nosi Nginx (portovi webproxy_port_min..max), backend
+# Backplane. Saobracaj nosi Nginx (portovi webproxy_port_min..max), backend
 # samo dodeljuje port i za svaki zahtev odobrava (Nginx auth_request):
 #   - port je vezan za IP korisnika + tajni token (cookie smp_<port>)
 #   - istice posle webproxy_idle_min neaktivnosti i najkasnije posle webproxy_max_hours

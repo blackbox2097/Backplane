@@ -169,7 +169,7 @@ async def delete_network_device(tid: str, did: str, req: Request, user=Depends(g
     return {"ok": True}
 
 
-# WEBPROXY_V1: otvaranje web interfejsa uredjaja kroz Server Manager (Nginx proxy port)
+# WEBPROXY_V1: otvaranje web interfejsa uredjaja kroz Backplane (Nginx proxy port)
 @router.post("/{tid}/network-devices/{did}/web")
 async def open_web(tid: str, did: str, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_network_manage")

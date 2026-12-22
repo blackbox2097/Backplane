@@ -75,7 +75,7 @@ async def overview(user=Depends(require_superadmin)):
         saved = {}
     return {"host": h["host"], "port": h["ssh_port"], "connected": bool(h["host_key"] and h["cert"]), "hostKey": ssh_fingerprint(h["host_key"] or ""),
             "command": f"sudo itventar-ctl authorize '{h['public_key']}'", "minVersion": itv.MIN_VERSION, "hostApi": itv.SELF_API, "backups": saved, "backupProblems": bak.problems(), "available": (itv.package() or (None,))[0],
-            # inventory = sta tenant ima u Server Manageru; kod povezanog je to sakriveni original posle prenosa
+            # inventory = sta tenant ima u Backplane-u; kod povezanog je to sakriveni original posle prenosa
             "tenants": [{**dict(r), "inventory": await _counts(r["id"])} for r in await fetch(
                 """SELECT t.id, t.name, t.color, l.slug, l.hostname, l.main, l.created_at AS "linkedAt" FROM tenants t LEFT JOIN itventar_links l ON l.tenant_id = t.id
                    WHERE t.active OR l.slug IS NOT NULL ORDER BY lower(t.name)""")]}
@@ -137,13 +137,13 @@ async def link(slug: str, body: LinkIn, req: Request, user=Depends(require_super
 
 @router.delete("/links/{tid}/original")
 async def drop_original(tid: str, req: Request, user=Depends(require_superadmin)):
-    """Posle prenosa: trajno brise original iz Server Managera. Inventar u ITventaru se ne dira."""
+    """Posle prenosa: trajno brise original iz Backplane-a. Inventar u ITventaru se ne dira."""
     return await _do("original", req, user, move.drop_original(tid), name=tid)
 
 
 @router.delete("/links/{tid}")
 async def unlink(tid: str, req: Request, user=Depends(require_superadmin)):
-    """Podaci ostaju u ITventaru; tenant se vraca na inventar u Server Manageru (prazan, ili original sa dana prenosa)."""
+    """Podaci ostaju u ITventaru; tenant se vraca na inventar u Backplane-u (prazan, ili original sa dana prenosa)."""
     r = await fetch("DELETE FROM itventar_links WHERE tenant_id=$1 RETURNING slug", tid)
     if r:
         await _log("unlink", req, user, name=r[0]["slug"])
@@ -180,7 +180,7 @@ async def password(slug: str, req: Request, user=Depends(require_superadmin)):
 async def act(slug: str, action: str, req: Request, user=Depends(require_superadmin)):
     if action not in ACTIONS:
         raise HTTPException(404, "Nepoznata radnja")
-    if action == "backup":               # ITVENTAR_BACKUP_V1: kopija dolazi u Server Manager
+    if action == "backup":               # ITVENTAR_BACKUP_V1: kopija dolazi u Backplane
         return await _do(action, req, user, bak.pull(_slug(slug), "manual"), name=slug)
     r = await _do(action, req, user, itv.ctl(action, _slug(slug), timeout=ACTIONS[action]), name=slug)
     return r

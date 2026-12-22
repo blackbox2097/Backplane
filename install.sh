@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Server Manager — Instalacioni skript (Python/FastAPI verzija)
+# Backplane — Instalacioni skript (Python/FastAPI verzija)
 # Ubuntu 24.04 LTS (minimalna instalacija). Novije verzije nisu testirane.
 # Pokretanje: sudo bash install.sh
-# Ponovno pokretanje je bezbedno: postojeci /etc/servermanager/.env (kljucevi, lozinka baze)
+# Ponovno pokretanje je bezbedno: postojeci /etc/backplane/.env (kljucevi, lozinka baze)
 # se ZADRZAVA, firewall pravila se samo dopunjuju.
 # Bez pitanja (npr. automatizovano): SM_EXTRA_PORTS="10000 9090" sudo -E bash install.sh
 # INSTALL_V1 (3.12.2026): Node/PM2, requirements.txt, build frontenda, cuvanje .env, nginx upload/IP
@@ -20,16 +20,16 @@ warn() { echo -e "${YELLOW}[!!] $*${NC}"; }
 die()  { echo -e "${RED}[ERR] $*${NC}" >&2; exit 1; }
 
 # ── Konfiguracija ─────────────────────────────────────────────────────────────
-APP_NAME="servermanager"
-APP_USER="servermanager"
-APP_DIR="/opt/servermanager"
-DATA_DIR="/var/lib/servermanager"
-LOG_DIR="/var/log/servermanager"
-CONFIG_DIR="/etc/servermanager"
+APP_NAME="backplane"
+APP_USER="backplane"
+APP_DIR="/opt/backplane"
+DATA_DIR="/var/lib/backplane"
+LOG_DIR="/var/log/backplane"
+CONFIG_DIR="/etc/backplane"
 VENV_DIR="${APP_DIR}/venv"
 APP_PORT=3000
-DB_NAME="servermanager"
-DB_USER="servermanager"
+DB_NAME="backplane"
+DB_USER="backplane"
 DB_PASS="${SM_DB_PASS:-}"
 
 # ── Provere ──────────────────────────────────────────────────────────────────
@@ -42,6 +42,10 @@ check_prerequisites() {
     [[ $ver -ge 24 ]] || die "Potreban Ubuntu 24.04 (detektovano: $VERSION_ID)"
     [[ $ver -eq 24 ]] || warn "Ubuntu $VERSION_ID nije testiran -- podrzan je 24.04 (python3.12)"
     log "Ubuntu $VERSION_ID"
+    # RENAME_V1: instalacija pod starim imenom (servermanager) se preimenuje, ne instalira se nova pored nje
+    if [[ -d /opt/servermanager && ! -d "$APP_DIR" ]]; then
+        die "Postoji instalacija pod starim imenom (/opt/servermanager). Prvo: sudo bash scripts/rename_to_backplane.sh"
+    fi
     local free_kb; free_kb=$(df / --output=avail | tail -1)
     [[ $free_kb -ge 2097152 ]] || die "Nedovoljno prostora (min 2GB)"
     curl -sf --max-time 5 https://pypi.org > /dev/null || die "Nema internet konekcije"
@@ -168,12 +172,12 @@ setup_app_user() {
     mkdir -p "$DATA_DIR/ssh-keys" "$DATA_DIR/uploads"
     mkdir -p "$APP_DIR/backend/app/"{routers,services,models}
     mkdir -p "$APP_DIR/frontend/dist"
-    mkdir -p "/var/backups/servermanager"
-    chown "$APP_USER:$APP_USER" "/var/backups/servermanager"
-    chmod 750 "/var/backups/servermanager"
+    mkdir -p "/var/backups/backplane"
+    chown "$APP_USER:$APP_USER" "/var/backups/backplane"
+    chmod 750 "/var/backups/backplane"
     chmod 750 "$DATA_DIR/ssh-keys"
     # INSTALL_PERMS_V1: aplikacija (APP_USER) pise logove i podatke -- ranije su ostajali root-ovi
-    # ("EACCES: permission denied, open '/var/log/servermanager/app.log'")
+    # ("EACCES: permission denied, open '/var/log/backplane/app.log'")
     chown -R "$APP_USER:$APP_USER" "$LOG_DIR" "$DATA_DIR"
     chmod 750 "$LOG_DIR"
     log "Direktorijumi kreirani"
@@ -262,7 +266,7 @@ MODULE_SCRIPT_EXEC=true
 MODULE_WINRM=true
 MODULE_LDAP=false
 
-BACKUP_DIR=/var/backups/servermanager
+BACKUP_DIR=/var/backups/backplane
 PM2_USER=${APP_USER}
 ENVEOF
     chmod 640 "${CONFIG_DIR}/.env"
@@ -275,7 +279,7 @@ write_pm2() {
     cat > "${APP_DIR}/ecosystem.config.js" << ECOEOF
 module.exports = {
   apps: [{
-    name:        'servermanager',
+    name:        'backplane',
     script:      '${VENV_DIR}/bin/uvicorn',
     args:        'app.main:app --host 127.0.0.1 --port ${APP_PORT} --workers 1',
     cwd:         '${APP_DIR}/backend',
@@ -321,7 +325,7 @@ server {
     gzip on;
     gzip_types text/plain text/css application/json application/javascript;
 
-    root /opt/servermanager/frontend/dist;
+    root /opt/backplane/frontend/dist;
     index index.html;
 
     location / {
@@ -336,7 +340,7 @@ server {
 
     # RESTORE_V2: stanje vracanja baze -- cita ga frontend dok je backend ugasen (restore_db.sh)
     location = /restore-status.json {
-        alias /var/lib/servermanager/status/restore.json;
+        alias /var/lib/backplane/status/restore.json;
         default_type application/json;
         add_header Cache-Control "no-store" always;
     }
@@ -373,7 +377,7 @@ NGINXEOF
     systemctl restart nginx
     log "Nginx konfigurisan"
 
-    # WEBPROXY_V1: web interfejs uredjaja kroz Server Manager (portovi 20000-20100)
+    # WEBPROXY_V1: web interfejs uredjaja kroz Backplane (portovi 20000-20100)
     local SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
     if [[ -f "${SCRIPT_DIR}/scripts/webproxy-nginx.sh" ]]; then
         bash "${SCRIPT_DIR}/scripts/webproxy-nginx.sh" "${CONFIG_DIR}/.env" "${APP_PORT}" \
@@ -485,17 +489,17 @@ deploy_if_present() {
         # Usko ograniceno sudo pravilo — app korisnik sme da pokrene SAMO ova dva
         # konkretna skripta kao root, nista drugo. Neophodno da bi dugmici za
         # backup/restore u UI-ju mogli da funkcionisu.
-        cat > /tmp/servermanager-backup-sudoers << SUDOEOF
+        cat > /tmp/backplane-backup-sudoers << SUDOEOF
 ${APP_USER} ALL=(root) NOPASSWD: ${APP_DIR}/scripts/backup_db.sh, ${APP_DIR}/scripts/restore_db.sh
 SUDOEOF
-        if visudo -c -f /tmp/servermanager-backup-sudoers &>/dev/null; then
-            cp /tmp/servermanager-backup-sudoers /etc/sudoers.d/servermanager-backup
-            chmod 440 /etc/sudoers.d/servermanager-backup
+        if visudo -c -f /tmp/backplane-backup-sudoers &>/dev/null; then
+            cp /tmp/backplane-backup-sudoers /etc/sudoers.d/backplane-backup
+            chmod 440 /etc/sudoers.d/backplane-backup
             log "Sudo pravilo za backup/restore instalirano"
         else
             warn "Sudo pravilo nije validno — backup/restore dugmici u UI-ju nece raditi. Proveri rucno."
         fi
-        rm -f /tmp/servermanager-backup-sudoers
+        rm -f /tmp/backplane-backup-sudoers
     fi
 
     chown -R "$APP_USER:$APP_USER" "${APP_DIR}"
@@ -503,7 +507,7 @@ SUDOEOF
     chown root:"$APP_USER" "${CONFIG_DIR}/.env"
 
     info "Pokrecem aplikaciju..."
-    pm2_app delete servermanager 2>/dev/null || true
+    pm2_app delete backplane 2>/dev/null || true
     sleep 1
     fuser -k ${APP_PORT}/tcp 2>/dev/null || true
     sleep 1
@@ -537,7 +541,7 @@ SUDOEOF
         log "Aplikacija pokrenuta i radi"
     else
         tail -n 30 "${LOG_DIR}/error.log" 2>/dev/null || true
-        die "Aplikacija ne odgovara na /health -- proveri: cd ${APP_DIR} && sudo -u ${APP_USER} -H pm2 logs servermanager"
+        die "Aplikacija ne odgovara na /health -- proveri: cd ${APP_DIR} && sudo -u ${APP_USER} -H pm2 logs backplane"
     fi
 }
 

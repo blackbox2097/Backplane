@@ -1,4 +1,4 @@
-# app/routers/service.py -- ono sto Server Manager radi pre povezivanja (inventar posle ide kroz routers/inventory.py)
+# app/routers/service.py -- ono sto Backplane radi pre povezivanja (inventar posle ide kroz routers/inventory.py)
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 

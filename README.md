@@ -70,16 +70,16 @@ Potrebno:
 - internet tokom instalacije (apt, PyPI, NodeSource, npm)
 
 ```bash
-git clone https://github.com/blackbox2097/server-manager.git
-cd server-manager
+git clone https://github.com/blackbox2097/backplane.git
+cd backplane
 sudo bash install.sh
 ```
 
 `install.sh` instalira i podešava:
 - sistemske pakete, Node.js i PM2
 - PostgreSQL bazu i šemu (`backend/schema.sql`)
-- Python okruženje (`/opt/servermanager/venv`)
-- `.env` sa generisanim ključevima (`/etc/servermanager/.env`)
+- Python okruženje (`/opt/backplane/venv`)
+- `.env` sa generisanim ključevima (`/etc/backplane/.env`)
 - Nginx (aplikacija na portu 80 i portovi web proxy-ja)
 - UFW firewall, logrotate
 - build frontenda, PM2 sa automatskim pokretanjem posle restarta sistema
@@ -108,10 +108,13 @@ aplikaciji).
 ## Nadogradnja
 
 ```bash
-cd server-manager
+cd backplane
 git pull
 sudo bash install.sh
 ```
+
+Instalacija iz vremena kad se aplikacija zvala Server Manager (postoji `/opt/servermanager`) se posle `git pull` prvo
+preimenuje: `sudo bash scripts/rename_to_backplane.sh`.
 
 Ponovno pokretanje `install.sh` je bezbedno:
 - postojeći `.env` (ključevi, lozinka baze) se zadržava

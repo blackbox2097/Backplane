@@ -1,4 +1,4 @@
-# app/services/audit.py -- dnevnik. Isti potpis kao u Server Manageru (koristi ga ruter inventara).
+# app/services/audit.py -- dnevnik. Isti potpis kao u Backplane-u (koristi ga ruter inventara).
 import logging
 from app.database import execute
 

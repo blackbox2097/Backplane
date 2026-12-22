@@ -1,7 +1,7 @@
 # app/cli.py -- poslovi sa komandne linije (koristi ih install.sh i itventar-password)
 #   python -m app.cli init --firm "Naziv"   prva firma i administrator (samo ako nema korisnika)
 #   python -m app.cli password <korisnik>   nova nasumicna lozinka; ponistava i drugi korak prijave (izgubljen telefon)
-#   python -m app.cli token <ime>           pristup za Server Manager (ponistava prethodni)
+#   python -m app.cli token <ime>           pristup za Backplane (ponistava prethodni)
 import argparse
 import asyncio
 import secrets

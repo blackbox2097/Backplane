@@ -1,9 +1,9 @@
 # app/services/itventar.py -- ITVENTAR_HOST_V1 (17.12.2026): ITventar server i tenanti ciji inventar vodi ITventar
 #
-# Dva kanala ka ITventar serveru, oba od Server Managera ka njemu:
+# Dva kanala ka ITventar serveru, oba od Backplane-a ka njemu:
 #   SSH   -- upravljanje klijentima; nalog itventar-sm sme da pokrene samo itventar-ctl (itventar/docker/itventar-ctl, REMOTE)
 #   HTTPS -- inventar povezanog tenanta. Kopije podataka nema: ItventarForward prosledjuje /api/tenants/<id>/inventory/*
-#            istom ruteru u ITventaru, sa imenom korisnika i pravom izmene. Dozvole i dalje proverava Server Manager.
+#            istom ruteru u ITventaru, sa imenom korisnika i pravom izmene. Dozvole i dalje proverava Backplane.
 # Kljuc SSH servera pamti se pri prvom povezivanju, a HTTPS sertifikat stize kroz SSH i veruje se samo njemu.
 import asyncio
 import base64
@@ -37,12 +37,12 @@ from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 USER = "itventar-sm"
-MIN_VERSION = "0.6.0"          # najstariji ITventar ciji inventar ova verzija Server Managera ume da prikaze
+MIN_VERSION = "0.6.0"          # najstariji ITventar ciji inventar ova verzija Backplane-a ume da prikaze
 PERM = "perm_inventory_manage"
 MAX_BODY = 26 * 1024 * 1024
 BACKUP_API = 2                 # najstarija koja ume backup i vracanje odavde
 SELF_API = 3                   # od ove verzije skripta stize uz paket, pa rucna instalacija vise nije potrebna
-PACKAGES = Path(__file__).resolve().parents[3] / "itventar"   # /opt/servermanager/itventar; puni ga itventar/build.py --publish
+PACKAGES = Path(__file__).resolve().parents[3] / "itventar"   # /opt/backplane/itventar; puni ga itventar/build.py --publish
 
 
 MANUAL = "Na ITventar serveru jednom instaliraj {v} rucno (docker/install.sh); posle toga verzije stizu odavde"
@@ -57,7 +57,7 @@ def ver(v: str) -> tuple:
 
 
 def package() -> tuple[str, Path] | None:
-    """ITVENTAR_PUSH_V1: najnoviji paket ITventara napravljen uz ovaj Server Manager."""
+    """ITVENTAR_PUSH_V1: najnoviji paket ITventara napravljen uz ovaj Backplane."""
     have = [(p.stem[9:], p) for p in PACKAGES.glob("itventar-*.tgz") if re.fullmatch(r"itventar-\d+\.\d+\.\d+", p.stem)]
     return max(have, key=lambda x: ver(x[0])) if have else None
 
@@ -269,7 +269,7 @@ class ItventarForward:
     """ASGI sloj ispred aplikacije: inventar povezanog tenanta ide u ITventar, sve ostalo prolazi nedirnuto."""
     # /firms/<id> = firma klijenta (INVENTORY_FIRMS_V1); bez toga firma koja se prva otvara
     PATH = re.compile(r"/api/tenants/([0-9a-fA-F-]{36})(?:/firms/([0-9a-fA-F-]{36}))?/inventory(/.*)?")
-    # ITventar je dostupan sa interneta: sve osim podataka i PDF-a se odbija, da HTML ne bi dospeo u sesiju Server Managera
+    # ITventar je dostupan sa interneta: sve osim podataka i PDF-a se odbija, da HTML ne bi dospeo u sesiju Backplane-a
     TYPES = {"application/json", "application/pdf"}
     KEEP = ("content-type", "content-disposition", "cache-control", "x-content-type-options")
 
@@ -291,7 +291,7 @@ class ItventarForward:
             res = await self.forward(req, m[1], (m[2] or "").lower(), m[3] or "", row)
         except HTTPException as e:
             res = JSONResponse({"detail": translate(e.detail, lang_of(req))}, e.status_code)
-        except ItvError as e:         # ne 502/503: to frontend cita kao pad samog Server Managera
+        except ItvError as e:         # ne 502/503: to frontend cita kao pad samog Backplane-a
             res = JSONResponse({"detail": translate(str(e), lang_of(req))}, 424)
         await res(scope, receive, send)
 
@@ -334,7 +334,7 @@ class ItventarForward:
             if len(body) > MAX_BODY:
                 raise HTTPException(413, "Fajl je prevelik (najvise 5 MB)")
         confirmed = False
-        if rest == "/licenses/keys":     # INVENTORY_EXCEL_V2: lozinku proverava Server Manager i ne salje je dalje
+        if rest == "/licenses/keys":     # INVENTORY_EXCEL_V2: lozinku proverava Backplane i ne salje je dalje
             try:
                 data = json.loads(bytes(body))
                 password = data.pop("password", "")

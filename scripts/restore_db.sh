@@ -6,7 +6,7 @@
 # BACKUP_KEY_V1:      *.smbak = tar (manifest.json + key.json + db.dump)
 # RESTORE_DETACH_V1:  skripta se odvaja od aplikacije (pm2 stop bi je inace ubio zajedno sa aplikacijom)
 # RESTORE_V2 (3.12.2026):
-#   - stanje za ekran napretka u /var/lib/servermanager/status/restore.json (nginx: /restore-status.json)
+#   - stanje za ekran napretka u /var/lib/backplane/status/restore.json (nginx: /restore-status.json)
 #   - sigurnosna kopija trenutne baze pre brisanja; ako restore ne uspe -> automatski vraca nju
 #   - baza se PRVO potpuno isprazni (pg_restore --clean ne brise objekte kojih nema u backup-u,
 #     npr. novije tabele sa stranim kljucevima -> "cannot drop ... other objects depend on it")
@@ -27,20 +27,20 @@ fi
 BACKUP_FILE="${1:?Nedostaje putanja backup fajla}"
 APP_USER="${2:?Nedostaje aplikacioni korisnik}"
 KEY_FILE="${3:-}"
-APP_DIR="/opt/servermanager"
-ENV_FILE="/etc/servermanager/.env"
+APP_DIR="/opt/backplane"
+ENV_FILE="/etc/backplane/.env"
 SCHEMA_SQL="${APP_DIR}/backend/schema.sql"
-LOG="/var/log/servermanager/restore.log"
-STATUS_DIR="/var/lib/servermanager/status"
+LOG="/var/log/backplane/restore.log"
+STATUS_DIR="/var/lib/backplane/status"
 STATUS="${STATUS_DIR}/restore.json"
 TS=$(date +%Y%m%d_%H%M%S)
-SAFETY="/var/backups/servermanager/servermanager_pre_restore_${TS}.dump"
+SAFETY="/var/backups/backplane/backplane_pre_restore_${TS}.dump"
 STEPS=8
 STARTED=$(date -Is)
 DROPPED=0
 
-DB_NAME=$(grep -E '^DB_NAME=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-); DB_NAME=${DB_NAME:-servermanager}
-DB_USER=$(grep -E '^DB_USER=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-); DB_USER=${DB_USER:-servermanager}
+DB_NAME=$(grep -E '^DB_NAME=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-); DB_NAME=${DB_NAME:-backplane}
+DB_USER=$(grep -E '^DB_USER=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-); DB_USER=${DB_USER:-backplane}
 APP_PORT=$(grep -E '^APP_PORT=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-); APP_PORT=${APP_PORT:-3000}
 
 log() { echo "$(date -Is) $*" >> "$LOG"; }
@@ -93,7 +93,7 @@ fail() {
 DROP SCHEMA public CASCADE; CREATE SCHEMA public;
 GRANT USAGE ON SCHEMA public TO ${DB_USER};
 SQL
-        sudo -u postgres pg_restore --no-owner -d "$DB_NAME" < "$SAFETY" >> "$LOG" 2>&1 || true
+        sudo -u postgres pg_restore --no-owner --no-privileges -d "$DB_NAME" < "$SAFETY" >> "$LOG" 2>&1 || true
         sudo -u postgres psql -d "$DB_NAME" -q < "$SCHEMA_SQL" >> "$LOG" 2>&1 || true
     fi
     if [[ -n "${ENV_BAK:-}" && -f "${ENV_BAK:-}" ]]; then
@@ -132,7 +132,7 @@ sleep 3
 status running 1 5 "Zaustavljam aplikaciju"
 log "Zaustavljam aplikaciju..."
 cd "$APP_DIR"
-sudo -u "$APP_USER" -H pm2 stop servermanager >> "$LOG" 2>&1 || true
+sudo -u "$APP_USER" -H pm2 stop backplane >> "$LOG" 2>&1 || true
 sleep 1
 
 status running 2 10 "Pripremam backup fajl"
@@ -169,6 +169,8 @@ CREATE SCHEMA public;
 GRANT USAGE ON SCHEMA public TO ${DB_USER};
 SQL
 
+# --no-privileges: backup iz vremena pre preimenovanja ima dozvole za ulogu servermanager, koje vise nema;
+# prava uloge aplikacije ionako daje schema.sql odmah posle (RENAME_V1)
 log "Vracam bazu iz backup-a ($TOTAL stavki)..."
 status running 6 35 "Vraćam podatke" "0 / $TOTAL"
 DONE=0; LAST=0; ERRORS=0
@@ -188,7 +190,7 @@ while IFS= read -r line; do
                 status running 6 "$PCT" "Vraćam podatke" "$DONE / $TOTAL -- ${WHAT:0:80}"
             fi ;;
     esac
-done < <(sudo -u postgres pg_restore --no-owner --verbose -d "$DB_NAME" "$TMP_RESTORE" 2>&1)
+done < <(sudo -u postgres pg_restore --no-owner --no-privileges --verbose -d "$DB_NAME" "$TMP_RESTORE" 2>&1)
 rm -f "$TMP_RESTORE"
 log "pg_restore zavrsen ($DONE stavki, gresaka: $ERRORS)"
 (( ERRORS == 0 )) || fail "pg_restore je prijavio grešaka: $ERRORS (detalji u restore.log)"

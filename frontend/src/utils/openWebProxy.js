@@ -1,5 +1,5 @@
 // src/utils/openWebProxy.js -- WEBPROXY_V1
-// Web interfejs uredjaja/servera kroz Server Manager (Nginx proxy port).
+// Web interfejs uredjaja/servera kroz Backplane (Nginx proxy port).
 // Tab se otvara ODMAH, u istom kliku (inace ga browser blokira kao popup),
 // a adresa se upisuje kad backend dodeli port. Baca Error sa porukom za prikaz.
 import api from '../services/api';

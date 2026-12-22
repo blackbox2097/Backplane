@@ -2,7 +2,7 @@
 #
 # Dok prenos traje, transakcija drzi bravu inventara tog tenanta, pa niko ne moze da upise izmenu koja ne bi bila preneta.
 # ITventar sve upisuje jednom transakcijom i potvrdjuje samo ako mu se otisak svake tabele slaze sa nasim.
-# Original ostaje u Server Manageru, sakriven iza veze i zakljucan za izmene (okidac inv_linked u schema.sql).
+# Original ostaje u Backplane-u, sakriven iza veze i zakljucan za izmene (okidac inv_linked u schema.sql).
 import json
 
 import httpx

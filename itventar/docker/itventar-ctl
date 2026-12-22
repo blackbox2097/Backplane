@@ -47,11 +47,11 @@ NET = ipaddress.ip_network("10.213.0.0/16")  # po firmi /28
 SLUG = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?")
 RESERVED = {"www", "mail", "api", "ns1", "ns2"}
 SM_USER, SM_HOME = "itventar-sm", Path("/var/lib/itventar-sm")
-SM_PORT = 443                               # HTTPS samo za Server Manager, sopstveni sertifikat
+SM_PORT = 443                               # HTTPS samo za Backplane, sopstveni sertifikat
 REMOTE = {"list", "new", "stop", "start", "password", "backup", "upgrade", "archive", "token", "install", "export", "restore", "delete"}   # bez purge, setup; restore samo sa ulaza
 # Povecava se kad izdanje menja bilo sta u docker/ (skriptu, compose.yml, Dockerfile, proxy); samo tada se i to instalira.
-# 2 (0.9.1) = export i restore sa ulaza: backup i vracanje iz Server Managera.
-# 3 (0.10.0) = brisanje klijenta; od nje i skripta stize preko Server Managera: install tada pokrece docker/install.sh paketa.
+# 2 (0.9.1) = export i restore sa ulaza: backup i vracanje iz Backplane-a.
+# 3 (0.10.0) = brisanje klijenta; od nje i skripta stize preko Backplane-a: install tada pokrece docker/install.sh paketa.
 # 4 (0.11.0) = bez backup-a u samoj aplikaciji (compose.yml, Dockerfile); export vise ne ostavlja svoj fajl medju nocnima.
 HOST_API = 4
 MAX_PACKAGE = 60 * 1024 * 1024
@@ -251,7 +251,7 @@ def proxy_up():
     (BASE / "proxy").mkdir(exist_ok=True)
     write(BASE / "proxy/nginx.conf", text, 0o644)
     crt, key = BASE / "proxy/sm.crt", BASE / "proxy/sm.key"
-    if not (crt.exists() and key.exists()):    # 20 godina: Server Manager veruje bas ovom sertifikatu, ne izdavaocu
+    if not (crt.exists() and key.exists()):    # 20 godina: Backplane veruje bas ovom sertifikatu, ne izdavaocu
         run("openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "7300",
             "-subj", "/CN=itventar-server", "-keyout", key, "-out", crt)
         os.chmod(key, 0o600)
@@ -368,7 +368,7 @@ def password(a):
 
 
 def token(a):
-    """Pristup inventaru za Server Manager; novi ponistava prethodni."""
+    """Pristup inventaru za Backplane; novi ponistava prethodni."""
     f = Firm(a.slug).must()
     return {"slug": f.slug, "host": f.url(), "token": run("docker", "exec", f.app, "python", "-m", "app.cli", "token", "server-manager").stdout.strip()}
 
@@ -480,7 +480,7 @@ def archived(name: str) -> Path | None:
 
 
 def delete(a):
-    """Sve o klijentu na ovom serveru, ili jednu arhivu. Server Manager pre toga povuce backup."""
+    """Sve o klijentu na ovom serveru, ili jednu arhivu. Backplane pre toga povuce backup."""
     if a.confirm != a.slug.split("_")[0]:
         raise Fail(f"za trajno brisanje dodaj: --confirm {a.slug.split('_')[0]}")
     old = archived(a.slug)
@@ -497,7 +497,7 @@ def delete(a):
 
 
 def export(a):
-    """Nov backup za Server Manager, na stdout (main, van brave). Fajl je otvoren pre brisanja foldera, pa ovde ne ostaje:
+    """Nov backup za Backplane, na stdout (main, van brave). Fajl je otvoren pre brisanja foldera, pa ovde ne ostaje:
     medju nocnima bi zauzeo mesto starijem danu."""
     old = archived(a.slug)
     if old:

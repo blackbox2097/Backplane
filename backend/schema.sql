@@ -1,7 +1,7 @@
 -- backend/schema.sql -- SCHEMA_FILE_V1 (3.12.2026)
--- Kompletna sema baze Server Managera. IDEMPOTENTNA: pokrece se pri instalaciji (install.sh)
+-- Kompletna sema baze Backplane-a. IDEMPOTENTNA: pokrece se pri instalaciji (install.sh)
 -- i posle svakog restore-a (scripts/restore_db.sh), pa i backup starije verzije dobije
--- trenutnu semu. Pokretanje: sudo -u postgres psql -d servermanager -v ON_ERROR_STOP=1 < schema.sql
+-- trenutnu semu. Pokretanje: sudo -u postgres psql -d backplane -v ON_ERROR_STOP=1 < schema.sql
 -- Nova tabela/kolona/migracija ide OVDE (IF NOT EXISTS / DO-blok), nikad samo rucno u bazu.
 
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
@@ -380,7 +380,7 @@ CREATE TABLE IF NOT EXISTS automation_events (
     results       JSONB       NOT NULL DEFAULT '[]'    -- [{ruleId, ruleName, result, reason, executionId, execStatus}]
 );
 CREATE INDEX IF NOT EXISTS idx_automation_events_tenant ON automation_events (tenant_id, occurred_at DESC);
-GRANT SELECT, INSERT, UPDATE, DELETE ON automation_groups, automation_events TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON automation_groups, automation_events TO backplane;
 -- AUTO_EVENTS_V2 (10.12.2026): cekanja automatizacije ("traje duze od N min", cekanje na zauzet
 -- server). Posao je u deljenom APScheduler-u (schedules.run_at), ovde je da prezivi restart.
 CREATE TABLE IF NOT EXISTS automation_pending (
@@ -400,7 +400,7 @@ CREATE TABLE IF NOT EXISTS automation_pending (
     created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT automation_pending_one UNIQUE (rule_id, resource_key)
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON automation_pending TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON automation_pending TO backplane;
 
 -- AUTO_STEPS_V1 (11.12.2026): koraci pravila -- pauza "Sacekaj N min" (kind='step', progress =
 -- sledeci korak + dosadasnji ishodi + koraci), ogranicenje okidanja na sat, skripta sa listom ciljeva
@@ -412,7 +412,7 @@ CREATE TABLE IF NOT EXISTS automation_fires (
     fired_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_automation_fires ON automation_fires (rule_id, fired_at);
-GRANT SELECT, INSERT, UPDATE, DELETE ON automation_fires TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON automation_fires TO backplane;
 UPDATE automation_rules SET actions = (
     SELECT jsonb_agg(CASE WHEN a ? 'runOn'
                           THEN (a - 'runOn') || jsonb_build_object('targets',
@@ -686,11 +686,11 @@ BEGIN
     END IF;
 END $$;
 
-GRANT USAGE ON SCHEMA public TO servermanager;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO servermanager;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO servermanager;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO servermanager;
-ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO servermanager;
+GRANT USAGE ON SCHEMA public TO backplane;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO backplane;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO backplane;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO backplane;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO backplane;
 
 INSERT INTO schema_versions (version, description)
 VALUES (1, 'Inicijalna sema')
@@ -954,8 +954,8 @@ ALTER TABLE nas_devices ADD CONSTRAINT nas_devices_source_check CHECK (source IN
 ALTER TABLE nas_devices DROP CONSTRAINT IF EXISTS nas_devices_snmp_version_check;
 ALTER TABLE nas_devices ADD CONSTRAINT nas_devices_snmp_version_check CHECK (snmp_version IN ('v2c', 'v3'));
 GRANT SELECT, INSERT, UPDATE, DELETE ON nas_devices, nas_metrics, nas_pool_metrics,
-    nas_metrics_rollup, nas_pool_metrics_rollup TO servermanager;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO servermanager;
+    nas_metrics_rollup, nas_pool_metrics_rollup TO backplane;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO backplane;
 
 -- ── Infrastruktura: lokacije (sobe), rackovi, uredjaji u racku (13.11.2026) ──
 -- Fizicka dokumentacija -- nista ovde ne menja mrezu. Sve je po tenantu.
@@ -1043,7 +1043,7 @@ CREATE TRIGGER trg_infra_devices_clear_position
     BEFORE UPDATE OF rack_id ON infra_devices
     FOR EACH ROW EXECUTE FUNCTION infra_devices_clear_position();
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON infra_rooms, infra_racks, infra_devices TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON infra_rooms, infra_racks, infra_devices TO backplane;
 
 -- ── Infrastruktura: podaci o portovima i kablovi (pecovanje) (13.11.2026) ──
 -- Portovi se NE prepisuju u bazu -- spisak portova uvek dolazi iz modela.
@@ -1104,7 +1104,7 @@ CREATE TRIGGER trg_infra_cable_ends_cleanup
     AFTER DELETE ON infra_cable_ends
     FOR EACH ROW EXECUTE FUNCTION infra_cable_ends_cleanup();
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON infra_port_info, infra_cables, infra_cable_ends TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON infra_port_info, infra_cables, infra_cable_ends TO backplane;
 
 -- RACK_NIC_V1 (20.11.2026): mrezni portovi servera u racku (samo Zoom prikaz).
 -- server_nics: fizicki NIC-ovi iz monitoringa (poslednje vidjeno stanje).
@@ -1126,7 +1126,7 @@ CREATE TABLE IF NOT EXISTS infra_device_nics (
     PRIMARY KEY (device_id, name),
     CONSTRAINT infra_device_nics_type_check CHECK (type IN ('rj45', 'sfp', 'sfp+', 'sfp28', 'qsfp+'))
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON server_nics, infra_device_nics TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON server_nics, infra_device_nics TO backplane;
 
 -- ── Infrastruktura: lokacija (objekat) -> prostorija -> rack (13.11.2026) ──
 -- infra_rooms su do sada bile "lokacije"; sada su PROSTORIJE unutar lokacije.
@@ -1167,7 +1167,7 @@ DO $$ BEGIN
     END IF;
 END $$;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON infra_sites TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON infra_sites TO backplane;
 
 -- ── RACK_ATTACH_V1: logicka veza stavki u racku (20.11.2026) ──
 -- npr. ekstenzija (JBOD) -> NAS/server. Nije kabl: ne ulazi u pecovanje ni trace.
@@ -1180,7 +1180,7 @@ DO $$ BEGIN
 END $$;
 CREATE INDEX IF NOT EXISTS idx_infra_devices_attached ON infra_devices (attached_to_id) WHERE attached_to_id IS NOT NULL;
 
--- ── WEBPROXY_V1: web interfejs uredjaja kroz Server Manager (2.12.2026) ──
+-- ── WEBPROXY_V1: web interfejs uredjaja kroz Backplane (2.12.2026) ──
 -- port iz opsega (Nginx) vezan za korisnika, IP i token; istice posle neaktivnosti
 CREATE TABLE IF NOT EXISTS web_proxy_sessions (
     port            INTEGER     PRIMARY KEY,
@@ -1198,7 +1198,7 @@ CREATE TABLE IF NOT EXISTS web_proxy_sessions (
     last_seen_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS idx_web_proxy_sessions_resource ON web_proxy_sessions (resource_id);
-GRANT SELECT, INSERT, UPDATE, DELETE ON web_proxy_sessions TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON web_proxy_sessions TO backplane;
 
 -- web interfejs mreznog uredjaja: NULL = automatski (HTTPS 443 pa HTTP 80)
 ALTER TABLE network_devices ADD COLUMN IF NOT EXISTS web_scheme TEXT;
@@ -1244,7 +1244,7 @@ CREATE TABLE IF NOT EXISTS backup_settings (
     updated_at  TIMESTAMPTZ,
     updated_by  UUID        REFERENCES users(id) ON DELETE SET NULL
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON backup_settings TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON backup_settings TO backplane;
 CREATE TABLE IF NOT EXISTS patch_runs (
     id                 UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
     tenant_id          UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
@@ -1282,7 +1282,7 @@ CREATE INDEX IF NOT EXISTS idx_patch_runs_server ON patch_runs (server_id, creat
 CREATE INDEX IF NOT EXISTS idx_patch_runs_tenant ON patch_runs (tenant_id, created_at DESC);
 -- najvise jedna provera ili primena u toku po serveru
 CREATE UNIQUE INDEX IF NOT EXISTS patch_runs_one_active ON patch_runs (server_id) WHERE status IN ('checking', 'running');
-GRANT SELECT, INSERT, UPDATE, DELETE ON patch_runs TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON patch_runs TO backplane;
 -- AUTO_EVENTS_V5 (16.12.2026): sta je vec javljeno dogadjajima "Ima novih azuriranja" i "Potreban
 -- restart servera" (services/patch_events.py) -- da se jave jednom, ne pri svakoj proveri
 CREATE TABLE IF NOT EXISTS patch_notices (
@@ -1290,7 +1290,7 @@ CREATE TABLE IF NOT EXISTS patch_notices (
     updates    JSONB,                   -- poznata azuriranja iz poslednje provere
     reboot_at  TIMESTAMPTZ              -- kad je javljeno da treba restart (NULL = ne treba)
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON patch_notices TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON patch_notices TO backplane;
 -- SYSINFO_V1 (16.12.2026): hardver i sistem servera (services/sysinfo.py) -- otvoreni red u listi servera
 CREATE TABLE IF NOT EXISTS server_sysinfo (
     server_id     UUID        PRIMARY KEY REFERENCES servers(id) ON DELETE CASCADE,
@@ -1298,7 +1298,7 @@ CREATE TABLE IF NOT EXISTS server_sysinfo (
     collected_at  TIMESTAMPTZ,            -- poslednje uspesno citanje
     error         TEXT                    -- razlog ako poslednje citanje nije uspelo
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON server_sysinfo TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON server_sysinfo TO backplane;
 -- SYSINFO_RAID_V1 (16.12.2026): problemi pool-a/RAID-a koji su vec javljeni mejlom + prekidac po tenantu
 ALTER TABLE server_sysinfo ADD COLUMN IF NOT EXISTS alarm_keys JSONB;
 ALTER TABLE tenants ADD COLUMN IF NOT EXISTS alert_server_pool BOOLEAN NOT NULL DEFAULT true;
@@ -1385,7 +1385,7 @@ CREATE TABLE IF NOT EXISTS schedules (
 CREATE INDEX IF NOT EXISTS idx_schedules_tenant ON schedules (tenant_id, category);
 DROP TRIGGER IF EXISTS trg_updated_at ON schedules;
 CREATE TRIGGER trg_updated_at BEFORE UPDATE ON schedules FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-GRANT SELECT, INSERT, UPDATE, DELETE ON schedules TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON schedules TO backplane;
 
 CREATE TABLE IF NOT EXISTS schedule_runs (
     id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -1408,7 +1408,7 @@ CREATE TABLE IF NOT EXISTS schedule_runs (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS schedule_runs_once ON schedule_runs (schedule_id, occurrence);
 CREATE INDEX IF NOT EXISTS idx_schedule_runs_tenant ON schedule_runs (tenant_id, occurrence DESC);
-GRANT SELECT, INSERT, UPDATE, DELETE ON schedule_runs TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON schedule_runs TO backplane;
 
 ALTER TABLE patch_runs ADD COLUMN IF NOT EXISTS schedule_run_id UUID;
 
@@ -1625,7 +1625,7 @@ CREATE TABLE IF NOT EXISTS inv_assignments (
 CREATE INDEX IF NOT EXISTS idx_inv_assignments_device ON inv_assignments (device_id);
 CREATE UNIQUE INDEX IF NOT EXISTS inv_assignments_one_open ON inv_assignments (device_id) WHERE open;
 
-GRANT SELECT, INSERT, UPDATE, DELETE ON inv_refs, inv_devices, inv_assignments TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_refs, inv_devices, inv_assignments TO backplane;
 
 -- ── INVENTORY_DOCS_V1 (16.12.2026): revers i razduzenje ──
 -- Podaci firme za zaglavlje dokumenata, po tenantu. logo = PNG/JPEG (sredjen u aplikaciji).
@@ -1659,7 +1659,7 @@ CREATE TABLE IF NOT EXISTS inv_documents (
 );
 ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS issue_doc_id  UUID REFERENCES inv_documents(id) ON DELETE SET NULL;
 ALTER TABLE inv_assignments ADD COLUMN IF NOT EXISTS return_doc_id UUID REFERENCES inv_documents(id) ON DELETE SET NULL;
-GRANT SELECT, INSERT, UPDATE, DELETE ON inv_company, inv_documents TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_company, inv_documents TO backplane;
 
 -- ── INVENTORY_PARTS_V1 (17.12.2026): rezervni delovi po kolicini ──
 -- quantity = zbir delta iz inv_part_moves (menja je samo services/inventory_parts.py). min_qty NULL = bez upozorenja.
@@ -1696,7 +1696,7 @@ CREATE TABLE IF NOT EXISTS inv_part_moves (
 );
 CREATE INDEX IF NOT EXISTS idx_inv_part_moves_part ON inv_part_moves (part_id);
 CREATE INDEX IF NOT EXISTS idx_inv_part_moves_device ON inv_part_moves (device_id) WHERE device_id IS NOT NULL;
-GRANT SELECT, INSERT, UPDATE, DELETE ON inv_parts, inv_part_moves TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_parts, inv_part_moves TO backplane;
 
 -- ── INVENTORY_LICENSES_V1 (17.12.2026): licence za softver (samo evidencija) ──
 -- key_enc = sifrovan kljuc (services/crypto.py). seats NULL = broj mesta nije unet, expires_on NULL = bez isteka.
@@ -1734,7 +1734,7 @@ CREATE TABLE IF NOT EXISTS inv_license_assignments (
 );
 CREATE INDEX IF NOT EXISTS idx_inv_license_assignments_license ON inv_license_assignments (license_id);
 CREATE INDEX IF NOT EXISTS idx_inv_license_assignments_device ON inv_license_assignments (device_id) WHERE device_id IS NOT NULL;
-GRANT SELECT, INSERT, UPDATE, DELETE ON inv_licenses, inv_license_assignments TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_licenses, inv_license_assignments TO backplane;
 
 -- ── INVENTORY_PURCHASES_V1 (17.12.2026): nabavke; jedan racun (PDF) za vise stavki ──
 CREATE TABLE IF NOT EXISTS inv_purchases (
@@ -1764,13 +1764,13 @@ ALTER TABLE inv_part_moves ADD COLUMN IF NOT EXISTS purchase_id UUID REFERENCES 
 CREATE INDEX IF NOT EXISTS idx_inv_devices_purchase    ON inv_devices (purchase_id)    WHERE purchase_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_inv_licenses_purchase   ON inv_licenses (purchase_id)   WHERE purchase_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_inv_part_moves_purchase ON inv_part_moves (purchase_id) WHERE purchase_id IS NOT NULL;
-GRANT SELECT, INSERT, UPDATE, DELETE ON inv_purchases, inv_purchase_files TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON inv_purchases, inv_purchase_files TO backplane;
 
 -- ── INVENTORY_REV_V1 (16.12.2026): priprema za sinhronizaciju i zastita od istovremene izmene ──
 -- rev = redni broj izmene, zajednicki za sve inv_ tabele; dodeljuje ga okidac. Upisi u inventar jednog tenanta
 -- idu jedan po jedan (advisory lock do kraja transakcije), pa ko vidi rev N vidi i sve manje od N.
 CREATE SEQUENCE IF NOT EXISTS inv_change_seq;
-GRANT USAGE, SELECT ON SEQUENCE inv_change_seq TO servermanager;
+GRANT USAGE, SELECT ON SEQUENCE inv_change_seq TO backplane;
 
 CREATE OR REPLACE FUNCTION inv_set_rev() RETURNS trigger AS $$
 BEGIN
@@ -1858,7 +1858,7 @@ DO $$ BEGIN
     END IF;
 END $$;
 CREATE UNIQUE INDEX IF NOT EXISTS itventar_links_one_main ON itventar_links (slug) WHERE main;
-GRANT SELECT, INSERT, UPDATE, DELETE ON itventar_host, itventar_links TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON itventar_host, itventar_links TO backplane;
 
 -- INVENTORY_TRANSFER_V1 (18.12.2026): inventar povezanog tenanta vodi ITventar, pa se original ovde vise ne menja. Okidac ide posle
 -- trg_*_rev (redosled po imenu), koji ceka bravu prenosa; tako i izmena zapoceta tokom prenosa vidi vezu. Promene koje pravi sama
@@ -1910,7 +1910,7 @@ CREATE TABLE IF NOT EXISTS calendar_item_dates (
     done_by_name TEXT,
     PRIMARY KEY (item_id, occ)
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON calendar_items, calendar_item_dates TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON calendar_items, calendar_item_dates TO backplane;
 
 -- REMINDERS_V1 (21.12.2026): podsetnici za rucne stavke kalendara. reminders = koliko minuta pre pocetka (stavka za ceo dan: pre 08:00
 -- prvog dana). Podsetnik ide autoru i remind_users. calendar_alerts je i istorija za zvonce i zastita od dvostrukog slanja.
@@ -1928,7 +1928,7 @@ CREATE TABLE IF NOT EXISTS calendar_alerts (
     UNIQUE (item_id, user_id, occ, minutes)
 );
 CREATE INDEX IF NOT EXISTS idx_calendar_alerts_user ON calendar_alerts (user_id, created_at DESC);
-GRANT SELECT, INSERT, UPDATE, DELETE ON calendar_alerts TO servermanager;
+GRANT SELECT, INSERT, UPDATE, DELETE ON calendar_alerts TO backplane;
 
 -- APP_NAME_V1 (22.12.2026): Server Manager -> Backplane. Ime posiljaoca mejla se menja samo ako je bilo podrazumevano, i samo jednom.
 ALTER TABLE smtp_settings ALTER COLUMN from_name SET DEFAULT 'Backplane';

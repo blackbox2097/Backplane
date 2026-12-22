@@ -294,7 +294,7 @@ const ServerForm = memo(function ServerForm({ serverRef, tenantId, onSave, onClo
           <F label={form.osType === 'proxmox' ? t('servers.form.tokenId') : t('common.user')}>
             <input className="input" value={form.hvAuthId}
               onChange={e => set('hvAuthId', e.target.value)}
-              placeholder={form.osType === 'proxmox' ? 'root@pam!servermanager' : 'root'} />
+              placeholder={form.osType === 'proxmox' ? 'root@pam!backplane' : 'root'} />
           </F>
           <F label={form.osType === 'proxmox' ? t('servers.form.tokenSecret') : t('common.password')}>
             <input className="input" type="password" value={form.hvSecret}
@@ -449,7 +449,7 @@ const ServerForm = memo(function ServerForm({ serverRef, tenantId, onSave, onClo
         </div>
       )}
 
-      {/* WEBPROXY_SRV_V1: web interfejs kroz Server Manager */}
+      {/* WEBPROXY_SRV_V1: web interfejs kroz Backplane */}
       <div className="border border-gray-800 rounded-lg p-3 space-y-3">
         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('servers.form.web')}</p>
         <div className="grid grid-cols-2 gap-3">

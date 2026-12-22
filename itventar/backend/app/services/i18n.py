@@ -1,11 +1,11 @@
-# app/services/i18n.py -- prevod poruka API-ja (Accept-Language). Isti princip kao u Server Manageru.
+# app/services/i18n.py -- prevod poruka API-ja (Accept-Language). Isti princip kao u Backplane-u.
 import re
 
 from app.services.inventory_messages import EXACT as _INV, PATTERNS as _INV_P
 
 EXACT = {
     **_INV,
-    # -- prenos iz Server Managera
+    # -- prenos iz Backplane-a
     "ITventar ovog klijenta je stara verzija -- prvo ga nadogradi": ("ITventar ovog klijenta je stara verzija — prvo ga nadogradi", "This client's ITventar is an old version — upgrade it first"),
     "Firma u ITventaru vec ima podatke -- prenos je moguc samo u praznu firmu": ("Firma u ITventaru već ima podatke — prenos je moguć samo u praznu firmu", "The company in ITventar already has data — the transfer is only possible into an empty company"),
     "Neispravan prenos": (None, "Invalid transfer"),

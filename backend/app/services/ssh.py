@@ -1020,13 +1020,14 @@ def _push_and_verify_key(server: dict, pub_line: str, priv_pem: str, tag: str):
     Pre dodavanja nove linije, uklanja SVAKU raniju liniju sa istim `tag`
     komentarom (npr. ako se generisanje ponovo pokrene na istom serveru) --
     inace se stari auto-generisani kljucevi gomilaju u authorized_keys kao
-    beskorisni ostaci posle svakog ponovnog pokretanja."""
+    beskorisni ostaci posle svakog ponovnog pokretanja. Isto i za kljuc dodat pod
+    starim imenom aplikacije (servermanager-auto-...)."""
     pw_client = _connect(server)
     try:
         setup_cmd = (
             "mkdir -p ~/.ssh && chmod 700 ~/.ssh && "
             "touch ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys && "
-            f"(grep -v {shlex.quote(chr(32) + tag)} ~/.ssh/authorized_keys || true) "
+            f"(grep -vF -e {shlex.quote(chr(32) + tag)} -e {shlex.quote(chr(32) + tag.replace('backplane-', 'servermanager-', 1))} ~/.ssh/authorized_keys || true) "
             "> ~/.ssh/authorized_keys.sm_tmp && "
             "chmod 600 ~/.ssh/authorized_keys.sm_tmp && "
             "mv ~/.ssh/authorized_keys.sm_tmp ~/.ssh/authorized_keys && "
@@ -1082,7 +1083,7 @@ def _generate_and_install_key(server: dict) -> dict:
         encryption_algorithm=serialization.NoEncryption(),
     ).decode()
 
-    comment  = f"servermanager-auto-{server['id']}"
+    comment  = f"backplane-auto-{server['id']}"
     pub_line = pub.public_bytes(
         encoding=serialization.Encoding.OpenSSH,
         format=serialization.PublicFormat.OpenSSH,
