@@ -110,14 +110,14 @@
         "delete": "Backup obrisan"
       },
       "service": {
-        "token": "Pristup za Server Manager"
+        "token": "Pristup za Backplane"
       },
       "policy": {
         "mfa_on": "Dva koraka obavezna za sve",
         "mfa_off": "Dva koraka nisu obavezna za sve"
       },
       "inventory": {
-        "transfer": "Inventar preuzet iz Server Managera"
+        "transfer": "Inventar preuzet iz Backplane-a"
       }
     }
   },

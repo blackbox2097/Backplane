@@ -110,14 +110,14 @@
         "delete": "Backup deleted"
       },
       "service": {
-        "token": "Server Manager access"
+        "token": "Backplane access"
       },
       "policy": {
         "mfa_on": "Two steps required for everyone",
         "mfa_off": "Two steps not required for everyone"
       },
       "inventory": {
-        "transfer": "Inventory received from Server Manager"
+        "transfer": "Inventory received from Backplane"
       }
     }
   },

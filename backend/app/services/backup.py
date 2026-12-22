@@ -8,6 +8,7 @@ from pathlib import Path
 
 from app.config import get_settings
 from app.database import fetchval, fetchrow, execute
+from app.version import APP_NAME
 
 # BACKUP_KEY_V1 (3.12.2026): novi format backupa *.smbak = tar arhiva sa
 #   manifest.json -- format, verzija aplikacije, otisak ENCRYPTION_KEY-a
@@ -206,7 +207,7 @@ async def save_uploaded_backup(filename: str, content: bytes) -> dict:
             raise ValueError("nepoznat format")
     except Exception as e:
         path.unlink(missing_ok=True)
-        raise ValueError(f"Fajl nije ispravan Server Manager backup ({e})")
+        raise ValueError(f"Fajl nije ispravan {APP_NAME} backup ({e})")
     return {"filename": safe_name, "sizeBytes": len(content), "createdAt": datetime.now().isoformat()}
 
 

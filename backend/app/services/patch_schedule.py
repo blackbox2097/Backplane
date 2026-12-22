@@ -25,6 +25,7 @@ from app.database import fetch, fetchrow, execute
 from app.services import patching as svc
 from app.services.bgtasks import create_bg_task
 from app.services import schedules as core
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -366,8 +367,8 @@ _SUM = {
     "reboot": ("{n} treba restart", "{n} need a restart"), "none": ("sve ažurno", "all up to date"),
     "interrupted": (" (prekinuto)", " (interrupted)"), "skipped_run": (" (preskočeno)", " (skipped)"),
     "manual": (" · ručno pokrenuto", " · started manually"), "result": ("Rezultat", "Result"), "details": ("Detalji", "Details"),
-    "footer": ("Server Manager — zakazani patching. Detalji i izlaz: Patching → Izvršavanja.",
-               "Server Manager — scheduled patching. Details and output: Patching → Runs."),
+    "footer": (f"{APP_NAME} — zakazani patching. Detalji i izlaz: Patching → Izvršavanja.",
+               f"{APP_NAME} — scheduled patching. Details and output: Patching → Runs."),
 }
 
 
@@ -404,7 +405,7 @@ async def send_summary(srid: str):
         if cnt["skipped"]: parts.append(T("skipped", n=cnt["skipped"]))
         if reboot_left: parts.append(T("reboot", n=reboot_left))
         if not parts: parts.append(T("none"))
-        subject = (f"[Server Manager] [{sr['tenant_name']}] Patching: {sr['schedule_name']} — " + " · ".join(parts)
+        subject = (f"[{APP_NAME}] [{sr['tenant_name']}] Patching: {sr['schedule_name']} — " + " · ".join(parts)
                    + {"interrupted": T("interrupted"), "skipped": T("skipped_run")}.get(sr["status"], ""))
         rows = ""
         for r in sorted(res, key=lambda r: (order.index(r["result"]) if r.get("result") in order else 9, r.get("server", ""))):

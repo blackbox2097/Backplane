@@ -238,7 +238,7 @@ export default function Layout({ children }) {
       const { data } = await api.get('/webproxy/ca.crt', { responseType: 'blob' });
       const url = URL.createObjectURL(data);
       const a = document.createElement('a');
-      a.href = url; a.download = 'ServerManager-CA.crt'; document.body.appendChild(a); a.click(); a.remove();
+      a.href = url; a.download = `${__APP_NAME__}-CA.crt`; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {
       let msg = t('ca.unavailable');
@@ -357,7 +357,7 @@ export default function Layout({ children }) {
           </div>
           {/* SM_VERSION_V1 */}
           <div className="leading-tight">
-            <span className="block font-semibold text-gray-100 text-sm">Server Manager</span>
+            <span className="block font-semibold text-gray-100 text-sm">{__APP_NAME__}</span>
             <span className="block text-[10px] text-gray-600" title={t('nav.version')}>v{__APP_VERSION__}</span>
           </div>
           {wide && <ReminderBell className="ml-auto" />}
@@ -450,7 +450,7 @@ export default function Layout({ children }) {
           <button onClick={() => setSideOpen(true)} className="text-gray-400">
             <Menu size={20} />
           </button>
-          <span className="font-medium text-sm">Server Manager</span>
+          <span className="font-medium text-sm">{__APP_NAME__}</span>
           {!wide && <ReminderBell className="ml-auto" />}
         </div>
         {!hideTenantSelector && (

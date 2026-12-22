@@ -5,7 +5,7 @@ state and the load. Adding and editing require the “Managing UPS devices” pe
 
 ## Data sources
 
-Server Manager reads data from software that already monitors the UPS, or from the network card of
+Backplane reads data from software that already monitors the UPS, or from the network card of
 the UPS itself:
 
 | Source | When it is used |
@@ -15,11 +15,11 @@ the UPS itself:
 | **SNMP** | The UPS has a network card with the standard UPS-MIB (RFC 1628), or it is connected by a USB/serial cable to a MikroTik router (port 161) |
 
 For MikroTik: the router must have a UPS (`/system ups`) and SNMP turned on (`/snmp set
-enabled=yes`, with the community allowed from the Server Manager address). The application
+enabled=yes`, with the community allowed from the Backplane address). The application
 recognizes MikroTik by itself.
 
 On the NAS, turn on the network UPS server (on Synology: “Enable network UPS server”) and allow the
-Server Manager address.
+Backplane address.
 
 ## Adding a UPS
 
@@ -62,9 +62,9 @@ UPS notifications are urgent and **do not wait for the summary email**:
 - switching to battery and a low battery send an email right away
 - the power coming back (from battery to mains) sends an email right away
 - a **short power outage** that happened between two checks: ViewPower records it in its log, so
-  Server Manager sends one email afterwards (“short power outage at HH:MM, lasted ~N s”)
+  Backplane sends one email afterwards (“short power outage at HH:MM, lasted ~N s”)
 
-The email subject says what it is about, e.g. “[Server Manager] [Tenant] Summary: 1 on battery”.
+The email subject says what it is about, e.g. “[Backplane] [Tenant] Summary: 1 on battery”.
 
 Other changes (warning, offline, recovery) go in the tenant's summary email. Which notifications are
 sent is set per tenant on the **Alerts** page.
@@ -83,7 +83,7 @@ during it.
 **The UPS is Offline.** The computer with the source does not respond, not necessarily the UPS. Check
 whether the NAS or Windows computer is running, whether the NUT/ViewPower service is running and
 whether the firewall lets the port through (3493 / 15178). For SNMP: whether SNMP is on on the card
-or router, whether the community is correct and allowed from the Server Manager address, and whether
+or router, whether the community is correct and allowed from the Backplane address, and whether
 the firewall lets UDP 161 through.
 
 **The Runtime or Temperature column is empty.** Not all UPS devices provide all data; the application

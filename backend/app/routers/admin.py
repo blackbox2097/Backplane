@@ -7,6 +7,7 @@ from app.services.audit_query import build_audit_filter
 from app.services.auth import require_superadmin, hash_password
 from app.services.crypto import encrypt
 from app.services.audit import log_event
+from app.version import APP_NAME
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -273,7 +274,7 @@ class SmtpSettingsIn(BaseModel):
     username:  str | None = None
     password:  str | None = None  # ako je prazno pri update-u, zadrzava se staro
     fromEmail: EmailStr
-    fromName:  str = "Server Manager"
+    fromName:  str = APP_NAME
     useTls:    bool = True
 
 

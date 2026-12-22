@@ -6,11 +6,11 @@ permission.
 
 ## Preparing the device
 
-On the device, turn on SNMP and allow access from the address of the Server Manager server:
+On the device, turn on SNMP and allow access from the address of the Backplane server:
 - **SNMP v2c** — community string (read-only is enough)
 - **SNMP v3** — a user, with authentication and encryption as needed
 
-Server Manager only reads data from the device. It does not change the device configuration.
+Backplane only reads data from the device. It does not change the device configuration.
 
 ## Adding a device
 
@@ -75,28 +75,28 @@ A network device goes into **Warning** when a port has a problem:
 
 ## Web interface
 
-The globe button opens the device's web interface in a new tab, **through Server Manager**. The
+The globe button opens the device's web interface in a new tab, **through Backplane**. The
 user's computer does not need access to the device's network (e.g. when the device is at a remote
-site reachable only by Server Manager). The same applies to the server web interface.
+site reachable only by Backplane). The same applies to the server web interface.
 
-- Server Manager assigns a separate port (from the range 20000–20100), so the address in the tab
+- Backplane assigns a separate port (from the range 20000–20100), so the address in the tab
   looks like `http://<server-manager>:20017/`.
 - Access is valid only for the user who opened it and only from their computer (IP address).
 - Access expires after 15 minutes of inactivity, and at the latest after 8 hours. Then the page “Web
-  interface not available” is shown; open it again from Server Manager.
-- Devices with an https interface are opened through an https port of Server Manager. So that the
-  browser does not show a certificate warning, import the Server Manager CA certificate once: user
+  interface not available” is shown; open it again from Backplane.
+- Devices with an https interface are opened through an https port of Backplane. So that the
+  browser does not show a certificate warning, import the Backplane CA certificate once: user
   menu → “CA certificate for web interfaces” (instructions are in the same window). Without it, the
   warning can be skipped through “Advanced”.
-- If the tab does not open, the browser has blocked the popup: allow popup windows for the Server
-  Manager address.
+- If the tab does not open, the browser has blocked the popup: allow popup windows for the
+  Backplane address.
 - You log in to the device with its own username and password, as usual.
 - Opening a web interface is written to the logs.
 
 ## Common situations
 
 **The device is offline, but it is running.** Most often: a wrong community string or v3 details,
-SNMP is not on or does not allow the Server Manager address, or a firewall blocks UDP port 161. The
+SNMP is not on or does not allow the Backplane address, or a firewall blocks UDP port 161. The
 **Test** button shows the error.
 
 **“No interfaces — the device has not been polled successfully yet”.** The device has just been
@@ -107,6 +107,6 @@ with a small delay.
 same speed and duplex. If the problem is known and cannot be solved right away, turn off the warning
 email for that device.
 
-**The web interface opens, but some page of the device does not work.** Tell the Server Manager
+**The web interface opens, but some page of the device does not work.** Tell the Backplane
 administrator the device name and the page. Some devices have peculiarities that need to be set up
-on the Server Manager side.
+on the Backplane side.

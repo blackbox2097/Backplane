@@ -60,7 +60,7 @@ The Dashboard gives an overview of the state across all available tenants.
   **Collapse**, Esc or a click outside it); clicking a row shows the details. An executed script has a
   button for sending the report by email.
 - States and numbers refresh by themselves as soon as something changes.
-- The load of the Server Manager server itself (CPU and RAM).
+- The load of the Backplane server itself (CPU and RAM).
 
 ## Statuses
 

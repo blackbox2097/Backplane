@@ -234,7 +234,7 @@ CREATE TABLE IF NOT EXISTS smtp_settings (
     username     TEXT,
     password_enc TEXT,
     from_email   TEXT,
-    from_name    TEXT        NOT NULL DEFAULT 'Server Manager',
+    from_name    TEXT        NOT NULL DEFAULT 'Backplane',
     use_tls      BOOLEAN     NOT NULL DEFAULT TRUE,
     configured   BOOLEAN     NOT NULL DEFAULT FALSE,
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -1929,3 +1929,12 @@ CREATE TABLE IF NOT EXISTS calendar_alerts (
 );
 CREATE INDEX IF NOT EXISTS idx_calendar_alerts_user ON calendar_alerts (user_id, created_at DESC);
 GRANT SELECT, INSERT, UPDATE, DELETE ON calendar_alerts TO servermanager;
+
+-- APP_NAME_V1 (22.12.2026): Server Manager -> Backplane. Ime posiljaoca mejla se menja samo ako je bilo podrazumevano, i samo jednom.
+ALTER TABLE smtp_settings ALTER COLUMN from_name SET DEFAULT 'Backplane';
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM schema_versions WHERE version = 120) THEN RETURN; END IF;
+    UPDATE smtp_settings SET from_name = 'Backplane' WHERE from_name = 'Server Manager';
+    INSERT INTO schema_versions (version, description) VALUES (120, 'APP_NAME_V1: aplikacija se zove Backplane');
+END $$;

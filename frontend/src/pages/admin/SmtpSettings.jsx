@@ -9,7 +9,7 @@ export default function SmtpSettings() {
   const { t } = useTranslation();   // I18N_V1
   const [form, setForm] = useState({
     host: '', port: 587, username: '', password: '',
-    fromEmail: '', fromName: 'Server Manager', useTls: true,
+    fromEmail: '', fromName: __APP_NAME__, useTls: true,
   });
   const [passwordSet, setPasswordSet] = useState(false);
   const [loading,  setLoading]  = useState(true);
@@ -29,7 +29,7 @@ export default function SmtpSettings() {
              ...f,
              host: data.host || '', port: data.port || 587,
              username: data.username || '', password: '',
-             fromEmail: data.from_email || '', fromName: data.from_name || 'Server Manager',
+             fromEmail: data.from_email || '', fromName: data.from_name || __APP_NAME__,
              useTls: data.use_tls ?? true,
            }));
            setPasswordSet(data.passwordSet);

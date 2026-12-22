@@ -1,4 +1,4 @@
-# Server Manager — obrasci korisničkog interfejsa
+# Backplane — obrasci korisničkog interfejsa
 
 Ovaj dokument opisuje kako je napravljen interfejs i koja pravila važe za nove stranice i
 funkcije. Aplikacija je dovoljno porasla da svaka nova funkcija mora da izgleda i radi kao
@@ -304,6 +304,9 @@ Interfejs je na engleskom (podrazumevano) i srpskom (I18N_V1, `i18next` + `react
   (pomoćne funkcije): `i18n.t(...)` iz `src/i18n`. Svaka stranica i komponenta koja prikazuje tekst
   koristi `useTranslation()`, da bi se ponovo iscrtala pri promeni jezika.
 - Promenljivi deo: `t('dashboard.by', { name })` sa `{{name}}` u tekstu.
+- Ime aplikacije se ne piše u tekst, nego kao `{{app}}` (vrednost dolazi sama iz `APP_NAME` u `version.py`), a padeži sa crticom:
+  „u `{{app}}`-u“, „iz `{{app}}`-a“. Van prevoda: `__APP_NAME__`; u `status_messages.json`: `{app}`. U tekstovima koje deli i
+  ITventar (`common`, `ui`, `status`, `inventory`) `{{app}}` je ITventar.
 - Množina: `t('dashboard.serverCount', { count })` i ključevi `_one` / `_few` / `_other` (srpski
   ima tri oblika: 1 server, 2 servera, 5 servera; engleski `_one` / `_other`).
 - Datumi i vreme: samo kroz `utils/dates.js` (`fmtDate` 21.12.2026, `fmtDateTime`, `fmtTime`, `fmtShort`), a unos kroz `DateInput`,

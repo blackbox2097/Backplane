@@ -27,7 +27,7 @@ Automation → **New rule**:
 - **Lasts longer than (min)** — the action runs only if the state lasts that many minutes
   (0 = immediately). If the state returns before the time runs out (e.g. the server recovers, the
   power comes back, CPU drops below the threshold), the action is not run. Example: “UPS on
-  battery” longer than 10 min → shut down servers. The wait survives a restart of Server Manager.
+  battery” longer than 10 min → shut down servers. The wait survives a restart of Backplane.
 - **Only in a time window** — days of the week and time from–to (e.g. at night 22:00–06:00, past
   midnight). Outside the window the rule does not react.
 - **Longest wait (min)** — while patching or another script runs on the server, the rule waits
@@ -36,7 +36,7 @@ Automation → **New rule**:
   is skipped. It protects against an avalanche, e.g. when a whole tenant goes down and every server
   triggers the rule.
 - **Send an email if it fails** — the alert recipients immediately get an email when the rule fails,
-  is interrupted by a Server Manager restart, or is skipped because the server was busy for too long:
+  is interrupted by a Backplane restart, or is skipped because the server was busy for too long:
   which step, on which server and why. On by default; always on for a rule with a restart or shutdown.
 - **Group** — rules can be grouped (button **New group**). Groups are shown as cards; **Turn group
   off** turns off all rules in it. When a group is deleted, its rules move to “No group”.
@@ -74,11 +74,11 @@ run) or **continue with the next step**.
 | Step | What it does |
 |---|---|
 | **Script** | A script from the library. **Run on:** the server where the event happened (default, e.g. a disk cleanup on the server whose disk is full) or **selected servers** (one or more, e.g. when a server goes offline, a script on another server checks the network or starts a backup service). The selected servers are at the top of the list, numbered, and the order is changed by dragging with the mouse. With two or more servers you choose **At the same time on all servers** or **In order, one by one** (the next server only when the script finishes on the previous one; if it fails on one, “On failure” applies — stop or continue with the next server). The next step starts only when the script finishes; the step fails if the script failed on at least one server. |
-| **Wait** | A pause of 1 to 1440 min before the next step. The wait survives a Server Manager restart. It cannot be the last step. |
+| **Wait** | A pause of 1 to 1440 min before the next step. The wait survives a Backplane restart. It cannot be the last step. |
 | **Webhook** | A call to another system (HTTP POST with a JSON body). **Format:** Generic JSON, n8n, Slack, Microsoft Teams or Telegram — the format fills in a suggested URL and body, which can be changed. An empty body = all event fields as JSON (handy for n8n). Optional headers (e.g. `Authorization: Bearer …`). The URL and header values are stored encrypted and are not shown after saving (an empty field when editing = keep the saved one). The call takes at most 10 s, with one retry if the server does not answer or returns a 5xx error. Turn off **Verify the TLS certificate** for a system with its own certificate. |
 | **Email** | An email to the **tenant alert recipients** (each gets the event text in their own language) or to **custom addresses** (with a language choice). Sent immediately, outside the summary. An empty subject or text = the default (rule, event, resource, value, time). |
 | **Server restart** | Restarts the event server or selected servers (at the same time or in order). It succeeds only when the server is back (at most 15 min Linux, 45 min Windows, 30 min Proxmox/ESXi). Alerts and rules for the server are muted during the restart. See “Restart and shutdown”. |
-| **Server shutdown** | A clean shutdown. It succeeds when the server stops responding; a server that is already off counts as done. Server Manager cannot turn a server back on. |
+| **Server shutdown** | A clean shutdown. It succeeds when the server stops responding; a server that is already off counts as done. Backplane cannot turn a server back on. |
 | **Docker container restart** | The container from the event (e.g. “Container stopped”) or selected containers of one Docker host. It succeeds if the container is running 5 s after the restart. |
 | **Update check** | The same as **Check** on the Patching page; nothing is installed. A request waiting for a superadmin's approval is not cancelled (the step then fails). |
 
@@ -116,7 +116,7 @@ and runs a script on the same server.
   same server, and the value (e.g. CPU 95%) and the container are passed on too. The whole chain follows
   the same kind of resource, so the event of the first rule cannot be changed to another kind while the
   rules after it use the “event server”.
-- A rule has failed if at least one step failed or if it was interrupted by a Server Manager restart. **A
+- A rule has failed if at least one step failed or if it was interrupted by a Backplane restart. **A
   skipped or cancelled rule does not start the next one** (cooldown, hourly limit, time window, server
   busy for too long, recovery before the time ran out).
 - A chain can have at most **5 rules** and cannot form a loop; the form rejects it and lists the rules
@@ -147,17 +147,17 @@ operator sees it with a lock and can only turn it on or off.
   enough). An ESXi VM needs VMware Tools running, and the free ESXi license does not allow control
   through the API. Privileges are checked before the first VM is shut down.
 - **Power outage:** it is more reliable for hypervisors to watch the UPS themselves (e.g. NUT) and shut
-  themselves down, because that works even when Server Manager does not. Do not also create a shutdown rule
+  themselves down, because that works even when Backplane does not. Do not also create a shutdown rule
   for such a hypervisor. Shutdown and restart of Proxmox, ESXi and Hyper-V hosts from a rule have not yet
   been verified on real hardware — try it first on a host that does not matter.
 - **Hyper-V:** the host itself handles the VMs by their “Automatic Stop Action” (Save or Shut down).
   If a running VM is set to “Turn off”, the step is not run.
-- **Server Manager cannot restart or shut down the server it runs on, nor the hypervisor that hosts
+- **Backplane cannot restart or shut down the server it runs on, nor the hypervisor that hosts
   its VM.** Turn such a host off another way (e.g. with the UPS software).
 - The step waits for patching and scripts on the server and on linked VM servers, at most as long as
   “Longest wait” says.
 - A server shut down by automation sends the usual offline email, but does not trigger other rules.
-- If Server Manager restarts in the middle of a step, the rule is not continued: an email is sent and
+- If Backplane restarts in the middle of a step, the rule is not continued: an email is sent and
   the state of the servers must be checked manually.
 
 Example: “UPS on battery”, lasts longer than 10 min → shut down servers app-01 and db-01 → shut down
@@ -187,7 +187,7 @@ threshold), **waits until HH:MM** (lasts longer than), **waiting (patching, a sc
 **paused until HH:MM** (the “Wait” step), **cancelled** (e.g. recovery), **skipped** (also
 **hourly limit**) or **outside the time window**. Below the outcome there is a line with the steps,
 e.g. “1. Script web1, web2 ✓ · 2. Webhook hooks.slack.com ✗”; hovering shows the error. A rule that
-was in the middle of its steps when Server Manager was restarted gets “error (interrupted by an
+was in the middle of its steps when Backplane was restarted gets “error (interrupted by an
 application restart)”. This shows why a rule did or did not react. CPU, RAM and disk measurements are not
 recorded, unless a rule fires because of them.
 

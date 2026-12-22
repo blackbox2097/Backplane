@@ -31,6 +31,7 @@ import asyncpg
 from app.database import fetch, fetchrow, execute
 from app.services.crypto import decrypt
 from app.services.events import register_action, step_targets, DEFAULT_MAX_WAIT_MIN
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -50,7 +51,7 @@ OFF_LINUX = ('setsid sh -c "sleep 2; systemctl poweroff || /sbin/shutdown -h now
              'echo SM_ACCEPTED')
 BOOT_LINUX = ('setsid sh -c "sleep 2; systemctl reboot || /sbin/reboot" >/dev/null 2>&1 < /dev/null & '
               'echo SM_ACCEPTED')
-PS_POWER = ("shutdown.exe {flag} /t 10 /f /d p:0:0 /c 'Server Manager: automatizacija'\n"
+PS_POWER = ("shutdown.exe {flag} /t 10 /f /d p:0:0 /c '" + APP_NAME + ": automatizacija'\n"
             "if ($LASTEXITCODE -eq 0) {{ Write-Output 'SM_ACCEPTED' }} else {{ Write-Output \"shutdown exit $LASTEXITCODE\" }}")
 PS_HYPERV = ("$ErrorActionPreference = 'Stop'\n"
              "Get-VM | Where-Object { $_.State -eq 'Running' } | ForEach-Object {\n"
@@ -134,8 +135,8 @@ def _is_local(host) -> bool:
     return False
 
 
-SELF_HOST = "Server Manager radi na ovom serveru"
-SELF_VM = "Server Manager radi kao VM na ovom hipervizoru"
+SELF_HOST = f"{APP_NAME} radi na ovom serveru"
+SELF_VM = f"{APP_NAME} radi kao VM na ovom hipervizoru"
 
 
 async def _self_reason(sid: str) -> str | None:

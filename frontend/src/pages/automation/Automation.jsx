@@ -363,7 +363,7 @@ function StepFields({ st, upd, scripts, servers, onServer, eventType, tenantId }
       )}
       <F label={t('automation.step.subject')}>
         <input className="input" value={st.subject || ''} onChange={e => upd({ subject: e.target.value })}
-          placeholder="[Server Manager] [{{tenant}}] {{event}}: {{resource}}" />
+          placeholder={`[${__APP_NAME__}] [{{tenant}}] {{event}}: {{resource}}`} />
       </F>
       <F label={t('automation.step.mailBody')}>
         <textarea className="input text-sm" rows={3} value={st.body || ''} onChange={e => upd({ body: e.target.value })}

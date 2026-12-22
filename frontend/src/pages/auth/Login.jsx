@@ -38,7 +38,7 @@ export default function Login() {
           <div className="w-12 h-12 bg-brand-600 rounded-xl flex items-center justify-center mb-3">
             <Server size={24} className="text-white" />
           </div>
-          <h1 className="text-xl font-semibold text-gray-100">Server Manager</h1>
+          <h1 className="text-xl font-semibold text-gray-100">{__APP_NAME__}</h1>
           <p className="text-sm text-gray-500 mt-1">{t('login.subtitle')}</p>
         </div>
 
@@ -78,7 +78,7 @@ export default function Login() {
           items={LANGUAGES.map(l => [l.code, l.code])} titles={Object.fromEntries(LANGUAGES.map(l => [l.code, l.label]))}
           item="px-2 py-0.5 rounded text-xs font-medium uppercase" on="text-gray-200" off="text-gray-600 hover:text-gray-300" marker="rounded bg-gray-800" />
         <p className="text-center text-xs text-gray-700 mt-3">
-          Server Manager v{__APP_VERSION__}
+          {__APP_NAME__} v{__APP_VERSION__}
         </p>
       </div>
     </div>

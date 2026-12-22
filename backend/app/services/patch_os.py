@@ -9,6 +9,8 @@
 # Windows Update downloader vraca 0x80070005).
 import re
 
+from app.version import APP_NAME
+
 PKG_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9+._:~-]{0,200}$")
 WIN_ID_RE = re.compile(r"^[0-9a-fA-F-]{36}$")
 
@@ -33,7 +35,7 @@ CHECK_WINDOWS = r"""
 $ErrorActionPreference = 'Stop'
 try {
   $s = New-Object -ComObject Microsoft.Update.Session
-  $s.ClientApplicationID = 'ServerManager'
+  $s.ClientApplicationID = '__APP__'
   $sr = $s.CreateUpdateSearcher()
   Write-Output 'Trazim azuriranja (Windows Update / WSUS)...'
   $r = $sr.Search("IsInstalled=0 and Type='Software' and IsHidden=0")
@@ -53,7 +55,7 @@ $p = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\A
      (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending')
 Write-Output ("REBOOT:" + $(if ($p) { 'yes' } else { 'no' }))
 Write-Output 'INSPECT_DONE'
-"""
+""".replace("__APP__", APP_NAME)
 
 
 def parse_debian_check(out: str) -> tuple[list[dict], list[str]]:
@@ -176,7 +178,7 @@ _DEB_HEAD = [
     "export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a",
     'O="-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold -o DPkg::Lock::Timeout=120"',
     'if [ -n "$(dpkg --audit 2>/dev/null)" ] || ls /var/lib/dpkg/updates 2>/dev/null | grep -q "^[0-9][0-9]*$"',
-    'then echo "[ServerManager] dpkg je ostao polu-konfigurisan posle prekinutog rada -- prvo popravka (dpkg --configure -a)"',
+    f'then echo "[{APP_NAME}] dpkg je ostao polu-konfigurisan posle prekinutog rada -- prvo popravka (dpkg --configure -a)"',
     'dpkg --force-confdef --force-confold --configure -a 2>&1 && apt-get -y -f $O install 2>&1 || { echo "___EXIT_$?___"; exit 1; }',
     "fi",
     "apt-get update -qq 2>&1",
@@ -217,9 +219,9 @@ function L($m) {{ [IO.File]::AppendAllText($log, ("[{{0}}] {{1}}`r`n" -f (Get-Da
 $code = 1
 try {{
   $ids = @({id_list})
-  L 'Server Manager: Windows Update (SYSTEM), run {run_id}'
+  L '{APP_NAME}: Windows Update (SYSTEM), run {run_id}'
   $s = New-Object -ComObject Microsoft.Update.Session
-  $s.ClientApplicationID = 'ServerManager'
+  $s.ClientApplicationID = '{APP_NAME}'
   $sr = $s.CreateUpdateSearcher()
   L 'Trazim azuriranja...'
   $r = $sr.Search("IsInstalled=0 and Type='Software' and IsHidden=0")
@@ -268,13 +270,13 @@ def diagnose(output: str) -> dict | None:
     if m:
         return {"code": "lock", "title": "Radio je drugi package manager",
                 "detail": f"{m.group(3)} (PID {m.group(2)}) drzi {m.group(1)}",
-                "hint": "Server Manager ceka do 10 minuta pre pocetka. Ako se ponavlja, ukljuci 'Pauziraj automatske updatere'. apt/dpkg se nikad ne ubija -- to je ono sto kvari bazu paketa."}
+                "hint": f"{APP_NAME} ceka do 10 minuta pre pocetka. Ako se ponavlja, ukljuci 'Pauziraj automatske updatere'. apt/dpkg se nikad ne ubija -- to je ono sto kvari bazu paketa."}
     if re.search(r"Unable to acquire the dpkg (frontend )?lock", t):
         return {"code": "lock", "title": "Radio je drugi package manager", "detail": None,
                 "hint": "Pokreni ponovo za par minuta ili ukljuci 'Pauziraj automatske updatere'."}
     if "dpkg was interrupted" in t:
         return {"code": "dpkg_interrupted", "title": "dpkg je ostao u prekinutom stanju", "detail": None,
-                "hint": "Server Manager automatski pokusava 'dpkg --configure -a'. Ako i dalje ne prolazi, pokreni to na serveru i procitaj prvu gresku."}
+                "hint": f"{APP_NAME} automatski pokusava 'dpkg --configure -a'. Ako i dalje ne prolazi, pokreni to na serveru i procitaj prvu gresku."}
     m = (re.search(r'invoke-rc\.d: initscript (\S+), action "(?:re)?start" failed', t)
          or re.search(r"Job for (\S+?)\.service failed", t))
     if m:

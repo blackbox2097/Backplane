@@ -79,7 +79,7 @@ export default function RestoreGate({ children }) {
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 bg-brand-600 rounded-lg flex items-center justify-center"><Server size={18} className="text-white" /></div>
           <div>
-            <div className="text-gray-100 font-semibold">Server Manager</div>
+            <div className="text-gray-100 font-semibold">{__APP_NAME__}</div>
             <div className="text-xs text-gray-500">{t('admin.restore.title')}{st?.backup ? ` — ${st.backup}` : ''}</div>
           </div>
         </div>

@@ -466,7 +466,7 @@ deploy_if_present() {
         chown -R "$APP_USER:$APP_USER" "${APP_DIR}/frontend"
         # ITventar iz istog izvora; salje se na ITventar server sa stranice Admin -> ITventar
         [[ ! -d "${SCRIPT_DIR}/frontend/node_modules" ]] || python3 "${SCRIPT_DIR}/itventar/build.py" --publish "${APP_DIR}/itventar" \
-            || warn "Paket ITventara nije napravljen (Server Manager radi i bez njega)"
+            || warn "Paket ITventara nije napravljen (Backplane radi i bez njega)"
     fi
 
     if [[ -d "${SCRIPT_DIR}/scripts" ]]; then
@@ -546,7 +546,7 @@ print_summary() {
     local IP; IP=$(hostname -I | awk '{print $1}')
     echo ""
     echo -e "${BOLD}${GREEN}════════════════════════════════════════════════════${NC}"
-    echo -e "${BOLD}  Server Manager — Instalacija zavrsena!${NC}"
+    echo -e "${BOLD}  Backplane — Instalacija zavrsena!${NC}"
     echo -e "${BOLD}${GREEN}════════════════════════════════════════════════════${NC}"
     echo ""
     echo -e "  ${CYAN}Aplikacija:${NC}    http://${IP}"
@@ -563,7 +563,7 @@ print_summary() {
 main() {
     echo -e "${BOLD}${CYAN}"
     echo "  ╔═══════════════════════════════════════╗"
-    echo "  ║   Server Manager — Python/FastAPI     ║"
+    echo "  ║   Backplane — Python/FastAPI          ║"
     echo "  ║   Ubuntu 24.04 LTS                    ║"
     echo "  ╚═══════════════════════════════════════╝"
     echo -e "${NC}"

@@ -9,6 +9,7 @@ from email.mime.text import MIMEText
 from app.database import fetchrow, fetch, execute
 from app.services.crypto import encrypt, decrypt
 from app.services.i18n import translate_text   # I18N_V1
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -82,10 +83,10 @@ async def get_recipients_by_lang(tenant_id: str) -> dict[str, list[str]]:
 # ── I18N_V1: tekstovi mejlova (srpski, engleski) ────────────────────────────
 # Vrednost: (sr, en) ili (sr, en_jednina, en_mnozina) kad engleski zavisi od broja {n}.
 MAIL = {
-    "digest.subject":  ("[Server Manager] [{t}] Sažetak: {parts}", "[Server Manager] [{t}] Summary: {parts}"),
+    "digest.subject":  (f"[{APP_NAME}] [{{t}}] Sažetak: {{parts}}", f"[{APP_NAME}] [{{t}}] Summary: {{parts}}"),
     "digest.title":    ("Sažetak promena statusa", "Status change summary"),
-    "digest.footer":   ("Server Manager — automatsko obaveštenje (periodični sažetak)",
-                        "Server Manager — automatic notification (periodic summary)"),
+    "digest.footer":   (f"{APP_NAME} — automatsko obaveštenje (periodični sažetak)",
+                        f"{APP_NAME} — automatic notification (periodic summary)"),
     "digest.offline":  ("{n} offline", "{n} offline"),
     "digest.recovery": ("{n} oporavka", "{n} recovery", "{n} recoveries"),
     "digest.plus":     (" (+{n} povezana)", " (+{n} linked)"),
@@ -104,17 +105,17 @@ MAIL = {
     "l.changes":       (" ({n} promene)", " ({n} changes)"),
     "l.linked":        ("↳ povezani serveri ({n}): {names}", "↳ linked servers ({n}): {names}"),
     "l.hypervisor":    ("hipervizor {name} je offline", "hypervisor {name} is offline"),
-    "exec.subject":    ("[Server Manager] Izveštaj: {s} ({ok}✓ {err}✗)", "[Server Manager] Report: {s} ({ok}✓ {err}✗)"),
+    "exec.subject":    (f"[{APP_NAME}] Izveštaj: {{s}} ({{ok}}✓ {{err}}✗)", f"[{APP_NAME}] Report: {{s}} ({{ok}}✓ {{err}}✗)"),
     "exec.title":      ("Izveštaj izvršavanja: {s}", "Execution report: {s}"),
     "exec.ok":         ("Uspešno", "Succeeded"),
     "exec.errors":     ("Greške", "Errors"),
     "exec.total":      ("Ukupno servera", "Total servers"),
     "exec.exit":       ("Exit kod", "Exit code"),
     "exec.duration":   ("Trajanje", "Duration"),
-    "exec.footer":     ("Server Manager — automatski izveštaj", "Server Manager — automatic report"),
-    "smtp.subject":    ("Server Manager — Test email", "Server Manager — Test email"),
-    "smtp.body":       ("Ovo je test email iz Server Manager aplikacije. Ako ovo vidiš, SMTP podešavanja rade ispravno.",
-                        "This is a test email from the Server Manager application. If you see it, the SMTP settings work."),
+    "exec.footer":     (f"{APP_NAME} — automatski izveštaj", f"{APP_NAME} — automatic report"),
+    "smtp.subject":    (f"{APP_NAME} — Test email", f"{APP_NAME} — Test email"),
+    "smtp.body":       (f"Ovo je test email iz aplikacije {APP_NAME}. Ako ovo vidiš, SMTP podešavanja rade ispravno.",
+                        f"This is a test email from the {APP_NAME} application. If you see it, the SMTP settings work."),
 }
 
 STATUS_LABEL = {   # status -> (sr, en)
@@ -679,10 +680,10 @@ async def notify_script_blocked(row: dict, servers: list[str], minutes: int):
     names = ", ".join(servers)
     for lang, recipients in (await get_recipients_by_lang(str(row["tenant_id"]))).items():
         if lang == "en":
-            subject = f"[Server Manager] [{tenant['name']}] {row['name']} — not started"
+            subject = f"[{APP_NAME}] [{tenant['name']}] {row['name']} — not started"
             title, text = "Scheduled script was not started", f"It waited {minutes} minutes for patching to finish on: "
         else:
-            subject = f"[Server Manager] [{tenant['name']}] {row['name']} — nije pokrenuto"
+            subject = f"[{APP_NAME}] [{tenant['name']}] {row['name']} — nije pokrenuto"
             title, text = "Zakazana skripta nije pokrenuta", f"Čekala je {minutes} minuta da se završi patching na: "
         await send_email(recipients, subject, f"""
     <div style="font-family:-apple-system,sans-serif;max-width:600px;">

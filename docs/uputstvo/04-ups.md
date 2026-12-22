@@ -5,7 +5,7 @@ i opterećenje. Za dodavanje i izmenu potrebna je dozvola „Upravljanje UPS ure
 
 ## Izvori podataka
 
-Server Manager čita podatke sa softvera koji već nadzire UPS ili sa mrežne kartice samog UPS-a:
+Backplane čita podatke sa softvera koji već nadzire UPS ili sa mrežne kartice samog UPS-a:
 
 | Izvor | Kada se koristi |
 |---|---|
@@ -14,11 +14,11 @@ Server Manager čita podatke sa softvera koji već nadzire UPS ili sa mrežne ka
 | **SNMP** | UPS ima mrežnu karticu sa standardnim UPS-MIB-om (RFC 1628), ili je USB/serijskim kablom povezan na MikroTik ruter (port 161) |
 
 Za MikroTik: na ruteru treba da postoji UPS (`/system ups`) i uključen SNMP (`/snmp set
-enabled=yes`, uz community dozvoljen sa adrese Server Managera). Aplikacija MikroTik prepoznaje
+enabled=yes`, uz community dozvoljen sa adrese Backplane-a). Aplikacija MikroTik prepoznaje
 sama.
 
 Na NAS-u treba uključiti mrežni UPS server (na Synology-ju: „Enable network UPS server“) i dozvoliti
-adresu Server Managera.
+adresu Backplane-a.
 
 ## Dodavanje UPS-a
 
@@ -60,10 +60,10 @@ UPS obaveštenja su hitna i **ne čekaju zbirni mejl**:
 - prelazak na bateriju i prazna baterija šalju mejl odmah
 - povratak struje (sa baterije na mrežu) šalje mejl odmah
 - **kratak prekid napajanja** koji se desio između dve provere: ViewPower ga beleži u svom
-  dnevniku, pa Server Manager naknadno šalje jedan mejl („kratak prekid napajanja u HH:MM, trajao
+  dnevniku, pa Backplane naknadno šalje jedan mejl („kratak prekid napajanja u HH:MM, trajao
   ~N s“)
 
-Naslov mejla kaže o čemu se radi, npr. „[Server Manager] [Tenant] Sažetak: 1 na bateriji“.
+Naslov mejla kaže o čemu se radi, npr. „[Backplane] [Tenant] Sažetak: 1 na bateriji“.
 
 Ostale promene (upozorenje, offline, oporavak) idu u zbirnom mejlu tenanta. Koja se obaveštenja
 šalju, podešava se po tenantu na stranici **Alarmi**.
@@ -83,7 +83,7 @@ Online.
 **UPS je Offline.** Ne odgovara računar sa izvorom, a ne nužno UPS. Proveri da li NAS ili Windows
 računar radi, da li NUT/ViewPower servis radi i da li firewall propušta port (3493 / 15178). Za
 SNMP: da li je SNMP uključen na kartici ili ruteru, da li je community tačan i dozvoljen sa adrese
-Server Managera i da li firewall propušta UDP 161.
+Backplane-a i da li firewall propušta UDP 161.
 
 **Prazna kolona Autonomija ili Temperatura.** Ne daju svi UPS-ovi sve podatke; aplikacija prikazuje
 ono što izvor pošalje.

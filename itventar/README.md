@@ -58,12 +58,12 @@ sudo itventar-ctl new pekara --name "Pekara d.o.o."
 | Nova lozinka (poništava i drugi korak) | `sudo itventar-ctl password pekara admin` |
 | Backup odmah | `sudo itventar-ctl backup pekara` ili `--all` |
 | Vraćanje | `sudo itventar-ctl restore pekara <fajl>`; ako klijent ne postoji, pravi se |
-| Nadogradnja | iz Server Managera (Admin → ITventar), ili ručno: instaliraj nov paket, pa `sudo itventar-ctl upgrade pekara`, zatim `--all` |
-| Veza sa Server Managerom | Admin → ITventar u Server Manageru ispisuje komandu `itventar-ctl authorize …`; potreban je pristup portovima 22 i 443 sa adrese Server Managera |
-| Kraj saradnje | Obriši u Server Manageru (čuva poslednji backup), ili `sudo itventar-ctl delete pekara --confirm pekara`; `archive pekara` samo sklanja |
+| Nadogradnja | iz Backplane-a (Admin → ITventar), ili ručno: instaliraj nov paket, pa `sudo itventar-ctl upgrade pekara`, zatim `--all` |
+| Veza sa Backplane-om | Admin → ITventar u Backplane-u ispisuje komandu `itventar-ctl authorize …`; potreban je pristup portovima 22 i 443 sa adrese Backplane-a |
+| Kraj saradnje | Obriši u Backplane-u (čuva poslednji backup), ili `sudo itventar-ctl delete pekara --confirm pekara`; `archive pekara` samo sklanja |
 
 Sve je u `/opt/itventar`: `firme/` (podaci), `backup/` (svake noći u 3:10, čuva se 14) i `arhiva/`. Backup sadrži i ključ za
-šifrovane licence, pa ga čuvaj kao lozinku. Ako je povezan Server Manager, on svake noći povlači kopiju i iz njega se vraća
+šifrovane licence, pa ga čuvaj kao lozinku. Ako je povezan Backplane, on svake noći povlači kopiju i iz njega se vraća
 (Admin → Backup); bez njega kopiraj folder na drugu mašinu. Nadogradnja pravi backup, a ako ne uspe, vraća
 prethodnu verziju.
 
@@ -76,9 +76,9 @@ Korisnici, a samom administratoru ga poništava nova lozinka sa servera.
 
 ## Razvoj
 
-Inventar je isti kod kao u Server Manageru. Ovde su samo prijava, korisnici, firme, dnevnik i instalacija;
-`shared.txt` navodi fajlove koje `build.py` uzima iz Server Managera. Zato se izmena u inventaru radi **na jednom
-mestu**, u Server Manageru.
+Inventar je isti kod kao u Backplane-u. Ovde su samo prijava, korisnici, firme, dnevnik i instalacija;
+`shared.txt` navodi fajlove koje `build.py` uzima iz Backplane-a. Zato se izmena u inventaru radi **na jednom
+mestu**, u Backplane-u.
 
 ```bash
 python3 itventar/build.py              # itventar/release/itventar-<verzija>.tgz
@@ -86,6 +86,6 @@ python3 itventar/build.py --stage DIR  # sklopljen izvor, za razvoj i testove
 ```
 
 Potreban je urađen `npm install` u `frontend/`. Gradnja staje sa greškom ako zajednički fajl zavisi od ostatka
-Server Managera, ako neki tekst nema prevod na oba jezika, ili ako u `backend/schema.sql` nema oznaka `INVENTAR`.
+Backplane-a, ako neki tekst nema prevod na oba jezika, ili ako u `backend/schema.sql` nema oznaka `INVENTAR`.
 
 Verzija je u `backend/app/version.py`.

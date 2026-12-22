@@ -142,7 +142,7 @@ Windows-u uz OpenSSH Server). Otvaranje terminala se upisuje u logove.
 
 ## Web interfejs servera
 
-Globus otvara web interfejs servera (npr. Proxmox, ESXi, iLO) u novom tabu, preko Server Managera.
+Globus otvara web interfejs servera (npr. Proxmox, ESXi, iLO) u novom tabu, preko Backplane-a.
 Računar korisnika ne mora imati pristup mreži servera. Detalji su u poglavlju „Mrežni uređaji“,
 deo „Web interfejs“; isto važi i za servere.
 
@@ -186,7 +186,7 @@ ostaje na lozinci.
 **Server je offline, a radi.** Poruka greške se vidi uz status u listi. Najčešći uzroci:
 - promenjena lozinka ili ključ korisnika
 - SSH servis ne radi ili je port blokiran firewall-om
-- Server Manager ne može da dođe do mreže servera (ruta, VPN)
+- Backplane ne može da dođe do mreže servera (ruta, VPN)
 
 Dugme **Test** ponavlja proveru i prikazuje grešku odmah.
 

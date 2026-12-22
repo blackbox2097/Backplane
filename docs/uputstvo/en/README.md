@@ -1,4 +1,4 @@
-# Server Manager — user manual
+# Backplane — user manual
 
 This manual is for the users of the application: superadmins and operators. It describes what each
 page does and how the usual tasks are done. Installation is described in `README.md` in the

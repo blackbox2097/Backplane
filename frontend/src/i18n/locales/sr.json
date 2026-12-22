@@ -109,8 +109,8 @@
     "error": "Greška pri promeni lozinke"
   },
   "ca": {
-    "intro": "Uvezi CA sertifikat Server Managera jednom, i web interfejsi uređaja na https (ESXi, Proxmox, iLO…) otvaraće se bez upozorenja.",
-    "download": "Preuzmi ServerManager-CA.crt",
+    "intro": "Uvezi CA sertifikat {{app}}-a jednom, i web interfejsi uređaja na https (ESXi, Proxmox, iLO…) otvaraće se bez upozorenja.",
+    "download": "Preuzmi {{app}}-CA.crt",
     "unavailable": "CA sertifikat nije dostupan"
   },
   "tenant": {
@@ -244,8 +244,8 @@
     "fallbackTitle": "SSH nije dostupan — server se trenutno prati preko WinRM rezerve (fallback). Proveri OpenSSH servis na serveru.",
     "openTerminal": "Otvori terminal",
     "restart": "Restartuj server",
-    "webServer": "Web interfejs servera (kroz Server Manager)",
-    "webMgmt": "iLO / iDRAC / IPMI ({{ip}}) kroz Server Manager",
+    "webServer": "Web interfejs servera (kroz {{app}})",
+    "webMgmt": "iLO / iDRAC / IPMI ({{ip}}) kroz {{app}}",
     "form": {
       "name": "Naziv *",
       "ip": "IP adresa *",
@@ -471,7 +471,7 @@
   },
   "webProxy": {
     "opening": "Otvaram web interfejs: {{label}}...",
-    "popupBlocked": "Browser je blokirao novi tab — dozvoli popup prozore za Server Manager.",
+    "popupBlocked": "Browser je blokirao novi tab — dozvoli popup prozore za {{app}}.",
     "unavailable": "web interfejs nije dostupan"
   },
   "network": {
@@ -506,7 +506,7 @@
     },
     "emailOff": "Mejl za upozorenja je isključen za ovaj uređaj",
     "test": "Testiraj",
-    "web": "Web interfejs (kroz Server Manager)",
+    "web": "Web interfejs (kroz {{app}})",
     "noInterfaces": "Nema interfejsa — uređaj još nije uspešno poll-ovan",
     "iface": {
       "linkSpeed": "Brzina linka",
@@ -1072,7 +1072,7 @@
       "targetEventShort": "server događaja",
       "targetSelected": "Izabranim serverima",
       "waitText": "Sačekaj {{min}} min",
-      "waitHint": "Pauza pre sledećeg koraka (1–1440 min); čekanje preživljava restart Server Managera.",
+      "waitHint": "Pauza pre sledećeg koraka (1–1440 min); čekanje preživljava restart {{app}}-a.",
       "preset": "Oblik",
       "presets": {
         "json": "Opšti JSON",
@@ -1130,7 +1130,7 @@
       "vmTimeout": "Rok za gašenje VM-ova (min)",
       "vmTimeoutHint": "Proxmox i ESXi: prvo se uredno gase svi VM-ovi, pa host. Ako se neki VM ne ugasi u roku, host ostaje upaljen i korak je neuspešan. Ništa se ne gasi na silu.",
       "restartHint": "Korak je uspešan tek kad se server vrati. Alarmi za server miruju tokom restarta.",
-      "shutdownHint": "Korak je uspešan kad server prestane da odgovara. Server Manager ne može ponovo da ga uključi.",
+      "shutdownHint": "Korak je uspešan kad server prestane da odgovara. {{app}} ne može ponovo da ga uključi.",
       "patchCheckHint": "Samo provera, kao dugme „Proveri“ na stranici Patching; ništa se ne instalira.",
       "updates_one": "{{count}} ažuriranje",
       "updates_few": "{{count}} ažuriranja",
@@ -2973,7 +2973,7 @@
     "stepKey": "Na ITventar serveru pokreni",
     "stepKeyHint": "Pravi nalog koji sme da pokrene samo upravljanje klijentima. Dovoljno je jednom.",
     "stepHost": "Upiši adresu i proveri vezu",
-    "stepHostHint": "Sa Server Managera moraju biti dostupni portovi 22 (SSH) i 443 (HTTPS) na ITventar serveru.",
+    "stepHostHint": "Sa {{app}}-a moraju biti dostupni portovi 22 (SSH) i 443 (HTTPS) na ITventar serveru.",
     "address": "Adresa",
     "sshPort": "SSH port",
     "saveCheck": "Sačuvaj i proveri",
@@ -3026,7 +3026,7 @@
       "upgrade": "{{slug}}: nadograđen.",
       "start": "{{slug}}: upaljen.",
       "stop": "{{slug}}: ugašen.",
-      "backup": "{{slug}}: backup je sačuvan u Server Manageru (Admin → Backup).",
+      "backup": "{{slug}}: backup je sačuvan u {{app}}-u (Admin → Backup).",
       "update": "ITventar je ažuriran na {{version}}. Nadograđeno klijenata: {{n}}.",
       "original": "Stara kopija inventara tenanta {{tenant}} je obrisana."
     },
@@ -3049,7 +3049,7 @@
       },
       "unlink": {
         "title": "Prekid veze",
-        "msg": "Prekinuti vezu tenanta „{{tenant}}“ sa klijentom „{{name}}“? Podaci ostaju u ITventaru, a inventar tog tenanta u Server Manageru biće prazan."
+        "msg": "Prekinuti vezu tenanta „{{tenant}}“ sa klijentom „{{name}}“? Podaci ostaju u ITventaru, a inventar tog tenanta u {{app}}-u biće prazan."
       },
       "update": {
         "title": "Ažuriranje ITventara",
@@ -3061,7 +3061,7 @@
       },
       "unlinkOriginal": {
         "title": "Prekid veze",
-        "msg": "Prekinuti vezu tenanta „{{tenant}}“ sa klijentom „{{name}}“? ITventar zadržava sve podatke. U Server Manageru se ponovo prikazuje original sa dana prenosa ({{items}}), bez kasnijih izmena."
+        "msg": "Prekinuti vezu tenanta „{{tenant}}“ sa klijentom „{{name}}“? ITventar zadržava sve podatke. U {{app}}-u se ponovo prikazuje original sa dana prenosa ({{items}}), bez kasnijih izmena."
       }
     },
     "update": "Ažuriraj na {{version}}",
@@ -3088,8 +3088,8 @@
     "moveLink": "Prenesi i poveži",
     "moved": "Preneto i provereno: {{items}}.",
     "oldCopy": {
-      "title": "{{tenant}}: stara kopija inventara u Server Manageru",
-      "text": "Prenos {{when}} je uspeo, a sadržaj je automatski proveren. Server Manager i klijent sada rade sa inventarom u ITventaru. Ova kopija se više ne koristi ({{items}}).",
+      "title": "{{tenant}}: stara kopija inventara u {{app}}-u",
+      "text": "Prenos {{when}} je uspeo, a sadržaj je automatski proveren. {{app}} i klijent sada rade sa inventarom u ITventaru. Ova kopija se više ne koristi ({{items}}).",
       "delete": "Obriši staru kopiju"
     },
     "firms": {
@@ -3107,8 +3107,8 @@
       "title": "Brisanje: {{name}}",
       "text": "Klijent „{{name}}“ se trajno briše sa ITventar servera: aplikacija, baza i svi backup-i na tom serveru. Adresa prestaje da radi.",
       "textArchive": "Arhiva „{{name}}“ se trajno briše sa ITventar servera.",
-      "tenants": "Prekida se veza sa: {{names}}. Njihov inventar posle toga neće biti dostupan u Server Manageru.",
-      "backup": "Pre brisanja se pravi poslednji backup i čuva u Server Manageru (Admin → Backup), odakle klijent može ponovo da se napravi. Ako backup ne uspe, ništa se ne briše.",
+      "tenants": "Prekida se veza sa: {{names}}. Njihov inventar posle toga neće biti dostupan u {{app}}-u.",
+      "backup": "Pre brisanja se pravi poslednji backup i čuva u {{app}}-u (Admin → Backup), odakle klijent može ponovo da se napravi. Ako backup ne uspe, ništa se ne briše.",
       "type": "Za potvrdu upiši: {{slug}}",
       "btn": "Obriši trajno",
       "busy": "Pravim poslednji backup, pa brišem…",
@@ -3118,11 +3118,11 @@
   },
   "itvBackup": {
     "tab": {
-      "sm": "Server Manager",
+      "sm": "{{app}}",
       "itventar": "ITventar klijenti"
     },
     "open": "Backup-i",
-    "subtitle": "Backup-i klijenata, sačuvani u Server Manageru",
+    "subtitle": "Backup-i klijenata, sačuvani u {{app}}-u",
     "gone": "nije na serveru",
     "info": "Svake noći posle 2:30 prave se automatski; čuva se poslednjih {{auto}} po klijentu. Ručnih se čuva {{manual}}, a stanja pre vraćanja {{pre}}. U fajlu je sve: inventar, računi, korisnici i licence. Poslednji backup obrisanog klijenta se ne čisti sam.",
     "noneSub": "Prvi automatski backup stiže najkasnije sledeće noći.",
@@ -3138,7 +3138,7 @@
     "from": "Stanje od {{when}}, verzija {{version}}.",
     "warn": "Svi trenutni podaci ovog klijenta zamenjuju se stanjem iz backup-a, zajedno sa korisnicima i lozinkama. Trenutno stanje se pre toga automatski sačuva, pa i njega možeš da vratiš. Klijent je nedostupan do minut.",
     "warnNew": "Ovog klijenta nema na ITventar serveru. Biće ponovo napravljen iz backup-a, na istoj adresi i sa istim korisnicima, i povezan sa tenantom sa kojim je bio.",
-    "otherKey": "Backup je sa druge instalacije Server Managera, pa je potrebna njena backup lozinka.",
+    "otherKey": "Backup je sa druge instalacije {{app}}-a, pa je potrebna njena backup lozinka.",
     "restoring": "Vraćanje je u toku, traje do nekoliko minuta. Ne zatvaraj stranicu.",
     "done": "„{{name}}“ je vraćen. Prethodno stanje je u spisku, sa oznakom „pre vraćanja“.",
     "doneNew": "„{{name}}“ je ponovo napravljen iz backup-a.",

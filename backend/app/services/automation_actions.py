@@ -18,6 +18,7 @@ from app.database import fetchrow
 from app.services.crypto import encrypt, decrypt
 from app.services.events import register_action, EVENTS, secret_source
 from app.services.event_catalog import LABEL_EN
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -30,7 +31,7 @@ _HEADER = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 _EMAIL = re.compile(r"^[^@\s,;]+@[^@\s,;]+\.[^@\s,;]+$")
 
 MAIL_DEFAULT = {
-    "subject": "[Server Manager] [{{tenant}}] {{event}}: {{resource}}",
+    "subject": f"[{APP_NAME}] " "[{{tenant}}] {{event}}: {{resource}}",
     "sr": "Pravilo automatizacije: {{rule}}\nDogađaj: {{event}}\nNa: {{resource}}\nVrednost: {{value}}\nVreme: {{time}}",
     "en": "Automation rule: {{rule}}\nEvent: {{event}}\nOn: {{resource}}\nValue: {{value}}\nTime: {{time}}",
 }
@@ -265,8 +266,8 @@ _FAIL_REASON = {
     "patching": ("Preskočeno: na serveru je predugo trajao patching", "Skipped: patching ran on the server for too long"),
     "power": ("Preskočeno: na serveru je predugo trajao drugi restart ili gašenje",
               "Skipped: another restart or shutdown ran on the server for too long"),
-    "interrupted": ("Prekinuto restartom Server Managera -- proveri stanje servera",
-                    "Interrupted by a Server Manager restart -- check the state of the servers"),
+    "interrupted": (f"Prekinuto restartom {APP_NAME}-a -- proveri stanje servera",
+                    f"Interrupted by a {APP_NAME} restart -- check the state of the servers"),
 }
 
 
@@ -318,7 +319,7 @@ async def send_failure(rule: dict, ev: dict, actions: list, steps: list, reason:
         for lang, to in (await get_recipients_by_lang(ev["tenant_id"])).items():
             en = lang == "en"
             v = await template_vars(rule, ev, lang)
-            subject = f"[Server Manager] [{v['tenant']}] " + ("Automation rule failed: " if en else "Pravilo automatizacije nije uspelo: ") + v["rule"]
+            subject = f"[{APP_NAME}] [{v['tenant']}] " + ("Automation rule failed: " if en else "Pravilo automatizacije nije uspelo: ") + v["rule"]
             head = [("Rule" if en else "Pravilo", v["rule"]), ("Event" if en else "Događaj", v["event"]),
                     ("On" if en else "Na", v["resource"]), ("Time" if en else "Vreme", v["time"])]
             rows = "".join(f"<div><b>{k}:</b> {html.escape(str(x))}</div>" for k, x in head if x)

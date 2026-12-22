@@ -1,4 +1,4 @@
-# Server Manager — arhitektura
+# Backplane — arhitektura
 
 Ovaj dokument je namenjen razvoju i održavanju: opisuje od čega se aplikacija sastoji, kako delovi
 komuniciraju i koja pravila važe za izmene. Instalacija je opisana u `README.md`, a obrasci
@@ -10,7 +10,7 @@ Stanje: verzija 1.2.0, decembar 2026.
 
 ## 1. Pregled
 
-Server Manager je interna web aplikacija za nadzor i upravljanje serverima (Linux, Windows,
+Backplane je interna web aplikacija za nadzor i upravljanje serverima (Linux, Windows,
 Hyper-V, Proxmox, ESXi, Docker hostovi), mrežnim uređajima (SNMP), UPS-ovima (NUT, ViewPower, SNMP) i NAS-ovima (TrueNAS API, Synology i QNAP SNMP).
 Namenjena je radu u intranetu ili preko VPN-a, za 50–200 servera raspoređenih po tenantima
 (klijentima).
@@ -62,7 +62,8 @@ FastAPI + asyncpg. Kod je podeljen na:
   aplikacija ne startuje.
 - **`database.py`** — asyncpg pool i pomoćne funkcije `fetch/fetchrow/fetchval/execute`. `inet` i
   `cidr` se vraćaju kao string, `json/jsonb` kao Python objekti.
-- **`version.py`** — jedini izvor verzije (čitaju ga backend i build frontenda).
+- **`version.py`** — jedini izvor verzije i imena aplikacije (`APP_NAME`); čitaju ga backend i build frontenda
+  (`__APP_VERSION__`, `__APP_NAME__`). Putanje, baza i PM2 proces se i dalje zovu `servermanager`.
 - **`schema.sql`** — kompletna šema baze (poglavlje 12).
 - **`device_models/`** — JSON definicije modela uređaja za rack modul.
 
@@ -520,7 +521,7 @@ korisnici se brišu meko (soft delete).
 
 ### Web proxy (web interfejs uređaja)
 
-Korisnik ne mora imati mrežni pristup uređaju; saobraćaj ide preko Server Managera.
+Korisnik ne mora imati mrežni pristup uređaju; saobraćaj ide preko Backplane-a.
 
 1. Dugme u UI-ju → backend proverava dozvolu (tenant + `perm_network_manage`, odnosno
    `perm_servers_manage`), dodeljuje slobodan port iz opsega i upisuje sesiju u
@@ -530,7 +531,7 @@ Korisnik ne mora imati mrežni pristup uređaju; saobraćaj ide preko Server Man
 3. Za svaki zahtev Nginx pita backend (`auth_request` → `/api/webproxy/auth`, deljena tajna
    `WEBPROXY_SECRET`) i dobija adresu uređaja.
 4. Port ima istu šemu kao uređaj: http uređaji idu na http portove, https uređaji (ESXi, Proxmox,
-   iLO…) na https portove sa sertifikatom lokalne CA Server Managera.
+   iLO…) na https portove sa sertifikatom lokalne CA Backplane-a.
 5. **Kolačići su odvojeni po portu** (njs, `/etc/nginx/sm-webproxy/`). Browser ne odvaja kolačiće
    po portu, pa se kolačići uređaja čuvaju kao `smc<port>_<ime>`. Uređaj dobija samo svoje kolačiće,
    a `shim.js` to isto radi za `document.cookie`.
@@ -621,8 +622,8 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   menja `fieldKey()` u `utils/inventoryKinds.js`, pa pretraga, dokumenti, prenos i nabavke rade bez izuzetaka.
 
 - **Backup ITventar klijenata (ITVENTAR_BACKUP_V1)**, `services/itventar_backup.py`: `itventar-ctl export` šalje tar na stdout, a odgovor sa
-  sha256 na stderr (`_ssh(save=…)`); u Server Manageru postaje `*.itvbak` u `BACKUP_DIR/itventar`, sa ključem klijenta šifrovanim ključem Server
-  Managera i tim ključem zaštićenim backup lozinkom. Vraćanje: `itventar-ctl restore <ime> -` (preko SSH-a samo sa ulaza, nikad putanja), pa
+  sha256 na stderr (`_ssh(save=…)`); u Backplane-u postaje `*.itvbak` u `BACKUP_DIR/itventar`, sa ključem klijenta šifrovanim ključem
+  Backplane-a i tim ključem zaštićenim backup lozinkom. Vraćanje: `itventar-ctl restore <ime> -` (preko SSH-a samo sa ulaza, nikad putanja), pa
   nov token, jer je stari deo vraćene baze. `nightly()` ide na pola sata i gleda ko nema današnji fajl, pa preživi restart. `BACKUP_API` i
   `SELF_API` u `services/itventar.py` su najstarije skripte (`HOST_API` u `itventar-ctl`) koje to umeju. `export` na ITventar serveru ne ostavlja
   fajl; tamo je samo rezerva od 14 noćnih kopija (`itventar-backup.timer`, 3:10). Sama aplikacija backup ima jedino bez Dockera (`BACKUP_DIR`).
@@ -631,8 +632,8 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   `/api/tenants/<tenant>/firms/<firma>/inventory/…`, a `ItventarForward.owner()` proverava da li je sme videti; `/inventory/firms` daje spisak.
   Prenos je `services/inventory_firms.py`: stari zapis dobija status `moved` (licenca `moved_out`) i `inv.save()` ga odbija, a `moved_peer` povezuje
   dve strane, pa vraćanje oživljava stari zapis. Dozvolu u ciljnoj firmi proverava ruter, a za povezane tenante `ItventarForward`.
-- **Izmene u `itventar/docker/`**: povećaj `HOST_API` u `itventar-ctl`; tada `install` pokreće `docker/install.sh` iz paketa, pa i skripta stiže iz Server
-  Managera. Bez toga se te izmene ne instaliraju. Server Manager time praktično ima root na ITventar serveru (Ivanova odluka, 18.12.2026).
+- **Izmene u `itventar/docker/`**: povećaj `HOST_API` u `itventar-ctl`; tada `install` pokreće `docker/install.sh` iz paketa, pa i skripta stiže iz
+  Backplane-a. Bez toga se te izmene ne instaliraju. Backplane time praktično ima root na ITventar serveru (Ivanova odluka, 18.12.2026).
 
 - **Prenos inventara u ITventar (INVENTORY_TRANSFER_V1)**: šalje `services/itventar_transfer.py`, prima `itventar/backend/app/services/transfer.py`,
   a redosled tabela i otisak su u deljenom `inventory_transfer.py` (**nova `inv_` tabela mora u `TABLES`**). Redovi idu kao JSON u delovima do
@@ -643,7 +644,7 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
 - **ITventar, prijava (LOGIN_MFA_V1)**, `itventar/backend/app/services/mfa.py`: posle lozinke `/auth/login` vraća pristup ili `{mfa, challenge}`;
   challenge (10 min, vezan za heš lozinke) važi samo za `/auth/login/*`. Svaki pokušaj se upisuje u `login_attempts` **pre** provere, pa
   ni istovremeni zahtevi ne prelaze granicu. TOTP tajna je šifrovana, rezervni kodovi su heširani, isti kod ne prolazi dvaput. Promene
-  na sopstvenom nalogu su u `/account/*`, jer `api.js` ne osvežava pristup za `/auth/*`. Veza iz Server Managera (token servisa) ne prolazi kroz ovo.
+  na sopstvenom nalogu su u `/account/*`, jer `api.js` ne osvežava pristup za `/auth/*`. Veza iz Backplane-a (token servisa) ne prolazi kroz ovo.
 
 - **Rezervni delovi (INVENTORY_PARTS_V1)**, `services/inventory_parts.py`: stanje (`inv_parts.quantity`) menja samo `move()`,
   koji upisuje i red u `inv_part_moves`. Redovi se samo dodaju, ne menjaju se i ne brišu. `min_qty` NULL = bez upozorenja.
@@ -673,13 +674,13 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
 ### ITventar (samostalna aplikacija)
 
 `itventar/` je zasebna aplikacija za klijente, koja koristi isti kod inventara. `itventar/shared.txt` navodi zajedničke
-fajlove, a `itventar/build.py` od njih i od `itventar/` pravi paket za instalaciju. Posledice za rad na Server Manageru:
+fajlove, a `itventar/build.py` od njih i od `itventar/` pravi paket za instalaciju. Posledice za rad na Backplane-u:
 - Zajednički fajlovi ne uvoze ništa iz nadzora. Smeju samo jedni druge i module koje ITventar ima pod istim imenom
   (`config`, `services/auth`, `services/audit`, `services/i18n`, `store/authStore`).
 - Poruke inventara idu u `services/inventory_messages.py`, a ne u `services/i18n.py`.
 - Tabele inventara su u `schema.sql` između oznaka `>>> INVENTAR` i `<<< INVENTAR`, i vezuju se samo za `tenants(id)`.
 - Posle izmene inventara pokrenuti `python3 itventar/build.py`; staje sa greškom ako je neko od ovih pravila prekršeno.
-- **Slanje na ITventar server (ITVENTAR_PUSH_V1):** svaki deploy Server Managera pokreće `python3 itventar/build.py --publish
+- **Slanje na ITventar server (ITVENTAR_PUSH_V1):** svaki deploy Backplane-a pokreće `python3 itventar/build.py --publish
   /opt/servermanager/itventar`. Paket se pravi samo za novu verziju, pa uz svaku izmenu deljenog koda ide i nova
   `itventar/backend/app/version.py`; inače skripta ispisuje upozorenje. Stranica Admin → ITventar šalje paket kroz SSH komandi
   `itventar-ctl install`, koja uzima samo `backend/` i `frontend/` i sliku pravi po Dockerfile-u sa servera. Izmena u

@@ -14,6 +14,7 @@ import ssl
 
 from app.config import get_settings
 from app.database import fetchrow, execute
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ async def _http_status(host: str, port: int, tls: bool, timeout: float = 3.0) ->
         reader, writer = await asyncio.wait_for(
             asyncio.open_connection(host, port, ssl=_ssl_ctx() if tls else None), timeout)
         writer.write((f"GET / HTTP/1.0\r\nHost: {_hostport(host, port)}\r\n"
-                      "User-Agent: ServerManager\r\nConnection: close\r\n\r\n").encode())
+                      f"User-Agent: {APP_NAME}\r\nConnection: close\r\n\r\n").encode())
         await asyncio.wait_for(writer.drain(), timeout)
         line = await asyncio.wait_for(reader.readline(), timeout)
         parts = line.decode("latin-1").split()

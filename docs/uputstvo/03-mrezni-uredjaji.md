@@ -6,11 +6,11 @@ uređajima“.
 
 ## Priprema uređaja
 
-Na uređaju treba uključiti SNMP i dozvoliti pristup sa adrese Server Manager servera:
+Na uređaju treba uključiti SNMP i dozvoliti pristup sa adrese Backplane servera:
 - **SNMP v2c** — community string (samo čitanje je dovoljno)
 - **SNMP v3** — korisnik, sa autentifikacijom i šifrovanjem po potrebi
 
-Server Manager samo čita podatke sa uređaja. Konfiguraciju uređaja ne menja.
+Backplane samo čita podatke sa uređaja. Konfiguraciju uređaja ne menja.
 
 ## Dodavanje uređaja
 
@@ -74,27 +74,27 @@ Mrežni uređaj prelazi u **Upozorenje** kada neki port ima problem:
 
 ## Web interfejs
 
-Dugme sa globusom otvara web interfejs uređaja u novom tabu, **preko Server Managera**. Računar
+Dugme sa globusom otvara web interfejs uređaja u novom tabu, **preko Backplane-a**. Računar
 korisnika ne mora imati pristup mreži uređaja (npr. kada je uređaj na udaljenoj lokaciji dostupnoj
-samo Server Manageru). Isto važi za web interfejs servera.
+samo Backplane-u). Isto važi za web interfejs servera.
 
-- Server Manager dodeljuje poseban port (iz opsega 20000–20100), pa adresa u tabu izgleda kao
+- Backplane dodeljuje poseban port (iz opsega 20000–20100), pa adresa u tabu izgleda kao
   `http://<server-manager>:20017/`.
 - Pristup važi samo za korisnika koji ga je otvorio i samo sa njegovog računara (IP adrese).
 - Pristup ističe posle 15 minuta neaktivnosti, a najkasnije posle 8 sati. Tada se prikazuje
-  stranica „Web interfejs nije dostupan“; treba ga ponovo otvoriti iz Server Managera.
-- Uređaji sa https interfejsom otvaraju se preko https porta Server Managera. Da browser ne bi
-  prikazivao upozorenje za sertifikat, jednom se uveze CA sertifikat Server Managera: korisnički
+  stranica „Web interfejs nije dostupan“; treba ga ponovo otvoriti iz Backplane-a.
+- Uređaji sa https interfejsom otvaraju se preko https porta Backplane-a. Da browser ne bi
+  prikazivao upozorenje za sertifikat, jednom se uveze CA sertifikat Backplane-a: korisnički
   meni → „CA sertifikat za web interfejse“ (uputstvo je u istom prozoru). Bez toga upozorenje može
   da se preskoči preko „Advanced“.
-- Ako se tab ne otvori, browser je blokirao popup: dozvoli popup prozore za adresu Server Managera.
+- Ako se tab ne otvori, browser je blokirao popup: dozvoli popup prozore za adresu Backplane-a.
 - Na uređaj se prijavljuje njegovim korisničkim imenom i lozinkom, kao i inače.
 - Otvaranje web interfejsa se upisuje u logove.
 
 ## Česte situacije
 
 **Uređaj je offline, a radi.** Najčešće: pogrešan community string ili v3 podaci, SNMP nije uključen
-ili ne dozvoljava adresu Server Managera, ili firewall blokira UDP port 161. Dugme **Testiraj**
+ili ne dozvoljava adresu Backplane-a, ili firewall blokira UDP port 161. Dugme **Testiraj**
 pokazuje grešku.
 
 **„Nema interfejsa — uređaj još nije uspešno poll-ovan“.** Uređaj tek dodat ili SNMP ne odgovara.
@@ -104,6 +104,6 @@ Interfejsi se čitaju na 5 minuta, pa se posle dodavanja pojavljuju sa malim zak
 brzinu i duplex. Ako je problem poznat i ne može odmah da se reši, isključi mejl za upozorenja tog
 uređaja.
 
-**Web interfejs se otvara, ali neka stranica uređaja ne radi.** Javi administratoru Server
-Managera, uz naziv uređaja i stranicu. Neki uređaji imaju posebnosti koje treba podesiti na strani
-Server Managera.
+**Web interfejs se otvara, ali neka stranica uređaja ne radi.** Javi administratoru
+Backplane-a, uz naziv uređaja i stranicu. Neki uređaji imaju posebnosti koje treba podesiti na strani
+Backplane-a.

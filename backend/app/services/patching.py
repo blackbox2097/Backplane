@@ -20,6 +20,7 @@ from app.services import patch_os as P
 from app.services.bgtasks import create_bg_task
 from app.services.crypto import decrypt
 from app.services.ws_manager import ws_manager
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -132,7 +133,7 @@ def _paths(rid: str, windows: bool) -> dict:
 
 def _start_linux(rem: _Remote, rid: str, command: str):
     p = _paths(rid, False)
-    rem.write(p["script"], f"#!/bin/sh\n# Server Manager patch run {rid}\n( {command}\n) > {p['log']} 2>&1 < /dev/null\necho $? > {p['rc']}\n", 0o700)
+    rem.write(p["script"], f"#!/bin/sh\n# {APP_NAME} patch run {rid}\n( {command}\n) > {p['log']} 2>&1 < /dev/null\necho $? > {p['rc']}\n", 0o700)
     start = "; ".join([
         f"rm -f {p['log']} {p['rc']}",
         f"if command -v systemd-run >/dev/null 2>&1 && [ -d /run/systemd/system ] && "
@@ -370,11 +371,11 @@ async def _wait_locks(rem: _Remote, out: _Out):
         seen = P.parse_inspect((await _io(rem.run, P.INSPECT["debian"], 60, True))[0])
         if not seen["locks"]:
             if announced:
-                await out.emit("[ServerManager] drugi package manager je zavrsio -- nastavljam\n")
+                await out.emit(f"[{APP_NAME}] drugi package manager je zavrsio -- nastavljam\n")
             return
         who = ", ".join(f"{l['name']} (PID {l['pid']})" for l in seen["locks"])
         if not announced:
-            await out.emit(f"[ServerManager] {who} upravo koristi package manager -- cekam da zavrsi "
+            await out.emit(f"[{APP_NAME}] {who} upravo koristi package manager -- cekam da zavrsi "
                            f"(do {LOCK_WAIT_SEC // 60} min). apt/dpkg se nikad ne ubija.\n")
             announced = True
         if time.time() - t0 > LOCK_WAIT_SEC:
@@ -401,7 +402,7 @@ async def _follow(rid: str, rem: _Remote, out: _Out, platform: str) -> int:
             failures += 1
             await _io(rem.close)
             if failures == 1:
-                await out.emit(f"\n[ServerManager] veza sa serverom prekinuta ({str(e)[:120]}) -- azuriranje nastavlja na serveru, ponovo se povezujem...\n")
+                await out.emit(f"\n[{APP_NAME}] veza sa serverom prekinuta ({str(e)[:120]}) -- azuriranje nastavlja na serveru, ponovo se povezujem...\n")
             if failures > MAX_POLL_FAILURES:
                 err = RuntimeError(f"Izgubljena veza sa serverom tokom azuriranja ({e})")
                 p = _paths(rid, rem.windows)
@@ -472,19 +473,19 @@ async def run_apply(rid: str, resume: bool = False, announce: bool = True):
                         o, e, c = await _io(rem.run, P.units_command("stop", seen["updaters"]), 60, True)
                         paused = seen["updaters"]
                         await _update(rid, paused_units=paused)
-                        await out.emit(f"[ServerManager] pauzirano za ovo azuriranje: {', '.join(paused)} (vracaju se posle)\n"
-                                       if c == 0 else f"[ServerManager] UPOZORENJE: pauziranje {', '.join(paused)} vratilo gresku ({c}) -- nastavljam\n")
+                        await out.emit(f"[{APP_NAME}] pauzirano za ovo azuriranje: {', '.join(paused)} (vracaju se posle)\n"
+                                       if c == 0 else f"[{APP_NAME}] UPOZORENJE: pauziranje {', '.join(paused)} vratilo gresku ({c}) -- nastavljam\n")
                     else:
-                        await out.emit("[ServerManager] nema aktivnih automatskih updatera -- nema sta da se pauzira\n")
+                        await out.emit(f"[{APP_NAME}] nema aktivnih automatskih updatera -- nema sta da se pauzira\n")
             if rem.windows:
                 mode = await _io(_start_windows, rem, rid, selected)
             else:
                 mode = await _io(_start_linux, rem, rid, P.apply_command(family, selected))
             await _update(rid, remote={"platform": platform, "mode": mode})
-            await out.emit(f"[ServerManager] azuriranje pokrenuto na serveru ({mode}) -- pratim izlaz\n")
+            await out.emit(f"[{APP_NAME}] azuriranje pokrenuto na serveru ({mode}) -- pratim izlaz\n")
             await out.flush()
         else:
-            await out.emit("[ServerManager] nastavljam pracenje posle restarta aplikacije\n")
+            await out.emit(f"[{APP_NAME}] nastavljam pracenje posle restarta aplikacije\n")
         code = await _follow(rid, rem, out, platform)
         status = "completed" if code == 0 else "failed"
         if status == "failed":
@@ -499,7 +500,7 @@ async def run_apply(rid: str, resume: bool = False, announce: bool = True):
     except Exception as e:
         why = getattr(e, "diagnosis", None) or P.diagnose(f"{out.text}\n{e}")
         err_text = str(e)[:500]
-        await out.emit(f"\n[ServerManager] GRESKA: {e}\n")
+        await out.emit(f"\n[{APP_NAME}] GRESKA: {e}\n")
     finally:
         if cancelled:   # gasenje aplikacije: azuriranje radi dalje na serveru, recover() nastavlja pracenje
             _close_quiet(rem)
@@ -512,9 +513,9 @@ async def run_apply(rid: str, resume: bool = False, announce: bool = True):
                     _, e2, c2 = await _io(rem.run, P.units_command("start", paused), 60, True)
                     if c2:
                         raise RuntimeError(e2 or f"exit {c2}")
-                    await out.emit(f"\n[ServerManager] ponovo pokrenuto: {', '.join(paused)}\n")
+                    await out.emit(f"\n[{APP_NAME}] ponovo pokrenuto: {', '.join(paused)}\n")
                 except Exception as e:
-                    await out.emit(f"\n[ServerManager] UPOZORENJE: {', '.join(paused)} nije ponovo pokrenuto ({e}). "
+                    await out.emit(f"\n[{APP_NAME}] UPOZORENJE: {', '.join(paused)} nije ponovo pokrenuto ({e}). "
                                    f"Na serveru: systemctl start {' '.join(paused)}\n")
             if status == "completed" or code is not None:
                 try:
@@ -571,7 +572,7 @@ BOOT_ID_LINUX = "cat /proc/sys/kernel/random/boot_id"
 BOOT_ID_WINDOWS = "(Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToUniversalTime().ToString('o')"
 REBOOT_LINUX = ('setsid sh -c "sleep 2; systemctl reboot || /sbin/reboot" >/dev/null 2>&1 < /dev/null & '
                 'echo RESTART_INITIATED')
-REBOOT_WINDOWS = ("shutdown.exe /r /t 10 /f /d p:2:17 /c 'Server Manager: restart posle azuriranja'; "
+REBOOT_WINDOWS = ("shutdown.exe /r /t 10 /f /d p:2:17 /c '" + APP_NAME + ": restart posle azuriranja'; "
                   "if ($LASTEXITCODE -eq 0) { Write-Output 'RESTART_INITIATED' } "
                   "else { Write-Output \"shutdown exit $LASTEXITCODE\" }")
 WIN_REBOOT_PENDING = (
@@ -630,14 +631,14 @@ async def run_reboot(rid: str, resume: bool = False):
                 raise RuntimeError(f"Server nije prihvatio komandu za restart: {(e or o or 'bez izlaza').strip()[:200]}")
             await _io(rem.close)
             rem = None
-            await out.emit(f"\n[ServerManager] restart pokrenut ({srv_name}) -- cekam da se server vrati (SSH)...\n")
+            await out.emit(f"\n[{APP_NAME}] restart pokrenut ({srv_name}) -- cekam da se server vrati (SSH)...\n")
             await out.flush()
             await _audit("patch.reboot_started", run, srv_name, by="approved")
         else:
             before = run.get("reboot_boot_id")
             if run.get("reboot_started_at"):
                 t_start = run["reboot_started_at"].timestamp()
-            await out.emit("\n[ServerManager] nastavljam cekanje na povratak servera (restart aplikacije)\n")
+            await out.emit(f"\n[{APP_NAME}] nastavljam cekanje na povratak servera (restart aplikacije)\n")
         seen_down = False
         while True:
             await asyncio.sleep(REBOOT_POLL_SEC)
@@ -650,10 +651,10 @@ async def run_reboot(rid: str, resume: bool = False):
                 await _io(probe.close)
             if now_id is None and not seen_down:
                 seen_down = True
-                await out.emit(f"[ServerManager] server je nedostupan ({int(time.time() - t_start)} s)\n")
+                await out.emit(f"[{APP_NAME}] server je nedostupan ({int(time.time() - t_start)} s)\n")
             elif now_id is not None and now_id != before:
                 down = int(time.time() - t_start)
-                await out.emit(f"[ServerManager] server se vratio posle {down} s (novi boot)\n")
+                await out.emit(f"[{APP_NAME}] server se vratio posle {down} s (novi boot)\n")
                 rem = _Remote(srv)
                 reboot = await _inspect_reboot(rem, run.get("os_family"))
                 fields = dict(reboot_status="done", reboot_done_at=_now(), reboot_downtime_sec=down)
@@ -661,7 +662,7 @@ async def run_reboot(rid: str, resume: bool = False):
                     fields["reboot_required"] = reboot["reboot"]
                     fields["reboot_packages"] = reboot["rebootPackages"]
                     if reboot["reboot"]:
-                        await out.emit("[ServerManager] server i dalje prijavljuje da treba restart\n")
+                        await out.emit(f"[{APP_NAME}] server i dalje prijavljuje da treba restart\n")
                 await out.flush()
                 await _update(rid, **fields)
                 await _audit("patch.reboot_done", run, srv_name, by="approved", downtimeSec=down)
@@ -673,7 +674,7 @@ async def run_reboot(rid: str, resume: bool = False):
         cancelled = True
         raise
     except Exception as e:
-        await out.emit(f"[ServerManager] GRESKA pri restartu: {e}\n")
+        await out.emit(f"[{APP_NAME}] GRESKA pri restartu: {e}\n")
         await out.flush()
         await _update(rid, reboot_status="failed", reboot_error=str(e)[:500], reboot_done_at=_now())
         await _audit("patch.reboot_failed", run, srv_name, success=False, by="approved", error=str(e)[:300])

@@ -49,8 +49,8 @@ Other:
 - Packages that `apt` holds back by itself (“held back”) are shown, but not installed.
 
 **The installation does not depend on the connection to the application.** It runs on the server
-itself (Windows: as a task under the SYSTEM account). A lost connection or a restart of Server
-Manager does not interrupt the update, and following it continues when the connection comes back.
+itself (Windows: as a task under the SYSTEM account). A lost connection or a restart of
+Backplane does not interrupt the update, and following it continues when the connection comes back.
 
 During an update the server is “muted”: changes of its status (e.g. offline because of a restart)
 are written to the logs, but do not send an email, and automation rules for that server (including

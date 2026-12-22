@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Server Manager -- Windows agent setup skripta
+    Backplane -- Windows agent setup skripta
 
 .OPIS
-    Podesava Windows masinu da bude potpuno kompatibilna sa Server Manager portalom:
+    Podesava Windows masinu da bude potpuno kompatibilna sa Backplane portalom:
       1. WinRM (Windows Remote Management) -- za monitoring metrika i izvrsavanje skripti
       2. OpenSSH Server + PowerShell kao default shell -- za interaktivni terminal u portalu
 
@@ -12,7 +12,7 @@
 
     Napomena: WinRM konfiguracija ovde koristi Basic auth + HTTP (bez enkripcije)
     sto je prihvatljivo SAMO unutar zatvorene VPN/intranet mreze, sto je i
-    predvidjeno okruzenje za Server Manager. Ne izlagati port 5985 na internet.
+    predvidjeno okruzenje za Backplane. Ne izlagati port 5985 na internet.
 #>
 
 # Provera administratorskih prava
@@ -29,7 +29,7 @@ function Write-Warn($msg) { Write-Host "[!!] $msg" -ForegroundColor Yellow }
 
 Write-Host ""
 Write-Host "======================================================" -ForegroundColor Cyan
-Write-Host "  Server Manager -- Windows Agent Setup" -ForegroundColor Cyan
+Write-Host "  Backplane -- Windows Agent Setup" -ForegroundColor Cyan
 Write-Host "======================================================" -ForegroundColor Cyan
 Write-Host ""
 
@@ -226,7 +226,7 @@ Write-Host "======================================================" -ForegroundC
 Write-Host ""
 Write-Host "  IP adresa ove masine: $ip"
 Write-Host ""
-Write-Host "  U Server Manager portalu, dodaj server sa:"
+Write-Host "  U Backplane portalu, dodaj server sa:"
 Write-Host "    OS tip:        Windows"
 Write-Host "    IP adresa:     $ip"
 Write-Host ""

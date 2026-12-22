@@ -1,6 +1,6 @@
 # Promene
 
-Sve značajne promene Server Managera beleže se u ovom fajlu. Format prati
+Sve značajne promene Backplane-a (do 1.2.0: Server Manager) beleže se u ovom fajlu. Format prati
 [Keep a Changelog](https://keepachangelog.com/), a verzije [semantičko verzionisanje](https://semver.org/):
 `MAJOR.MINOR.PATCH` — MAJOR za nekompatibilne promene, MINOR za nove funkcije, PATCH za ispravke.
 
@@ -8,6 +8,11 @@ Pri izdavanju nove verzije: promeniti `backend/app/version.py`, dodati odeljak u
 napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
+
+- **Server Manager se sada zove Backplane.** Novo ime je u interfejsu, mejlovima (naslov počinje sa `[Backplane]`, pa treba prilagoditi
+  filtere u pošti), porukama, uputstvu i u nazivu CA fajla za preuzimanje. Podrazumevano ime pošiljaoca mejla se menja samo; ručno
+  upisano ostaje. Putanje, baza, PM2 proces, postojeći backup-i i već uvezen CA sertifikat su isti. Uz ovo ide ITventar 0.15.2.
+  <!-- APP_NAME_V1 -->
 
 ## [1.2.0] — 2026-12-21
 

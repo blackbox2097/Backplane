@@ -11,16 +11,17 @@ from fastapi.responses import RedirectResponse, HTMLResponse, FileResponse
 
 from app.config import get_settings
 from app.services import webproxy
+from app.version import APP_NAME
 
 router = APIRouter(prefix="/api/webproxy", tags=["webproxy"], include_in_schema=False)
 
-_DENIED = """<!doctype html><html><head><meta charset="utf-8"><title>Server Manager</title></head>
+_DENIED = """<!doctype html><html><head><meta charset="utf-8"><title>{app}</title></head>
 <body style="font-family:sans-serif;background:#111;color:#ddd;padding:40px">
 <h2>Web interface not available</h2>
-<p>The session has expired or was opened from another address. Open the web interface again from Server Manager.</p>
+<p>The session has expired or was opened from another address. Open the web interface again from {app}.</p>
 <h3 style="margin-top:32px;color:#999">Web interfejs nije dostupan</h3>
-<p style="color:#999">Sesija je istekla ili je otvorena sa druge adrese. Otvori web interfejs ponovo iz Server Managera.</p>
-</body></html>"""   # I18N_V1: stranica je van aplikacije (jezik korisnika nije poznat) -> oba jezika
+<p style="color:#999">Sesija je istekla ili je otvorena sa druge adrese. Otvori web interfejs ponovo iz {app}-a.</p>
+</body></html>""".replace("{app}", APP_NAME)   # I18N_V1: stranica je van aplikacije (jezik korisnika nije poznat) -> oba jezika
 
 
 def _ctx(req: Request) -> tuple[int, str]:
@@ -71,4 +72,4 @@ async def ca_cert(user=Depends(get_current_user)):
     if not path or not os.path.isfile(path):
         raise HTTPException(404, "CA sertifikat ne postoji -- koristi se sopstveni sertifikat ili "
                                  "https portovi jos nisu podeseni (scripts/webproxy-nginx.sh)")
-    return FileResponse(path, media_type="application/x-x509-ca-cert", filename="ServerManager-CA.crt")
+    return FileResponse(path, media_type="application/x-x509-ca-cert", filename=f"{APP_NAME}-CA.crt")

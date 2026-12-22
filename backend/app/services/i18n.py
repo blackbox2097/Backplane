@@ -8,6 +8,8 @@
 # Nova poruka u kodu = nov red u EXACT (ili PATTERNS ako ima promenljivi deo).
 import re
 
+from app.version import APP_NAME
+
 LANGUAGES = ("en", "sr")
 
 
@@ -24,10 +26,10 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "ITventar server ne prihvata kljuc -- pokreni na njemu prikazanu komandu": ("ITventar server ne prihvata ključ — pokreni na njemu prikazanu komandu", "The ITventar server does not accept the key — run the displayed command on it"),
     "Kljuc ITventar servera se promenio. Ako si ga reinstalirao, ponovo sacuvaj adresu, pa proveri vezu.": ("Ključ ITventar servera se promenio. Ako si ga reinstalirao, ponovo sačuvaj adresu, pa proveri vezu.", "The ITventar server's key has changed. If you reinstalled it, save the address again and check the connection."),
     "ITventar je vratio neocekivan odgovor": ("ITventar je vratio neočekivan odgovor", "ITventar returned an unexpected response"),
-    "Uz ovaj Server Manager nema paketa ITventara": (None, "This Server Manager has no ITventar package"),
+    f"Uz ovaj {APP_NAME} nema paketa ITventara": (None, f"This {APP_NAME} has no ITventar package"),
     "ITventar server nije odgovorio na vreme. Ako je posao jos u toku, osvezi stranicu za koji minut.": ("ITventar server nije odgovorio na vreme. Ako je posao još u toku, osveži stranicu za koji minut.", "The ITventar server did not respond in time. If the job is still running, refresh the page in a minute."),
     "ITventar nije dostupan": (None, "ITventar is not available"),
-    "ITventar ne prihvata pristup Server Managera -- povezi klijenta ponovo": ("ITventar ne prihvata pristup Server Managera — poveži klijenta ponovo", "ITventar rejects Server Manager's access — link the client again"),
+    f"ITventar ne prihvata pristup {APP_NAME}-a -- povezi klijenta ponovo": (f"ITventar ne prihvata pristup {APP_NAME}-a — poveži klijenta ponovo", f"ITventar rejects {APP_NAME}'s access — link the client again"),
     "ITventar ovog klijenta je ugasen ili se jos pokrece": ("ITventar ovog klijenta je ugašen ili se još pokreće", "This client's ITventar is stopped or still starting"),
     "ITventar ovog klijenta je stara verzija -- prvo ga nadogradi": ("ITventar ovog klijenta je stara verzija — prvo ga nadogradi", "This client's ITventar is an old version — upgrade it first"),
     "Tenant je vec povezan sa ITventarom": ("Tenant je već povezan sa ITventarom", "The tenant is already linked to ITventar"),
@@ -205,8 +207,8 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Neispravna email adresa": (None, "Invalid email address"),
     # AUTO_POWER_V1
     "Rok za gasenje VM-ova mora biti od 1 do 60 min": ("Rok za gašenje VM-ova mora biti od 1 do 60 min", "The VM shutdown timeout must be from 1 to 60 min"),
-    "Server Manager radi na ovom serveru": ("Server Manager radi na izabranom serveru, pa ne može da ga restartuje ni ugasi", "Server Manager runs on the selected server, so it cannot restart or shut it down"),
-    "Server Manager radi kao VM na ovom hipervizoru": ("Server Manager radi kao VM na izabranom hipervizoru, pa ne može da ga restartuje ni ugasi", "Server Manager runs as a VM on the selected hypervisor, so it cannot restart or shut it down"),
+    f"{APP_NAME} radi na ovom serveru": (f"{APP_NAME} radi na izabranom serveru, pa ne može da ga restartuje ni ugasi", f"{APP_NAME} runs on the selected server, so it cannot restart or shut it down"),
+    f"{APP_NAME} radi kao VM na ovom hipervizoru": (f"{APP_NAME} radi kao VM na izabranom hipervizoru, pa ne može da ga restartuje ni ugasi", f"{APP_NAME} runs as a VM on the selected hypervisor, so it cannot restart or shut it down"),
     "Dogadjaj nije na kontejneru -- izaberi kontejnere": ("Događaj nije na kontejneru — izaberi kontejnere", "The event is not on a container — choose the containers"),
     "Izaberi jedan Docker host": (None, "Choose one Docker host"),
     "Izaberi bar jedan kontejner": (None, "Choose at least one container"),
@@ -320,7 +322,7 @@ WORDS: dict[str, tuple[str | None, str]] = {
 # {0}, {1}... su grupe iz regexa; {w0} je grupa 0 prevedena preko WORDS
 _P = [
     (r"Na ITventar serveru jednom instaliraj (.*) rucno \(docker/install\.sh\); posle toga verzije stizu odavde", "Na ITventar serveru jednom instaliraj {0} ručno (docker/install.sh); posle toga verzije stižu odavde", "Install {0} manually once on the ITventar server (docker/install.sh); after that, versions arrive from here"),
-    (r"Backup nije sacuvan u Server Manageru: (.+)", "Backup nije sačuvan u Server Manageru: {0}", "The backup was not saved in Server Manager: {0}"),
+    (rf"Backup nije sacuvan u {APP_NAME}-u: (.+)", f"Backup nije sačuvan u {APP_NAME}-u: {{0}}", f"The backup was not saved in {APP_NAME}: {{0}}"),
     (r"backup je iz novije verzije \((.+)\) nego sto je ovde \((.+)\) -- prvo nadogradi", "Backup je iz novije verzije ({0}) nego što je na ITventar serveru ({1}) — prvo nadogradi", "The backup is from a newer version ({0}) than the one on the ITventar server ({1}) — upgrade first"),
     (r"Lanac bi napravio petlju: (.+)", "Lanac bi napravio petlju: {0}", "The chain would form a loop: {0}"),
     (r"Lanac moze imati najvise (\d+) pravila", "Lanac može imati najviše {0} pravila", "A chain can have at most {0} rules"),
@@ -367,7 +369,7 @@ _P = [
     (r"Tip porta mora biti jedan od: (.+)", "Tip porta mora biti jedan od: {0}", "The port type must be one of: {0}"),
     (r"Izvor mora biti jedan od: (.+)", "Izvor mora biti jedan od: {0}", "The source must be one of: {0}"),
     (r"Backup nije uspeo: (.+)", "Backup nije uspeo: {0}", "Backup failed: {0}"),
-    (r"Fajl nije ispravan Server Manager backup \((.+)\)", "Fajl nije ispravan Server Manager backup ({0})", "The file is not a valid Server Manager backup ({0})"),
+    (rf"Fajl nije ispravan {APP_NAME} backup \((.+)\)", f"Fajl nije ispravan {APP_NAME} backup ({{0}})", f"The file is not a valid {APP_NAME} backup ({{0}})"),
     (r"Neispravan cron izraz: (.+)", "Neispravan cron izraz: {0}", "Invalid cron expression: {0}"),
     (r"Neispravno ime paketa: (.+)", "Neispravno ime paketa: {0}", "Invalid package name: {0}"),
     (r"Uredjaj ne odgovara na web \((.+)\) -- podesi web port u formi uredjaja",
@@ -412,9 +414,17 @@ import json as _json
 from pathlib import Path as _Path
 
 _ST = _json.loads((_Path(__file__).resolve().parent.parent / "status_messages.json").read_text(encoding="utf-8"))
-_ST_EXACT: dict = _ST["exact"]
+
+
+def _named(x):
+    """APP_NAME_V1: {app} u katalogu -> ime aplikacije."""
+    return x.replace("{app}", APP_NAME) if isinstance(x, str) else x
+
+
+# Tekst je u bazi mogao da bude upisan i pod starim imenom -- i takav se prevodi, sa danasnjim imenom.
+_ST_EXACT: dict = {k.replace("{app}", n): (_named(v[0] or k), _named(v[1])) for k, v in _ST["exact"].items() for n in (APP_NAME, "Server Manager")}
 _ST_WORDS: dict = _ST["words"]
-_ST_PATTERNS = [(re.compile(rx, re.S), sr, en) for rx, sr, en in _ST["patterns"]]
+_ST_PATTERNS = [(re.compile(_named(rx), re.S), _named(sr), _named(en)) for rx, sr, en in _ST["patterns"]]
 
 
 def _st_fmt(tpl: str, groups: tuple, lang: str) -> str:

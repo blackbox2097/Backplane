@@ -197,9 +197,9 @@
    null,
    "Another package manager was running"
   ],
-  "Server Manager ceka do 10 minuta pre pocetka. Ako se ponavlja, ukljuci 'Pauziraj automatske updatere'. apt/dpkg se nikad ne ubija -- to je ono sto kvari bazu paketa.": [
-   "Server Manager čeka do 10 minuta pre početka. Ako se ponavlja, uključi 'Pauziraj automatske updatere'. apt/dpkg se nikad ne ubija -- to je ono što kvari bazu paketa.",
-   "Server Manager waits up to 10 minutes before starting. If it repeats, turn on 'Pause automatic updaters'. apt/dpkg is never killed -- that is what breaks the package database."
+  "{app} ceka do 10 minuta pre pocetka. Ako se ponavlja, ukljuci 'Pauziraj automatske updatere'. apt/dpkg se nikad ne ubija -- to je ono sto kvari bazu paketa.": [
+   "{app} čeka do 10 minuta pre početka. Ako se ponavlja, uključi 'Pauziraj automatske updatere'. apt/dpkg se nikad ne ubija -- to je ono što kvari bazu paketa.",
+   "{app} waits up to 10 minutes before starting. If it repeats, turn on 'Pause automatic updaters'. apt/dpkg is never killed -- that is what breaks the package database."
   ],
   "Pokreni ponovo za par minuta ili ukljuci 'Pauziraj automatske updatere'.": [
    "Pokreni ponovo za par minuta ili uključi 'Pauziraj automatske updatere'.",
@@ -209,9 +209,9 @@
    null,
    "dpkg was left in an interrupted state"
   ],
-  "Server Manager automatski pokusava 'dpkg --configure -a'. Ako i dalje ne prolazi, pokreni to na serveru i procitaj prvu gresku.": [
-   "Server Manager automatski pokušava 'dpkg --configure -a'. Ako i dalje ne prolazi, pokreni to na serveru i pročitaj prvu grešku.",
-   "Server Manager tries 'dpkg --configure -a' automatically. If it still fails, run it on the server and read the first error."
+  "{app} automatski pokusava 'dpkg --configure -a'. Ako i dalje ne prolazi, pokreni to na serveru i procitaj prvu gresku.": [
+   "{app} automatski pokušava 'dpkg --configure -a'. Ako i dalje ne prolazi, pokreni to na serveru i pročitaj prvu grešku.",
+   "{app} tries 'dpkg --configure -a' automatically. If it still fails, run it on the server and read the first error."
   ],
   "Procitaj linije iznad greske u konzoli; skripta obicno kaze sta nije mogla. Popravi to na serveru, pa 'dpkg --configure -a' i ponovo azuriranje.": [
    "Pročitaj linije iznad greške u konzoli; skripta obično kaže šta nije mogla. Popravi to na serveru, pa 'dpkg --configure -a' i ponovo ažuriranje.",
@@ -505,13 +505,13 @@
    null,
    "The server no longer exists"
   ],
-  "Server Manager radi na ovom serveru": [
+  "{app} radi na ovom serveru": [
    null,
-   "Server Manager runs on this server"
+   "{app} runs on this server"
   ],
-  "Server Manager radi kao VM na ovom hipervizoru": [
+  "{app} radi kao VM na ovom hipervizoru": [
    null,
-   "Server Manager runs as a VM on this hypervisor"
+   "{app} runs as a VM on this hypervisor"
   ],
   "Server ne odgovara": [
    null,

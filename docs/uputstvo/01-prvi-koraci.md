@@ -58,7 +58,7 @@ Dashboard daje pregled stanja kroz sve dostupne tenante.
   **Smanji**, Esc ili klik van nje); klik na red pokazuje detalje. Uz izvršenu skriptu stoji dugme za
   slanje izveštaja mejlom.
 - Stanja i brojevi se osvežavaju sami čim se nešto promeni.
-- Opterećenje samog Server Manager servera (CPU i RAM).
+- Opterećenje samog Backplane servera (CPU i RAM).
 
 ## Statusi
 

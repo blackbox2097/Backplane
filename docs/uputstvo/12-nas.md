@@ -38,7 +38,7 @@ broj diskova.
 
 Na Synology-ju uključi SNMP: Control Panel → **Terminal & SNMP** → kartica **SNMP** → SNMP service,
 SNMPv1/v2c sa community-jem (ili SNMPv3). Ako je uključen firewall na DSM-u, dozvoli UDP 161 sa
-adrese Server Managera. U formi izaberi **Synology (SNMP)**, unesi adresu (port 161) i community,
+adrese Backplane-a. U formi izaberi **Synology (SNMP)**, unesi adresu (port 161) i community,
 odnosno v3 korisnika i lozinke.
 
 Razlike u prikazu u odnosu na TrueNAS:

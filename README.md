@@ -1,4 +1,4 @@
-# Server Manager
+# Backplane
 
 Interna web aplikacija za nadzor i upravljanje serverima, mrežnom opremom, UPS i NAS
 uređajima u intranetu ili preko VPN-a. Namenjena je za 50–200 servera raspoređenih po tenantima (klijentima),
@@ -40,11 +40,11 @@ Verzija: **1.2.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
   restart i gašenje servera, restart kontejnera, provera ažuriranja), grupama i ulančavanjem.
 
 **Ostalo**
-- Web interfejs uređaja i servera kroz Server Manager (korisniku nije potreban pristup mreži
+- Web interfejs uređaja i servera kroz Backplane (korisniku nije potreban pristup mreži
   uređaja).
 - Inventar opreme (računari, monitori, štampači, serveri, mrežni uređaji, telefoni i brojevi telefona…), rezervnih delova,
   licenci i nabavki: zaduženja po osobi ili mestu, istorija, revers i razduženje u PDF-u, Excel, prikaz na telefonu.
-- ITventar: isti inventar kao zasebna aplikacija za klijente, kojom se upravlja iz Server Managera (vidi
+- ITventar: isti inventar kao zasebna aplikacija za klijente, kojom se upravlja iz Backplane-a (vidi
   [`itventar/README.md`](itventar/README.md)).
 - Lokacije i rackovi: raspored opreme, biblioteka modela uređaja, pečovanje kablova, stanje portova
   iz SNMP-a.
@@ -102,7 +102,7 @@ Opsezi se menjaju u `.env` (`WEBPROXY_PORT_MIN`, `WEBPROXY_PORT_MAX`, `WEBPROXY_
 se ponovo pokreće `sudo bash scripts/webproxy-nginx.sh`.
 
 Za https web interfejse (ESXi, Proxmox, iLO…) bez upozorenja u browseru, jednom se uveze CA
-sertifikat Server Managera: korisnički meni → „CA sertifikat za web interfejse“ (uputstvo je u
+sertifikat Backplane-a: korisnički meni → „CA sertifikat za web interfejse“ (uputstvo je u
 aplikaciji).
 
 ## Nadogradnja
@@ -184,7 +184,7 @@ install.sh          instalacija i nadogradnja
 
 ## Verzije
 
-Verzija je zapisana na jednom mestu, u `backend/app/version.py`. Prikazuje se na prijavi i na
+Verzija i ime aplikacije su zapisani na jednom mestu, u `backend/app/version.py`. Verzija se prikazuje na prijavi i na
 `/health`. Pri izdavanju nove verzije menja se `version.py`, promene se upisuju u `CHANGELOG.md`
 i pravi se git tag `vX.Y.Z`.
 

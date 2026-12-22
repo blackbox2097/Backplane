@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    logger.info("Server Manager pokrenut")
+    logger.info(f"{APP_NAME} pokrenut")
     # Python-ov podrazumevani thread pool (min(32, cpu_count()+4)) je premali
     # za nas obim paralelnih blokirajucih poziva (SSH/WinRM/ESXi monitoring +
     # terminal sesije + notify/backup, svi dele run_in_executor(None, ...)).
@@ -86,10 +86,10 @@ async def lifespan(app: FastAPI):
     logger.info("Server ugasen")
 
 
-from app.version import __version__  # SM_VERSION_V1
+from app.version import APP_NAME, __version__  # SM_VERSION_V1
 
 app = FastAPI(
-    title="Server Manager", version=__version__,
+    title=APP_NAME, version=__version__,
     docs_url="/api/docs", redoc_url=None,
     lifespan=lifespan,
 )

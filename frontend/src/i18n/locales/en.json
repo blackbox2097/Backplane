@@ -109,8 +109,8 @@
     "error": "Error changing the password"
   },
   "ca": {
-    "intro": "Import the Server Manager CA certificate once, and device web interfaces on https (ESXi, Proxmox, iLO…) will open without warnings.",
-    "download": "Download ServerManager-CA.crt",
+    "intro": "Import the {{app}} CA certificate once, and device web interfaces on https (ESXi, Proxmox, iLO…) will open without warnings.",
+    "download": "Download {{app}}-CA.crt",
     "unavailable": "The CA certificate is not available"
   },
   "tenant": {
@@ -238,8 +238,8 @@
     "fallbackTitle": "SSH is not available — the server is currently monitored through the WinRM fallback. Check the OpenSSH service on the server.",
     "openTerminal": "Open terminal",
     "restart": "Restart server",
-    "webServer": "Server web interface (through Server Manager)",
-    "webMgmt": "iLO / iDRAC / IPMI ({{ip}}) through Server Manager",
+    "webServer": "Server web interface (through {{app}})",
+    "webMgmt": "iLO / iDRAC / IPMI ({{ip}}) through {{app}}",
     "form": {
       "name": "Name *",
       "ip": "IP address *",
@@ -456,7 +456,7 @@
   },
   "webProxy": {
     "opening": "Opening the web interface: {{label}}...",
-    "popupBlocked": "The browser blocked the new tab — allow pop-up windows for Server Manager.",
+    "popupBlocked": "The browser blocked the new tab — allow pop-up windows for {{app}}.",
     "unavailable": "the web interface is not available"
   },
   "network": {
@@ -491,7 +491,7 @@
     },
     "emailOff": "Warning emails are turned off for this device",
     "test": "Test",
-    "web": "Web interface (through Server Manager)",
+    "web": "Web interface (through {{app}})",
     "noInterfaces": "No interfaces — the device has not been polled successfully yet",
     "iface": {
       "linkSpeed": "Link speed",
@@ -1048,7 +1048,7 @@
       "targetEventShort": "event server",
       "targetSelected": "Selected servers",
       "waitText": "Wait {{min}} min",
-      "waitHint": "Pause before the next step (1–1440 min); the wait survives a Server Manager restart.",
+      "waitHint": "Pause before the next step (1–1440 min); the wait survives a {{app}} restart.",
       "preset": "Format",
       "presets": {
         "json": "Generic JSON",
@@ -1106,7 +1106,7 @@
       "vmTimeout": "VM shutdown timeout (min)",
       "vmTimeoutHint": "Proxmox and ESXi: all VMs are shut down cleanly first, then the host. If a VM does not shut down in time, the host stays on and the step fails. Nothing is powered off forcibly.",
       "restartHint": "The step succeeds only when the server is back. Alerts for the server are muted during the restart.",
-      "shutdownHint": "The step succeeds when the server stops responding. Server Manager cannot turn it back on.",
+      "shutdownHint": "The step succeeds when the server stops responding. {{app}} cannot turn it back on.",
       "patchCheckHint": "Only a check, like the “Check” button on the Patching page; nothing is installed.",
       "updates_one": "{{count}} update",
       "updates_other": "{{count}} updates",
@@ -2914,7 +2914,7 @@
     "stepKey": "Run on the ITventar server",
     "stepKeyHint": "Creates an account that can only run client management. Needed once.",
     "stepHost": "Enter the address and check the connection",
-    "stepHostHint": "Ports 22 (SSH) and 443 (HTTPS) on the ITventar server must be reachable from Server Manager.",
+    "stepHostHint": "Ports 22 (SSH) and 443 (HTTPS) on the ITventar server must be reachable from {{app}}.",
     "address": "Address",
     "sshPort": "SSH port",
     "saveCheck": "Save and check",
@@ -2967,7 +2967,7 @@
       "upgrade": "{{slug}}: upgraded.",
       "start": "{{slug}}: started.",
       "stop": "{{slug}}: stopped.",
-      "backup": "{{slug}}: the backup is saved in Server Manager (Admin → Backup).",
+      "backup": "{{slug}}: the backup is saved in {{app}} (Admin → Backup).",
       "update": "ITventar was updated to {{version}}. Upgraded clients: {{n}}.",
       "original": "The old inventory copy of {{tenant}} was deleted."
     },
@@ -2990,7 +2990,7 @@
       },
       "unlink": {
         "title": "Unlink",
-        "msg": "Unlink the tenant “{{tenant}}” from the client “{{name}}”? The data stays in ITventar, and the tenant's inventory in Server Manager will be empty."
+        "msg": "Unlink the tenant “{{tenant}}” from the client “{{name}}”? The data stays in ITventar, and the tenant's inventory in {{app}} will be empty."
       },
       "update": {
         "title": "ITventar update",
@@ -3002,7 +3002,7 @@
       },
       "unlinkOriginal": {
         "title": "Unlink",
-        "msg": "Unlink tenant “{{tenant}}” from client “{{name}}”? ITventar keeps all data. Server Manager will show the original from the day of the transfer again ({{items}}), without later changes."
+        "msg": "Unlink tenant “{{tenant}}” from client “{{name}}”? ITventar keeps all data. {{app}} will show the original from the day of the transfer again ({{items}}), without later changes."
       }
     },
     "update": "Update to {{version}}",
@@ -3024,8 +3024,8 @@
     "moveLink": "Transfer and link",
     "moved": "Transferred and verified: {{items}}.",
     "oldCopy": {
-      "title": "{{tenant}}: old inventory copy in Server Manager",
-      "text": "The transfer on {{when}} succeeded and the content was verified automatically. Server Manager and the client now work with the inventory in ITventar. This copy is no longer used ({{items}}).",
+      "title": "{{tenant}}: old inventory copy in {{app}}",
+      "text": "The transfer on {{when}} succeeded and the content was verified automatically. {{app}} and the client now work with the inventory in ITventar. This copy is no longer used ({{items}}).",
       "delete": "Delete the old copy"
     },
     "firms": {
@@ -3043,8 +3043,8 @@
       "title": "Delete: {{name}}",
       "text": "The client “{{name}}” is permanently deleted from the ITventar server: the application, the database and all backups on that server. The address stops working.",
       "textArchive": "The archive “{{name}}” is permanently deleted from the ITventar server.",
-      "tenants": "It is unlinked from: {{names}}. Their inventory will no longer be available in Server Manager.",
-      "backup": "A final backup is created first and stored in Server Manager (Admin → Backup), from which the client can be created again. If the backup fails, nothing is deleted.",
+      "tenants": "It is unlinked from: {{names}}. Their inventory will no longer be available in {{app}}.",
+      "backup": "A final backup is created first and stored in {{app}} (Admin → Backup), from which the client can be created again. If the backup fails, nothing is deleted.",
       "type": "Type to confirm: {{slug}}",
       "btn": "Delete permanently",
       "busy": "Creating the final backup, then deleting…",
@@ -3054,11 +3054,11 @@
   },
   "itvBackup": {
     "tab": {
-      "sm": "Server Manager",
+      "sm": "{{app}}",
       "itventar": "ITventar clients"
     },
     "open": "Backups",
-    "subtitle": "Client backups, stored in Server Manager",
+    "subtitle": "Client backups, stored in {{app}}",
     "gone": "not on the server",
     "info": "Created automatically every night after 2:30; the last {{auto}} per client are kept. {{manual}} manual ones are kept, and {{pre}} states from before a restore. The file holds everything: inventory, invoices, users and licenses. The final backup of a deleted client is never cleaned up automatically.",
     "noneSub": "The first automatic backup arrives next night at the latest.",
@@ -3074,7 +3074,7 @@
     "from": "State from {{when}}, version {{version}}.",
     "warn": "All current data of this client is replaced with the state from the backup, including users and passwords. The current state is saved automatically first, so you can restore that too. The client is unavailable for up to a minute.",
     "warnNew": "This client is not on the ITventar server. It will be created again from the backup, at the same address and with the same users, and linked to the tenant it was linked to.",
-    "otherKey": "The backup comes from another Server Manager installation, so its backup password is needed.",
+    "otherKey": "The backup comes from another {{app}} installation, so its backup password is needed.",
     "restoring": "The restore is running, it can take a few minutes. Do not close the page.",
     "done": "“{{name}}” was restored. The previous state is in the list, marked “before restore”.",
     "doneNew": "“{{name}}” was created again from the backup.",

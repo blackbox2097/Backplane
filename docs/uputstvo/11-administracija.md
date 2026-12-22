@@ -97,17 +97,17 @@ srpske nazive).
 
 ### ITventar klijenti
 
-Drugi deo strane **Backup**, vidljiv kad je podešen ITventar server. Backup-i klijenata čuvaju se u Server Manageru, pa vrede i kad
+Drugi deo strane **Backup**, vidljiv kad je podešen ITventar server. Backup-i klijenata čuvaju se u Backplane-u, pa vrede i kad
 ITventar server strada.
 
 - **Automatski**, svake noći posle 2:30; čuva se poslednjih 14 po klijentu. Ako ne uspe ni iz trećeg pokušaja (na pola sata), stiže mejl
   superadminima kojima je upisan mejl, a ako takvih nema, primaocima alarma povezanog tenanta.
 - **Ručno**: **Backup sada** ovde, ili **Backup odmah** na strani ITventar (čuva se 10).
 - **Vrati** zamenjuje sve podatke klijenta, zajedno sa korisnicima i lozinkama, i traži lozinku tvog naloga. Trenutno stanje se pre toga
-  sačuva sa oznakom „pre vraćanja“ (čuva se 5), a veza sa Server Managerom se obnavlja sama.
+  sačuva sa oznakom „pre vraćanja“ (čuva se 5), a veza sa Backplane-om se obnavlja sama.
 - **Klijent koga nema na serveru** (arhiviran, ili nov ITventar server) pravi se ponovo iz backup-a, na istoj adresi, i povezuje sa
   tenantom sa kojim je bio. Za nov server: instaliraj ITventar, upiši mu adresu na strani ITventar, pa vrati klijente jednog po jednog.
-- Fajl može da se **preuzme** i **otpremi**. Za vraćanje na drugoj instalaciji Server Managera potrebna je backup lozinka koja je važila
+- Fajl može da se **preuzme** i **otpremi**. Za vraćanje na drugoj instalaciji Backplane-a potrebna je backup lozinka koja je važila
   kad je backup napravljen.
 - Backup iz novije verzije ITventara ne može da se vrati dok se klijent ne nadogradi.
 - Klijent u svojoj aplikaciji nema backup. Kao rezerva, i na ITventar serveru se čuva poslednjih 14 noćnih kopija; vraćaju se iz terminala

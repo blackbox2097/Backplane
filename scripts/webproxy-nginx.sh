@@ -81,7 +81,7 @@ if [[ $TMIN -le $PMAX ]]; then
         if [[ ! -f "$TLS_DIR/ca.key" || ! -f "$TLS_DIR/ca.crt" ]]; then
             openssl req -x509 -newkey rsa:3072 -sha256 -days 3650 -nodes \
                 -keyout "$TLS_DIR/ca.key" -out "$TLS_DIR/ca.crt" \
-                -subj "/O=Server Manager/CN=Server Manager CA ($(hostname))" \
+                -subj "/O=Backplane/CN=Backplane CA ($(hostname))" \
                 -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
                 -addext "keyUsage=critical,keyCertSign,cRLSign" 2>/dev/null \
                 || { echo "GRESKA: CA sertifikat nije napravljen"; exit 1; }
@@ -98,7 +98,7 @@ if [[ $TMIN -le $PMAX ]]; then
             EXT=$(mktemp)
             printf 'basicConstraints=CA:FALSE\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectAltName=%s\n' "$SAN" > "$EXT"
             openssl req -newkey rsa:2048 -nodes -keyout "$TLS_DIR/server.key" -out "$TLS_DIR/server.csr" \
-                -subj "/O=Server Manager/CN=$(hostname)" 2>/dev/null \
+                -subj "/O=Backplane/CN=$(hostname)" 2>/dev/null \
             && openssl x509 -req -in "$TLS_DIR/server.csr" -CA "$TLS_DIR/ca.crt" -CAkey "$TLS_DIR/ca.key" \
                 -CAcreateserial -days 825 -sha256 -extfile "$EXT" -out "$TLS_DIR/server.crt" 2>/dev/null \
             || { rm -f "$EXT"; echo "GRESKA: sertifikat servera nije napravljen"; exit 1; }
@@ -159,7 +159,7 @@ BODY=$(cat << BODYEOF
 
     location @smp_denied {
         default_type text/html;
-        return 403 '<!doctype html><html><head><meta charset="utf-8"><title>Server Manager</title></head><body style="font-family:sans-serif;background:#111;color:#ddd;padding:40px"><h2>Web interface not available</h2><p>The session has expired or was opened from another address. Open the web interface again from Server Manager.</p><h3 style="margin-top:32px;color:#999">Web interfejs nije dostupan</h3><p style="color:#999">Sesija je istekla ili je otvorena sa druge adrese. Otvori web interfejs ponovo iz Server Managera.</p></body></html>';
+        return 403 '<!doctype html><html><head><meta charset="utf-8"><title>Backplane</title></head><body style="font-family:sans-serif;background:#111;color:#ddd;padding:40px"><h2>Web interface not available</h2><p>The session has expired or was opened from another address. Open the web interface again from Backplane.</p><h3 style="margin-top:32px;color:#999">Web interfejs nije dostupan</h3><p style="color:#999">Sesija je istekla ili je otvorena sa druge adrese. Otvori web interfejs ponovo iz Backplane-a.</p></body></html>';
     }
 
     location / {

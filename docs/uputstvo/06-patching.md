@@ -50,7 +50,7 @@ Drugo:
 - Paketi koje `apt` sam zadržava („held back“) se prikazuju, ali se ne instaliraju.
 
 **Instalacija ne zavisi od veze sa aplikacijom.** Pokreće se na samom serveru (Windows: kao zadatak
-pod SYSTEM nalogom). Pad veze ili restart Server Managera ne prekida ažuriranje, a praćenje se
+pod SYSTEM nalogom). Pad veze ili restart Backplane-a ne prekida ažuriranje, a praćenje se
 nastavlja kada se veza vrati.
 
 Za vreme ažuriranja server je „utišan“: promene njegovog statusa (npr. offline zbog restarta) se

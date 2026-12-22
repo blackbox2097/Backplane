@@ -147,8 +147,8 @@ Windows (on Windows with OpenSSH Server). Opening a terminal is written to the l
 
 ## Server web interface
 
-The globe opens the server's web interface (e.g. Proxmox, ESXi, iLO) in a new tab, through Server
-Manager. The user's computer does not need access to the server's network. Details are in the chapter
+The globe opens the server's web interface (e.g. Proxmox, ESXi, iLO) in a new tab, through
+Backplane. The user's computer does not need access to the server's network. Details are in the chapter
 “Network devices”, section “Web interface”; the same applies to servers.
 
 ## VMs and containers
@@ -192,7 +192,7 @@ delete the password. If the check fails, the server stays on the password.
 list. The most common causes:
 - the user's password or key has changed
 - the SSH service is not running or the port is blocked by a firewall
-- Server Manager cannot reach the server's network (route, VPN)
+- Backplane cannot reach the server's network (route, VPN)
 
 The **Test** button repeats the check and shows the error right away.
 

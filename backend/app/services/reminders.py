@@ -13,6 +13,7 @@ from app.database import execute, fetch
 from app.services import planner
 from app.services import schedules as core
 from app.services.bgtasks import create_bg_task
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 
@@ -93,9 +94,9 @@ async def _mail(it: dict, u: dict, occ, start: datetime, end: datetime):
         when = f"{d(a)} {a:%H:%M}–{b:%H:%M}"
     who = it["tenant_name"] or ("Only me" if en else "Samo za mene")
     notes = f'<p style="font-size:14px;color:#555;white-space:pre-wrap;">{escape(it["notes"])}</p>' if it["notes"] else ""
-    foot = "Server Manager — reminder from the calendar" if en else "Server Manager — podsetnik iz kalendara"
+    foot = f"{APP_NAME} — reminder from the calendar" if en else f"{APP_NAME} — podsetnik iz kalendara"
     title = it["title"].replace("\r", " ").replace("\n", " ")
-    await send_email([u["email"]], f"[Server Manager] {'Reminder' if en else 'Podsetnik'}: {title} — {when}", f"""
+    await send_email([u["email"]], f"[{APP_NAME}] {'Reminder' if en else 'Podsetnik'}: {title} — {when}", f"""
     <div style="font-family:-apple-system,sans-serif;max-width:600px;">
       <h2 style="color:#374151;">{escape(it['title'])}</h2>
       <p style="font-size:15px;"><strong>{when}</strong><br><span style="color:#555;">{escape(who)}</span></p>

@@ -27,12 +27,13 @@
 import logging
 from app.services import ssh
 from app.services.ssh import SSHConnectionError
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 
 _UNSUPPORTED_MSG = "Ova operacija nije podrzana za hipervizore."
 _WIN_TYPES = ("windows", "hyperv")
-FALLBACK_NOTE = ("[Server Manager] SSH nije dostupan -- izvrseno preko WinRM fallback-a "
+FALLBACK_NOTE = (f"[{APP_NAME}] SSH nije dostupan -- izvrseno preko WinRM fallback-a "
                  "(bez zivog izlaza; otkazivanje i vremenski limit ne prekidaju proces na serveru).\n\n")
 
 

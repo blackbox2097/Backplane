@@ -123,7 +123,7 @@ async def service_user(token: str, request: Request) -> dict | None:
     if not await fetchrow("UPDATE service_tokens SET last_used_at=NOW() WHERE token_hash=$1 RETURNING name", _h(token)):
         return None
     who = unquote(request.headers.get("x-acting-user", ""))[:50].strip() or "?"
-    return {"id": None, "username": f"{who} (Server Manager)", "role": "service", "can_edit": request.headers.get("x-can-edit") == "1",
+    return {"id": None, "username": f"{who} (Backplane)", "role": "service", "can_edit": request.headers.get("x-can-edit") == "1",
             "confirmed": request.headers.get("x-confirmed") == "1"}
 
 

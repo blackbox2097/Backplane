@@ -1,4 +1,4 @@
-# Server Manager — korisničko uputstvo
+# Backplane — korisničko uputstvo
 
 Uputstvo je namenjeno korisnicima aplikacije: superadminima i operaterima. Opisuje šta koja
 stranica radi i kako se obavljaju uobičajeni poslovi. Instalacija je opisana u `README.md` u

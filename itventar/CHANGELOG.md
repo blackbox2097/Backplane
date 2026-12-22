@@ -1,5 +1,9 @@
 # Promene — ITventar
 
+## [0.15.2]
+
+- Server Manager se sada zove **Backplane**; novo ime je i u dnevniku i spisku pristupa. Ostalo radi isto.
+
 ## [0.15.1]
 
 - Marker klizi i u izboru jezika i u prozoru sa spiskovima, kao u tabovima.

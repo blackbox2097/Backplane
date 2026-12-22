@@ -11,7 +11,7 @@ Needed once, after installing on the ITventar server (`itventar/README.md`, the 
    which can only run client management over SSH.
 2. Enter the server address, then **Save and check**.
 
-Server Manager must be able to reach ports **22** (SSH) and **443** (HTTPS) on the ITventar server. The server key is remembered at
+Backplane must be able to reach ports **22** (SSH) and **443** (HTTPS) on the ITventar server. The server key is remembered at
 the first connection; if it changes later, the connection stops. After reinstalling the server, open the settings and choose
 **Remember the key again**.
 
@@ -20,8 +20,8 @@ the first connection; if it changes later, the connection stops. After reinstall
 - **New client**: name, subdomain and administrator. If you choose a tenant, it is linked right away. The password is shown only
   once, together with the details for the NPM entry. The subdomain cannot be changed later.
 - **Stop / Start**: the data stays.
-- **Backup now**: a copy of the client is stored in Server Manager. It is also created automatically every night; see [Backup](11-administration.md#itventar-clients).
-- **Update to …**: shown when a new Server Manager version came with a newer ITventar. One click sends the version to the ITventar
+- **Backup now**: a copy of the client is stored in Backplane. It is also created automatically every night; see [Backup](11-administration.md#itventar-clients).
+- **Update to …**: shown when a new Backplane version came with a newer ITventar. One click sends the version to the ITventar
   server and then upgrades all clients, one by one. The first error stops the rest.
 - **Upgrade**: shown when a newer version is installed on the server. A backup is made first, and the previous version is restored
   if the upgrade fails. **Upgrade all** goes one by one and stops at the first error.
@@ -29,22 +29,22 @@ the first connection; if it changes later, the connection stops. After reinstall
   It also resets two-step sign-in, so it helps when the administrator loses the phone.
 - **Two-step sign-in**: the client's administrator sets it up at the first sign-in (a code from a phone app and 10 recovery codes).
   Others turn it on themselves, or the administrator requires it for everyone on the Users page. It does not affect inventory edited
-  from Server Manager.
+  from Backplane.
 - **Wrong attempts**: after 5 from one address, the account is blocked from that address for 15 minutes; after 20, the whole address is.
   Others at the same address work normally until 20 is reached.
 - **Delete**: permanently deletes the client from the ITventar server (application, database and the backups there), after you type its name.
-  A final backup is created first and stored in Server Manager; if it fails, nothing is deleted. The client can be created again from it
+  A final backup is created first and stored in Backplane; if it fails, nothing is deleted. The client can be created again from it
   (Admin → Backup).
 - **Companies**: the client's companies and the tenant that sees each one; see [Several companies](#several-companies).
 
 ## Inventory of a linked tenant
 
 The **Inventory** tab of a linked tenant works directly on the client's ITventar, with an “ITventar” label next to the title. There
-is no copy: a change is visible on both sides right away, and the client sees your changes in the log marked “(Server Manager)”.
+is no copy: a change is visible on both sides right away, and the client sees your changes in the log marked “(Backplane)”.
 Operator permissions apply as before.
 
-- If the client's ITventar is stopped, that tenant's inventory is not available; the rest of Server Manager works normally.
-- **Unlink** deletes nothing in ITventar. That tenant's inventory in Server Manager is empty afterwards; if it was transferred and the original
+- If the client's ITventar is stopped, that tenant's inventory is not available; the rest of Backplane works normally.
+- **Unlink** deletes nothing in ITventar. That tenant's inventory in Backplane is empty afterwards; if it was transferred and the original
   was not deleted, the original from the day of the transfer is shown again.
 
 ### Several companies
@@ -63,13 +63,13 @@ header on the forms.
 
 ### Transferring an existing inventory
 
-If the chosen tenant already has an inventory in Server Manager, it is transferred automatically, both when linking and with a new client.
+If the chosen tenant already has an inventory in Backplane, it is transferred automatically, both when linking and with a new client.
 
 - Everything is transferred: devices, assignment history, handover and return forms, spare parts with stock changes, licenses with keys,
-  purchases with invoices, lists, company details and type codes. The change log stays in Server Manager's logs.
+  purchases with invoices, lists, company details and type codes. The change log stays in Backplane's logs.
 - The company in ITventar must be empty, and the client's ITventar at least 0.9.0. The transfer is confirmed only when the content matches on
   both sides; otherwise nothing is written and the tenant stays unlinked.
-- The old copy stays in Server Manager, hidden and locked for changes. It is shown below the client list, with the button **Delete the old
+- The old copy stays in Backplane, hidden and locked for changes. It is shown below the client list, with the button **Delete the old
   copy**. It is deleted only after ITventar confirms that it received exactly that inventory.
 - If you unlink and link the same tenant again, nothing is transferred twice.
 

@@ -7,16 +7,16 @@
   sudo itventar-ctl password <ime> [korisnik]             nova lozinka
   sudo itventar-ctl backup <ime>|--all                    backup baze i kljuceva
   sudo itventar-ctl restore <ime> <fajl>|-                vracanje; pravi klijenta ako ne postoji (- = fajl stize na ulaz)
-  sudo itventar-ctl export <ime> > fajl.tar               backup, pa isti fajl na izlaz (povlaci ga Server Manager)
+  sudo itventar-ctl export <ime> > fajl.tar               backup, pa isti fajl na izlaz (povlaci ga Backplane)
   sudo itventar-ctl upgrade <ime>|--all                   prelazak na instaliranu verziju
-  sudo itventar-ctl install < itventar-X.Y.Z.tgz          nova verzija aplikacije (salje je Server Manager); klijenti se ne diraju
+  sudo itventar-ctl install < itventar-X.Y.Z.tgz          nova verzija aplikacije (salje je Backplane); klijenti se ne diraju
   sudo itventar-ctl delete <ime> --confirm <ime>          TRAJNO brisanje klijenta ili arhive, sa svim backup-ima na ovom serveru
   sudo itventar-ctl archive <ime>                         sklanjanje klijenta; podaci se cuvaju u arhiva/
   sudo itventar-ctl purge <ime> --confirm <ime>           trajno brisanje ARHIVIRANOG klijenta
-  sudo itventar-ctl authorize "<javni kljuc>"             dozvola Server Manageru (komandu daje stranica ITventar)
+  sudo itventar-ctl authorize "<javni kljuc>"             dozvola Backplane-u (komandu daje stranica ITventar)
   sudo itventar-ctl setup [--domain D] [--port P] [--npm IP[,IP]]   podesavanja i interni proxy
 
---json ispred komande: rezultat kao JSON na stdout (za Server Manager).
+--json ispred komande: rezultat kao JSON na stdout (za Backplane).
 """
 import argparse
 import fcntl
@@ -377,7 +377,7 @@ def authorize(a):
     """Nalog koji preko SSH-a moze da pokrene samo 'itventar-ctl remote'."""
     key = " ".join(a.key.split()[:2])
     if not re.fullmatch(r"ssh-ed25519 [A-Za-z0-9+/=]{60,80}", key):
-        raise Fail("neispravan kljuc -- kopiraj celu komandu sa stranice ITventar u Server Manageru")
+        raise Fail("neispravan kljuc -- kopiraj celu komandu sa stranice ITventar u Backplane-u")
     if run("id", SM_USER, check=False).returncode:
         run("useradd", "--system", "--home-dir", SM_HOME, "--shell", "/bin/sh", SM_USER)
     run("usermod", "-p", "*", SM_USER)                 # bez lozinke, samo kljuc

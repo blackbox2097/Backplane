@@ -30,7 +30,7 @@ i18n.use(initReactI18next).init({
   lng: initialLanguage(),
   fallbackLng: 'en',
   supportedLngs: SUPPORTED,
-  interpolation: { escapeValue: false },   // React vec escapuje
+  interpolation: { escapeValue: false, defaultVariables: { app: __APP_NAME__ } },   // React vec escapuje; {{app}} = ime aplikacije (APP_NAME_V1)
   returnNull: false,
 });
 

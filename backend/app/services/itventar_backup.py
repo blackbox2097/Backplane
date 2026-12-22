@@ -23,6 +23,7 @@ from app.services.audit import log_event
 from app.services.backup import get_backup_settings, key_fingerprint, unwrap_key
 from app.services.crypto import decrypt, encrypt
 from app.services.notify import send_email
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 FORMAT = "itvbak/1"
@@ -39,7 +40,7 @@ def folder() -> Path:
     try:
         p.mkdir(mode=0o750, parents=True, exist_ok=True)
     except OSError as e:
-        raise itv.ItvError(f"Backup nije sacuvan u Server Manageru: {e.strerror or e}")
+        raise itv.ItvError(f"Backup nije sacuvan u {APP_NAME}-u: {e.strerror or e}")
     return p
 
 
@@ -135,7 +136,7 @@ async def pull(slug: str, kind: str, source: str | None = None) -> dict:
                 raise itv.ItvError("Backup sa ITventar servera nije potpun") from e
             tmp.rename(folder() / name)
         except OSError as e:
-            raise itv.ItvError(f"Backup nije sacuvan u Server Manageru: {e.strerror or e}")
+            raise itv.ItvError(f"Backup nije sacuvan u {APP_NAME}-u: {e.strerror or e}")
         finally:
             raw.unlink(missing_ok=True)
             tmp.unlink(missing_ok=True)
@@ -319,8 +320,8 @@ async def _failed(key: str, name: str, day: str, n: int, e: Exception):
     from html import escape
     for lang in set(to.values()):
         text = itv.translate(why, lang)
-        subject, body = (f"[Server Manager] ITventar backup failed: {name}", "The nightly backup failed after three attempts. The previous backups are still available under Admin → Backup → ITventar clients.") if lang == "en" else \
-                        (f"[Server Manager] Backup ITventara nije uspeo: {name}", "Noćni backup nije uspeo ni iz trećeg pokušaja. Raniji backup-i su i dalje dostupni: Admin → Backup → ITventar klijenti.")
+        subject, body = (f"[{APP_NAME}] ITventar backup failed: {name}", "The nightly backup failed after three attempts. The previous backups are still available under Admin → Backup → ITventar clients.") if lang == "en" else \
+                        (f"[{APP_NAME}] Backup ITventara nije uspeo: {name}", "Noćni backup nije uspeo ni iz trećeg pokušaja. Raniji backup-i su i dalje dostupni: Admin → Backup → ITventar klijenti.")
         await send_email([m for m, l in to.items() if l == lang], subject, f"<p><b>{escape(name)}</b>: {escape(text)}</p><p>{body}</p>")
 
 

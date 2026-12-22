@@ -37,8 +37,8 @@ the pools and the number of disks.
 ### Synology
 
 On the Synology, turn on SNMP: Control Panel → **Terminal & SNMP** → **SNMP** tab → SNMP service,
-SNMPv1/v2c with a community (or SNMPv3). If the DSM firewall is on, allow UDP 161 from the Server
-Manager address. In the form choose **Synology (SNMP)**, enter the address (port 161) and the
+SNMPv1/v2c with a community (or SNMPv3). If the DSM firewall is on, allow UDP 161 from the
+Backplane address. In the form choose **Synology (SNMP)**, enter the address (port 161) and the
 community, or the v3 user and passwords.
 
 Differences in the display compared to TrueNAS:

@@ -100,18 +100,18 @@ them (some passive models have Serbian names).
 
 ### ITventar clients
 
-The second part of the **Backup** page, shown when an ITventar server is set up. Client backups are stored in Server Manager, so they remain
+The second part of the **Backup** page, shown when an ITventar server is set up. Client backups are stored in Backplane, so they remain
 usable even if the ITventar server is lost.
 
 - **Automatic**, every night after 2:30; the last 14 per client are kept. If the third attempt (half an hour apart) also fails, an email is
   sent to superadmins with an email address, or, if there are none, to the alert recipients of the linked tenant.
 - **Manual**: **Backup now** here, or on the ITventar page (10 are kept).
 - **Restore** replaces all data of the client, including users and passwords, and asks for your account password. The current state is saved
-  first, marked "before restore" (5 are kept), and the link to Server Manager is renewed automatically.
+  first, marked "before restore" (5 are kept), and the link to Backplane is renewed automatically.
 - **A client that is not on the server** (archived, or a new ITventar server) is created again from the backup, at the same address, and
   linked to the tenant it was linked to. For a new server: install ITventar, enter its address on the ITventar page, then restore the clients
   one by one.
-- A file can be **downloaded** and **uploaded**. Restoring on another Server Manager installation needs the backup password that was valid when
+- A file can be **downloaded** and **uploaded**. Restoring on another Backplane installation needs the backup password that was valid when
   the backup was created.
 - A backup from a newer ITventar version cannot be restored until the client is upgraded.
 - The client's own application has no backup. As a reserve, the ITventar server also keeps the last 14 nightly copies; they are restored from

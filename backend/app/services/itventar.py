@@ -33,6 +33,7 @@ from app.services.bgtasks import create_bg_task
 from app.services.crypto import decrypt, encrypt
 from app.services.i18n import lang_of, translate
 from app.services.ws_manager import ws_manager
+from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
 USER = "itventar-sm"
@@ -163,7 +164,7 @@ async def push() -> dict:
     """Salje paket ITventar serveru, koji od njega pravi novu sliku. Klijenti ostaju na svojoj verziji do nadogradnje."""
     p = package()
     if not p:
-        raise ItvError("Uz ovaj Server Manager nema paketa ITventara")
+        raise ItvError(f"Uz ovaj {APP_NAME} nema paketa ITventara")
     if ((await ctl("list")).get("hostApi") or 0) < SELF_API:
         raise ItvError(MANUAL.format(v=p[0]))
     return await ctl("install", timeout=290, data=await asyncio.to_thread(p[1].read_bytes))
@@ -198,7 +199,7 @@ async def call(hostname: str, token: str, method: str, path: str, *, user: str =
         logger.warning(f"ITventar {hostname}: {type(e).__name__} {e}")
         raise ItvError("ITventar nije dostupan")
     if r.status_code == 401:
-        raise ItvError("ITventar ne prihvata pristup Server Managera -- povezi klijenta ponovo")
+        raise ItvError(f"ITventar ne prihvata pristup {APP_NAME}-a -- povezi klijenta ponovo")
     if r.status_code in (502, 503, 504):
         raise ItvError("ITventar ovog klijenta je ugasen ili se jos pokrece")
     return r
