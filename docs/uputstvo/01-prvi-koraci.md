@@ -42,6 +42,9 @@ skripte, rasporedi i primaoci mejlova pripadaju tenantu.
 
 Dashboard daje pregled stanja kroz sve dostupne tenante.
 
+- **CPU, RAM i Disk (app)**, gore desno: opterećenje servera na kom radi sama aplikacija. Disk je najpunija
+  particija koju aplikacija koristi (sistem, podaci, logovi, backup, baza); prelaz mišem pokazuje svaku i
+  koliko je na njoj slobodno. Mrežni diskovi se ne prikazuju.
 - **Semafori:** po jedan red za servere, mrežne uređaje, UPS-ove i NAS-ove, sa brojem uređaja po statusu
   (online, upozorenje, offline). Klik na broj otvara listu tih uređaja; ukupan broj stoji uz naziv
   (klik otvara celu listu, prelaz mišem pokazuje raspodelu po tipu).

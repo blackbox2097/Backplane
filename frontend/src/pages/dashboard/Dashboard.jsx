@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';   // I18N_V1
 import { nameLocale } from '../../i18n';
 import msgT from '../../utils/msgText';   // I18N_V1
 import { fmtDate, fmtTime } from '../../utils/dates';   // H24_V1
+import fmtBytes from '../../utils/fmtBytes';
 
 // sat i opterecenje masine na kojoj radi sama aplikacija -- u redu sa naslovom
 function HostStatus() {
@@ -39,10 +40,16 @@ function HostStatus() {
     return () => clearInterval(timer);
   }, []);
 
+  // HOST_DISK_V1: traka pokazuje najpuniju particiju, a sve su u opisu na prelaz misem
+  const disks = host?.disks || [];
+  const diskTip = disks.map(d => t('dashboard.diskFree', { mount: d.mount, percent: Math.round(d.percent), free: d.free ? fmtBytes(d.free) : '0 B', total: fmtBytes(d.total) }));
+  const meters = host ? [['CPU', host.cpuPercent], ['RAM', host.ramPercent]] : [];
+  if (disks.length) meters.push(['Disk', disks[0].percent, diskTip]);
+
   return (
     <div className="flex items-center gap-5 flex-wrap">
-      {host && [['CPU', host.cpuPercent], ['RAM', host.ramPercent]].map(([lbl, v]) => (
-        <div key={lbl} className="w-28" title={`${lbl} (${t('dashboard.appServer')})`}>
+      {meters.map(([lbl, v, tip = []]) => (
+        <div key={lbl} className="w-28" title={[`${lbl} (${t('dashboard.appServer')})`, ...tip].join('\n')}>
           <div className="flex justify-between text-xs text-gray-500 mb-1">
             <span>{lbl} <span className="text-gray-600">app</span></span><span className="tabular-nums">{Math.round(v)}%</span>
           </div>

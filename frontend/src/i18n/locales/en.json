@@ -147,6 +147,7 @@
   "dashboard": {
     "subtitle": "Infrastructure overview — all tenants",
     "appServer": "app server",
+    "diskFree": "{{mount}}: {{percent}}% used, {{free}} free of {{total}}",
     "total": "Total",
     "servers": "Servers",
     "networkDevices": "Network devices",

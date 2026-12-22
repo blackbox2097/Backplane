@@ -2,24 +2,47 @@
 # Cross-tenant "samo problemi" dashboard -- agregira stanje preko svih tenanta
 # na koje ulogovan operater ima pristup (superadmin = svi tenanti).
 
+import os
 import socket
 from datetime import datetime, timezone
 import psutil
 from fastapi import APIRouter, Depends, HTTPException, Query
+from app.config import get_settings
 from app.database import fetch, fetchrow, execute
 from app.services.auth import get_current_user
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
 
+def _host_disks() -> list[dict]:
+    """HOST_DISK_V1: particije koje aplikacija koristi (sistem, podaci, logovi, backup, baza),
+    najpunija prva. Mrezni diskovi se preskacu -- nedostupan NFS bi zaglavio zahtev."""
+    cfg = get_settings()
+    local = {p.mountpoint for p in psutil.disk_partitions(all=False)} | {"/"}
+    mounts = {p.mountpoint for p in psutil.disk_partitions(all=True)} | {"/"}
+    used = set()
+    for path in ("/", cfg.data_dir, cfg.log_dir, cfg.backup_dir, "/var/lib/postgresql"):
+        path = os.path.normpath(path)
+        used.add(max((m for m in mounts if m == "/" or path == m or path.startswith(m + "/")), key=len))
+    disks = []
+    for m in used & local:
+        try:
+            u = psutil.disk_usage(m)
+        except OSError:
+            continue
+        disks.append({"mount": m, "percent": u.percent, "free": u.free, "total": u.total})
+    return sorted(disks, key=lambda d: -d["percent"])
+
+
 @router.get("/host-status")
 async def host_status(user=Depends(get_current_user)):
-    """Sat + CPU/RAM zauzece masine na kojoj SAMA APLIKACIJA radi (ne
+    """Sat + CPU/RAM/disk zauzece masine na kojoj SAMA APLIKACIJA radi (ne
     monitorisanih servera -- za to postoji /problems)."""
     return {
         "time": datetime.now(timezone.utc).isoformat(),
         "cpuPercent": psutil.cpu_percent(interval=None),
         "ramPercent": psutil.virtual_memory().percent,
+        "disks": _host_disks(),
         "hostname": socket.gethostname(),
     }
 

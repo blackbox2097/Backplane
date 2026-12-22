@@ -42,6 +42,9 @@ devices, scripts, schedules and email recipients belong to a tenant.
 
 The Dashboard gives an overview of the state across all available tenants.
 
+- **CPU, RAM and Disk (app)**, top right: the load of the server the application itself runs on. Disk is the
+  fullest partition the application uses (system, data, logs, backup, database); hovering shows each one and
+  how much is free on it. Network drives are not shown.
 - **Status rows:** one row each for servers, network devices, UPS devices and NAS devices, with the
   number of devices per status (online, warning, offline). Clicking a number opens the list of those
   devices; the total stands next to the name (a click

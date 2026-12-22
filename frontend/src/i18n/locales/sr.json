@@ -147,6 +147,7 @@
   "dashboard": {
     "subtitle": "Pregled infrastrukture — svi tenanti",
     "appServer": "app server",
+    "diskFree": "{{mount}}: {{percent}}% zauzeto, slobodno {{free}} od {{total}}",
     "total": "Ukupno",
     "servers": "Serveri",
     "networkDevices": "Mrežni uređaji",

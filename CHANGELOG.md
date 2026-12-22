@@ -11,6 +11,8 @@ napraviti git tag `vX.Y.Z`.
 
 - Dok ne postoji nijedan tenant, strane vezane za tenanta (Inventar, Serveri, Mrežni uređaji i ostale) odmah nude pravljenje prvog.
   Do sada je Inventar bio prazan, a ostale su tražile izbor iz praznog spiska. Operater bez tenanta dobija poruku. <!-- TENANT_GATE_V1 -->
+- **Dashboard:** uz CPU i RAM servera na kom radi aplikacija stoji i **Disk**. Prikazuje se najpunija particija koju aplikacija koristi,
+  a prelaz mišem daje slobodan prostor na svakoj. <!-- HOST_DISK_V1 -->
 - Izmena tenanata u Admin delu odmah se vidi u izboru tenanta na vrhu strane.
 
 ## [1.3.0] — 2026-12-22
