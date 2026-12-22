@@ -70,11 +70,11 @@ function StatCard({ icon: Icon, label, value, color = 'text-gray-100', valueColo
   const muted = mutedWhenZero && !value;
   return (
     <div className="py-1.5 px-2.5 [@media(max-height:780px)]:lg:py-0.5 rounded-lg cursor-pointer hover:bg-gray-800/50 transition-colors min-w-0 flex-1 sm:w-[86px] sm:flex-none" onClick={onClick}>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center justify-center gap-2">
         <Icon size={15} className={muted ? 'text-gray-600' : color} />
         <span className={`text-lg leading-tight font-semibold tabular-nums ${muted ? 'text-gray-500' : (valueColor || 'text-gray-100')}`}>{value}</span>
       </div>
-      <div className={`text-xs truncate ${muted ? 'text-gray-600' : 'text-gray-500'}`}>{label}</div>
+      <div className={`text-xs text-center truncate ${muted ? 'text-gray-600' : 'text-gray-500'}`}>{label}</div>
     </div>
   );
 }
