@@ -33,6 +33,8 @@ devices, scripts, schedules and email recipients belong to a tenant.
 - The active tenant is chosen at the top of the page. Almost all pages show data only for the
   selected tenant; changing the tenant refreshes the page right away.
 - The Dashboard is the exception: it shows all tenants the user has access to.
+- Until a tenant exists, pages that need one (Servers, Inventory and the others) open the form for the first
+  tenant right away for the superadmin; an operator is told that no tenant is assigned.
 - Tenants are created by the superadmin (Admin → Tenants). Every tenant has a color, shown as a dot
   next to its name.
 

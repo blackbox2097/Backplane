@@ -13,6 +13,8 @@ import api from '../../services/api';
 import { Modal, Alert, Spinner, useDismiss, useCardStagger, SlideMarker, SlideGroup } from '../ui';   // CARD_STAGGER_V1
 import HelpBox from '../HelpBox';
 import ReminderBell from './Bell';   // REMINDERS_V1
+import TenantGate from '../TenantGate';
+import { refreshTenants as refreshTenantList } from '../../utils/tenants';
 
 // Sidebar: stavka ({ to }) ili grupa ({ id, label, items }) -- redosled je redosled u meniju.
 // Grupe se otvaraju/zatvaraju (stanje u localStorage po id-u); aktivna grupa je uvek otvorena.
@@ -251,22 +253,12 @@ export default function Layout({ children }) {
   const location = useLocation();
   const hideTenantSelector = ['/dashboard', '/calendar'].includes(location.pathname) || location.pathname.startsWith('/admin');
 
+  const needsTenant = !hideTenantSelector && location.pathname !== '/device-models';   // TENANT_GATE_V1
+
   // Osvezi listu tenanata (korisno kad superadmin doda novi tenant)
   const refreshTenants = async () => {
     setRefreshing(true);
-    try {
-      const { data } = await api.get('/auth/me');
-      // Azuriraj store sa novim tenantima
-      useAuthStore.setState({ tenants: data.tenants || [] });
-      // Ako aktivni tenant nije vise u listi, resetuj
-      if (activeTenant && !data.tenants.find(t => t.id === activeTenant.id)) {
-        setActiveTenant(data.tenants[0] || null);
-      }
-      // Ako nema aktivnog a ima tenanata, postavi prvi
-      if (!activeTenant && data.tenants.length > 0) {
-        setActiveTenant(data.tenants[0]);
-      }
-    } catch {}
+    await refreshTenantList();
     setRefreshing(false);
   };
 
@@ -463,7 +455,7 @@ export default function Layout({ children }) {
           />
         )}
         <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6 min-w-0">
-          {children}
+          {needsTenant ? <TenantGate>{children}</TenantGate> : children}
         </main>
       </div>
 

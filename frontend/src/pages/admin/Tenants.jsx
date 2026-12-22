@@ -2,10 +2,11 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Edit, Trash2, Shield } from 'lucide-react';
 import api from '../../services/api';
+import { refreshTenants } from '../../utils/tenants';   // TENANT_GATE_V1
 import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 
-function TenantForm({ tenant, onSave, onClose }) {
+export function TenantForm({ tenant, onSave, onClose }) {
   const { t } = useTranslation();   // I18N_V1
   const isEdit = !!tenant?.id;
   const [form, setForm] = useState({
@@ -85,6 +86,7 @@ export default function Tenants() {
     await api.delete(`/admin/tenants/${id}`);
     setTenants(prev => prev.filter(x => x.id !== id));
     setDelConfirm(null);
+    refreshTenants();
   };
 
   if (loading) return <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>;
@@ -148,7 +150,7 @@ export default function Tenants() {
         {modal && (
           <TenantForm
             tenant={modal === 'add' ? null : modal}
-            onSave={() => { setModal(null); fetch(); }}
+            onSave={() => { setModal(null); fetch(); refreshTenants(); }}
             onClose={() => setModal(null)}
           />
         )}

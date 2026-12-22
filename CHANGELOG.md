@@ -9,6 +9,10 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- Dok ne postoji nijedan tenant, strane vezane za tenanta (Inventar, Serveri, Mrežni uređaji i ostale) odmah nude pravljenje prvog.
+  Do sada je Inventar bio prazan, a ostale su tražile izbor iz praznog spiska. Operater bez tenanta dobija poruku. <!-- TENANT_GATE_V1 -->
+- Izmena tenanata u Admin delu odmah se vidi u izboru tenanta na vrhu strane.
+
 ## [1.3.0] — 2026-12-22
 
 Aplikacija se od ovog izdanja zove **Backplane** (do sada Server Manager). Funkcije su iste kao u 1.2.0.

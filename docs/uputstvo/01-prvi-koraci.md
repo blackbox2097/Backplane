@@ -33,6 +33,8 @@ skripte, rasporedi i primaoci mejlova pripadaju tenantu.
 - Aktivni tenant se bira u vrhu stranice. Skoro sve stranice prikazuju podatke samo za izabrani
   tenant; promena tenanta odmah osvežava stranicu.
 - Dashboard je izuzetak: prikazuje sve tenante kojima korisnik ima pristup.
+- Dok ne postoji nijedan tenant, strane koje ga traže (Serveri, Inventar i ostale) superadminu odmah otvaraju
+  formu za prvi, a operateru javljaju da mu nijedan nije dodeljen.
 - Tenante pravi superadmin (Admin → Tenanti). Svaki tenant ima boju, koja se vidi kao tačka uz
   naziv.
 

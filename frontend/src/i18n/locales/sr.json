@@ -114,6 +114,8 @@
     "unavailable": "CA sertifikat nije dostupan"
   },
   "tenant": {
+    "needed": "Za ovu stranu je potreban bar jedan tenant (firma ili lokacija kojoj serveri i oprema pripadaju).",
+    "notAssigned": "Nije ti dodeljen nijedan tenant. Obrati se administratoru.",
     "label": "Tenant:",
     "choose": "— Odaberi tenant —",
     "none": "Nema tenanata — kreiraj u Admin panelu",

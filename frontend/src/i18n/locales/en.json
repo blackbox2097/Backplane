@@ -114,6 +114,8 @@
     "unavailable": "The CA certificate is not available"
   },
   "tenant": {
+    "needed": "This page needs at least one tenant (the company or site that servers and equipment belong to).",
+    "notAssigned": "No tenant is assigned to you. Contact the administrator.",
     "label": "Tenant:",
     "choose": "— Choose a tenant —",
     "none": "No tenants — create one in the Admin panel",
