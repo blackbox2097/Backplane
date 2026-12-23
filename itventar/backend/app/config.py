@@ -19,6 +19,8 @@ class Settings(BaseSettings):
     jwt_secret: str = ""
     encryption_key: str = ""      # sifruje kljuceve licenci (services/crypto.py)
     access_token_min: int = 60
+    session_idle_min: int = 120   # SESSION_LIMIT_V1: bez "Ostani prijavljen" vaze neaktivnost i sati od prijave,
+    session_hours: int = 12       # a sa njim samo dani od prijave
     session_days: int = 14
 
     log_retention_days: int = 365

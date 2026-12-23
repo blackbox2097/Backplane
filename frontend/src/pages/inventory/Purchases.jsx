@@ -1,10 +1,11 @@
 // src/pages/inventory/Purchases.jsx -- INVENTORY_PURCHASES_V1 (17.12.2026): nabavke sa racunom u PDF-u
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { FileText, FileUp, Link2, Pencil, Receipt, Search, Trash2, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Camera, Eye, FileText, FileUp, Link2, Pencil, Receipt, Search, Smartphone, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, DateInput, ConfirmDialog, Empty, Modal, ModalFooter, Spinner, Table } from '../../components/ui';
 import { fmtDay } from '../../utils/inventoryKinds';
+import { PhoneModal, ScanModal } from '../../components/Scan';   // SCAN_V1
 import { openUrl } from './documents';
 import { today } from './DeviceInput';
 
@@ -73,13 +74,31 @@ export async function storePurchase(base, t, cur, f, file) {
 // file: null | File | 'remove'
 export function PurchaseFields({ f, setF, file, setFile, cur, vendors, onError }) {
   const { t } = useTranslation();
-  const pick = (e) => {
-    const x = e.target.files?.[0];
-    e.target.value = '';
-    if (!x) return;
-    if (x.size > MAX) { onError(t('inventory.buy.tooLarge', { size: fmtSize(x.size) })); return; }
-    onError(''); setFile(x);
+  const [scan, setScan] = useState(null);      // null | 'phone' (QR kod) | [slike] (obrada na ovom uredjaju)
+  const [over, setOver] = useState(false);
+  const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);     // telefon i tablet slikaju sami
+  // PDF ide pravo u formu, a slike prvo u obradu (SCAN_V1)
+  const take = (list) => {
+    if (!list.length) return;
+    const pdf = list.find(x => x.type === 'application/pdf' || /\.pdf$/i.test(x.name)), images = list.filter(x => x.type.startsWith('image/'));
+    if (!pdf && !images.length) { onError(t('inventory.scan.badType')); return; }
+    if (pdf && pdf.size > MAX) { onError(t('inventory.buy.tooLarge', { size: fmtSize(pdf.size) })); return; }
+    onError('');
+    if (pdf) setFile(pdf); else setScan(images);
   };
+  const pick = (e) => { const list = [...(e.target.files || [])]; e.target.value = ''; take(list); };
+  // fajl moze da se pusti bilo gde u prozoru; bez ovoga bi ga pregledac otvorio i forma bi se izgubila
+  const drop = useRef(null);
+  drop.current = scan ? null : take;
+  useEffect(() => {
+    let timer = null;
+    const files = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
+    const on = (e) => { if (!files(e)) return; e.preventDefault(); if (drop.current) setOver(true); clearTimeout(timer); timer = setTimeout(() => setOver(false), 200); };
+    const got = (e) => { if (!files(e)) return; e.preventDefault(); setOver(false); drop.current?.([...e.dataTransfer.files]); };
+    window.addEventListener('dragover', on); window.addEventListener('drop', got);
+    return () => { clearTimeout(timer); window.removeEventListener('dragover', on); window.removeEventListener('drop', got); };
+  }, []);
+  const preview = () => { const u = URL.createObjectURL(file); window.open(u, '_blank'); setTimeout(() => URL.revokeObjectURL(u), 60000); };
   const input = (k, props = {}) => (
     <div>
       <label className="label">{t(`inventory.f.${k}`)}</label>
@@ -94,13 +113,16 @@ export function PurchaseFields({ f, setF, file, setFile, cur, vendors, onError }
     <div className="grid grid-cols-2 gap-3">{input('number')}{input('purchasedOn', { required: true, max: today() })}</div>
     <div>
       <label className="label">{t('inventory.buy.file')}</label>
-      <div className="flex flex-wrap items-center gap-3 text-sm text-gray-400">
+      <div className={`flex flex-wrap items-center gap-3 text-sm text-gray-400 rounded-lg border border-dashed p-3 transition-colors ${over ? 'border-brand-500 bg-brand-600/10' : 'border-gray-700'}`}>
         {shown && <span className="text-gray-200 break-all">{shown.name} ({fmtSize(shown.size)})</span>}
         <label className="btn-secondary cursor-pointer"><FileUp size={15} /> {t(shown ? 'inventory.buy.replaceFile' : 'inventory.buy.pickFile')}
-          <input type="file" accept="application/pdf,.pdf" className="hidden" onChange={pick} /></label>
+          <input type="file" accept="application/pdf,.pdf,image/*" multiple className="hidden" onChange={pick} /></label>
+        <button type="button" className="btn-secondary" onClick={() => setScan(touch ? [] : 'phone')}>{touch ? <><Camera size={15} /> {t('inventory.scan.takeInvoice')}</> : <><Smartphone size={15} /> {t('inventory.scan.phone')}</>}</button>
+        {file && file !== 'remove' && <button type="button" className="btn-ghost" title={t('inventory.scan.preview')} onClick={preview}><Eye size={15} /></button>}
         {shown && <button className="btn-ghost" title={t('inventory.buy.removeFile')} onClick={() => setFile(cur?.fileName ? 'remove' : null)}><X size={15} /></button>}
       </div>
-      <p className="text-xs text-gray-500 mt-1">{t('inventory.buy.fileHint')}</p>
+      <p className="text-xs text-gray-500 mt-1">{t(touch ? 'inventory.buy.fileHint' : 'inventory.scan.fileHint')}</p>
+      {scan === 'phone' ? <PhoneModal onFile={setFile} onClose={() => setScan(null)} /> : scan && <ScanModal files={scan} max={MAX} onFile={setFile} onClose={() => setScan(null)} />}
     </div>
   </>;
 }

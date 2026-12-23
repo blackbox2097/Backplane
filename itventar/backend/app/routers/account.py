@@ -2,9 +2,10 @@
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from app.database import fetchrow, fetchval
+from app.database import execute, fetchrow, fetchval
 from app.services import auth, mfa
 from app.services.audit import log_event
+from app.version import __version__
 
 router = APIRouter(prefix="/api/account", tags=["account"])
 
@@ -43,6 +44,13 @@ async def _log(action, user, req):
     await log_event(action, user_id=user["id"], username=user["username"], ip_address=ip(req))
 
 
+@router.put("/news")
+async def news(user=Depends(me)):
+    """ITVENTAR_NEWS_V1: korisnik je zatvorio "Sta je novo"."""
+    await execute("UPDATE users SET news_seen=$2 WHERE id=$1", user["id"], __version__)
+    return {"ok": True}
+
+
 @router.get("/mfa")
 async def status(user=Depends(me)):
     return {"enabled": await fetchval("SELECT totp_secret IS NOT NULL FROM users WHERE id=$1", user["id"]), "required": await mfa.required(user["role"]),
@@ -57,15 +65,15 @@ async def setup(body: ConfirmIn, req: Request, user=Depends(me)):
 
 @router.post("/mfa/enable")
 async def enable(body: ConfirmIn, req: Request, user=Depends(me)):
-    """Ostali uredjaji se odjavljuju, a ovaj dobija novu sesiju."""
+    """Ostali uredjaji se odjavljuju."""
     await mfa.attempt("code", user["username"], ip(req))
     codes = await mfa.enable(user["id"], body.code)
     if not codes:
         raise HTTPException(400, "Kod nije ispravan")
     await mfa.clear("code", user["username"], ip(req))
-    await auth.drop_sessions(user["id"])
+    await auth.drop_sessions(user["id"], keep=user["sid"])
     await _log("auth.mfa_on", user, req)
-    return {"recoveryCodes": codes, "refreshToken": await auth.new_session(user["id"])}
+    return {"recoveryCodes": codes, "ok": True}
 
 
 @router.post("/mfa/codes")

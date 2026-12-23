@@ -172,6 +172,8 @@ from app.routers import services as services_router   # SERVICES_V1
 app.include_router(services_router.router)
 from app.routers import inventory as inventory_router   # INVENTORY_V1
 app.include_router(inventory_router.router)
+from app.routers import scan as scan_router   # SCAN_V1
+app.include_router(scan_router.router)
 from app.routers import itventar as itventar_router   # ITVENTAR_HOST_V1
 from app.services.itventar import ItventarForward
 app.include_router(itventar_router.router)

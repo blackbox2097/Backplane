@@ -161,6 +161,11 @@ no matter how many items are on it.
   purchase row. Only items not yet linked are offered, and with a search you can select all listed items at once (e.g. 20 identical monitors).
 - The **No purchase** button in the equipment and license tabs lists what is not linked to any purchase.
 - Clicking a row shows the linked items; **X** unlinks an item. The purchase is also shown in the open row of a device or license.
+- **Paper invoices** are photographed with a phone; the application crops and straightens the paper and makes a PDF. Several pages go into one PDF:
+  - on a computer: **Scan with phone**, then point the phone camera at the QR code. No login is needed on the phone, and the PDF appears in the form by
+    itself. The code is valid for 10 minutes and one upload, and the phone must be able to open the application's address (same network or VPN).
+  - on a phone: **Photograph invoice**.
+- A PDF or an image (JPG, PNG) can also be dragged into the window. The eye icon opens the invoice before saving.
 - The same PDF cannot be saved with two purchases, nor the same invoice number of one vendor in the same year.
 - Only users with the Managing the inventory permission can open an invoice, because it contains prices.
 - Deleting a purchase also deletes the invoice; the items stay in the inventory.
@@ -169,7 +174,7 @@ Invoices are stored in the database, so they are included in every backup. The t
 
 ## Excel
 
-**Export** (the down arrow) offers two options:
+**Export** (the **Excel** button) offers two options:
 
 - **This tab only** — what is currently shown, according to the filters and the search.
 - **Entire inventory** — everything in one file, one sheet per tab: equipment, spare parts, licenses, purchases and documents.
@@ -185,7 +190,7 @@ export gives empty tables to fill in. The file has:
 - **Licenses, Purchases, Documents** — for reading only; the import skips them.
 - **Lists** — the names used by the drop-down lists.
 
-**Import** reads an exported or filled-in file (including exports from the earlier version, with one sheet), as well as the old computer list (columns “Ime Prezime / Lokacija”,
+**Import** exists only in Backplane; a client in ITventar can only export. It reads an exported or filled-in file (including exports from the earlier version, with one sheet), as well as the old computer list (columns “Ime Prezime / Lokacija”,
 “ID Računara”…). It first shows a preview; nothing is saved until you confirm:
 
 - **New**, **Change** (the old and the new value), **Unchanged** and **Error**. A row without a tick is skipped.

@@ -532,6 +532,10 @@ korisnici se brišu meko (soft delete).
 
 - **Prijava:** access JWT (HS256, `jwt_expires_in`, podrazumevano 8 h) + refresh token u
   `user_sessions` (može se opozvati). Frontend na 401 automatski osvežava token.
+- **Trajanje prijave (SESSION_LIMIT_V1):** `expires_at` se upisuje pri prijavi i ne produžava (`session_hours` 12, uz „Ostani prijavljen“ `session_days`
+  30, u ITventaru 14). Bez njega važi i `session_idle_min` (120). JWT nosi `sid`, a `user_from_token()` pri **svakom** zahtevu i WebSocket prijavi
+  proverava red u `user_sessions` (`ALIVE`). `services/session.js` (deljen sa ITventarom) prati miša i tastaturu i šalje zaglavlje `X-Idle`, iz kog
+  server upisuje `active_at`; zato zahtevi iz pozadine ne produžavaju prijavu. Refresh token se ne menja, da više kartica ne bi odjavljivalo jedna drugu.
 - **Uloge:** `superadmin` (sve, uključujući admin deo) i `operator`. Operater ima pristup samo
   dodeljenim tenantima, sa dozvolama po tenantu u `operator_tenants`: `perm_view`,
   `perm_scripts_run`, `perm_scripts_manage`, `perm_servers_manage`, `perm_keys_manage`,
@@ -665,6 +669,9 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   `SELF_API` u `services/itventar.py` su najstarije skripte (`HOST_API` u `itventar-ctl`) koje to umeju. `export` na ITventar serveru ne ostavlja
   fajl; tamo je samo rezerva od 14 noćnih kopija (`itventar-backup.timer`, 3:10). Sama aplikacija backup ima jedino bez Dockera (`BACKUP_DIR`).
 
+- **Zastareo klijent (ITVENTAR_OLD_V1):** stariji ITventar prećuti polja koja ne poznaje. `outdated()` u `services/itventar.py` poredi njegovu verziju sa
+  paketom uz Backplane, a `ItventarForward` na `GET …/inventory/company` dodaje `X-ITventar-Old` i `X-ITventar-New`; strana tada pokazuje upozorenje.
+
 - **Firme klijenta (INVENTORY_FIRMS_V1)**: `itventar_links.main` = tenant vidi sve firme klijenta osim onih koje imaju svoj red. Firma je deo adrese,
   `/api/tenants/<tenant>/firms/<firma>/inventory/…`, a `ItventarForward.owner()` proverava da li je sme videti; `/inventory/firms` daje spisak.
   Prenos je `services/inventory_firms.py`: stari zapis dobija status `moved` (licenca `moved_out`) i `inv.save()` ga odbija, a `moved_peer` povezuje
@@ -717,6 +724,13 @@ fajlove, a `itventar/build.py` od njih i od `itventar/` pravi paket za instalaci
 - Poruke inventara idu u `services/inventory_messages.py`, a ne u `services/i18n.py`.
 - Tabele inventara su u `schema.sql` između oznaka `>>> INVENTAR` i `<<< INVENTAR`, i vezuju se samo za `tenants(id)`.
 - Posle izmene inventara pokrenuti `python3 itventar/build.py`; staje sa greškom ako je neko od ovih pravila prekršeno.
+- **Skeniranje (SCAN_V1):** `routers/scan.py` i `components/Scan.jsx`, zajednički. Ruta `/api/scan` je namerno van `/api/tenants/…`, pa se kod povezanog
+  tenanta ne prosleđuje u ITventar: PDF stiže u formu, a upisuje se tek kad se nabavka sačuva. Stanje je u memoriji (traži jedan proces, `--workers 1`).
+  Token je iza `#` u adresi `/scan` i ide u zaglavlju `X-Scan-Token`. Obrada slike i pravljenje PDF-a su u pregledaču (`utils/scan.js`), bez biblioteka;
+  QR kod crta `vendor/qrcode.mjs` (qrcode-generator 2.0.4, MIT).
+- **Šta je novo (ITVENTAR_NEWS_V1):** kad izmena menja nešto što klijent vidi, uz `itventar/CHANGELOG.md` ide i odeljak u
+  `itventar/frontend/src/news.js` (sr i en, kratko: šta je novo i kako se koristi). Verzija bez odeljka ne otvara prozor.
+  `users.news_seen` pamti dokle je korisnik pročitao.
 - **Slanje na ITventar server (ITVENTAR_PUSH_V1):** svaki deploy Backplane-a pokreće `python3 itventar/build.py --publish
   /opt/backplane/itventar`. Paket se pravi samo za novu verziju, pa uz svaku izmenu deljenog koda ide i nova
   `itventar/backend/app/version.py`; inače skripta ispisuje upozorenje. Stranica Admin → ITventar šalje paket kroz SSH komandi

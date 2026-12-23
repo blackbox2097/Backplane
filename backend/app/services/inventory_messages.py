@@ -31,6 +31,7 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Uredjaj je promenjen posle pregleda": ("Uređaj je promenjen posle pregleda", "The device was changed after the preview"),
     "Oznaka moze imati samo slova A-Z, najvise 6": ("Oznaka može imati samo slova A–Z, najviše 6", "A code can contain only the letters A–Z, 6 at most"),
     "Dve vrste ne mogu imati istu oznaku": (None, "Two types cannot have the same code"),
+    "Uvoz se radi samo iz Backplane-a": (None, "Importing is done only from Backplane"),
     "Otpis se menja samo u tabu Otpis": (None, "Write-off is changed only in the Write-off tab"),
     # -- rezervni delovi (INVENTORY_PARTS_V1)
     "Deo nije pronadjen": ("Deo nije pronađen", "Part not found"),
@@ -58,6 +59,9 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Previse stavki odjednom": ("Previše stavki odjednom", "Too many items at once"),
     "Neka stavka je u medjuvremenu obrisana ili vezana za drugu nabavku": ("Neka stavka je u međuvremenu obrisana ili vezana za drugu nabavku", "An item was deleted or linked to another purchase in the meantime"),
     "Fajl je prevelik (najvise 5 MB)": ("Fajl je prevelik (najviše 5 MB)", "The file is too large (5 MB at most)"),
+    # SCAN_V1 (routers/scan.py)
+    "Link je istekao ili je vec iskoriscen. Na racunaru prikazi nov QR kod.": ("Link je istekao ili je već iskorišćen. Na računaru prikaži nov QR kod.", "The link has expired or has already been used. Show a new QR code on the computer."),
+    "Trenutno ima previse skeniranja. Pokusaj ponovo za nekoliko minuta.": ("Trenutno ima previše skeniranja. Pokušaj ponovo za nekoliko minuta.", "Too many scans at the moment. Try again in a few minutes."),
     "Fajl mora biti PDF": (None, "The file must be a PDF"),
     "Fajl nije pronadjen": ("Fajl nije pronađen", "File not found"),
     # -- revers i razduzenje (INVENTORY_DOCS_V1)

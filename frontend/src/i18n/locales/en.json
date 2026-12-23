@@ -129,7 +129,11 @@
     "password": "Password",
     "submit": "Sign in",
     "fillBoth": "Fill in both fields",
-    "error": "Sign-in error"
+    "error": "Sign-in error",
+    "remember": "Stay signed in",
+    "rememberHint": "Up to 30 days, only on your own computer. Without this you are signed out after 2 hours of inactivity, or after 12 hours at the latest.",
+    "why_idle": "You were signed out due to inactivity.",
+    "why_expired": "Your session has expired. Sign in again."
   },
   "ui": {
     "pick": "Choose",
@@ -2488,6 +2492,41 @@
     }
   },
   "inventory": {
+    "scan": {
+      "title": "Document photo",
+      "fileName": "invoice",
+      "take": "Take photo",
+      "takeInvoice": "Photograph invoice",
+      "gallery": "From gallery",
+      "addPage": "Add another page",
+      "hint": "Put the paper on a darker surface and photograph it from above so that all four corners are visible. Several pages go into one PDF.",
+      "cornersHint": "Drag the dots to the corners of the paper. Everything outside the frame is cut off.",
+      "corner": "Corner {{n}}",
+      "rotate": "Rotate",
+      "whole": "Whole image",
+      "color": "In color",
+      "discard": "Discard",
+      "next": "Next",
+      "page": "Page {{n}}",
+      "use": "Add to purchase",
+      "send": "Send",
+      "badImage": "The image “{{name}}” cannot be opened. Save it as JPG or PNG.",
+      "badType": "Add a PDF or an image (JPG, PNG).",
+      "tooMany": "At most {{n}} pages in one document.",
+      "tooBig": "The document is over 5 MB even after shrinking. Split it or remove a page.",
+      "failed": "That did not work. Try again.",
+      "phone": "Scan with phone",
+      "qrHint": "Point your phone camera at the code and open the link. No sign-in is needed on the phone.",
+      "qrNote": "The code is valid for 10 minutes and for one upload. The phone must be able to open {{host}}.",
+      "connected": "The phone is connected. Photograph the invoice and send it; it will appear here by itself.",
+      "expired": "The code has expired.",
+      "newCode": "Show a new code",
+      "sent": "The document has been sent.",
+      "sentHint": "Continue on the computer and save the purchase. You can close this page.",
+      "noConnection": "No connection to the application. Check the internet on your phone and scan the code again.",
+      "preview": "Preview before saving",
+      "fileHint": "PDF or images, up to 5 MB. You can also drag the file here. Only those who can edit the inventory can open the invoice."
+    },
     "title": "Inventory",
     "fileName": "Inventory",
     "add": "Add device",
@@ -2849,11 +2888,11 @@
         "part": "Spare part"
       },
       "file": "Invoice (PDF)",
-      "pickFile": "Choose PDF",
+      "pickFile": "Choose file",
       "replaceFile": "Replace",
       "removeFile": "Remove file",
       "openFile": "Open invoice",
-      "fileHint": "One PDF up to 5 MB. Only those who can edit the inventory can open the invoice.",
+      "fileHint": "PDF or images, up to 5 MB. Only those who can edit the inventory can open the invoice.",
       "tooLarge": "The file is {{size}}, the limit is 5 MB.",
       "savedNoFile": "The purchase is saved, but the file is not:",
       "noAccess": "Only those who can edit the inventory can open the invoice",
@@ -2948,7 +2987,11 @@
       "empty_retired": "No written-off devices",
       "empty_retiredSub": "Devices whose write-off is confirmed are listed here."
     },
-    "remoteBadge": "ITventar connected"
+    "remoteBadge": "ITventar connected",
+    "remoteOld": "This client's ITventar is version {{old}}, but {{need}} is needed. Until it is updated, some changes may not be saved.",
+    "remoteOldGo": "Update it here",
+    "remoteOldAsk": "Contact the administrator.",
+    "emptyClient": "Add the first device with the button below."
   },
   "itventar": {
     "title": "ITventar",

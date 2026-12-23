@@ -16,7 +16,11 @@
     "subtitle": "Computer inventory and assignments",
     "username": "Username",
     "password": "Password",
-    "submit": "Log in"
+    "submit": "Log in",
+    "remember": "Stay signed in",
+    "rememberHint": "Up to 14 days, only on your own computer. Without this you are signed out after 2 hours of inactivity, or after 12 hours at the latest.",
+    "why_idle": "You were signed out due to inactivity.",
+    "why_expired": "Your session has expired. Sign in again."
   },
   "password": {
     "title": "Change password",
@@ -154,5 +158,13 @@
     "save": "Save as a file",
     "stored": "I saved them",
     "storedEnter": "I saved them, continue"
+  },
+  "news": {
+    "title": "What's new",
+    "version": "Version {{v}}",
+    "how": "How to use it:",
+    "open": "Open",
+    "ok": "OK",
+    "again": "To open this window again, click your name at the bottom left, then “What's new”."
   }
 }

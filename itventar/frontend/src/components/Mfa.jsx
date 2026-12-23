@@ -76,7 +76,6 @@ export default function MfaModal({ onClose }) {
   });
   const enable = () => call(async () => {
     const { data } = await api.post('/account/mfa/enable', { code });
-    useAuthStore.setState({ refreshToken: data.refreshToken });
     setQr(null); setCodes(data.recoveryCodes); await load();
   });
   const go = (x) => { reset(); setAct(x); };

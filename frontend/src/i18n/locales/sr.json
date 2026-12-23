@@ -129,7 +129,11 @@
     "password": "Lozinka",
     "submit": "Prijavi se",
     "fillBoth": "Popuni oba polja",
-    "error": "Greška pri prijavi"
+    "error": "Greška pri prijavi",
+    "remember": "Ostani prijavljen",
+    "rememberHint": "Do 30 dana, samo na svom računaru. Bez ovoga se odjavljuješ posle 2 sata bez rada, a najkasnije posle 12 sati.",
+    "why_idle": "Odjavljen si zbog neaktivnosti.",
+    "why_expired": "Prijava je istekla. Prijavi se ponovo."
   },
   "ui": {
     "pick": "Izaberi",
@@ -2535,6 +2539,41 @@
     }
   },
   "inventory": {
+    "scan": {
+      "title": "Slikanje dokumenta",
+      "fileName": "racun",
+      "take": "Slikaj",
+      "takeInvoice": "Slikaj račun",
+      "gallery": "Iz galerije",
+      "addPage": "Slikaj još jednu stranu",
+      "hint": "Stavi papir na tamniju podlogu i slikaj ga odozgo, da se vide sva četiri ugla. Više strana ide u jedan PDF.",
+      "cornersHint": "Prevuci tačke na uglove papira. Sve van okvira se odseca.",
+      "corner": "Ugao {{n}}",
+      "rotate": "Okreni",
+      "whole": "Cela slika",
+      "color": "U boji",
+      "discard": "Odbaci",
+      "next": "Dalje",
+      "page": "Strana {{n}}",
+      "use": "Dodaj u nabavku",
+      "send": "Pošalji",
+      "badImage": "Slika „{{name}}“ ne može da se otvori. Sačuvaj je kao JPG ili PNG.",
+      "badType": "Dodaj PDF ili sliku (JPG, PNG).",
+      "tooMany": "Najviše {{n}} strana u jednom dokumentu.",
+      "tooBig": "Dokument je i posle smanjivanja veći od 5 MB. Podeli ga ili ukloni neku stranu.",
+      "failed": "Radnja nije uspela. Pokušaj ponovo.",
+      "phone": "Skeniraj telefonom",
+      "qrHint": "Uperi kameru telefona u kod i otvori link. Prijava na telefonu nije potrebna.",
+      "qrNote": "Kod važi 10 minuta i za jedno slanje. Telefon mora da može da otvori adresu {{host}}.",
+      "connected": "Telefon je povezan. Slikaj račun i pošalji ga, a ovde se pojavljuje sam.",
+      "expired": "Kod je istekao.",
+      "newCode": "Prikaži nov kod",
+      "sent": "Dokument je poslat.",
+      "sentHint": "Nastavi na računaru i sačuvaj nabavku. Ovu stranu možeš da zatvoriš.",
+      "noConnection": "Nema veze sa aplikacijom. Proveri internet na telefonu i ponovo skeniraj kod.",
+      "preview": "Pogledaj pre čuvanja",
+      "fileHint": "PDF ili slike, do 5 MB. Fajl može i da se prevuče ovde. Račun otvara samo ko sme da menja inventar."
+    },
     "title": "Inventar",
     "fileName": "Inventar",
     "add": "Dodaj uređaj",
@@ -2904,11 +2943,11 @@
         "part": "Rezervni deo"
       },
       "file": "Račun (PDF)",
-      "pickFile": "Izaberi PDF",
+      "pickFile": "Izaberi fajl",
       "replaceFile": "Zameni",
       "removeFile": "Ukloni fajl",
       "openFile": "Otvori račun",
-      "fileHint": "Jedan PDF do 5 MB. Račun otvara samo ko sme da menja inventar.",
+      "fileHint": "PDF ili slike, do 5 MB. Račun otvara samo ko sme da menja inventar.",
       "tooLarge": "Fajl ima {{size}}, a najviše je 5 MB.",
       "savedNoFile": "Nabavka je sačuvana, ali fajl nije:",
       "noAccess": "Račun otvara samo ko sme da menja inventar",
@@ -3004,7 +3043,11 @@
       "empty_retired": "Nema otpisanih uređaja",
       "empty_retiredSub": "Ovde su uređaji čiji je otpis potvrđen."
     },
-    "remoteBadge": "ITventar povezan"
+    "remoteBadge": "ITventar povezan",
+    "remoteOld": "ITventar ovog klijenta je verzija {{old}}, a potrebna je {{need}}. Dok se ne ažurira, neke izmene mogu da se ne sačuvaju.",
+    "remoteOldGo": "Ažuriraj ga ovde",
+    "remoteOldAsk": "Obrati se administratoru.",
+    "emptyClient": "Dodaj prvi uređaj dugmetom ispod."
   },
   "itventar": {
     "title": "ITventar",

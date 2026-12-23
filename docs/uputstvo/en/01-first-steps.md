@@ -6,7 +6,8 @@ The application opens in a browser at the address of the server it is installed 
 `http://192.168.1.10`). You log in with a username and a password.
 
 - After **5 failed attempts within 15 minutes**, login for that username is blocked for 15 minutes.
-- You stay logged in until you log out, at most 30 days from login.
+- You are logged out after **2 hours of inactivity** (mouse, keyboard), and at the latest **12 hours** after login, even with a terminal open.
+- With **Stay signed in**, the login lasts **30 days** with no inactivity logout. Use it only on your own computer, or on a screen that always shows the Dashboard.
 - The password is changed in the user menu (top right) → “Change password”.
 - After installation there is only the `superadmin` account with the password `ChangeMe123!`. Change
   the password right away.

@@ -6,11 +6,11 @@ from typing import Any
 
 import bcrypt
 from jose import JWTError, jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
 from app.config import get_settings
-from app.database import fetchrow
+from app.database import execute, fetchrow
 
 bearer = HTTPBearer()
 
@@ -26,7 +26,7 @@ def verify_password(plain: str, hashed: str) -> bool:
         return False
 
 
-def make_access_token(user_id: str, role: str, username: str) -> str:
+def make_access_token(user_id: str, role: str, username: str, sid: str) -> str:
     cfg = get_settings()
     raw = cfg.jwt_expires_in
     if raw.endswith("h"):
@@ -39,6 +39,7 @@ def make_access_token(user_id: str, role: str, username: str) -> str:
         "sub":  str(user_id),
         "role": role,
         "name": username,
+        "sid":  str(sid),
         "exp":  datetime.now(timezone.utc) + delta,
     }
     return jwt.encode(payload, cfg.jwt_secret, algorithm="HS256")
@@ -48,24 +49,40 @@ def make_refresh_token() -> str:
     return secrets.token_hex(48)
 
 
-async def get_current_user(
-    creds: HTTPAuthorizationCredentials = Depends(bearer),
-) -> dict[str, Any]:
+# SESSION_LIMIT_V1: prijava vazi do expires_at, a bez "Ostani prijavljen" i dok korisnik radi ($1 = dozvoljena neaktivnost u min)
+ALIVE = "s.revoked_at IS NULL AND s.expires_at > NOW() AND s.active_at IS NOT NULL AND (s.remember OR s.active_at > NOW() - make_interval(mins => $1))"
+
+
+def idle_seconds(request: Request) -> int | None:
+    """Koliko dugo korisnik nije dirao misa i tastaturu (salje services/session.js); osvezavanje u pozadini zato nije rad."""
+    v = request.headers.get("x-idle", "")
+    return int(v) if v.isdigit() and len(v) < 9 else None
+
+
+async def user_from_token(token: str, idle: int | None = None) -> dict[str, Any] | None:
     cfg = get_settings()
     try:
-        payload = jwt.decode(creds.credentials, cfg.jwt_secret, algorithms=["HS256"])
-    except JWTError as e:
-        msg = "Token je istekao" if "expired" in str(e) else "Nevazeci token"
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail=msg)
-
+        c = jwt.decode(token or "", cfg.jwt_secret, algorithms=["HS256"])
+    except JWTError:
+        return None
+    if not c.get("sid"):
+        return None
     row = await fetchrow(
-        "SELECT id, username, role, active FROM users WHERE id = $1", payload["sub"]
-    )
-    if not row or not row["active"]:
-        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Korisnik ne postoji ili je deaktiviran")
+        f"""SELECT u.id, u.username, u.role, EXTRACT(EPOCH FROM NOW() - s.active_at)::float AS stale
+            FROM user_sessions s JOIN users u ON u.id = s.user_id
+            WHERE s.id = $2 AND u.id = $3 AND u.active AND {ALIVE}""", cfg.session_idle_min, c["sid"], c["sub"])
+    if not row:
+        return None
+    if idle is not None and row["stale"] > 60 and idle < row["stale"] - 30:      # najvise jedan upis u minutu
+        await execute("UPDATE user_sessions SET active_at = GREATEST(active_at, NOW() - make_interval(secs => $2)) WHERE id=$1", c["sid"], float(idle))
+    return {"id": str(row["id"]), "username": row["username"], "role": row["role"], "name": c.get("name", ""), "sid": c["sid"]}
 
-    return {"id": str(row["id"]), "username": row["username"],
-            "role": row["role"], "name": payload.get("name", "")}
+
+async def get_current_user(request: Request, creds: HTTPAuthorizationCredentials = Depends(bearer)) -> dict[str, Any]:
+    user = await user_from_token(creds.credentials, idle_seconds(request))
+    if not user:
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Prijava je istekla")
+    return user
 
 
 def require_superadmin(user: dict = Depends(get_current_user)) -> dict:
@@ -80,6 +97,10 @@ async def confirm_admin(user: dict, password: str):
     row = await fetchrow("SELECT password_hash FROM users WHERE id=$1", user["id"])
     if not row or not await asyncio.to_thread(verify_password, password or "", row["password_hash"] or ""):
         raise HTTPException(400, "Lozinka tvog naloga nije ispravna")
+
+
+def central_only(user: dict):
+    """Radnja koja se u ITventaru radi samo iz Backplane-a (uvoz Excela). Ovde je uvek dozvoljena; isti potpis ima ITventar."""
 
 
 async def check_tenant_perm(tenant_id: str, user: dict, perm: str | None = None):

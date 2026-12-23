@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+import time
 import shlex
 import ssl
 import uuid
@@ -215,6 +216,26 @@ async def info(hostname: str, token: str) -> dict:
     return d
 
 
+_seen: dict[str, tuple[float, str]] = {}      # adresa klijenta -> (kad je procitano, verzija)
+
+
+async def outdated(hostname: str, token: str) -> dict:
+    """ITVENTAR_OLD_V1: zaglavlja za upozorenje kad je ITventar klijenta stariji od paketa uz ovaj Backplane: starija verzija
+    precuti polja koja ne poznaje, pa izgleda kao da je sacuvano. Tekuca verzija se pamti minut; greska = bez upozorenja."""
+    pkg = package()
+    if not pkg:
+        return {}
+    at, have = _seen.get(hostname, (float("-inf"), ""))
+    if time.monotonic() - at > 60 or (have and ver(have) < ver(pkg[0])):      # posle azuriranja upozorenje nestaje odmah
+        try:
+            r = await call(hostname, token, "GET", "/api/service/info", timeout=5)
+            have = str(r.json()["version"]) if r.status_code == 200 else ""
+        except (ItvError, ValueError, KeyError, TypeError):
+            have = ""
+        _seen[hostname] = (time.monotonic(), have)
+    return {"X-ITventar-Old": have, "X-ITventar-New": pkg[0]} if re.fullmatch(r"[\d.]{1,20}", have) and ver(have) < ver(pkg[0]) else {}
+
+
 async def access(slug: str) -> tuple[str, str]:
     """(adresa, token) klijenta: od postojece veze, ili nov token ako klijent jos nije povezan."""
     old = await fetchrow("SELECT hostname, token FROM itventar_links WHERE slug=$1 LIMIT 1", slug)
@@ -320,7 +341,7 @@ class ItventarForward:
         kind, _, token = req.headers.get("authorization", "").partition(" ")
         if kind.lower() != "bearer" or not token:
             raise HTTPException(403, "Not authenticated")
-        user = await get_current_user(HTTPAuthorizationCredentials(scheme=kind, credentials=token))
+        user = await get_current_user(req, HTTPAuthorizationCredentials(scheme=kind, credentials=token))
         await check_tenant_perm(tid, user)
         edit = await self.may_edit(tid, user)
         if rest == "/firms" and req.method == "GET":
@@ -364,4 +385,5 @@ class ItventarForward:
         if req.method != "GET" and r.is_success and req.query_params.get("check") != "true":
             for x in {tid, *others}:
                 create_bg_task(ws_manager.broadcast("inventory", {"tenantId": x}, tenant_id=x))
-        return Response(r.content, r.status_code, headers={**{k: r.headers[k] for k in self.KEEP if k in r.headers}, "X-ITventar": row["hostname"]})
+        old = await outdated(row["hostname"], decrypt(row["token"])) if rest == "/company" and req.method == "GET" else {}
+        return Response(r.content, r.status_code, headers={**{k: r.headers[k] for k in self.KEEP if k in r.headers}, "X-ITventar": row["hostname"], **old})

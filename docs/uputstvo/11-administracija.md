@@ -26,7 +26,7 @@ Admin → **Operateri → Novi operater**:
   u sadržaju uputstva, „Ko šta vidi“). Bez dodeljenog tenanta operater posle prijave ne vidi ništa.
 
 Ostalo:
-- **Promeni lozinku** (ikonica u listi) — superadmin postavlja novu lozinku operateru.
+- **Promeni lozinku** (ikonica u listi) — superadmin postavlja novu lozinku operateru, čime ga i odjavljuje svuda.
 - Lista prikazuje dodeljene tenante, status i poslednju prijavu.
 - Obrisan operater postaje neaktivan i ne može da se prijavi; njegove akcije ostaju u logovima.
 

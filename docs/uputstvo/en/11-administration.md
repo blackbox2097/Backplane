@@ -27,7 +27,7 @@ Admin → **Operators → New operator**:
   nothing after logging in.
 
 Other:
-- **Change password** (icon in the list) — the superadmin sets a new password for the operator.
+- **Change password** (icon in the list) — the superadmin sets a new password for the operator, which also logs them out everywhere.
 - The list shows the assigned tenants, the status and the last login.
 - A deleted operator becomes inactive and cannot log in; their actions stay in the logs.
 

@@ -12,7 +12,8 @@ function rich(text) {
     p.startsWith('**') ? <strong key={i} className="text-gray-200 font-medium">{p.slice(2, -2)}</strong> : p);
 }
 
-export default function HelpBox({ topic, className }) {
+// stavka moze biti i { only: 'x', text }: izostavlja se kad je skip = 'x' (npr. uvoz, kog u ITventaru nema)
+export default function HelpBox({ topic, className, skip }) {
   const [open, setOpen] = useState(false);
   const { i18n } = useTranslation();
   // I18N_V1: engleski tekst ako postoji, inace srpski (dok se modul ne prevede)
@@ -27,7 +28,7 @@ export default function HelpBox({ topic, className }) {
       </button>
       {open && (
         <ul className="mt-2 space-y-1.5 rounded-lg border border-gray-800 bg-gray-800/30 px-4 py-3 text-gray-400 list-disc list-outside pl-7">
-          {h.items.map((t, i) => <li key={i}>{rich(t)}</li>)}
+          {h.items.filter(t => !t.only || t.only !== skip).map((t, i) => <li key={i}>{rich(t.text || t)}</li>)}
         </ul>
       )}
     </div>

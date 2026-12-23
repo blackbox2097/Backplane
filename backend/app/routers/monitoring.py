@@ -1,9 +1,7 @@
 # app/routers/monitoring.py
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, Depends, Query
-from jose import JWTError, jwt
-from app.config import get_settings
 from app.database import fetchrow, fetch
-from app.services.auth import get_current_user, check_tenant_perm
+from app.services.auth import get_current_user, check_tenant_perm, user_from_token
 from app.services.ws_manager import ws_manager
 from app.services.monitor import get_latest, get_history, get_history_range, poll_single
 
@@ -12,14 +10,11 @@ router = APIRouter(tags=["monitoring"])
 
 @router.websocket("/ws")
 async def ws_endpoint(ws: WebSocket, token: str = Query(...)):
-    cfg = get_settings()
-    try:
-        payload = jwt.decode(token, cfg.jwt_secret, algorithms=["HS256"])
-    except JWTError:
+    user = await user_from_token(token)
+    if not user:
         await ws.close(code=1008)
         return
-    uid  = payload.get("sub")
-    role = payload.get("role")
+    uid, role = user["id"], user["role"]
     if role == "superadmin":
         tids = None
     else:

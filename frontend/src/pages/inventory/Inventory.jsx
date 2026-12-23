@@ -1,6 +1,7 @@
 // src/pages/inventory/Inventory.jsx -- INVENTORY_V1 (16.12.2026): inventar opreme po tenantu; INVENTORY_KINDS_V1: tab po vrsti
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { ArrowRightLeft, Plus, Search, Boxes, Layers, Pencil, Trash2, Copy, Upload, ListTree, User, MapPin, FileText, Building2, SlidersHorizontal, Undo2, Archive, CheckSquare } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import ws from '../../services/ws';
@@ -155,6 +156,7 @@ export default function Inventory() {
   // da posle promene tenanta ne bi trazili firme i za onog koji nije povezan (INVENTORY_SWITCH_FIX)
   const [remoteOf, setRemoteOf] = useState({});   // { tenant, host }
   const remote = remoteOf.tenant === tenantId ? remoteOf.host : '';
+  const oldRemote = remote && remoteOf.old ? remoteOf : null;   // ITVENTAR_OLD_V1: klijent ima stariju verziju od potrebne
   const [docForm, setDocForm] = useState(null); // null | { kind, device? }
 
   // silent = osvezavanje uzivo: ne brise poruku koju korisnik upravo cita
@@ -163,7 +165,7 @@ export default function Inventory() {
     try {
       const [d, r, dc, co, pa, li, pu] = await Promise.all(['devices', 'refs', 'documents', 'company', 'parts', 'licenses', 'purchases'].map(x => api.get(`${base}/${x}`)));
       if (baseRef.current !== base) return;   // tenant ili firma promenjeni u medjuvremenu
-      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setRemoteOf({ tenant: tenantId, host: co.headers['x-itventar'] || '' }); setParts(pa.data); setLicenses(li.data); setPurchases(pu.data); if (silent !== true) setError('');
+      setDevices(d.data); setRefs(r.data); setDocs(dc.data); setCompany(co.data); setRemoteOf({ tenant: tenantId, host: co.headers['x-itventar'] || '', old: co.headers['x-itventar-old'], need: co.headers['x-itventar-new'] }); setParts(pa.data); setLicenses(li.data); setPurchases(pu.data); if (silent !== true) setError('');
     } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
@@ -191,6 +193,10 @@ export default function Inventory() {
     const timer = setInterval(() => { if (!document.hidden) load(true); }, 30000);
     return () => clearInterval(timer);
   }, [remote, load]);
+
+  // ITVENTAR_NEWS_V1: veza ka tabu, npr. navigate('/', { state: { tab: 'WO' } })
+  const link = useLocation();
+  useEffect(() => { if (link.state?.tab) { setAllFirms(false); setTab(link.state.tab); } }, [link.key]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   // INVENTORY_GROUPS_V1: grupa pamti poslednju otvorenu vrstu; drugi red ostaje iscrtan dok se skuplja
   const group = groupOf(tab), lastTab = useRef({}), lastGroup = useRef(group);
@@ -333,7 +339,8 @@ export default function Inventory() {
   const addLic = <button className="btn-primary flex-shrink-0" onClick={() => setLicForm({})}><Plus size={15} /> {t('inventory.lic.add')}</button>;
   const addBuy = <button className="btn-primary flex-shrink-0" onClick={() => setBuyForm({})}><Plus size={15} /> {t('inventory.buy.add')}</button>;
   const refsButton = <button className="btn-secondary" title={t('inventory.refs.title')} onClick={() => setModal('refs')}><ListTree size={15} /></button>;
-  const importButton = <button className="btn-secondary flex-shrink-0" onClick={() => setModal('import')}><Upload size={15} /> {t('inventory.import')}</button>;
+  const canImport = canManage && !multiFirm;      // klijent u ITventaru ne uvozi: to se radi iz Backplane-a (server: central_only)
+  const importButton = canImport && <button className="btn-secondary flex-shrink-0" onClick={() => setModal('import')}><Upload size={15} /> {t('inventory.import')}</button>;
 
   const moveButton = canManage && targets.length > 0 && <button className="btn-secondary flex-shrink-0" title={t('inventory.firm.move')} onClick={() => setMoving({})}><ArrowRightLeft size={15} /> {t('inventory.firm.moveBtn')}</button>;
 
@@ -346,7 +353,7 @@ export default function Inventory() {
   </>;
   const tabRows = { parts: partRows, licenses: licRows, purchases: buyRows, docs: docRows }[tab] || rows;
   const isAdmin = ['superadmin', 'admin'].includes(user?.role);   // superadmin u Backplane-u, administrator u ITventaru
-  const exportMenu = (wide) => <ExportMenu wide={wide} base={base} tabName={t(`inventory.tab.${tab}`)} tabCount={tabRows.length} fillable={cat ? !inTab.length : tab === 'parts' && !parts.length} onExport={exportXlsx} onError={setError}
+  const exportMenu = (wide) => <ExportMenu wide={wide} base={base} tabName={t(`inventory.tab.${tab}`)} tabCount={tabRows.length} fillable={canImport && (cat ? !inTab.length : tab === 'parts' && !parts.length)} blank={canImport} onExport={exportXlsx} onError={setError}
     total={devices.length + parts.length + licenses.length + purchases.length + docs.length} licenses={tab === 'licenses' && isAdmin && licRows.some(l => l.hasKey) ? licRows : null} />;
 
   const firmControls = <>
@@ -451,6 +458,8 @@ export default function Inventory() {
       )}
 
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+      {oldRemote && <Alert type="warning" message={<>{t('inventory.remoteOld', { old: oldRemote.old, need: oldRemote.need })}{' '}
+        {user?.role === 'superadmin' ? <Link className="underline hover:text-yellow-200" to="/admin/itventar">{t('inventory.remoteOldGo')}</Link> : t('inventory.remoteOldAsk')}</>} />}
       <div>
         <Tabs label={t('inventory.title')} value={group} onChange={openGroup} items={[
           ...GROUPS.filter(([g]) => g !== 'off').map(groupItem),
@@ -463,7 +472,7 @@ export default function Inventory() {
           </div>
         </div>
       </div>
-      <HelpBox topic="inventory" />
+      <HelpBox topic="inventory" skip={multiFirm ? 'import' : undefined} />
       {foundOff.length > 0 && <p className="text-sm text-gray-400">{t('inventory.off.found')}{foundOff.map(([k, n]) => (
         <button key={k} className="ml-2 text-brand-400 hover:text-brand-300" onClick={() => { setOffKind(''); setTab(k); }}>{t(`inventory.tab.${k}`)} ({n})</button>
       ))}</p>}
@@ -477,7 +486,7 @@ export default function Inventory() {
       ) : tab === 'docs' ? (
         <Documents base={base} rows={docRows} all={docs.length} canManage={canManage} reload={load} fmtDay={fmtDay} Holder={Holder} />
       ) : inTab.length === 0 ? (
-        <Empty key={tab} icon={off ? Archive : Boxes} title={t(off ? `inventory.off.empty_${off}` : devices.length ? 'inventory.emptyTab' : 'inventory.emptyTitle')} subtitle={off ? t(`inventory.off.empty_${off}Sub`) : devices.length ? null : t('inventory.emptySubtitle')}
+        <Empty key={tab} icon={off ? Archive : Boxes} title={t(off ? `inventory.off.empty_${off}` : devices.length ? 'inventory.emptyTab' : 'inventory.emptyTitle')} subtitle={off ? t(`inventory.off.empty_${off}Sub`) : devices.length ? null : t(canImport ? 'inventory.emptySubtitle' : 'inventory.emptyClient')}
           action={!off && canManage && <div className="flex gap-2">{importButton}{addButton}</div>} />
       ) : rows.length === 0 ? (
         <Empty icon={Search} title={t('inventory.noMatch')} />
@@ -506,7 +515,7 @@ export default function Inventory() {
               {firmControls}
               {canManage && targets.length > 0 && cat && sheetItem(ArrowRightLeft, t('inventory.firm.move'), () => setMoving({}))}
               {(cat || ['parts', 'licenses'].includes(tab)) && sheetItem(ListTree, t('inventory.refs.title'), () => setModal('refs'))}
-              {canManage && (cat || tab === 'parts') && sheetItem(Upload, t('inventory.import'), () => setModal('import'))}
+              {canImport && (cat || tab === 'parts') && sheetItem(Upload, t('inventory.import'), () => setModal('import'))}
               {canManage && tab === 'docs' && sheetItem(Building2, t('inventory.company.title'), () => setModal('company'))}
               {exportMenu(true)}
             </div>

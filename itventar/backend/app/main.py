@@ -12,7 +12,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.config import get_settings
 from app.database import close_db, fetch, fetchval, init_db
-from app.routers import account, admin, auth, inventory, service
+from app.routers import account, admin, auth, inventory, scan, service
 from app.services import backup
 from app.services.auth import user_from_token
 from app.services.i18n import lang_of, translate
@@ -45,6 +45,7 @@ app.include_router(auth.router)
 app.include_router(account.router)
 app.include_router(admin.router)
 app.include_router(inventory.router)
+app.include_router(scan.router)
 app.include_router(service.router)
 
 

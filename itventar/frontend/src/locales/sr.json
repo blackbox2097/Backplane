@@ -16,7 +16,11 @@
     "subtitle": "Inventar računara i zaduženja",
     "username": "Korisničko ime",
     "password": "Lozinka",
-    "submit": "Prijavi se"
+    "submit": "Prijavi se",
+    "remember": "Ostani prijavljen",
+    "rememberHint": "Do 14 dana, samo na svom računaru. Bez ovoga se odjavljuješ posle 2 sata bez rada, a najkasnije posle 12 sati.",
+    "why_idle": "Odjavljen si zbog neaktivnosti.",
+    "why_expired": "Prijava je istekla. Prijavi se ponovo."
   },
   "password": {
     "title": "Promena lozinke",
@@ -154,5 +158,13 @@
     "save": "Sačuvaj kao fajl",
     "stored": "Sačuvao sam ih",
     "storedEnter": "Sačuvao sam ih, nastavi"
+  },
+  "news": {
+    "title": "Šta je novo",
+    "version": "Verzija {{v}}",
+    "how": "Kako se koristi:",
+    "open": "Otvori",
+    "ok": "U redu",
+    "again": "Ovaj prozor ponovo otvaraš klikom na svoje ime dole levo, pa „Šta je novo“."
   }
 }

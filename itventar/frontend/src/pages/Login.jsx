@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import useAuthStore from '../store/authStore';
 import { LANGUAGES } from '../i18n';
 import api from '../services/api';
+import { takeWhy } from '../services/session';
 import { CodeInput, QrStep, RecoveryCodes, errText } from '../components/Mfa';
 import { Alert, Spinner, SlideGroup } from '../components/ui';
 
@@ -11,6 +12,8 @@ export default function Login() {
   const { t, i18n } = useTranslation();
   const { signIn } = useAuthStore();
   const [f, setF] = useState({ u: '', p: '' });
+  const [remember, setRemember] = useState(false);   // SESSION_LIMIT_V1
+  const [why] = useState(takeWhy);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -25,12 +28,12 @@ export default function Login() {
     setBusy(true); setError('');
     try {
       if (!step) {
-        const { data } = await api.post('/auth/login', { username: f.u, password: f.p });
+        const { data } = await api.post('/auth/login', { username: f.u, password: f.p, remember });
         if (!data.mfa) { signIn(data); return; }
         const qr = data.mfa === 'setup' ? (await api.post('/auth/login/setup', { challenge: data.challenge })).data : null;
         setStep({ kind: data.mfa, challenge: data.challenge, qr }); setCode('');
       } else {
-        const { data } = await api.post(`/auth/login/${step.kind === 'setup' ? 'enable' : 'code'}`, { challenge: step.challenge, code });
+        const { data } = await api.post(`/auth/login/${step.kind === 'setup' ? 'enable' : 'code'}`, { challenge: step.challenge, code, remember });
         if (!data.recoveryCodes) { signIn(data); return; }
         setStep({ kind: 'codes', data });
       }
@@ -49,6 +52,7 @@ export default function Login() {
           <p className="text-sm text-gray-500 mt-1">{t('login.subtitle')}</p>
         </div>
         <form onSubmit={submit} className="card space-y-4">
+          {why && !error && !step && <Alert type="info" message={t(`login.why_${why}`)} />}
           {error && <Alert type="error" message={error} onClose={() => setError('')} />}
           {!step && <>
           <div><label className="label">{t('login.username')}</label>
@@ -58,6 +62,10 @@ export default function Login() {
               <input className="input pr-10" type={show ? 'text' : 'password'} autoComplete="current-password" value={f.p} onChange={e => setF({ ...f, p: e.target.value })} />
               <button type="button" tabIndex={-1} className="absolute right-3 top-2.5 text-gray-500 hover:text-gray-300" onClick={() => setShow(v => !v)}>{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>
             </div></div>
+            <label className="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" className="mt-0.5" checked={remember} onChange={e => setRemember(e.target.checked)} />
+              <span className="text-sm text-gray-300">{t('login.remember')}<span className="block text-xs text-gray-500">{t('login.rememberHint')}</span></span>
+            </label>
           </>}
           {step?.kind === 'setup' && <><p className="text-sm text-gray-400">{t('mfa.mustSetup')}</p><QrStep data={step.qr} code={code} setCode={setCode} /></>}
           {step?.kind === 'code' && (

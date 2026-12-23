@@ -6,12 +6,15 @@ import useAuthStore from '../../store/authStore';
 import { Alert, Spinner, SlideGroup } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import { LANGUAGES } from '../../i18n';
+import { takeWhy } from '../../services/session';
 
 export default function Login() {
   const [form, setForm]     = useState({ username: '', password: '' });
   const [showPw, setShowPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError]   = useState('');
+  const [remember, setRemember] = useState(false);   // SESSION_LIMIT_V1
+  const [why] = useState(takeWhy);
   const { login }   = useAuthStore();
   const navigate    = useNavigate();
   const { t, i18n } = useTranslation();
@@ -21,7 +24,7 @@ export default function Login() {
     if (!form.username || !form.password) { setError(t('login.fillBoth')); return; }
     setError(''); setLoading(true);
     try {
-      await login(form.username, form.password);
+      await login(form.username, form.password, remember);
       navigate('/dashboard');
     } catch (err) {
       setError(err.response?.data?.detail || t('login.error'));
@@ -43,6 +46,7 @@ export default function Login() {
         </div>
 
         <form onSubmit={handleSubmit} className="card space-y-4">
+          {why && !error && <Alert type="info" message={t(`login.why_${why}`)} />}
           {error && <Alert type="error" message={error} onClose={() => setError('')} />}
 
           <div>
@@ -67,6 +71,11 @@ export default function Login() {
               </button>
             </div>
           </div>
+
+          <label className="flex items-start gap-2 cursor-pointer">
+              <input type="checkbox" className="mt-0.5" checked={remember} onChange={e => setRemember(e.target.checked)} />
+              <span className="text-sm text-gray-300">{t('login.remember')}<span className="block text-xs text-gray-500">{t('login.rememberHint')}</span></span>
+            </label>
 
           <button type="submit" className="btn-primary w-full justify-center py-2.5" disabled={loading}>
             {loading ? <Spinner size={16} /> : t('login.submit')}

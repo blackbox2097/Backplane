@@ -1,9 +1,13 @@
 import axios from 'axios';
+import { idleSeconds } from './session';
 
 const api = axios.create({
   baseURL: '/api',
   timeout: 30000,
 });
+
+// prijava iz localStorage: ista za sve kartice (store u memoriji druge kartice moze da kasni)
+export const persisted = () => { try { return JSON.parse(localStorage.getItem('sm-auth') || '{}')?.state; } catch { return null; } };
 
 // CARD_STAGGER_V1: broj API zahteva u toku -- posle promene tenanta kartice ponovo izranjaju
 // tek kad se zahtevi završe (useCardStagger u components/ui)
@@ -14,8 +18,9 @@ const _netDone = () => { netActivity.inflight = Math.max(0, netActivity.inflight
 api.interceptors.request.use((config) => {
   netActivity.inflight += 1;
   // Importuj store dinamički da izbegnemo circular dependency
-  const token = JSON.parse(localStorage.getItem('sm-auth') || '{}')?.state?.accessToken;
+  const token = persisted()?.accessToken;
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.headers['X-Idle'] = idleSeconds();     // SESSION_LIMIT_V1
   // I18N_V1: backend poruke (greske, testovi) na jeziku interfejsa
   config.headers['Accept-Language'] = document.documentElement.lang || 'en';
   return config;
@@ -40,7 +45,7 @@ api.interceptors.response.use(
       window.dispatchEvent(new Event('sm-backend-down'));
     }
 
-    if (error.response?.status === 401 && !original._retry && !original.url?.includes('/auth/')) {
+    if (error.response?.status === 401 && !original._retry && !/\/auth\/(login|refresh|logout)/.test(original.url || '')) {
       if (isRefreshing) {
         return new Promise((resolve, reject) => {
           failedQueue.push({ resolve, reject });
@@ -61,9 +66,11 @@ api.interceptors.response.use(
         return api(original);
       } catch (err) {
         processQueue(err, null);
-        const { default: useAuthStore } = await import('../store/authStore');
-        useAuthStore.getState().logout();
-        window.location.href = '/login';
+        // samo kad server kaze da prijava vise ne vazi; prekid veze ne odjavljuje
+        if (err.response?.status === 401 || !persisted()?.refreshToken) {
+          const { default: useAuthStore } = await import('../store/authStore');
+          useAuthStore.getState().logout('expired');      // bez korisnika App sam prelazi na /login
+        }
         return Promise.reject(err);
       } finally {
         isRefreshing = false;

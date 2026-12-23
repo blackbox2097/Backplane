@@ -43,6 +43,10 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     expires_at  TIMESTAMPTZ NOT NULL
 );
 
+-- SESSION_LIMIT_V1: active_at = poslednji rad korisnika (NULL = prijava od pre 0.18.0, vise ne vazi); expires_at se racuna od prijave i ne produzava
+ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS active_at TIMESTAMPTZ;
+ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS remember  BOOLEAN NOT NULL DEFAULT FALSE;
+
 -- Pristup Backplane-a (python -m app.cli token): cuva se samo otisak. Vazi samo za inventar i /api/service.
 CREATE TABLE IF NOT EXISTS service_tokens (
     name          TEXT        PRIMARY KEY,
@@ -56,6 +60,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret     TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_last       BIGINT NOT NULL DEFAULT 0;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending    TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_pending_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS news_seen       TEXT;      -- ITVENTAR_NEWS_V1: verzija do koje je procitao "Sta je novo"
 CREATE TABLE IF NOT EXISTS user_recovery (       -- rezervni kodovi: samo otisak, iskoriscen se brise
     user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     code_hash  TEXT NOT NULL,

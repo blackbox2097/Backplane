@@ -166,6 +166,8 @@ async def update_user(uid: str, body: UserUp, req: Request, user=Depends(require
            WHERE id=$5 AND role='operator' RETURNING id, username, full_name, email, active, language""",
         body.fullName, body.email, body.active, pw, uid, body.language)
     if not row: raise HTTPException(404, "Operater nije pronadjen")
+    if pw or body.active is False:      # SESSION_LIMIT_V1: nova lozinka odjavljuje operatera svuda
+        await execute("UPDATE user_sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", uid)
     await log_event("user.update", user_id=user["id"], username=user.get("username"),
                     ip_address=_ip(req), resource_type="user", resource_id=uid,
                     details={"passwordChanged": bool(pw), **body.model_dump(exclude={"password"}, exclude_none=True)})
@@ -177,6 +179,7 @@ async def delete_user(uid: str, req: Request, user=Depends(require_superadmin)):
     row = await fetchrow(
         "UPDATE users SET active=false WHERE id=$1 AND role='operator' RETURNING id", uid)
     if not row: raise HTTPException(404, "Operater nije pronadjen")
+    await execute("UPDATE user_sessions SET revoked_at=NOW() WHERE user_id=$1 AND revoked_at IS NULL", uid)
     await log_event("user.delete", user_id=user["id"], username=user.get("username"),
                     ip_address=_ip(req), resource_type="user", resource_id=uid)
     return {"ok": True}

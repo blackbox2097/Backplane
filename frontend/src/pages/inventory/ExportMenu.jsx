@@ -7,8 +7,9 @@ import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { Alert, Modal, Spinner, useDismiss } from '../../components/ui';
 
+// blank: prazan inventar daje praznu tabelu za popunjavanje (samo gde postoji uvoz)
 // onExport(scope, extra): 'tab' | 'all'; extra.licenses zamenjuje licence iz taba
-export default function ExportMenu({ base, tabName, tabCount, fillable, total, licenses, onExport, onError, wide }) {   // wide: dugme sa natpisom (telefon, prozor sa filterima)
+export default function ExportMenu({ base, tabName, tabCount, fillable, blank, total, licenses, onExport, onError, wide }) {   // wide: dugme sa natpisom (telefon, prozor sa filterima)
   const { t } = useTranslation();
   const [open, setOpen] = useState(null);   // null | { top, left }
   const [keys, setKeys] = useState(false);
@@ -36,12 +37,12 @@ export default function ExportMenu({ base, tabName, tabCount, fillable, total, l
   );
   return (
     <>
-      <button ref={button} className="btn-secondary" title={t('inventory.exp.title')} onClick={toggle}><Download size={15} />{wide && ` ${t('inventory.exp.title')}`}</button>
+      <button ref={button} className="btn-secondary" title={t('inventory.exp.title')} onClick={toggle}><Download size={15} /> {wide ? t('inventory.exp.title') : 'Excel'}</button>
       {open && createPortal(
         <div ref={menu} className="dropdown-down fixed z-[60] w-72" style={open}>
           <div className="rounded-lg overflow-hidden">
             {item(t('inventory.exp.tab', { tab: tabName }), t(tabCount || !fillable ? 'inventory.exp.tabHint' : 'inventory.exp.emptyHint', { n: tabCount }), () => run('tab'))}
-            {item(t('inventory.exp.all'), t(total ? 'inventory.exp.allHint' : 'inventory.exp.emptyHint'), () => run('all'))}
+            {item(t('inventory.exp.all'), t(total || !blank ? 'inventory.exp.allHint' : 'inventory.exp.emptyHint'), () => run('all'))}
             {licenses && item(t('inventory.exp.keys'), t('inventory.exp.keysHint'), () => { setOpen(null); setKeys(true); }, KeyRound)}
           </div>
         </div>, document.body)}

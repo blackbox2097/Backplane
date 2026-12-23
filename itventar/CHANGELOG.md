@@ -1,5 +1,26 @@
 # Promene — ITventar
 
+## [0.19.0]
+
+- **Slikanje računa:** u nabavci se račun slika telefonom, a aplikacija iseče papir, ispravi ga i napravi PDF (više strana u jednom fajlu).
+- **Skeniraj telefonom:** na računaru se prikaže QR kod; telefon ga skenira, bez prijave slika račun, a PDF se sam pojavi u formi. Kod važi 10 minuta i za jedno slanje.
+- PDF ili slika mogu i da se prevuku u prozor. Račun može da se pogleda pre čuvanja.
+
+## [0.18.0]
+
+- **Trajanje prijave:** bez uključenog **Ostani prijavljen** korisnik se odjavljuje posle 2 sata bez rada, a najkasnije 12 sati od prijave. Sa njim prijava
+  važi 14 dana od prijave i ne produžava se. Posle ove nadogradnje svi se jednom prijavljuju ponovo.
+- Više otvorenih kartica više ne može da odjavi jedna drugu, a odjava u jednoj važi za sve.
+
+## [0.17.0]
+
+- **Šta je novo:** posle nove verzije prozor pokazuje šta je promenjeno i kako se koristi, najviše četiri verzije unazad. Otvara se jednom po
+  korisniku, a ponovo iz menija naloga ili klikom na broj verzije. Nov korisnik ga pri prvoj prijavi ne dobija.
+
+## [0.16.3]
+
+- Uvoz iz Excela se radi samo iz Backplane-a, pa klijent više nema dugme **Uvezi**. Izvoz ostaje, a dugme sada ima natpis **Excel**.
+
 ## [0.16.2]
 
 - Razlog otpisa može da se upiše ili ispravi i naknadno, u izmeni uređaja.

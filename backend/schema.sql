@@ -288,6 +288,9 @@ CREATE TABLE IF NOT EXISTS user_sessions (
     revoked_at      TIMESTAMPTZ,
     CONSTRAINT sessions_not_expired CHECK (expires_at > created_at)
 );
+-- SESSION_LIMIT_V1: active_at = poslednji rad korisnika (NULL = prijava od pre ove izmene, vise ne vazi); expires_at se racuna od prijave i ne produzava
+ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS active_at TIMESTAMPTZ;
+ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS remember  BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE INDEX IF NOT EXISTS idx_sessions_token   ON user_sessions (refresh_token);
 CREATE INDEX IF NOT EXISTS idx_sessions_user    ON user_sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expires ON user_sessions (expires_at);

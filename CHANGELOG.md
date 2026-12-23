@@ -9,12 +9,26 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+## [1.4.0] — 2026-12-23
+
+Nadzor sajtova i servisa, nov Dashboard, otpis u dva koraka, web interfejs NAS-ova i pouzdaniji status servera.
+Nadogradnja sa 1.3.0: `git pull`, pa `sudo bash install.sh` (baza se dopunjuje sama). Uz ovo izdanje ide ITventar 0.19.0: posle nadogradnje
+ažuriraj klijente u Admin → ITventar.
+
+- **Računi u nabavci** (Inventar i ITventar): slikaju se telefonom, a aplikacija iseče i ispravi papir i napravi PDF. Sa računara: **Skeniraj telefonom** prikaže
+  QR kod, telefon bez prijave pošalje slike, a PDF se pojavi u formi. PDF ili slika mogu i da se prevuku u prozor. <!-- SCAN_V1 -->
+- **Trajanje prijave** (Backplane i ITventar): do sada se produžavala bez kraja. Sada se bez **Ostani prijavljen** odjavljuješ posle 2 sata bez rada, a
+  najkasnije 12 sati od prijave; sa njim prijava važi 30 dana (ITventar 14), bez produžavanja. Osvežavanje u pozadini se ne računa kao rad. Odjava i nova
+  lozinka važe odmah, i za već otvorene strane. Posle nadogradnje svi se jednom prijavljuju ponovo. <!-- SESSION_LIMIT_V1 -->
+- ITventar 0.19.0: klijenti posle nove verzije dobijaju prozor **Šta je novo**. Posle nadogradnje ažuriraj klijente u Admin → ITventar. <!-- ITVENTAR_NEWS_V1 -->
+- Uvoz inventara iz Excela radi se samo iz Backplane-a; klijenti u ITventaru imaju samo izvoz. Dugme za izvoz ima natpis **Excel**.
+- Kad je ITventar klijenta stariji od verzije koja ide uz Backplane, u njegovom inventaru stoji **upozorenje**; do sada se neka izmena mogla
+  prećutno izgubiti. <!-- ITVENTAR_OLD_V1 -->
 - Inventar tenanta koji je povezan sa ITventarom ima oznaku **ITventar povezan** (ranije samo „ITventar“).
 - Liste u **Inventaru**: zaglavlje sa nazivima kolona stoji, a redovi se skroluju ispod njega. <!-- TABLE_FILL_V1 -->
-- **Otpis u dva koraka** (Inventar i ITventar 0.16.2): nov tab **Otpis** sa podtabovima **Za otpis** i **Otpisani**. Otpisana oprema više nije
+- **Otpis u dva koraka** (Inventar i ITventar): nov tab **Otpis** sa podtabovima **Za otpis** i **Otpisani**. Otpisana oprema više nije
   u listama po vrsti. Uređaj mora prvo da se razduži; razduženje može odmah da ga pošalje u „Za otpis“. Otpis se potvrđuje za jedan ili više
-  uređaja, uz datum i razlog (može da se dopuni i kasnije), i oslobađa mesta licenci. U Excelu je otpis na svom listu, a uvoz ne može da preskoči korake.
-  Povezani klijenti treba da pređu na ITventar 0.16.2. <!-- INVENTORY_WRITEOFF_V1 -->
+  uređaja, uz datum i razlog (može da se dopuni i kasnije), i oslobađa mesta licenci. U Excelu je otpis na svom listu, a uvoz ne može da preskoči korake.  <!-- INVENTORY_WRITEOFF_V1 -->
 - **Web interfejs NAS-a** se otvara kroz Backplane, dugmetom sa globusom u listi NAS-ova, kao kod mrežnih uređaja i servera. Adresa se
   nalazi sama (Synology 5001/5000, QNAP 443/8080, TrueNAS isto kao API), a drugi port se upisuje u formi NAS-a. <!-- NASWEB_V1 -->
 - **Status servera više ne „skače“ nazad na offline.** Provera koja je krenula dok je server još bio ugašen mogla je da završi posle

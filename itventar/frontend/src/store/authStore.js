@@ -1,10 +1,11 @@
 // Isti oblik kao u Backplane-u (koriste ga services/api.js i stranice inventara): activeTenant = izabrana firma.
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import api from '../services/api';
+import api, { persisted } from '../services/api';
+import { setWhy, touch } from '../services/session';
 import i18n from '../i18n';
 
-const EMPTY = { user: null, accessToken: null, refreshToken: null, tenants: [], activeTenant: null };
+const EMPTY = { user: null, accessToken: null, refreshToken: null, tenants: [], activeTenant: null, idleMinutes: 0 };      // idleMinutes 0 = "Ostani prijavljen"
 
 const useAuthStore = create(persist((set, get) => ({
   ...EMPTY,
@@ -12,7 +13,8 @@ const useAuthStore = create(persist((set, get) => ({
 
   // odgovor prijave: pristup, ili { mfa, challenge } kad treba i drugi korak (pages/Login.jsx)
   signIn: (data) => {
-    set({ user: data.user, accessToken: data.accessToken, refreshToken: data.refreshToken, tenants: data.tenants, activeTenant: data.tenants[0] || null });
+    touch();
+    set({ idleMinutes: data.idleMinutes || 0, user: data.user, accessToken: data.accessToken, refreshToken: data.refreshToken, tenants: data.tenants, activeTenant: data.tenants[0] || null });
     i18n.changeLanguage(data.user.language);
   },
 
@@ -30,16 +32,18 @@ const useAuthStore = create(persist((set, get) => ({
     try { await api.put('/auth/language', { language }); } catch {}
   },
 
-  logout: async () => {
-    const { refreshToken } = get();
+  // why: 'idle' | 'expired' -- poruka na strani za prijavu
+  logout: async (why) => {
+    const refreshToken = persisted()?.refreshToken || get().refreshToken;
+    if (typeof why === 'string') setWhy(why);
     set(EMPTY);
-    try { await api.post('/auth/logout', { refreshToken }); } catch {}
+    try { if (refreshToken) await api.post('/auth/logout', { refreshToken }); } catch {}
   },
 
   setActiveTenant: (f) => set({ activeTenant: f }),
 
   refreshAccessToken: async () => {
-    const { refreshToken } = get();
+    const refreshToken = persisted()?.refreshToken;
     if (!refreshToken) throw new Error('nema refresh tokena');
     const { data } = await api.post('/auth/refresh', { refreshToken });
     set({ accessToken: data.accessToken, refreshToken: data.refreshToken });
@@ -49,7 +53,7 @@ const useAuthStore = create(persist((set, get) => ({
   hasPerm: (perm) => get().user?.role === 'admin' || !!get().activeTenant?.[perm],
 }), {
   name: 'sm-auth',   // isti kljuc cita services/api.js
-  partialize: ({ user, accessToken, refreshToken, tenants, activeTenant }) => ({ user, accessToken, refreshToken, tenants, activeTenant }),
+  partialize: ({ user, accessToken, refreshToken, tenants, activeTenant, idleMinutes }) => ({ user, accessToken, refreshToken, tenants, activeTenant, idleMinutes }),
 }));
 
 export default useAuthStore;

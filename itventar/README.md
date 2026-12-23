@@ -1,7 +1,7 @@
 # ITventar
 
 Inventar opreme kao samostalna aplikacija: računari, monitori, štampači, skeneri, UPS, NAS, mrežni uređaji, telefoni i brojevi telefona, zaduženja i istorija, revers i razduženje u PDF-u,
-uvoz i izvoz Excela. Više firmi u jednoj instalaciji, korisnici sa pravom pregleda ili izmene, srpski i engleski.
+izvoz u Excel (uvoz samo iz Backplane-a). Više firmi u jednoj instalaciji, korisnici sa pravom pregleda ili izmene, srpski i engleski.
 
 ## Instalacija
 

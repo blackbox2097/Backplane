@@ -22,6 +22,8 @@ povezivanju; ako se kasnije promeni, veza staje. Posle reinstalacije servera otv
 - **Backup odmah**: kopija klijenta se čuva u Backplane-u. Automatski se pravi i svake noći; vidi [Backup](11-administracija.md#itventar-klijenti).
 - **Ažuriraj na …**: pojavljuje se kad je uz novu verziju Backplane-a stigao i noviji ITventar. Jednim klikom se verzija
   šalje na ITventar server, a zatim se svi klijenti nadograđuju, jedan po jedan. Prva greška zaustavlja ostale.
+- **Šta je novo**: posle ažuriranja svaki korisnik klijenta pri sledećem otvaranju aplikacije jednom dobija prozor sa novostima i kratkim uputstvom.
+  Ponovo ga otvara iz menija svog naloga.
 - **Nadogradi**: pojavljuje se kad je na serveru instalirana novija verzija. Prvo se pravi backup, a ako ne uspe, vraća se
   prethodna verzija. **Nadogradi sve** ide redom i staje na prvoj grešci.
 - **Nova lozinka za administratora**: važi za administratora napravljenog uz klijenta. Drugom korisniku: `sudo itventar-ctl password <klijent> <korisnik>`.
@@ -41,6 +43,8 @@ Tab **Inventar** povezanog tenanta radi direktno nad ITventarom klijenta, a pore
 izmena se odmah vidi na obe strane, a tvoje izmene klijent u dnevniku vidi sa oznakom „(Backplane)“. Dozvole operatera važe kao i do
 sada.
 
+- Ako je ITventar klijenta stariji od verzije koja ide uz Backplane, iznad liste stoji žuto upozorenje. Dok ga ne ažuriraš, neke izmene (npr. nova
+  polja) mogu da se ne sačuvaju.
 - Ako je ITventar klijenta ugašen, inventar tog tenanta nije dostupan; ostatak Backplane-a radi normalno.
 - **Prekini vezu** ne briše ništa u ITventaru. Inventar tog tenanta u Backplane-u je posle toga prazan, a ako je bio prenet i
   stara kopija nije obrisana, ponovo se vidi stanje sa dana prenosa.

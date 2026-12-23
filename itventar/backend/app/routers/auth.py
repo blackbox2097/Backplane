@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from app.database import execute, fetch, fetchrow, fetchval
 from app.services import auth, mfa
 from app.services.audit import log_event
+from app.version import __version__
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -12,11 +13,13 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 class LoginIn(BaseModel):
     username: str
     password: str
+    remember: bool = False      # SESSION_LIMIT_V1: "Ostani prijavljen"; salje se u svakom koraku prijave
 
 
 class CodeIn(BaseModel):
     challenge: str
     code: str = ""
+    remember: bool = False
 
 
 class RefreshIn(BaseModel):
@@ -43,11 +46,13 @@ async def firms_for(user: dict) -> list[dict]:
            WHERE t.active AND ($2 OR ut.user_id IS NOT NULL) ORDER BY lower(t.name)""", user["id"], user["role"] == "admin")]
 
 
-async def signed_in(u, req: Request, **extra) -> dict:
-    await execute("UPDATE users SET last_login_at=NOW() WHERE id=$1", u["id"])
+async def signed_in(u, req: Request, remember: bool, **extra) -> dict:
+    # ITVENTAR_NEWS_V1: ko se prijavljuje prvi put ne dobija "Sta je novo"
+    seen = await fetchval("""UPDATE users SET news_seen = CASE WHEN last_login_at IS NULL THEN $2 ELSE news_seen END, last_login_at=NOW()
+                             WHERE id=$1 RETURNING news_seen""", u["id"], __version__)
     await log_event("auth.login", user_id=u["id"], username=u["username"], ip_address=ip(req), details=extra.pop("details", None))
-    return {"accessToken": auth.access_token(u), "refreshToken": await auth.new_session(u["id"]), "tenants": await firms_for(u),
-            "user": {"id": str(u["id"]), "username": u["username"], "fullName": u["full_name"], "role": u["role"], "language": u["language"]}, **extra}
+    return {**await auth.new_session(u, remember), "tenants": await firms_for(u),
+            "user": {"id": str(u["id"]), "username": u["username"], "fullName": u["full_name"], "role": u["role"], "language": u["language"], "newsSeen": seen}, **extra}
 
 
 @router.post("/login")
@@ -62,7 +67,7 @@ async def login(body: LoginIn, req: Request):
     await mfa.clear("password", name, ip(req))
     if u["has_mfa"] or await mfa.required(u["role"]):
         return {"mfa": "code" if u["has_mfa"] else "setup", "challenge": auth.challenge(u)}
-    return await signed_in(u, req)
+    return await signed_in(u, req, body.remember)
 
 
 async def _bad_code(u, req: Request):
@@ -81,8 +86,8 @@ async def login_code(body: CodeIn, req: Request):
     if how == "recovery":
         left = await fetchval("SELECT COUNT(*) FROM user_recovery WHERE user_id=$1", u["id"])
         await log_event("auth.mfa_recovery", user_id=u["id"], username=u["username"], ip_address=ip(req))
-        return await signed_in(u, req, codesLeft=left)
-    return await signed_in(u, req)
+        return await signed_in(u, req, body.remember, codesLeft=left)
+    return await signed_in(u, req, body.remember)
 
 
 @router.post("/login/setup")
@@ -105,27 +110,33 @@ async def login_enable(body: CodeIn, req: Request):
         await _bad_code(u, req)
     await mfa.clear("code", u["username"], ip(req))
     await log_event("auth.mfa_on", user_id=u["id"], username=u["username"], ip_address=ip(req))
-    return await signed_in(u, req, recoveryCodes=codes)
+    return await signed_in(u, req, body.remember, recoveryCodes=codes)
 
 
 @router.post("/refresh")
 async def refresh(body: RefreshIn):
-    u = await auth.take_session(body.refreshToken)
-    if not u:
+    token = await auth.renew(body.refreshToken)
+    if not token:
         raise HTTPException(401, "Prijava je istekla")
-    return {"accessToken": auth.access_token(u), "refreshToken": await auth.new_session(u["id"])}
+    return {"accessToken": token, "refreshToken": body.refreshToken}
+
+
+@router.get("/alive")
+async def alive(user=Depends(auth.get_current_user)):
+    """Korisnik radi, a strana nista ne trazi od servera (npr. duga forma)."""
+    return {"ok": True}
 
 
 @router.post("/logout")
 async def logout(body: RefreshIn):
     if body.refreshToken:
-        await auth.take_session(body.refreshToken)
+        await auth.end_session(body.refreshToken)
     return {"ok": True}
 
 
 @router.get("/me")
 async def me(user=Depends(auth.get_current_user)):
-    u = await fetchrow("SELECT id, username, full_name AS \"fullName\", role, language FROM users WHERE id=$1", user["id"])
+    u = await fetchrow("SELECT id, username, full_name AS \"fullName\", role, language, news_seen AS \"newsSeen\" FROM users WHERE id=$1", user["id"])
     return {"user": dict(u), "tenants": await firms_for(user)}
 
 
@@ -137,9 +148,9 @@ async def change_password(body: PasswordIn, req: Request, user=Depends(auth.get_
         raise HTTPException(400, "Trenutna lozinka nije ispravna")
     await mfa.clear("password", user["username"], ip(req))
     await execute("UPDATE users SET password_hash=$2 WHERE id=$1", user["id"], await auth.hash_password(body.newPassword))
-    await auth.drop_sessions(user["id"])   # ostali uredjaji se odjavljuju, a ovaj dobija novu sesiju
+    await auth.drop_sessions(user["id"], keep=user["sid"])   # ostali uredjaji se odjavljuju
     await log_event("auth.password_change", user_id=user["id"], username=user["username"], ip_address=ip(req))
-    return {"refreshToken": await auth.new_session(user["id"])}
+    return {"ok": True}
 
 
 @router.put("/language")

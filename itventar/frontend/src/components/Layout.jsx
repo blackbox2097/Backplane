@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Building2, ChevronDown, ClipboardList, FileText, KeyRound, Languages, LogOut, Menu, ShieldCheck, Users, X } from 'lucide-react';
+import { Building2, ChevronDown, ClipboardList, FileText, KeyRound, Languages, LogOut, Menu, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import useAuthStore from '../store/authStore';
@@ -8,6 +8,8 @@ import { LANGUAGES } from '../i18n';
 import { Select, SlideMarker, useCardStagger, useDismiss, SlideGroup } from './ui';
 import PasswordModal from './PasswordModal';
 import MfaModal from './Mfa';
+import News from './News';
+import { newsFor } from '../news';
 
 const ADMIN = [
   ['/admin/firms', Building2, 'nav.firms'],
@@ -22,6 +24,9 @@ export default function Layout({ children }) {
   const [menu, setMenu] = useState(false);
   const [pw, setPw] = useState(false);
   const [mfa, setMfa] = useState(false);
+  const [news, setNews] = useState(false);
+  // newsSeen ne postoji u prijavi zapamcenoj pre 0.17.0: ceka se odgovor sa /auth/me
+  const fresh = user && user.newsSeen !== undefined && newsFor({ seen: user.newsSeen }).length > 0;
   const menuRef = useRef(null);
   const mainRef = useRef(null);
   useDismiss(menu, () => setMenu(false), menuRef);
@@ -47,7 +52,7 @@ export default function Layout({ children }) {
           <img src="/favicon.svg" alt="" className="w-7 h-7" />
           <div className="leading-tight">
             <span className="block font-semibold text-gray-100 text-sm">ITventar</span>
-            <span className="block text-[10px] text-gray-600">v{__APP_VERSION__}</span>
+            <button type="button" title={t('news.title')} className="block text-[10px] text-gray-600 hover:text-gray-300" onClick={() => { setNews(true); setSide(false); }}>v{__APP_VERSION__}</button>
           </div>
           <button className="ml-auto lg:hidden text-gray-500" onClick={() => setSide(false)}><X size={18} /></button>
         </div>
@@ -75,6 +80,9 @@ export default function Layout({ children }) {
               </button>
               <button className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-gray-700/60" onClick={() => { setMfa(true); setMenu(false); }}>
                 <ShieldCheck size={14} className="text-gray-500" /> {t('mfa.title')}
+              </button>
+              <button className="w-full flex items-center gap-2 px-3 py-2.5 text-sm text-gray-300 hover:bg-gray-700/60" onClick={() => { setNews(true); setMenu(false); setSide(false); }}>
+                <Sparkles size={14} className="text-gray-500" /> {t('news.title')}
               </button>
               <div className="flex items-center gap-2 px-3 py-2 border-t border-gray-700">
                 <Languages size={14} className="text-gray-500" /><span className="text-xs text-gray-500 flex-1">{t('nav.language')}</span>
@@ -110,6 +118,7 @@ export default function Layout({ children }) {
       </div>
       {pw && <PasswordModal onClose={() => setPw(false)} />}
       {mfa && <MfaModal onClose={() => setMfa(false)} />}
+      {(news || fresh) && <News all={news} onClose={() => setNews(false)} />}
     </div>
   );
 }

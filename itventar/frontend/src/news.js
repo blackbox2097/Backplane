@@ -1,0 +1,52 @@
+// ITVENTAR_NEWS_V1 -- tekst prozora "Sta je novo" (components/News.jsx). Samo ono sto korisnik primeti, najnovija verzija prva.
+// Verzija bez odeljka ovde (sitna ispravka) ne otvara prozor. Svaka stavka: title, what (sta je), how (kako se koristi; vidi samo
+// ko sme da menja inventar, ili svi uz forAll), tab (dugme "Otvori", kategorija iz utils/inventoryKinds.js).
+export const NEWS = [
+  { version: '0.19.0', items: [
+    { tab: 'purchases',
+      sr: { title: 'Slikanje računa telefonom', what: 'Papirni račun više ne mora na skener: slikaš ga, a aplikacija napravi PDF.',
+        how: 'U nabavci na računaru klikni Skeniraj telefonom i uperi kameru telefona u kod. Kad pošalješ sliku, račun se sam pojavi u formi. Na telefonu je tu dugme Slikaj račun. PDF ili sliku možeš i da prevučeš u prozor.' },
+      en: { title: 'Photograph invoices with your phone', what: 'No scanner needed for paper invoices: take a photo and the app makes a PDF.',
+        how: 'In a purchase on your computer, click Scan with phone and point your phone camera at the code. Once you send the photo, the invoice appears in the form. On a phone, use Photograph invoice. You can also drag a PDF or image into the window.' } },
+  ] },
+  { version: '0.18.0', items: [
+    { forAll: true,
+      sr: { title: 'Automatska odjava', what: 'Odjavljuješ se posle 2 sata bez rada, a najkasnije 12 sati od prijave.',
+        how: 'Na svom računaru ili telefonu pri prijavi uključi Ostani prijavljen, pa prijava važi 14 dana.' },
+      en: { title: 'Automatic sign-out', what: 'You are signed out after 2 hours of inactivity, or 12 hours after signing in at the latest.',
+        how: 'On your own computer or phone, tick Stay signed in when signing in, and it lasts 14 days.' } },
+  ] },
+  { version: '0.16.0', items: [
+    { tab: 'WO',
+      sr: { title: 'Otpis u dva koraka', what: 'Otpisana oprema je u novom tabu Otpis, a ne više u listama po vrsti.',
+        how: 'Razduži uređaj, klikni na njegov red, pa Za otpis. Zatim ga u tabu Otpis potvrdi dugmetom Otpiši. Dok nije potvrđen, vraćaš ga sa Vrati u slobodne.' },
+      en: { title: 'Two-step write-off', what: 'Written-off equipment is in the new Write-off tab, no longer in the lists by type.',
+        how: 'Return the device, click its row, then Mark for write-off. Then confirm it in the Write-off tab with Write off. Until you confirm, Return to free brings it back.' } },
+    { sr: { title: 'Izvoz i uvoz iz Excela', what: 'Dugme za izvoz sada ima natpis Excel. Dugme Uvezi je uklonjeno: spisak opreme za uvoz pošalji svojoj IT podršci.' },
+      en: { title: 'Excel export and import', what: 'The export button is now labelled Excel. The Import button has been removed: send lists you want imported to your IT support.' } },
+    { sr: { title: 'Pregledniji dugački spiskovi', what: 'Nazivi kolona ostaju na vrhu dok skroluješ kroz listu.' },
+      en: { title: 'Easier long lists', what: 'Column names stay at the top while you scroll through a list.' } },
+  ] },
+  { version: '0.14.0', items: [
+    { tab: 'IP',
+      sr: { title: 'Telefoni i brojevi', what: 'Nova grupa Telefonija: IP telefoni, mobilni telefoni i brojevi telefona.',
+        how: 'Broj se unosi i zadužuje kao uređaj, sa svojom istorijom. Telefon i broj mogu na isti revers.' },
+      en: { title: 'Phones and numbers', what: 'A new Telephony group: IP phones, mobile phones and phone numbers.',
+        how: 'A number is added and assigned like a device, with its own history. A phone and a number can go on the same handover.' } },
+  ] },
+  { version: '0.13.0', items: [
+    { forAll: true,
+      sr: { title: 'Inventar na telefonu', what: 'Na telefonu se umesto široke tabele prikazuju kartice.',
+        how: 'Otvori istu adresu u pregledaču telefona. Dodirni karticu za detalje, a dugme Filteri za filtere i ređe radnje.' },
+      en: { title: 'Inventory on your phone', what: 'On a phone you get cards instead of a wide table.',
+        how: 'Open the same address in your phone\'s browser. Tap a card for details, or Filters for filters and less common actions.' } },
+  ] },
+];
+export const LIMIT = 4;
+
+const num = (v) => (v || '0').split('.').map(Number);
+export const newer = (a, b) => { const x = num(a), y = num(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+// seen: verzija do koje je korisnik procitao (null = jos nijedna); all = otvoreno iz menija
+export const newsFor = ({ seen, all }) => NEWS
+  .filter(n => !newer(n.version, __APP_VERSION__) && (all || newer(n.version, seen)))
+  .slice(0, LIMIT);

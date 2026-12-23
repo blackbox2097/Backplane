@@ -13,7 +13,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 
 from app.config import get_settings
-from app.database import execute, fetchrow
+from app.database import execute, fetchrow, fetchval
 from app.services import mfa
 
 bearer = HTTPBearer(auto_error=False)
@@ -38,10 +38,10 @@ async def verify_password(plain: str, hashed: str | None) -> bool:
     return ok and hashed is not None
 
 
-def access_token(user: dict) -> str:
+def access_token(user: dict, sid) -> str:
     cfg = get_settings()
     exp = datetime.now(timezone.utc) + timedelta(minutes=cfg.access_token_min)
-    return jwt.encode({"sub": str(user["id"]), "exp": exp}, cfg.jwt_secret, algorithm="HS256")
+    return jwt.encode({"sub": str(user["id"]), "sid": str(sid), "exp": exp}, cfg.jwt_secret, algorithm="HS256")
 
 
 def _print(password_hash: str) -> str:
@@ -75,35 +75,59 @@ def _h(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-async def new_session(user_id) -> str:
+# SESSION_LIMIT_V1: prijava vazi do expires_at, a bez "Ostani prijavljen" i dok korisnik radi ($1 = dozvoljena neaktivnost u min)
+ALIVE = "s.expires_at > NOW() AND s.active_at IS NOT NULL AND (s.remember OR s.active_at > NOW() - make_interval(mins => $1))"
+
+
+async def new_session(user, remember: bool) -> dict:
+    cfg = get_settings()
     token = secrets.token_urlsafe(48)
-    await execute("INSERT INTO user_sessions (user_id, token_hash, expires_at) VALUES ($1,$2,NOW() + make_interval(days => $3))",
-                  user_id, _h(token), get_settings().session_days)
-    return token
+    sid = await fetchval(
+        """INSERT INTO user_sessions (user_id, token_hash, remember, active_at, expires_at)
+           VALUES ($1,$2,$3,NOW(),NOW() + make_interval(hours => $4)) RETURNING id""",
+        user["id"], _h(token), remember, cfg.session_days * 24 if remember else cfg.session_hours)
+    return {"accessToken": access_token(user, sid), "refreshToken": token, "idleMinutes": 0 if remember else cfg.session_idle_min}
 
 
-async def take_session(token: str):
-    """Refresh token vazi jednom: brise se i vraca korisnika. Ko mora da ima drugi korak, a nema ga, prijavljuje se ponovo."""
-    u = await fetchrow(
-        """WITH s AS (DELETE FROM user_sessions WHERE token_hash=$1 AND expires_at > NOW() RETURNING user_id)
-           SELECT u.id, u.username, u.role, u.totp_secret IS NOT NULL AS has_mfa FROM users u JOIN s ON s.user_id = u.id WHERE u.active""", _h(token or ""))
-    return u if u and (u["has_mfa"] or not await mfa.required(u["role"])) else None
+async def renew(token: str) -> str | None:
+    """Nov pristupni token za istu prijavu (refresh token se ne menja, pa vise kartica ne odjavljuje jedna drugu).
+    Ko mora da ima drugi korak, a nema ga, prijavljuje se ponovo."""
+    u = await fetchrow(f"""SELECT s.id AS sid, u.id, u.role, u.totp_secret IS NOT NULL AS has_mfa FROM user_sessions s JOIN users u ON u.id = s.user_id
+                           WHERE s.token_hash=$2 AND u.active AND {ALIVE}""", get_settings().session_idle_min, _h(token or ""))
+    return access_token(u, u["sid"]) if u and (u["has_mfa"] or not await mfa.required(u["role"])) else None
 
 
-async def drop_sessions(user_id):
-    await execute("DELETE FROM user_sessions WHERE user_id=$1", user_id)
+async def drop_sessions(user_id, keep=None):
+    """keep: prijava sa koje je radnja uradjena ostaje."""
+    await execute("DELETE FROM user_sessions WHERE user_id=$1 AND id IS DISTINCT FROM $2", user_id, keep)
 
 
-async def user_from_token(token: str | None) -> dict | None:
+async def end_session(token: str):
+    await execute("DELETE FROM user_sessions WHERE token_hash=$1", _h(token))
+
+
+def idle_seconds(request: Request) -> int | None:
+    """Koliko dugo korisnik nije dirao misa i tastaturu (salje services/session.js); osvezavanje u pozadini zato nije rad."""
+    v = request.headers.get("x-idle", "")
+    return int(v) if v.isdigit() and len(v) < 9 else None
+
+
+async def user_from_token(token: str | None, idle: int | None = None) -> dict | None:
+    cfg = get_settings()
     try:
-        c = jwt.decode(token or "", get_settings().jwt_secret, algorithms=["HS256"])
-        sub = c["sub"]
-    except (JWTError, KeyError):
+        c = jwt.decode(token or "", cfg.jwt_secret, algorithms=["HS256"])
+    except JWTError:
         return None
-    if "typ" in c:       # nedovrsena prijava (challenge) nije pristup
+    if "typ" in c or not c.get("sid"):       # nedovrsena prijava (challenge) nije pristup
         return None
-    row = await fetchrow("SELECT id, username, role FROM users WHERE id=$1 AND active", sub)
-    return {"id": str(row["id"]), "username": row["username"], "role": row["role"]} if row else None
+    row = await fetchrow(f"""SELECT u.id, u.username, u.role, EXTRACT(EPOCH FROM NOW() - s.active_at)::float AS stale
+                             FROM user_sessions s JOIN users u ON u.id = s.user_id
+                             WHERE s.id=$2 AND u.id=$3 AND u.active AND {ALIVE}""", cfg.session_idle_min, c["sid"], c["sub"])
+    if not row:
+        return None
+    if idle is not None and row["stale"] > 60 and idle < row["stale"] - 30:      # najvise jedan upis u minutu
+        await execute("UPDATE user_sessions SET active_at = GREATEST(active_at, NOW() - make_interval(secs => $2)) WHERE id=$1", c["sid"], float(idle))
+    return {"id": str(row["id"]), "username": row["username"], "role": row["role"], "sid": c["sid"]}
 
 
 SERVICE = "itvs_"
@@ -129,7 +153,7 @@ async def service_user(token: str, request: Request) -> dict | None:
 
 async def get_current_user(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer)) -> dict:
     token = creds.credentials if creds else None
-    user = await (service_user(token, request) if (token or "").startswith(SERVICE) else user_from_token(token))
+    user = await (service_user(token, request) if (token or "").startswith(SERVICE) else user_from_token(token, idle_seconds(request)))
     if not user:
         raise HTTPException(401, "Prijava je istekla")
     return user
@@ -139,6 +163,12 @@ async def require_admin(user: dict = Depends(get_current_user)) -> dict:
     if user["role"] != "admin":
         raise HTTPException(403, "Samo administrator moze ovo")
     return user
+
+
+def central_only(user: dict):
+    """Radnja koju klijent ne radi sam, nego samo Backplane (uvoz Excela)."""
+    if user["role"] != "service":
+        raise HTTPException(403, "Uvoz se radi samo iz Backplane-a")
 
 
 async def confirm_admin(user: dict, password: str):

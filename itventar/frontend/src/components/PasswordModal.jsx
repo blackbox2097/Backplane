@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '../services/api';
-import useAuthStore from '../store/authStore';
 import { Alert, Modal, Spinner } from './ui';
 
 export default function PasswordModal({ onClose }) {
@@ -14,8 +13,7 @@ export default function PasswordModal({ onClose }) {
     if (f.a !== f.b) { setError(t('password.mismatch')); return; }
     setBusy(true); setError('');
     try {
-      const { data } = await api.post('/auth/change-password', { currentPassword: f.cur, newPassword: f.a });
-      useAuthStore.setState({ refreshToken: data.refreshToken });
+      await api.post('/auth/change-password', { currentPassword: f.cur, newPassword: f.a });
       setDone(true);
     } catch (e) { setError(e.response?.data?.detail || t('common.error')); }
     setBusy(false);

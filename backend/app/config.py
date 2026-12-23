@@ -15,6 +15,10 @@ class Settings(BaseSettings):
 
     jwt_secret:     str = ""
     jwt_expires_in: str = "8h"
+    # SESSION_LIMIT_V1: bez "Ostani prijavljen" vaze neaktivnost i sati od prijave, a sa njim samo dani od prijave
+    session_idle_min: int = 120
+    session_hours:    int = 12
+    session_days:     int = 30
     encryption_key: str = ""
 
     app_port:  int = 3000

@@ -2,10 +2,11 @@
 import re
 from fastapi import APIRouter, HTTPException, Request, Depends
 from pydantic import BaseModel
+from app.config import get_settings
 from app.database import fetchrow, fetch, execute, fetchval
 from app.services.auth import (
     verify_password, hash_password, make_access_token,
-    make_refresh_token, get_current_user
+    make_refresh_token, get_current_user, ALIVE
 )
 from app.services.audit import log_event
 
@@ -32,6 +33,7 @@ async def _tenants_for(user_id: str, role: str) -> list:
 class LoginReq(BaseModel):
     username: str
     password: str
+    remember: bool = False      # "Ostani prijavljen"
 
 class RefreshReq(BaseModel):
     refreshToken: str
@@ -81,11 +83,15 @@ async def login(body: LoginReq, req: Request):
                         ip_address=ip, success=False, error_message="Pogresna lozinka")
         raise HTTPException(401, "Pogresan username ili password")
 
-    access  = make_access_token(str(user["id"]), user["role"], user["username"])
+    # SESSION_LIMIT_V1: rok se racuna od prijave i ne produzava
+    cfg = get_settings()
     refresh = make_refresh_token()
-    await execute(
-        "INSERT INTO user_sessions (user_id, refresh_token, ip_address, user_agent) VALUES ($1,$2,$3,$4)",
-        user["id"], refresh, ip, req.headers.get("user-agent"))
+    await execute("DELETE FROM user_sessions WHERE user_id=$1 AND (expires_at < NOW() OR revoked_at IS NOT NULL OR active_at IS NULL)", user["id"])
+    sid = await fetchval(
+        """INSERT INTO user_sessions (user_id, refresh_token, ip_address, user_agent, remember, active_at, expires_at)
+           VALUES ($1,$2,$3,$4,$5,NOW(),NOW() + make_interval(hours => $6)) RETURNING id""",
+        user["id"], refresh, ip, req.headers.get("user-agent"), body.remember, cfg.session_days * 24 if body.remember else cfg.session_hours)
+    access = make_access_token(str(user["id"]), user["role"], user["username"], sid)
     await execute("UPDATE users SET last_login_at=NOW(), last_login_ip=$1 WHERE id=$2", ip, user["id"])
 
     await log_event("auth.login", user_id=str(user["id"]), username=user["username"], ip_address=ip)
@@ -93,6 +99,7 @@ async def login(body: LoginReq, req: Request):
     tenants = await _tenants_for(str(user["id"]), user["role"])
     return {
         "accessToken": access, "refreshToken": refresh,
+        "idleMinutes": 0 if body.remember else cfg.session_idle_min,      # 0 = bez odjave zbog neaktivnosti
         "user": {"id": str(user["id"]), "username": user["username"],
                  "fullName": user["full_name"], "role": user["role"],
                  "language": user["language"] or "en"},   # I18N_V1
@@ -101,31 +108,29 @@ async def login(body: LoginReq, req: Request):
 
 
 @router.post("/refresh")
-async def refresh(body: RefreshReq, req: Request):
+async def refresh(body: RefreshReq):
+    """Nov pristupni token za istu prijavu. Refresh token se ne menja, pa vise kartica ne odjavljuje jedna drugu."""
     s = await fetchrow(
-        """SELECT s.*, u.id AS uid, u.username, u.role, u.active
-           FROM user_sessions s JOIN users u ON u.id=s.user_id
-           WHERE s.refresh_token=$1 AND s.revoked_at IS NULL AND s.expires_at>NOW()""",
-        body.refreshToken)
-    if not s or not s["active"]:
-        raise HTTPException(401, "Nevazeci refresh token")
-    na = make_access_token(str(s["uid"]), s["role"], s["username"])
-    nr = make_refresh_token()
-    await execute("UPDATE user_sessions SET revoked_at=NOW() WHERE id=$1", s["id"])
-    await execute(
-        "INSERT INTO user_sessions (user_id, refresh_token, ip_address, user_agent) VALUES ($1,$2,$3,$4)",
-        s["user_id"], nr, req.client.host if req.client else None, req.headers.get("user-agent"))
-    return {"accessToken": na, "refreshToken": nr}
+        f"""SELECT s.id, u.id AS uid, u.username, u.role FROM user_sessions s JOIN users u ON u.id=s.user_id
+            WHERE s.refresh_token=$2 AND u.active AND {ALIVE}""", get_settings().session_idle_min, body.refreshToken)
+    if not s:
+        raise HTTPException(401, "Prijava je istekla")
+    return {"accessToken": make_access_token(str(s["uid"]), s["role"], s["username"], s["id"]), "refreshToken": body.refreshToken}
+
+
+@router.get("/alive")
+async def alive(user: dict = Depends(get_current_user)):
+    """Korisnik radi, a strana nista ne trazi od servera (npr. duga forma)."""
+    return {"ok": True}
 
 
 @router.post("/logout")
-async def logout(body: LogoutReq, req: Request, user: dict = Depends(get_current_user)):
-    if body.refreshToken:
-        await execute(
-            "UPDATE user_sessions SET revoked_at=NOW() WHERE refresh_token=$1 AND user_id=$2",
-            body.refreshToken, user["id"])
-    await log_event("auth.logout", user_id=user["id"], username=user["username"],
-                    ip_address=req.client.host if req.client else None)
+async def logout(body: LogoutReq, req: Request):
+    """Dovoljan je refresh token: odjava mora da uspe i kad je pristupni istekao."""
+    s = await fetchrow("""UPDATE user_sessions s SET revoked_at=NOW() FROM users u
+                          WHERE u.id=s.user_id AND s.refresh_token=$1 AND s.revoked_at IS NULL RETURNING u.id, u.username""", body.refreshToken or "")
+    if s:
+        await log_event("auth.logout", user_id=str(s["id"]), username=s["username"], ip_address=req.client.host if req.client else None)
     return {"ok": True}
 
 

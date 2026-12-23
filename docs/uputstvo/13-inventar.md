@@ -161,6 +161,11 @@ koliko je stavki na njemu.
   samo stavke koje još nisu vezane, a pretragom možeš da izabereš sve prikazane odjednom (npr. 20 istih monitora).
 - Dugme **Bez nabavke** u tabovima opreme i licenci izdvaja ono što nije vezano ni za jednu nabavku.
 - Klik na red pokazuje vezane stavke; **X** odvezuje stavku. Nabavka se vidi i u otvorenom redu uređaja i licence.
+- **Papirni račun** se slika telefonom, a aplikacija iseče papir, ispravi ga i napravi PDF. Više strana ide u jedan PDF:
+  - na računaru: **Skeniraj telefonom**, pa uperi kameru telefona u QR kod. Prijava na telefonu nije potrebna, a PDF se sam pojavi u formi. Kod važi 10
+    minuta i za jedno slanje, a telefon mora da može da otvori adresu aplikacije (ista mreža ili VPN).
+  - na telefonu: **Slikaj račun**.
+- PDF ili slika (JPG, PNG) mogu i da se prevuku u prozor. Ikonica oka otvara račun pre čuvanja.
 - Isti PDF ne može da se sačuva uz dve nabavke, kao ni isti broj računa istog dobavljača u istoj godini.
 - Račun otvara samo ko ima dozvolu Upravljanje inventarom, jer su na njemu cene.
 - Brisanjem nabavke se briše i račun, a stavke ostaju u inventaru.
@@ -169,7 +174,7 @@ Računi su u bazi, pa ulaze u svaki backup. Koliko ukupno zauzimaju piše u vrhu
 
 ## Excel
 
-**Izvoz** (strelica nadole) nudi dve mogućnosti:
+**Izvoz** (dugme **Excel**) nudi dve mogućnosti:
 
 - **Samo ovaj tab** — ono što se trenutno vidi, prema filterima i pretrazi.
 - **Ceo inventar** — sve u jednom fajlu, po listovima: oprema, rezervni delovi, licence, nabavke i dokumenti. Filteri ne važe, pa
@@ -185,7 +190,7 @@ popunjavanje. Fajl ima:
 - **Licence, Nabavke, Dokumenti** — samo za pregled; uvoz ih preskače.
 - **Spiskovi** — nazivi iz kojih se liste pune.
 
-**Uvoz** čita izvezen ili popunjen fajl (i izvoz iz ranije verzije, sa jednim listom), kao i stari popis računara (kolone „Ime Prezime / Lokacija“, „ID
+**Uvoz** postoji samo u Backplane-u; klijent u ITventaru ima samo izvoz. Čita izvezen ili popunjen fajl (i izvoz iz ranije verzije, sa jednim listom), kao i stari popis računara (kolone „Ime Prezime / Lokacija“, „ID
 Računara“…). Prvo prikazuje pregled; ništa se ne upisuje dok ne potvrdiš:
 
 - **Novo**, **Izmena** (šta je bilo i šta će biti), **Bez izmene** i **Greška**. Red bez kvačice se preskače.

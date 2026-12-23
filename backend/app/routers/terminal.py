@@ -5,12 +5,10 @@ import logging
 import time
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query
-from jose import jwt, JWTError
 
-from app.config import get_settings
 from app.database import fetchrow
 from app.services.crypto import decrypt
-from app.services.auth import check_tenant_perm
+from app.services.auth import check_tenant_perm, user_from_token
 from app.services.terminal import TerminalSession
 from app.services.audit import log_event
 
@@ -20,22 +18,12 @@ logger = logging.getLogger(__name__)
 
 @router.websocket("/ws/terminal/{tenant_id}/{server_id}")
 async def terminal_ws(ws: WebSocket, tenant_id: str, server_id: str, token: str = Query(...)):
-    cfg = get_settings()
-    try:
-        payload = jwt.decode(token, cfg.jwt_secret, algorithms=["HS256"])
-    except JWTError as e:
-        logger.warning(f"Terminal WS: JWT decode neuspesan: {e}")
+    user = await user_from_token(token)
+    if not user:
+        logger.warning("Terminal WS: prijava nije vazeca")
         await ws.close(code=1008)
         return
-
-    user = {"id": payload["sub"], "role": payload.get("role")}
-    username = payload.get("name")
-
-    user_row = await fetchrow("SELECT active FROM users WHERE id=$1", user["id"])
-    if not user_row or not user_row["active"]:
-        logger.warning(f"Terminal WS: korisnik ne postoji ili je deaktiviran (user={user['id']})")
-        await ws.close(code=1008)
-        return
+    username = user["username"]
 
     try:
         await check_tenant_perm(tenant_id, user, "perm_scripts_run")

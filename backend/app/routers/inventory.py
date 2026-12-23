@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from app.database import get_pool, fetch
 from app.services import inventory as inv, inventory_docs as docs, inventory_firms as firms, inventory_licenses as lic, inventory_parts as parts, inventory_purchases as buy, inventory_writeoff as off
 from app.services.audit import log_event
-from app.services.auth import check_tenant_perm, confirm_admin, get_current_user
+from app.services.auth import central_only, check_tenant_perm, confirm_admin, get_current_user
 from app.services.bgtasks import create_bg_task
 from app.services.i18n import lang_of, translate
 from app.services.ws_manager import ws_manager
@@ -197,6 +197,7 @@ async def move_to_firm(tid: str, body: dict, req: Request, user=Depends(get_curr
 async def import_devices(tid: str, body: ImportIn, req: Request, user=Depends(get_current_user)):
     """apply=false: samo pregled (nista se ne upisuje). apply=true: sve ili nista; red sa greskom prekida uvoz."""
     await check_tenant_perm(tid, user, PERM)
+    central_only(user)
     total = len(body.rows) + len(body.parts)
     if not total or total > inv.MAX_ROWS:
         raise HTTPException(400, "Fajl nema redova za uvoz" if not total else "Fajl ima previse redova")

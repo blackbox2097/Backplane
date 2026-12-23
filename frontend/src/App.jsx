@@ -1,11 +1,14 @@
 // src/App.jsx
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import useAuthStore from './store/authStore';
 import ws from './services/ws';
+import api, { persisted } from './services/api';
+import { isIdle, watchIdle } from './services/session';
 import Layout    from './components/layout/Layout';
 import RestoreGate from './components/RestoreGate';   // RESTORE_V2
 import Login     from './pages/auth/Login';
+import ScanPhone from './components/Scan';   // SCAN_V1
 import Dashboard from './pages/dashboard/Dashboard';
 import Monitoring from './pages/dashboard/Monitoring';
 import Servers   from './pages/servers/Servers';
@@ -53,16 +56,28 @@ function Page({ component: C, superadminOnly }) {
 }
 
 export default function App() {
-  const { user, accessToken } = useAuthStore();
+  // predugo zatvorena aplikacija: odjava pre prvog crtanja, da strana ne krene da trazi podatke
+  useState(() => { const s = useAuthStore.getState(); if (s.user && isIdle(s.idleMinutes)) s.logout('idle'); });
+  const { user, accessToken, idleMinutes, logout } = useAuthStore();
 
   useEffect(() => {
     if (accessToken && user) ws.connect(accessToken);
     return () => ws.disconnect();
   }, [accessToken]);
 
+  // SESSION_LIMIT_V1: odjava posle neaktivnosti; druga kartica se odjavi zajedno sa ovom
+  useEffect(() => {
+    if (!user) return undefined;
+    const stop = watchIdle(idleMinutes, { onIdle: () => logout('idle'), alive: () => api.get('/auth/alive').catch(() => {}) });
+    const other = (e) => { if (e.key === 'sm-auth' && !persisted()?.refreshToken) window.location.href = '/login'; };
+    window.addEventListener('storage', other);
+    return () => { stop(); window.removeEventListener('storage', other); };
+  }, [!!user, idleMinutes]);   // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <RestoreGate>
     <Routes>
+      <Route path="/scan" element={<ScanPhone />} />
       <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <Login />} />
       <Route path="/dashboard"     element={<Page component={Dashboard}  />} />
       <Route path="/calendar"      element={<Page component={Calendar}   />} />

@@ -23,6 +23,8 @@ the first connection; if it changes later, the connection stops. After reinstall
 - **Backup now**: a copy of the client is stored in Backplane. It is also created automatically every night; see [Backup](11-administration.md#itventar-clients).
 - **Update to …**: shown when a new Backplane version came with a newer ITventar. One click sends the version to the ITventar
   server and then upgrades all clients, one by one. The first error stops the rest.
+- **What's new**: after an update, each of the client's users once gets a window with the changes and short instructions the next time they open
+  the app. They can reopen it from their account menu.
 - **Upgrade**: shown when a newer version is installed on the server. A backup is made first, and the previous version is restored
   if the upgrade fails. **Upgrade all** goes one by one and stops at the first error.
 - **New password for the administrator**: applies to the administrator created with the client. For another user: `sudo itventar-ctl password <client> <user>`.
@@ -43,6 +45,8 @@ The **Inventory** tab of a linked tenant works directly on the client's ITventar
 is no copy: a change is visible on both sides right away, and the client sees your changes in the log marked “(Backplane)”.
 Operator permissions apply as before.
 
+- If the client's ITventar is older than the version that comes with Backplane, a yellow warning is shown above the list. Until it is updated,
+  some changes (e.g. new fields) may not be saved.
 - If the client's ITventar is stopped, that tenant's inventory is not available; the rest of Backplane works normally.
 - **Unlink** deletes nothing in ITventar. That tenant's inventory in Backplane is empty afterwards; if it was transferred and the original
   was not deleted, the original from the day of the transfer is shown again.
