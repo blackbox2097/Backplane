@@ -1851,7 +1851,10 @@
         "purchase_file_delete": "Invoice removed from purchase",
         "license_keys_export": "License keys exported",
         "move_out": "Transferred to another company",
-        "move_in": "Arrived from another company"
+        "move_in": "Arrived from another company",
+        "writeoff": "Device marked for write-off",
+        "retire": "Device written off",
+        "writeoff_cancel": "Device returned from write-off to free"
       },
       "itventar": {
         "host": "ITventar server address changed",
@@ -2494,7 +2497,7 @@
     "editTitle": "Edit device",
     "copyTitle": "New device — copy",
     "deleteTitle": "Delete device",
-    "deleteMsg": "Delete “{{name}}” from the inventory? Deleting is for wrong entries; mark a device no longer in use as “Retired”.",
+    "deleteMsg": "Delete “{{name}}” from the inventory? Deleting is for wrong entries; a device no longer in use goes to Write-off.",
     "loadError": "The inventory could not be loaded",
     "saveError": "Saving failed",
     "countFiltered": "{{shown}} of {{total}}",
@@ -2509,7 +2512,7 @@
     "willAdd": "Will be added to the list",
     "noHolderHint": "A device with this status has no user; earlier assignments stay in the history.",
     "filter": {
-      "active": "All except retired",
+      "active": "All except write-off",
       "allStatuses": "All statuses",
       "allKinds": "All types",
       "allLocations": "All locations",
@@ -2521,7 +2524,8 @@
       "assigned": "Assigned",
       "free": "Free",
       "service": "In service",
-      "retired": "Retired",
+      "writeoff": "For write-off",
+      "retired": "Written off",
       "moved": "Transferred"
     },
     "kind": {
@@ -2590,7 +2594,8 @@
       "expiresOn": "Expires / renews",
       "licenseKey": "Key",
       "renewal": "Renewal",
-      "number": "Invoice number"
+      "number": "Invoice number",
+      "writeoffNote": "Write-off reason"
     },
     "refs": {
       "title": "Lists: people, places, locations, departments",
@@ -2612,7 +2617,7 @@
       "choose": "Choose a file",
       "notXlsx": "The file could not be read. An Excel file (.xlsx) is required.",
       "unknownFormat": "The columns were not recognized. Download the table with the export button and fill it in.",
-      "legacy": "The old list was recognized. Name and “slobodan”, location and department, model and comment were split automatically, and red rows are retired. Check the rows with a warning.",
+      "legacy": "The old list was recognized. Name and “slobodan”, location and department, model and comment were split automatically, and red rows are written off. Check the rows with a warning.",
       "done": "Import finished. Added: {{added}}, updated: {{updated}}.",
       "new": "New",
       "update": "Change",
@@ -2640,8 +2645,6 @@
     "count_other": "{{count}} devices",
     "countFree_one": "{{count}} free",
     "countFree_other": "{{count}} free",
-    "countRetired_one": "{{count}} retired",
-    "countRetired_other": "{{count}} retired",
     "config": "Configuration",
     "phone": {
       "filters": "Filters",
@@ -2659,7 +2662,8 @@
       "phones": "Telephony",
       "work": "Workplaces",
       "print": "Printing and scanning",
-      "infra": "Infrastructure"
+      "infra": "Infrastructure",
+      "off": "Write-off"
     },
     "tab": {
       "IP": "IP phones",
@@ -2677,7 +2681,9 @@
       "SR": "Servers",
       "parts": "Spare parts",
       "licenses": "Licenses",
-      "purchases": "Purchases"
+      "purchases": "Purchases",
+      "WO": "For write-off",
+      "RE": "Written off"
     },
     "doc": {
       "issue": "Handover",
@@ -2792,7 +2798,7 @@
       "assigned": "Assignments",
       "noAssigned": "The license is not assigned",
       "release": "Release the seat",
-      "onRetired": "the device is retired",
+      "onRetired": "the device is written off",
       "device": "Device",
       "assignHint": "Choose a device, a user or both. One assignment takes one seat.",
       "full": "All seats are already taken ({{used}} of {{seats}}). You can still assign it, but the number will be marked red.",
@@ -2915,7 +2921,34 @@
       "cameFrom": "Came from {{firm}}, {{day}}",
       "licTo": "Transferred to {{firm}}, {{day}}",
       "licFrom": "Came from {{firm}}, {{day}}"
-    }
+    },
+    "off": {
+      "mark": "Mark for write-off",
+      "retire": "Write off",
+      "toFree": "Return to free",
+      "undo": "Return to “For write-off”",
+      "markHint": "The device moves to the Write-off tab and can no longer be assigned. It is written off only when you confirm it there.",
+      "retireHint": "Final write-off. The device and its assignment history are kept, and its license seats are released.",
+      "toFreeHint": "The device returns to the equipment in use, with the status Free.",
+      "undoHint": "For a device written off by mistake. From there it can also return to free. Released licenses have to be assigned again by hand.",
+      "returnFirst": "The device is assigned — return it first",
+      "date": "Write-off date",
+      "markedOn": "Marked on",
+      "since": "marked on {{day}}",
+      "note": "Reason",
+      "notePh": "e.g. not worth repairing",
+      "noteMany": "Applied to all selected devices; empty = stays as it is.",
+      "all": "Select all",
+      "none": "Clear selection",
+      "found": "Found in write-off:",
+      "formHint": "The status is changed in the Write-off tab.",
+      "oldServer": "This client's ITventar does not have the two-step write-off yet — update it.",
+      "empty_writeoff": "No devices for write-off",
+      "empty_writeoffSub": "Send a returned device here with “Mark for write-off” or when issuing a return.",
+      "empty_retired": "No written-off devices",
+      "empty_retiredSub": "Devices whose write-off is confirmed are listed here."
+    },
+    "remoteBadge": "ITventar connected"
   },
   "itventar": {
     "title": "ITventar",

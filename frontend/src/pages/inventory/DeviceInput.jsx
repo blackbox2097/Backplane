@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const label = (d) => [d.assetId, [d.manufacturer, d.model].filter(Boolean).join(' '), d.holder].filter(Boolean).join(' · ') || d.id;
-const usable = (devices) => devices.filter(d => !['retired', 'moved'].includes(d.status));
+const usable = (devices) => devices.filter(d => !['writeoff', 'retired', 'moved'].includes(d.status));
 // upisan tekst -> uredjaj: cela stavka iz liste ili tacan ID
 export const findDevice = (devices, text) => usable(devices).find(d => label(d) === text.trim() || (d.assetId && d.assetId.toLowerCase() === text.trim().toLowerCase()));
 

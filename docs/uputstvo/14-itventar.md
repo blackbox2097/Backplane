@@ -37,7 +37,7 @@ povezivanju; ako se kasnije promeni, veza staje. Posle reinstalacije servera otv
 
 ## Inventar povezanog tenanta
 
-Tab **Inventar** povezanog tenanta radi direktno nad ITventarom klijenta, a pored naslova stoji oznaka „ITventar“. Kopije nema:
+Tab **Inventar** povezanog tenanta radi direktno nad ITventarom klijenta, a pored naslova stoji oznaka „ITventar povezan“. Kopije nema:
 izmena se odmah vidi na obe strane, a tvoje izmene klijent u dnevniku vidi sa oznakom „(Backplane)“. Dozvole operatera važe kao i do
 sada.
 

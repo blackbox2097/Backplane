@@ -1,5 +1,21 @@
 # Promene — ITventar
 
+## [0.16.2]
+
+- Razlog otpisa može da se upiše ili ispravi i naknadno, u izmeni uređaja.
+
+## [0.16.1]
+
+- Nazivi kolona ostaju na vrhu liste dok se redovi skroluju.
+- Dugmad za otpis su u otvorenom redu i iznad liste, sa tekstom; ikonice u redu su uklonjene.
+
+## [0.16.0]
+
+- **Otpis u dva koraka:** nov tab **Otpis** sa podtabovima **Za otpis** i **Otpisani**. Razdužen uređaj se prvo stavlja za otpis (dugmetom ili pri
+  razduženju), a zatim se otpis potvrđuje, za jedan ili više uređaja, uz datum i razlog. Otpisana oprema više nije u listama po vrsti.
+- Potvrđen otpis oslobađa mesta licenci. Pogrešan otpis može da se vrati.
+- U Excelu je otpisana oprema na posebnom listu.
+
 ## [0.15.3]
 
 - Usklađeno sa Backplane-om; u radu kod klijenta nema promena.

@@ -33,7 +33,7 @@ async def target(firm: str, user=Depends(service)) -> str:
 @router.get("/info")
 async def info(user=Depends(service)):
     return {"version": __version__, "firms": [dict(r) for r in await fetch(
-        """SELECT id::text, name, (SELECT count(*) FROM inv_devices d WHERE d.tenant_id=t.id AND d.deleted_at IS NULL AND d.status NOT IN ('retired', 'moved')) AS devices
+        """SELECT id::text, name, (SELECT count(*) FROM inv_devices d WHERE d.tenant_id=t.id AND d.deleted_at IS NULL AND d.status NOT IN ('writeoff', 'retired', 'moved')) AS devices
            FROM tenants t WHERE active ORDER BY created_at""")]}
 
 

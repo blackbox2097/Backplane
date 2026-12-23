@@ -128,7 +128,7 @@ async def create(conn, tid: str, body: dict, username: str | None) -> dict:
     if not ids or len(ids) > MAX_ITEMS:
         raise InvError("Izaberi bar jedan uredjaj" if not ids else "Previse uredjaja na jednom dokumentu")
     after = body.get("after") or "free"
-    if after not in ("free", "service"):
+    if after not in ("free", "service", "writeoff"):
         raise InvError("Nepoznat status uredjaja")
 
     number = await _next_number(conn, tid, day)
@@ -149,6 +149,8 @@ async def create(conn, tid: str, body: dict, username: str | None) -> dict:
                 raise InvError(inv.MOVED)
             if d["status"] == "retired":
                 raise InvError(f"Uredjaj {_label(d)} je otpisan")
+            if d["status"] == "writeoff":
+                raise InvError(f"Uredjaj {_label(d)} je za otpis")
             if d["holder"] and not mine:
                 raise InvError(f"Uredjaj {_label(d)} je zaduzen na drugog korisnika -- prvo ga razduzi")
             it["created"] = not mine   # vec zaduzen na istu osobu (npr. iz uvoza): dokument se samo vezuje za zaduzenje
@@ -162,7 +164,7 @@ async def create(conn, tid: str, body: dict, username: str | None) -> dict:
             if start and day < start:
                 raise InvError(f"Uredjaj {_label(d)} je zaduzen posle datuma razduzenja")
             await conn.execute("UPDATE inv_assignments SET return_doc_id=$2 WHERE device_id=$1 AND open", did, doc)
-            await inv.save(conn, tid, {"status": after, "holder": None}, did, on=day)
+            await inv.save(conn, tid, {"status": after, "holder": None}, did, on=day, writeoff=after == "writeoff")
             it["after"] = after
         items.append(it)
     order = {x: i for i, x in enumerate(ids)}
@@ -201,7 +203,7 @@ async def void(conn, tid: str, doc_id: str, username: str | None) -> dict:
                 raise moved
             await conn.execute("UPDATE inv_assignments SET open=true, to_on=NULL, return_doc_id=NULL, updated_at=NOW() WHERE id=$1", old["id"])
             name = await conn.fetchrow("SELECT r.name, r.kind FROM inv_assignments a JOIN inv_refs r ON r.id=a.holder_id WHERE a.id=$1", old["id"])
-            await inv.save(conn, tid, {**prev, "holder": name["name"], "holderKind": name["kind"]}, did)
+            await inv.save(conn, tid, {**prev, "holder": name["name"], "holderKind": name["kind"]}, did, writeoff=True)
     await conn.execute("UPDATE inv_documents SET voided_at=NOW(), voided_by=$2, updated_at=NOW() WHERE id=$1", doc["id"], username)
     return {"number": doc["number"], "kind": doc["kind"], "holder": c["holder"]}
 

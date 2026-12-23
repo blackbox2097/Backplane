@@ -5,7 +5,7 @@ the inventory** permission.
 
 ## Equipment types
 
-Every type has its own tab, with the number of devices that are not retired. The tabs are in two rows: the group on top, and the types in it
+Every type has its own tab, with the number of devices in use. Written-off equipment is in a separate tab, **Write-off**. The tabs are in two rows: the group on top, and the types in it
 below. **Workplaces** are computers and monitors, **Printing and scanning** printers, scanners and multifunction devices, and
 **Infrastructure** servers, network devices, NAS and UPS. **Telephony** are IP phones, mobile phones and phone numbers. A group remembers the last type you opened, and types without devices are dimmed.
 
@@ -38,7 +38,8 @@ are cleared, and the existing ID stays.
 
 - Columns: ID, Assigned to, Status, Location (with the department below), Model and the fields specific to the type.
 - Filters (they apply to all tabs): status, location, type for computers and network devices, and a search through all data (several words are allowed, e.g. `vostro
-  finance`). Retired devices are hidden until you choose them in the status filter.
+  finance`). If the device you are looking for is in write-off, **Found in write-off**
+  appears above the list, with a link to it.
 - **Clicking a row** opens the serial number, entry date, notes and the **assignment history**: who had the device
   and when. The history is kept permanently. “Unknown” means the data came from an import without a date.
 
@@ -49,9 +50,27 @@ are cleared, and the existing ID stays.
 | **Assigned** | has a user: a person or a place (weighbridge, gatehouse, laboratory…) |
 | **Free** | has no user |
 | **In service** | with or without a user |
-| **Retired** | no longer used, has no user |
+| **For write-off** | returned, waiting for the write-off to be confirmed; in the Write-off tab |
+| **Written off** | the write-off is confirmed; in the Write-off tab |
 
-When a device becomes free or retired, the assignment is closed and stays in the history.
+When a device becomes free, the assignment is closed and stays in the history. “For write-off” and “Written off” cannot be chosen in the form.
+
+## Write-off
+
+Writing off has two steps, and written-off equipment is not in the lists by type but in the **Write-off** tab, all types together.
+
+1. **Mark for write-off** — a button in the open device row (click the row). The device has to be returned first; while it has a user, the
+   button is off. A reason can be entered. “For write-off” can also be chosen when issuing a return.
+2. **Write off** — in the **For write-off** sub-tab, in the open row, or above the list for all selected devices. The write-off date is recorded. License
+   seats on that device are released.
+
+**Return to free** brings the device back from the For write-off sub-tab to the equipment in use. A device written off by mistake goes one step
+back with **Return to “For write-off”**; licenses then have to be assigned again by hand.
+
+The reason can also be entered or corrected later, by editing the device (pencil), even when it is already written off.
+
+A device in write-off cannot be assigned or transferred to another company, and its assignment history is kept. Devices written off before this
+version are in the **Written off** sub-tab, without a date.
 
 ## Adding and editing
 
@@ -68,7 +87,7 @@ for several identical devices from one invoice. Editing an existing device and i
   own codes: the Lists button, then **ID codes** (up to 6 letters). A change applies to new IDs.
 - The person, place, location and department are chosen from a list or typed in; a new name is added to the list.
 - **Copy** opens a new device with the same configuration, without a user and serial number.
-- **Delete** is for wrong entries. Mark a device no longer in use as Retired.
+- **Delete** is for wrong entries. A device no longer in use goes to Write-off.
 
 - The list and the documents refresh by themselves when someone else changes something.
 - **If someone else saves the same device while your form is open**, the form tells you right away, shows what changed and loads the new
@@ -127,7 +146,7 @@ and notes. There are no expiry warnings.
   match the actual state.
 - Clicking a row shows the assignments, including earlier ones. **X** releases a seat. A device's licenses are also listed in
   its open row.
-- Deleting a device releases its seat. On a retired device the assignment stays and is marked, so release it manually.
+- Deleting a device releases its seat. A confirmed write-off releases the seats too. On devices written off before this version the assignment stayed and is marked, so release it manually.
 - The **key** is encrypted in the database. Only users with the Managing the inventory permission can see it, by clicking the
   eye icon, and every view is logged. Deleting the license permanently deletes the key.
 
@@ -154,7 +173,7 @@ Invoices are stored in the database, so they are included in every backup. The t
 
 - **This tab only** — what is currently shown, according to the filters and the search.
 - **Entire inventory** — everything in one file, one sheet per tab: equipment, spare parts, licenses, purchases and documents.
-  Filters do not apply, so retired devices are included.
+  Filters do not apply, so written-off devices are included, on their own sheet.
 
 In the Licenses tab a superadmin (an administrator in ITventar) also has **Licenses with keys**. It requires a confirmation and the
 password of their account, and the export is recorded in the logs. Other exports contain no keys. While the inventory is empty, the
@@ -180,4 +199,4 @@ export gives empty tables to fill in. The file has:
 - A device is recognized by its key, then by its ID. The ID may be changed in an exported file.
 
 In the old list, combined data is split automatically: “slobodan” in the name becomes the status and the name next
-to it the earlier user; “Centrala Finansije” becomes a location and a department; red rows become Retired.
+to it the earlier user; “Centrala Finansije” becomes a location and a department; red rows become Written off.

@@ -5,8 +5,9 @@
 # Uredjaj je recnik sa kljucevima iz FIELDS; kljuc koji ne postoji = polje se ne menja.
 #   holder + holderKind (person|place), location i department su NAZIVI: traze se u inv_refs (bez
 #   razlike malih i velikih slova), a ako ne postoje, dodaju se.
-# Status: assigned trazi korisnika; free i retired ga nemaju (zaduzenje se zatvara u istoriji); service
-# moze i sa korisnikom i bez njega.
+# Status: assigned trazi korisnika; free ga nema (zaduzenje se zatvara u istoriji); service moze i sa korisnikom i bez njega.
+# Otpis (OFF): writeoff = za otpis, retired = otpisan. Bez korisnika, a u njih i iz njih se ide samo kroz inventory_writeoff.py
+# i razduzenje (save(..., writeoff=True)); forma i uvoz ne mogu da preskoce korak.
 import re
 from datetime import date
 
@@ -21,12 +22,14 @@ SPECS = {"LT": _PC, "DT": _PC, "SR": _PC, "MN": ("screenSize", "resolution"), "P
 KINDS = tuple(SPECS)
 SPEC_FIELDS = tuple(dict.fromkeys(f for s in SPECS.values() for f in s))
 DATES = {"enteredOn": "entered_on", "batteryOn": "battery_on", "contractOn": "contract_on"}
-STATUSES = ("assigned", "free", "service", "retired")
+STATUSES = ("assigned", "free", "service", "writeoff", "retired")
+OFF = ("writeoff", "retired")   # INVENTORY_WRITEOFF_V1
 REF_KINDS = ("person", "place", "location", "department")
 TEXTS = {"assetId": "asset_id", "manufacturer": "manufacturer", "model": "model", "serialNumber": "serial_number",
          "cpu": "cpu", "ram": "ram", "disk": "disk", "os": "os", "screenSize": "screen_size", "resolution": "resolution",
          "printTech": "print_tech", "color": "color", "paper": "paper", "toner": "toner", "scanType": "scan_type",
-         "power": "power", "batteryType": "battery_type", "bays": "bays", "extension": "extension", "imei": "imei", "plan": "plan", "notes": "notes"}
+         "power": "power", "batteryType": "battery_type", "bays": "bays", "extension": "extension", "imei": "imei", "plan": "plan", "notes": "notes",
+         "writeoffNote": "writeoff_note"}   # razlog otpisa: postoji samo dok je uredjaj u otpisu (OFF)
 FIELDS = (*TEXTS, "kind", "status", "holder", "holderKind", "location", "department", *DATES)
 ASSET_RE = re.compile(r"^(\d{6})([A-Z]{1,6})-(\d{3,})$", re.I)
 MAX_ROWS = 5000
@@ -41,7 +44,8 @@ SELECT = """
            d.scan_type AS "scanType", d.power, d.battery_type AS "batteryType", d.battery_on AS "batteryOn", d.bays, d.extension, d.imei, d.plan, d.contract_on AS "contractOn",
            d.purchase_id AS "purchaseId", concat_ws(' · ', b.vendor, b.number) AS purchase,
            d.entered_on AS "enteredOn", d.notes, d.created_at AS "createdAt", d.updated_at AS "updatedAt", d.rev,
-           d.moved_firm AS "movedFirm", d.moved_on AS "movedOn"
+           d.moved_firm AS "movedFirm", d.moved_on AS "movedOn",
+           d.writeoff_on AS "writeoffOn", d.writeoff_note AS "writeoffNote", d.retired_on AS "retiredOn"
     FROM inv_devices d
     LEFT JOIN inv_refs h ON h.id = d.holder_id
     LEFT JOIN inv_refs l ON l.id = d.location_id
@@ -105,7 +109,7 @@ def normalize(data: dict) -> dict:
                 v = date.fromisoformat(str(v)[:10]) if v else None
             except ValueError:
                 raise InvError("Neispravan datum")
-        if isinstance(v, str) and len(v) > (4000 if k == "notes" else 200):
+        if isinstance(v, str) and len(v) > {"notes": 4000, "writeoffNote": 1000}.get(k, 200):
             raise InvError("Tekst je predugacak")
         out[k] = v
     return out
@@ -123,11 +127,20 @@ def resolve(old: dict | None, data: dict) -> dict:
         new["holderKind"] = None
     if not new["status"]:
         new["status"] = "assigned" if new["holder"] else "free"
-    if new["status"] in ("free", "retired"):
+    if new["status"] == "free" or new["status"] in OFF:
         new["holder"] = new["holderKind"] = None
+    if new["status"] not in OFF:
+        new["writeoffNote"] = None
     if new["status"] == "assigned" and not new["holder"]:
         raise InvError("Zaduzen uredjaj mora da ima osobu ili mesto")
     return {k: new[k] for k in FIELDS}
+
+
+def check_off(old: dict | None, new: dict, imported: bool):
+    """INVENTORY_WRITEOFF_V1: forma i uvoz ne menjaju otpis. Nov red iz Excela sme da bude vec otpisan (stari popisi)."""
+    a, b = (old or {}).get("status"), new["status"]
+    if a != b and (a in OFF or b in OFF) and not (imported and not old):
+        raise InvError("Otpis se menja samo u tabu Otpis")
 
 
 async def ref_id(conn, tid: str, kind: str, name: str | None):
@@ -163,10 +176,11 @@ def diff(old: dict | None, new: dict) -> list[dict]:
 
 
 async def save(conn, tid: str, data: dict, did: str | None = None, *, imported=False, former: str | None = None,
-               former_kind: str = "person", on: date | None = None, base_rev: int | None = None) -> tuple[str, list[dict]]:
+               former_kind: str = "person", on: date | None = None, base_rev: int | None = None, writeoff=False) -> tuple[str, list[dict]]:
     """Dodaje (did=None) ili menja uredjaj i vodi istoriju. Poziva se u transakciji. Vraca (id, izmene).
     on = dan od kog vazi promena zaduzenja (dokument; podrazumevano danas).
-    base_rev = rev koji je korisnik video; ako je zapis u medjuvremenu promenjen -> Conflict."""
+    base_rev = rev koji je korisnik video; ako je zapis u medjuvremenu promenjen -> Conflict.
+    writeoff = dozvoljen ulazak u otpis i izlazak iz njega (vidi OFF)."""
     old = await get(conn, tid, did, lock=True) if did else None
     if did and not old:
         raise InvError("Uredjaj nije pronadjen")
@@ -175,6 +189,8 @@ async def save(conn, tid: str, data: dict, did: str | None = None, *, imported=F
     if old and base_rev is not None and old["rev"] != base_rev:
         raise Conflict("Uredjaj je u medjuvremenu promenjen")
     new = resolve(old, normalize(data))
+    if not writeoff:
+        check_off(old, new, imported)
     changes = diff(old, new)
     if did and not changes:
         return did, []
@@ -190,6 +206,12 @@ async def save(conn, tid: str, data: dict, did: str | None = None, *, imported=F
         marks = ", ".join(f"${i}" for i in range(2, len(cols) + 2))
         did = str(await conn.fetchval(
             f"INSERT INTO inv_devices (tenant_id, {', '.join(cols)}) VALUES ($1, {marks}) RETURNING id", tid, *vals))
+    if new["status"] != (old or {}).get("status") and (new["status"] in OFF or old):
+        day = on or date.today()
+        # povratak iz otpisanih cuva datum prvog koraka; uvezen „otpisan“ nema datum, jer se ne zna
+        await conn.execute(
+            """UPDATE inv_devices SET writeoff_on = CASE WHEN $2 = 'writeoff' THEN COALESCE(writeoff_on, $3::date) WHEN $2 = 'retired' THEN writeoff_on END,
+                   retired_on = CASE WHEN $2 = 'retired' AND $4 THEN $3::date END WHERE id=$1""", did, new["status"], day, old is not None)
     today = None if imported and not old else (on or date.today())   # kod prvog uvoza se ne zna od kada je zaduzen
     if former and not holder:
         await conn.execute(
@@ -274,12 +296,13 @@ async def run_import(conn, tid: str, rows: list[dict], apply: bool) -> list[dict
                     raise InvError("Isti uredjaj postoji vise puta u fajlu")
                 seen_dev.add(old["id"])
             former, former_kind = raw.get("former"), raw.get("formerKind") or "person"
-            if not old and not former and data.get("status") in ("free", "retired"):
+            if not old and not former and data.get("status") in ("free", *OFF):
                 former, former_kind = data.get("holder"), data.get("holderKind") or "person"   # ime uz slobodan = ranije zaduzen
             if data.get("holder") and data.get("status") == "free":
                 if old and (old["holder"] or "").lower() != data["holder"].lower():
                     data["status"] = "assigned"   # upisano novo ime, a status ostao „Slobodan“
             new = resolve(old, data)
+            check_off(old, new, True)
             if not new["assetId"]:
                 res["warnings"].append("noAssetId")
             elif not asset_date(new["assetId"]):

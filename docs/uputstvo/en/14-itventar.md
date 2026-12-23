@@ -39,7 +39,7 @@ the first connection; if it changes later, the connection stops. After reinstall
 
 ## Inventory of a linked tenant
 
-The **Inventory** tab of a linked tenant works directly on the client's ITventar, with an “ITventar” label next to the title. There
+The **Inventory** tab of a linked tenant works directly on the client's ITventar, with an “ITventar connected” label next to the title. There
 is no copy: a change is visible on both sides right away, and the client sees your changes in the log marked “(Backplane)”.
 Operator permissions apply as before.
 

@@ -649,6 +649,12 @@ Pojedinosti o komponentama i vizuelnim pravilima su u `docs/ui-obrasci.md`.
   polja koja vrsta nema. Nova vrsta: oba spiska, `GROUPS` (grupa tabova, INVENTORY_GROUPS_V1), CHECK u `schema.sql`, prevodi i naziv na dokumentu (`T` u
   `inventory_docs.py`). Oznaka vrste u bazi je stalna, a oznaka u ID-u može da se promeni po tenantu (`inv_company.codes`).
 
+- **Otpis (INVENTORY_WRITEOFF_V1):** statusi `writeoff` (za otpis) i `retired` (otpisan) = `OFF`. U njih i iz njih vode samo `POST …/writeoff`
+  (`services/inventory_writeoff.py`, dozvoljeni prelazi u `FROM`) i razduženje sa ishodom `writeoff`; `check_off()` u `save()` odbija formu i uvoz,
+  osim novog reda iz Excela (stari popisi). Datume (`writeoff_on`, `retired_on`) upisuje i briše `save()`,
+  a razlog (`writeoffNote`) je obično polje koje važi samo u otpisu. U interfejsu su
+  to podtabovi `OFF_TABS`, grupa `off` u `GROUPS`; nisu u `CATS`, jer obuhvataju sve vrste.
+
 - **Broj telefona (INVENTORY_PHONES_V1)** je vrsta `BR` u `inv_devices`: `model` = broj, `manufacturer` = operater, `serial_number` = SIM kartica. Natpise
   menja `fieldKey()` u `utils/inventoryKinds.js`, pa pretraga, dokumenti, prenos i nabavke rade bez izuzetaka.
 

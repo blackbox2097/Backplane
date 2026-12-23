@@ -31,6 +31,7 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Uredjaj je promenjen posle pregleda": ("Uređaj je promenjen posle pregleda", "The device was changed after the preview"),
     "Oznaka moze imati samo slova A-Z, najvise 6": ("Oznaka može imati samo slova A–Z, najviše 6", "A code can contain only the letters A–Z, 6 at most"),
     "Dve vrste ne mogu imati istu oznaku": (None, "Two types cannot have the same code"),
+    "Otpis se menja samo u tabu Otpis": (None, "Write-off is changed only in the Write-off tab"),
     # -- rezervni delovi (INVENTORY_PARTS_V1)
     "Deo nije pronadjen": ("Deo nije pronađen", "Part not found"),
     "Deo je u medjuvremenu promenjen -- otvori ga ponovo": ("Deo je u međuvremenu promenjen — otvori ga ponovo", "The part was changed in the meantime — open it again"),
@@ -78,7 +79,11 @@ PATTERNS = [
     # INVENTORY_DOCS_V1
     (r"Uredjaj (.+) nije slobodan -- prvo ga razduzi", "Uređaj {0} nije slobodan — prvo ga razduži", "Device {0} is not free — return it first"),
     (r"Licenca (.+) ima zauzeta mesta -- prvo ih oslobodi", "Licenca {0} ima zauzeta mesta — prvo ih oslobodi", "License {0} has seats in use — release them first"),
-    (r"Uredjaj (.+) je otpisan", "Uređaj {0} je otpisan", "Device {0} is retired"),
+    (r"Uredjaj (.+) je zaduzen -- prvo ga razduzi", "Uređaj {0} je zadužen — prvo ga razduži", "Device {0} is assigned — return it first"),
+    (r"Uredjaj (.+) je u medjuvremenu promenio status -- osvezi listu", "Uređaj {0} je u međuvremenu promenio status — osveži listu", "The status of device {0} has changed in the meantime — refresh the list"),
+    (r"Datum otpisa je pre nego sto je uredjaj (.+) stavljen za otpis", "Datum otpisa je pre nego što je uređaj {0} stavljen za otpis", "The write-off date is before device {0} was marked for write-off"),
+    (r"Uredjaj (.+) je za otpis", "Uređaj {0} je za otpis", "Device {0} is marked for write-off"),
+    (r"Uredjaj (.+) je otpisan", "Uređaj {0} je otpisan", "Device {0} is written off"),
     (r"Uredjaj (.+) je zaduzen na drugog korisnika -- prvo ga razduzi", "Uređaj {0} je zadužen na drugog korisnika — prvo ga razduži", "Device {0} is assigned to another user — return it first"),
     (r"Uredjaj (.+) nije zaduzen na ovog korisnika", "Uređaj {0} nije zadužen na ovog korisnika", "Device {0} is not assigned to this user"),
     (r"Uredjaj (.+) je zaduzen posle datuma razduzenja", "Uređaj {0} je zadužen posle datuma razduženja", "Device {0} was assigned after the return date"),

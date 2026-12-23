@@ -6,7 +6,7 @@
 // Pri citanju se zaglavlja prepoznaju na srpskom i engleskom; kolona koje nema = polje se ne menja.
 // Cista funkcija nad ExcelJS workbook-om (bez React-a); citanje starog popisa je u inventoryLegacy.js.
 import { isLegacy, parseLegacy } from './inventoryLegacy';
-import { CATS, DATES, SPECS, SPEC_FIELDS, catOf, manyKinds } from './inventoryKinds';
+import { CATS, DATES, OFF, SPECS, SPEC_FIELDS, catOf, isOff, manyKinds } from './inventoryKinds';
 
 const SHEET = { PC: ['Računari', 'Computers'], SR: ['Serveri', 'Servers'], MN: ['Monitori', 'Monitors'], PR: ['Štampači', 'Printers'], SC: ['Skeneri', 'Scanners'],
   MF: ['Multifunkcijski', 'Multifunction'], UP: ['UPS', 'UPS'], NS: ['NAS', 'NAS'], NET: ['Mrežni uređaji', 'Network devices'],
@@ -77,14 +77,22 @@ const EXTRA = {
     ['number', 'Broj', 'Number', 14], ['kindText', 'Vrsta', 'Type', 14], ['docDate', 'Datum', 'Date', 13, 'date'], ['holder', 'Korisnik', 'User', 28],
     ['devices', 'Uređaji', 'Devices', 60], ['createdBy', 'Izdao', 'Issued by', 16], ['voidedAt', 'Poništen', 'Voided', 13, 'date']]],
 };
+// INVENTORY_WRITEOFF_V1: otpisana oprema je u svom listu. Datumi otpisa i razlog se ne uvoze (menjaju se u aplikaciji).
+const OFF_SHEET = ['Otpis', 'Write-off'];
+const OFF_INFO = [['writeoffOn', 'Za otpis od', 'Marked on', 14], ['retiredOn', 'Datum otpisa', 'Write-off date', 14], ['writeoffNote', 'Razlog otpisa', 'Write-off reason', 34]];
+const OFF_COLS = () => { const pick = (...k) => k.map(f => COLS.find(c => c[0] === f));
+  return [...pick('assetId', 'kind', 'status', 'manufacturer', 'model', 'serialNumber', 'location', 'department'), ...OFF_INFO, ...pick('enteredOn', 'notes', 'uid')]; };
 const RENEWAL = { none: ['Ne obnavlja se sama', 'Not automatic'], month: ['Mesečno', 'Monthly'], year: ['Godišnje', 'Yearly'] };
 const DOC_KIND = { issue: ['Revers', 'Handover'], return: ['Razduženje', 'Return'] };
 const colsOf = (cat, kinds) => COLS.filter(([f]) => (SPEC_FIELDS.includes(f) ? SPECS[kinds[0]].includes(f) : f !== 'kind' || manyKinds(cat)))
   .map(c => (cat === 'BR' && NUM_HEAD[c[0]] ? [c[0], ...NUM_HEAD[c[0]], c[0] === 'model' ? 18 : 24] : c));
 const ENUM = {
   kind: { LT: ['Laptop', 'Laptop'], DT: ['Desktop', 'Desktop'], SR: ['Server', 'Server'],
-    SW: ['Switch', 'Switch'], RT: ['Router', 'Router'], FW: ['Firewall', 'Firewall'], AP: ['Access point', 'Access point'], NT: ['Ostalo', 'Other'] },
-  status: { assigned: ['Zadužen', 'Assigned'], free: ['Slobodan', 'Free'], service: ['Na servisu', 'In service'], retired: ['Otpisan', 'Retired'] },
+    SW: ['Switch', 'Switch'], RT: ['Router', 'Router'], FW: ['Firewall', 'Firewall'], AP: ['Access point', 'Access point'], NT: ['Ostalo', 'Other'],
+    // u listu Otpis su sve vrste zajedno
+    MN: ['Monitor', 'Monitor'], PR: ['Štampač', 'Printer'], SC: ['Skener', 'Scanner'], MF: ['Multifunkcijski', 'Multifunction'], UP: ['UPS', 'UPS'], NS: ['NAS', 'NAS'],
+    IP: ['IP telefon', 'IP phone'], MO: ['Mobilni telefon', 'Mobile phone'], BR: ['Broj telefona', 'Phone number'] },
+  status: { assigned: ['Zadužen', 'Assigned'], free: ['Slobodan', 'Free'], service: ['Na servisu', 'In service'], writeoff: ['Za otpis', 'For write-off'], retired: ['Otpisan', 'Written off'] },
   holderKind: { person: ['Osoba', 'Person'], place: ['Mesto', 'Place'] },
 };
 const li = (lang) => (lang === 'sr' ? 0 : 1);
@@ -122,6 +130,7 @@ function parseDate(s) {
 function sheetKind(ws, found) {
   const byName = Object.keys(SHEET).find(c => SHEET[c].some(n => key(n) === key(ws.name)));
   if (byName) return manyKinds(byName) ? null : byName;
+  if (OFF_SHEET.some(n => key(n) === key(ws.name))) return null;      // vrsta je u koloni
   if (found.kind || ['cpu', 'ram', 'os'].some(f => found[f])) return null;
   return CATS.find(([c, kinds]) => !['PC', 'SR'].includes(c) && SPECS[kinds[0]].length > 0 && SPECS[kinds[0]].every(f => found[f]))?.[0] ?? null;
 }
@@ -175,6 +184,7 @@ export function parseWorkbook(wb, codes = {}) {
   return { format, rows: all, parts };
 }
 
+const ROW_DATES = [...DATES, 'writeoffOn', 'retiredOn'];
 const day = (v) => (v ? new Date(`${String(v).slice(0, 10)}T00:00:00Z`) : null);
 
 // data = { devices, parts, licenses, purchases, docs, refs } iz API-ja -> ExcelJS workbook. tab = samo taj list (null = ceo
@@ -183,8 +193,9 @@ export function buildWorkbook(ExcelJS, data, lang, tab = null) {
   const L = li(lang);
   const { devices = [], refs = [] } = data;
   const wb = new ExcelJS.Workbook();
-  const want = (k) => !tab || tab === k;
+  const off = ['WO', 'RE'].includes(tab), want = (k) => !tab || tab === k;
   const sheets = CATS.filter(([cat]) => want(cat)).map(([cat, kinds]) => [wb.addWorksheet(SHEET[cat][L], { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] }), colsOf(cat, kinds), cat]);
+  if (off || (!tab && devices.some(isOff))) sheets.push([wb.addWorksheet(OFF_SHEET[L], { views: [{ state: 'frozen', xSplit: 1, ySplit: 1 }] }), OFF_COLS(), 'off']);
   const extra = {
     parts: (p) => ({ ...p, uid: p.id }),
     licenses: (s) => ({ ...s, renewalText: RENEWAL[s.renewal]?.[L] }),
@@ -208,11 +219,11 @@ export function buildWorkbook(ExcelJS, data, lang, tab = null) {
   const lists = filled.length ? wb.addWorksheet(L ? 'Lists' : 'Spiskovi', { views: [{ state: 'frozen', ySplit: 1 }] }) : null;
   for (const [ws, cols, cat] of sheets) {
     ws.columns = cols.map(([f, sr, en, width]) => ({ header: L ? en : sr, key: f, width, hidden: f === 'uid' }));
-    for (const d of devices.filter(x => catOf(x.kind) === cat)) {
+    for (const d of devices.filter(x => (cat === 'off' ? isOff(x) : !isOff(x) && catOf(x.kind) === cat))) {
       ws.addRow({
         ...d, uid: d.id,
         ...Object.fromEntries(Object.keys(ENUM).map(f => [f, d[f] == null ? '' : ENUM[f][d[f]]?.[L]])),
-        ...Object.fromEntries(DATES.map(f => [f, day(d[f])])),
+        ...Object.fromEntries(ROW_DATES.map(f => [f, day(d[f])])),
       });
     }
   }
@@ -224,8 +235,8 @@ export function buildWorkbook(ExcelJS, data, lang, tab = null) {
     ['department', L ? 'Departments' : 'Odeljenja', names('department')],
     ...(more.some(([, , k]) => k === 'parts') ? [['category', L ? 'Part categories' : 'Kategorije delova', [...new Set((data.parts || []).map(p => p.category).filter(Boolean))]]] : []),
     // vrste: posebna lista za svaki list koji ih ima vise
-    ...sheets.filter(([, , cat]) => manyKinds(cat)).map(([, , cat]) => ['kind', `${COLS.find(c => c[0] === 'kind')[1 + L]} (${SHEET[cat][L]})`, CATS.find(c => c[0] === cat)[1].map(k => ENUM.kind[k][L]), cat]),
-    ...(sheets.length ? ['status', 'holderKind'] : []).map(f => [f, COLS.find(c => c[0] === f)[1 + L], Object.values(ENUM[f]).map(n => n[L])]),
+    ...sheets.filter(([, , cat]) => cat !== 'off' && manyKinds(cat)).map(([, , cat]) => ['kind', `${COLS.find(c => c[0] === 'kind')[1 + L]} (${SHEET[cat][L]})`, CATS.find(c => c[0] === cat)[1].map(k => ENUM.kind[k][L]), cat]),
+    ...(sheets.length ? ['status', 'holderKind'] : []).map(f => [f, COLS.find(c => c[0] === f)[1 + L], Object.entries(ENUM[f]).filter(([v]) => !OFF.includes(v)).map(([, n]) => n[L])]),      // otpis se ne bira u fajlu
   ];
   if (lists) lists.columns = LISTS.map(([, header]) => ({ header, width: 28 }));
   if (lists) LISTS.forEach(([f, , vals, only], i) => {
@@ -238,13 +249,14 @@ export function buildWorkbook(ExcelJS, data, lang, tab = null) {
       errorTitle: L ? 'Value not in the list' : 'Vrednost nije sa spiska', error: L ? 'Choose a value from the list.' : 'Izaberi vrednost sa spiska.',
     };
     for (const [ws, cols, cat] of filled) {
+      if (cat === 'off' && f in ENUM) continue;
       if (only && cat !== only) continue;
       const c = cols.findIndex(x => x[0] === f) + 1;
       if (c) for (let r = 2; r <= rowsIn.get(ws); r++) ws.getCell(r, c).dataValidation = rule;
     }
   });
   for (const [ws, cols] of sheets) {
-    for (const f of DATES) if (cols.some(c => c[0] === f)) ws.getColumn(f).numFmt = 'dd.mm.yyyy';
+    for (const f of ROW_DATES) if (cols.some(c => c[0] === f)) ws.getColumn(f).numFmt = 'dd.mm.yyyy';
     for (const f of AS_TEXT) if (cols.some(c => c[0] === f)) ws.getColumn(f).numFmt = '@';
     ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length - 1 } };
   }

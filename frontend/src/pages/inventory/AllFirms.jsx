@@ -25,7 +25,7 @@ export default function AllFirms({ firms, baseOf, statusColor, Holder, cardHead,
   const rows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return (data || []).filter(d => {
-      if (status === 'active' ? ['retired', 'moved'].includes(d.status) : d.status !== status) return false;
+      if (status === 'active' ? ['writeoff', 'retired', 'moved'].includes(d.status) : d.status !== status) return false;
       const text = [d.firm, d.assetId, t(`inventory.kind.${d.kind}`), d.holder, d.location, d.department, d.manufacturer, d.model, d.serialNumber, ...specList(d, t), d.notes].filter(Boolean).join(' ').toLowerCase();
       return words.every(w => text.includes(w));
     });
@@ -48,7 +48,7 @@ export default function AllFirms({ firms, baseOf, statusColor, Holder, cardHead,
         <div className="flex flex-wrap items-center gap-2">
           <Select className="input py-1.5 text-sm w-40 glass" value={status} onChange={e => setStatus(e.target.value)}>
             <option value="active">{t('inventory.filter.active')}</option>
-            {['assigned', 'free', 'service', 'retired'].map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
+            {['assigned', 'free', 'service', 'writeoff', 'retired'].map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
           </Select>
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
@@ -60,7 +60,7 @@ export default function AllFirms({ firms, baseOf, statusColor, Holder, cardHead,
       {error && <Alert type="error" message={error} />}
       {!data ? <div className="flex justify-center py-12"><Spinner size={28} className="text-brand-500" /></div>
         : rows.length === 0 ? <Empty icon={Boxes} title={t('inventory.noMatch')} />
-          : <div className="card p-0 overflow-hidden"><Table resizeKey="inventory-all" columns={columns} rows={rows}
+          : <div className="card p-0 overflow-hidden"><Table fill resizeKey="inventory-all" columns={columns} rows={rows}
             card={d => ({ ...cardHead(d, t, d.firm, t(`inventory.kind.${d.kind}`)), meta: d.holder && <Holder name={d.holder} kind={d.holderKind} />, badge: <Badge color={statusColor[d.status]}>{t(`inventory.status.${d.status}`)}</Badge>, shown: [] })}
             onRowClick={d => onOpen(d.firmId, d)} /></div>}
     </div>

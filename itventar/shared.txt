@@ -13,6 +13,7 @@ backend/app/services/inventory_parts.py
 backend/app/services/inventory_licenses.py
 backend/app/services/inventory_purchases.py
 backend/app/services/inventory_transfer.py
+backend/app/services/inventory_writeoff.py
 backend/app/services/crypto.py
 backend/app/routers/inventory.py
 frontend/postcss.config.js

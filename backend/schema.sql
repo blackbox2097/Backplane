@@ -1839,7 +1839,12 @@ ALTER TABLE inv_devices  ADD COLUMN IF NOT EXISTS moved_firm TEXT, ADD COLUMN IF
 ALTER TABLE inv_licenses ADD COLUMN IF NOT EXISTS moved_firm TEXT, ADD COLUMN IF NOT EXISTS moved_on DATE, ADD COLUMN IF NOT EXISTS moved_peer UUID,
                          ADD COLUMN IF NOT EXISTS moved_out BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE inv_devices DROP CONSTRAINT IF EXISTS inv_devices_status_check;
-ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_status_check CHECK (status IN ('assigned', 'free', 'service', 'retired', 'moved'));
+ALTER TABLE inv_devices ADD CONSTRAINT inv_devices_status_check CHECK (status IN ('assigned', 'free', 'service', 'writeoff', 'retired', 'moved'));
+-- INVENTORY_WRITEOFF_V1 (23.12.2026): otpis u dva koraka, writeoff = za otpis, retired = otpisan. Otpisani pre toga nemaju datum.
+ALTER TABLE inv_devices
+    ADD COLUMN IF NOT EXISTS writeoff_on   DATE,
+    ADD COLUMN IF NOT EXISTS writeoff_note TEXT,
+    ADD COLUMN IF NOT EXISTS retired_on    DATE;
 -- <<< INVENTAR
 
 -- ── ITVENTAR_HOST_V1 (17.12.2026): ITventar server (Docker) i tenanti ciji inventar vodi ITventar ──

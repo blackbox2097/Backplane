@@ -1887,7 +1887,10 @@
         "purchase_file_delete": "Račun uklonjen sa nabavke",
         "license_keys_export": "Izvezeni ključevi licenci",
         "move_out": "Preneto u drugu firmu",
-        "move_in": "Stiglo iz druge firme"
+        "move_in": "Stiglo iz druge firme",
+        "writeoff": "Uređaj stavljen za otpis",
+        "retire": "Uređaj otpisan",
+        "writeoff_cancel": "Uređaj vraćen iz otpisa u slobodne"
       },
       "itventar": {
         "host": "Adresa ITventar servera izmenjena",
@@ -2541,7 +2544,7 @@
     "editTitle": "Izmena uređaja",
     "copyTitle": "Nov uređaj — kopija",
     "deleteTitle": "Brisanje uređaja",
-    "deleteMsg": "Obrisati „{{name}}“ iz inventara? Brisanje je za pogrešan unos; uređaj koji više nije u upotrebi označi kao „Otpisan“.",
+    "deleteMsg": "Obrisati „{{name}}“ iz inventara? Brisanje je za pogrešan unos; uređaj koji više nije u upotrebi ide u Otpis.",
     "loadError": "Inventar ne može da se učita",
     "saveError": "Čuvanje nije uspelo",
     "countFiltered": "{{shown}} od {{total}}",
@@ -2556,7 +2559,7 @@
     "willAdd": "Biće dodato u spisak",
     "noHolderHint": "Uređaj sa ovim statusom nema korisnika; ranija zaduženja ostaju u istoriji.",
     "filter": {
-      "active": "Svi osim otpisanih",
+      "active": "Svi osim otpisa",
       "allStatuses": "Svi statusi",
       "allKinds": "Sve vrste",
       "allLocations": "Sve lokacije",
@@ -2568,6 +2571,7 @@
       "assigned": "Zadužen",
       "free": "Slobodan",
       "service": "Na servisu",
+      "writeoff": "Za otpis",
       "retired": "Otpisan",
       "moved": "Prenet"
     },
@@ -2637,7 +2641,8 @@
       "expiresOn": "Ističe / obnavlja se",
       "licenseKey": "Ključ",
       "renewal": "Obnavljanje",
-      "number": "Broj računa"
+      "number": "Broj računa",
+      "writeoffNote": "Razlog otpisa"
     },
     "refs": {
       "title": "Spiskovi: osobe, mesta, lokacije, odeljenja",
@@ -2691,9 +2696,6 @@
     "countFree_one": "{{count}} slobodan",
     "countFree_few": "{{count}} slobodna",
     "countFree_other": "{{count}} slobodnih",
-    "countRetired_one": "{{count}} otpisan",
-    "countRetired_few": "{{count}} otpisana",
-    "countRetired_other": "{{count}} otpisanih",
     "config": "Konfiguracija",
     "phone": {
       "filters": "Filteri",
@@ -2711,7 +2713,8 @@
       "phones": "Telefonija",
       "work": "Radna mesta",
       "print": "Štampa i skeniranje",
-      "infra": "Infrastruktura"
+      "infra": "Infrastruktura",
+      "off": "Otpis"
     },
     "tab": {
       "IP": "IP telefoni",
@@ -2729,7 +2732,9 @@
       "SR": "Serveri",
       "parts": "Rezervni delovi",
       "licenses": "Licence",
-      "purchases": "Nabavke"
+      "purchases": "Nabavke",
+      "WO": "Za otpis",
+      "RE": "Otpisani"
     },
     "doc": {
       "issue": "Revers",
@@ -2972,7 +2977,34 @@
       "cameFrom": "Stigao iz firme {{firm}}, {{day}}",
       "licTo": "Preneta u firmu {{firm}}, {{day}}",
       "licFrom": "Stigla iz firme {{firm}}, {{day}}"
-    }
+    },
+    "off": {
+      "mark": "Za otpis",
+      "retire": "Otpiši",
+      "toFree": "Vrati u slobodne",
+      "undo": "Vrati u „Za otpis“",
+      "markHint": "Uređaj prelazi u tab Otpis i više ne može da se zaduži. Otpisan postaje tek kad to potvrdiš tamo.",
+      "retireHint": "Konačan otpis. Uređaj i istorija zaduženja ostaju sačuvani, a mesta licenci se oslobađaju.",
+      "toFreeHint": "Uređaj se vraća među opremu u upotrebi, sa statusom Slobodan.",
+      "undoHint": "Za pogrešno otpisan uređaj. Odatle može da se vrati i u slobodne. Oslobođene licence se dodeljuju ponovo ručno.",
+      "returnFirst": "Uređaj je zadužen — prvo ga razduži",
+      "date": "Datum otpisa",
+      "markedOn": "Za otpis od",
+      "since": "za otpis od {{day}}",
+      "note": "Razlog",
+      "notePh": "npr. neisplativa popravka",
+      "noteMany": "Upisuje se svim izabranim; prazno = ostaje kako je.",
+      "all": "Izaberi sve",
+      "none": "Poništi izbor",
+      "found": "Nađeno u otpisu:",
+      "formHint": "Status se menja u tabu Otpis.",
+      "oldServer": "ITventar ovog klijenta još nema otpis u dva koraka — ažuriraj ga.",
+      "empty_writeoff": "Nema uređaja za otpis",
+      "empty_writeoffSub": "Razdužen uređaj se ovde šalje dugmetom „Za otpis“ ili pri razduženju.",
+      "empty_retired": "Nema otpisanih uređaja",
+      "empty_retiredSub": "Ovde su uređaji čiji je otpis potvrđen."
+    },
+    "remoteBadge": "ITventar povezan"
   },
   "itventar": {
     "title": "ITventar",

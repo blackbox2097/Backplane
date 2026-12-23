@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
 from app.database import get_pool, fetch
-from app.services import inventory as inv, inventory_docs as docs, inventory_firms as firms, inventory_licenses as lic, inventory_parts as parts, inventory_purchases as buy
+from app.services import inventory as inv, inventory_docs as docs, inventory_firms as firms, inventory_licenses as lic, inventory_parts as parts, inventory_purchases as buy, inventory_writeoff as off
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, confirm_admin, get_current_user
 from app.services.bgtasks import create_bg_task
@@ -149,7 +149,7 @@ async def update_device(tid: str, did: str, body: dict, req: Request, user=Depen
 
 @router.delete("/devices/{did}")
 async def delete_device(tid: str, did: str, req: Request, baseRev: int | None = None, user=Depends(get_current_user)):
-    """Za pogresan unos; uredjaj koji vise nije u upotrebi dobija status Otpisan."""
+    """Za pogresan unos; uredjaj koji vise nije u upotrebi ide u otpis."""
     await check_tenant_perm(tid, user, PERM)
     async with _tx(tid) as c:
         d = await inv.get(c, tid, did, lock=True)
@@ -162,6 +162,18 @@ async def delete_device(tid: str, did: str, req: Request, baseRev: int | None = 
         await c.execute("UPDATE inv_license_assignments SET released_on=GREATEST(CURRENT_DATE, assigned_on), updated_at=NOW() WHERE device_id=$1 AND released_on IS NULL", did)
     await _log("inventory.delete", tid, req, user, did, name=_title(d), holder=d["holder"])
     return {"ok": True}
+
+
+@router.post("/writeoff")
+async def write_off(tid: str, body: dict, req: Request, user=Depends(get_current_user)):
+    """INVENTORY_WRITEOFF_V1: body: ids, to (writeoff | retired | free), note?, day?"""
+    await check_tenant_perm(tid, user, PERM)
+    async with _tx(tid) as c:
+        r = await off.change(c, tid, body)
+    names = ", ".join(r["items"][:20]) + (" …" if len(r["items"]) > 20 else "")
+    await _log({"writeoff": "inventory.writeoff", "retired": "inventory.retire", "free": "inventory.writeoff_cancel"}[body["to"]],
+               tid, req, user, body["ids"][0] if len(r["items"]) == 1 else None, name=names)
+    return r
 
 
 @router.post("/move")

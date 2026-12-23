@@ -218,7 +218,7 @@ export default function Purchases({ base, rows, all, licenses, canManage, reload
     <>
       {rows.length === 0 ? <Empty icon={Receipt} title={t(all.length ? 'inventory.buy.noMatch' : 'inventory.buy.empty')} subtitle={all.length ? null : t('inventory.buy.emptySub')} action={!all.length && addButton} /> : (
         <div className="card p-0 overflow-hidden">
-          <Table resizeKey="inventory-purchases" columns={columns} rows={rows}
+          <Table fill resizeKey="inventory-purchases" columns={columns} rows={rows}
             card={p => ({ title: p.vendor || p.number || '—', sub: p.vendor && p.number, badge: fmtDay(p.purchasedOn), shown: ['purchasedOn', 'vendor', 'number'] })}
             renderExpanded={p => <Details base={base} p={p} canManage={canManage} reload={reload} onError={onError} />} />
         </div>

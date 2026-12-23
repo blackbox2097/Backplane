@@ -1,6 +1,6 @@
 // src/pages/inventory/Inventory.jsx -- INVENTORY_V1 (16.12.2026): inventar opreme po tenantu; INVENTORY_KINDS_V1: tab po vrsti
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { ArrowRightLeft, Plus, Search, Boxes, Layers, Pencil, Trash2, Copy, Upload, ListTree, User, MapPin, FileText, Building2, SlidersHorizontal, Undo2 } from 'lucide-react';
+import { ArrowRightLeft, Plus, Search, Boxes, Layers, Pencil, Trash2, Copy, Upload, ListTree, User, MapPin, FileText, Building2, SlidersHorizontal, Undo2, Archive, CheckSquare } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import ws from '../../services/ws';
@@ -18,13 +18,15 @@ import Parts, { Moves, isLow } from './Parts';   // INVENTORY_PARTS_V1
 import Licenses, { DeviceLicenses } from './Licenses';   // INVENTORY_LICENSES_V1
 import Purchases, { fmtSize } from './Purchases';   // INVENTORY_PURCHASES_V1
 import MoveModal, { canMove } from './MoveModal';   // INVENTORY_FIRMS_V1
+import WriteoffModal, { offReady, offSteps } from './Writeoff';   // INVENTORY_WRITEOFF_V1
 import AllFirms from './AllFirms';
 import { openPdf, openUrl } from './documents';
 import { buildWorkbook } from '../../utils/inventoryXlsx';
-import { CATS, DATES, GROUPS, SPECS, STATUSES, catOf, fieldKey, fmtDay, groupOf, manyKinds, specList } from '../../utils/inventoryKinds';
+import { CATS, DATES, GROUPS, KINDS, OFF, OFF_TABS, SPECS, STATUSES, catOf, isOff, fieldKey, fmtDay, groupOf, manyKinds, specList } from '../../utils/inventoryKinds';
 
-export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow', retired: 'gray', moved: 'gray' };
-const GONE = ['retired', 'moved'];      // ne broje se i podrazumevano se ne vide
+export const STATUS_COLOR = { assigned: 'green', free: 'blue', service: 'yellow', writeoff: 'orange', retired: 'gray', moved: 'gray' };
+const GONE = [...OFF, 'moved'];      // nisu u upotrebi: bez zaduzivanja i van brojeva
+const OFF_OF = Object.fromEntries(OFF_TABS);      // podtab -> status
 const DASH = <span className="text-gray-600">—</span>;
 
 // Kartica na telefonu: ID je glavni (isti je na nalepnici), ispod je sta je to. Bez ID-a glavni je model.
@@ -40,7 +42,7 @@ export function Holder({ name, kind }) {
   return <span className="inline-flex items-center gap-1.5"><Icon size={13} className="text-gray-500 flex-shrink-0" />{name}</span>;
 }
 
-function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, onMove, onError }) {
+function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, onMove, onOff, onError }) {
   const { t } = useTranslation();
   const [hist, setHist] = useState(null);
   useEffect(() => {
@@ -58,12 +60,20 @@ function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, on
           ? <button className="text-brand-400 hover:text-brand-300" title={t('inventory.buy.openFile')} onClick={() => openUrl(`${base}/purchases/${buy.id}/file`).catch(() => onError(t('inventory.doc.pdfError')))}>{device.purchase}</button>
           : <span className="text-gray-200">{device.purchase}</span>}</div>
         <div>{t('inventory.f.notes')}: {device.notes ? <span className="text-gray-200 whitespace-pre-line">{device.notes}</span> : DASH}</div>
+        {isOff(device) && <>
+          <div>{t('inventory.off.markedOn')}: {device.writeoffOn ? <span className="text-gray-200">{fmtDay(device.writeoffOn)}</span> : DASH}</div>
+          {device.status === 'retired' && <div>{t('inventory.off.date')}: {device.retiredOn ? <span className="text-gray-200">{fmtDay(device.retiredOn)}</span> : DASH}</div>}
+          <div>{t('inventory.off.note')}: {device.writeoffNote ? <span className="text-gray-200">{device.writeoffNote}</span> : DASH}</div>
+        </>}
         {device.movedFirm && <div className="text-gray-300">{t(device.status === 'moved' ? 'inventory.firm.wentTo' : 'inventory.firm.cameFrom', { firm: device.movedFirm, day: fmtDay(device.movedOn) })}</div>}
-        {canManage && !GONE.includes(device.status) && (
+        {canManage && device.status !== 'moved' && (
           <div className="flex flex-wrap gap-2 pt-1.5">
-            <button className="btn-secondary py-1 px-2.5 text-xs" onClick={() => onDoc('issue', device)}><FileText size={13} /> {t('inventory.doc.issueThis')}</button>
+            {!isOff(device) && <><button className="btn-secondary py-1 px-2.5 text-xs" onClick={() => onDoc('issue', device)}><FileText size={13} /> {t('inventory.doc.issueThis')}</button>
             {device.holder && <button className="btn-secondary py-1 px-2.5 text-xs" onClick={() => onDoc('return', device)}><Undo2 size={13} /> {t('inventory.doc.returnThis')}</button>}
-            {onMove && <button className="btn-secondary py-1 px-2.5 text-xs" disabled={!canMove(device)} title={canMove(device) ? undefined : t('inventory.firm.returnFirst')} onClick={() => onMove(device)}><ArrowRightLeft size={13} /> {t('inventory.firm.move')}</button>}
+            {onMove && <button className="btn-secondary py-1 px-2.5 text-xs" disabled={!canMove(device)} title={canMove(device) ? undefined : t('inventory.firm.returnFirst')} onClick={() => onMove(device)}><ArrowRightLeft size={13} /> {t('inventory.firm.move')}</button>}</>}
+            {offSteps(device).map(([to, Icon, k]) => (
+              <button key={to} className="btn-secondary py-1 px-2.5 text-xs" disabled={!offReady(device)} title={offReady(device) ? undefined : t('inventory.off.returnFirst')} onClick={() => onOff(to, [device])}><Icon size={13} /> {t(`inventory.off.${k}`)}</button>
+            ))}
           </div>
         )}
       </div>
@@ -131,6 +141,9 @@ export default function Inventory() {
   const [parts, setParts] = useState([]);
   const [lowOnly, setLowOnly] = useState(false);
   const [category, setCategory] = useState('');   // filter delova
+  const [offKind, setOffKind] = useState('');    // filter vrste u otpisu
+  const [marked, setMarked] = useState([]);      // oznaceni uredjaji u otpisu
+  const [offModal, setOffModal] = useState(null); // null | { to, devices }
   const [noBuy, setNoBuy] = useState(false);      // INVENTORY_NOBUY_V1: samo stavke koje nisu vezane za nabavku
   const [licenses, setLicenses] = useState([]);
   const [purchases, setPurchases] = useState([]);
@@ -154,7 +167,8 @@ export default function Inventory() {
     } catch (e) { if (silent !== true) setError(e.response?.data?.detail || t('inventory.loadError')); }
     setLoading(false);
   }, [tenantId, base, t]);
-  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLicenses([]); setPurchases([]); setLowOnly(false); setCategory(''); setNoBuy(false); setLocation(''); load(); }, [load]);
+  useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLicenses([]); setPurchases([]); setLowOnly(false); setCategory(''); setNoBuy(false); setLocation(''); setOffKind(''); setMarked([]); load(); }, [load]);
+  useEffect(() => { setMarked([]); }, [tab]);
 
   // INVENTORY_LIVE_V1: izmena drugog korisnika (ili drugog taba) osvezava listu; i posle prekida veze
   useEffect(() => {
@@ -192,18 +206,22 @@ export default function Inventory() {
   const shown = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return devices.filter(d => {
-      if (status === 'active' ? GONE.includes(d.status) : status && d.status !== status) return false;
-      if (kind && catOf(d.kind) === catOf(kind) && d.kind !== kind) return false;
+      if (isOff(d) ? offKind && d.kind !== offKind : status === 'active' ? d.status === 'moved' : d.status !== status) return false;
+      if (!isOff(d) && kind && catOf(d.kind) === catOf(kind) && d.kind !== kind) return false;
       if (location && d.location !== location) return false;
       if (noBuy && (d.purchaseId || d.movedFirm)) return false;      // racun prenetog je u drugoj firmi
-      const text = [d.assetId, d.holder, d.location, d.department, d.manufacturer, d.model, d.serialNumber, ...specList(d, t), d.purchase, d.notes]
+      const text = [d.assetId, d.holder, d.location, d.department, d.manufacturer, d.model, d.serialNumber, ...specList(d, t), d.purchase, d.notes, d.writeoffNote]
         .filter(Boolean).join(' ').toLowerCase();
       return words.every(w => text.includes(w));
     });
-  }, [devices, status, kind, location, noBuy, query, t]);
-  const inTab = useMemo(() => devices.filter(d => catOf(d.kind) === tab), [devices, tab]);
-  const rows = useMemo(() => shown.filter(d => catOf(d.kind) === tab), [shown, tab]);
-  const tabCount = (k) => (k === 'docs' ? docs.length : k === 'parts' ? parts.length : k === 'licenses' ? licenses.filter(l => !l.movedOut).length : k === 'purchases' ? purchases.length : devices.filter(d => catOf(d.kind) === k && !GONE.includes(d.status)).length);
+  }, [devices, status, kind, offKind, location, noBuy, query, t]);
+  const off = OFF_TABS.find(([k]) => k === tab)?.[1];      // status otvorenog podtaba otpisa
+  const inThisTab = useCallback(d => (off ? d.status === off : !isOff(d) && catOf(d.kind) === tab), [off, tab]);
+  const inTab = useMemo(() => devices.filter(inThisTab), [devices, inThisTab]);
+  const rows = useMemo(() => shown.filter(inThisTab), [shown, inThisTab]);
+  const foundOff = query.trim() && cat ? OFF_TABS.map(([k, s]) => [k, shown.filter(d => d.status === s).length]).filter(([, n]) => n) : [];
+  const picked = rows.filter(d => marked.includes(d.id));     // samo ono sto se vidi
+  const tabCount = (k) => (k === 'docs' ? docs.length : k === 'parts' ? parts.length : k === 'licenses' ? licenses.filter(l => !l.movedOut).length : k === 'purchases' ? purchases.length : k in OFF_OF ? devices.filter(d => d.status === OFF_OF[k]).length : devices.filter(d => catOf(d.kind) === k && !GONE.includes(d.status)).length);
   const nLow = parts.filter(isLow).length;
   const partRows = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -238,7 +256,7 @@ export default function Inventory() {
     });
   }, [docs, query]);
   const counts = useMemo(() => Object.fromEntries(STATUSES.map(s => [s, inTab.filter(d => d.status === s).length])), [inTab]);
-  const filtered = !!(query.trim() || (kind && catOf(kind) === tab) || location || noBuy || status !== 'active');
+  const filtered = !!(query.trim() || (off ? offKind : (kind && catOf(kind) === tab) || status !== 'active') || location || noBuy);
 
   // scope 'tab' = otvoreni tab prema filterima, 'all' = sve, bez filtera
   const exportXlsx = async (scope, extra) => {
@@ -274,10 +292,26 @@ export default function Inventory() {
 
   const two = (a, b) => (a || b ? <div><div>{a || DASH}</div>{b && <div className="text-xs text-gray-500">{b}</div>}</div> : DASH);
   const isNumber = tab === 'BR';
-  const columns = [
+  const offColumns = [   // sve vrste zajedno
+    ...(canManage ? [{ key: 'pick', label: '', sortable: false, width: 34, render: d => <input type="checkbox" className="accent-brand-500 w-4 h-4 align-middle" aria-label={d.assetId || d.model || ''} checked={marked.includes(d.id)}
+      onChange={() => setMarked(p => (p.includes(d.id) ? p.filter(x => x !== d.id) : [...p, d.id]))} /> }] : []),
+    { key: 'assetId', label: t('inventory.f.assetId'), render: d => d.assetId || DASH },
+    { key: 'kind', label: t('inventory.f.kind'), sortValue: d => t(`inventory.kind.${d.kind}`), render: d => t(`inventory.kind.${d.kind}`) },
+    { key: 'model', label: t('inventory.f.model'), sortValue: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || null, render: d => two([d.manufacturer, d.model].filter(Boolean).join(' '), d.serialNumber) },
+    { key: 'location', label: t('inventory.f.location'), sortValue: d => [d.location, d.department].filter(Boolean).join(' ') || null, render: d => two(d.location, d.department) },
+    { key: off === 'retired' ? 'retiredOn' : 'writeoffOn', label: t(off === 'retired' ? 'inventory.off.date' : 'inventory.off.markedOn'), render: d => fmtDay(off === 'retired' ? d.retiredOn : d.writeoffOn) || DASH },
+    { key: 'writeoffNote', width: 200, label: t('inventory.off.note'), render: d => d.writeoffNote || DASH },
+    ...(canManage ? [{ key: 'actions', label: '', sortable: false, render: d => (
+      <div className="flex justify-end items-center gap-1">
+        <button className="btn-ghost py-1 px-1.5" title={t('common.edit')} onClick={() => setForm({ device: d })}><Pencil size={14} /></button>
+        <button className="btn-ghost py-1 px-1.5 text-red-500 hover:text-red-400" title={t('common.delete')} onClick={() => setDelConfirm(d)}><Trash2 size={14} /></button>
+      </div>
+    ) }] : []),
+  ];
+  const columns = off ? offColumns : [
     { key: 'assetId', label: t('inventory.f.assetId'), render: d => d.assetId || DASH },
     ...(isNumber ? [{ key: 'model', label: t('inventory.num.model'), render: d => two(d.model, d.manufacturer) }] : []),
-    { key: 'holder', width: 185, label: t('inventory.f.holder'), render: d => <Holder name={d.holder} kind={d.holderKind} /> },
+    { key: 'holder', width: 170, label: t('inventory.f.holder'), render: d => <Holder name={d.holder} kind={d.holderKind} /> },
     { key: 'status', label: t('inventory.f.status'), sortValue: d => STATUSES.indexOf(d.status), render: d => <Badge color={STATUS_COLOR[d.status]}>{t(`inventory.status.${d.status}`)}</Badge> },
     { key: 'location', label: t('inventory.f.location'), sortValue: d => [d.location, d.department].filter(Boolean).join(' ') || null, render: d => two(d.location, d.department) },
     ...(isNumber ? [] : [{ key: 'model', label: t('inventory.f.model'), sortValue: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || null,
@@ -287,10 +321,10 @@ export default function Inventory() {
     { key: 'os', label: t('inventory.f.os'), render: d => d.os || DASH }]
       : (cat ? SPECS[cat[1][0]] : []).map(k => ({ key: k, label: t(`inventory.f.${k}`), render: d => (DATES.includes(k) ? fmtDay(d[k]) : d[k]) || DASH }))),
     ...(canManage ? [{ key: 'actions', label: '', sortable: false, render: d => (
-      <div className="flex justify-end">
-        {d.status !== 'moved' && <><button className="btn-ghost py-1 px-2" title={t('common.edit')} onClick={() => setForm({ device: d })}><Pencil size={14} /></button>
-        <button className="btn-ghost py-1 px-2" title={t('inventory.copy')} onClick={() => setForm({ device: d, copy: true })}><Copy size={14} /></button></>}
-        <button className="btn-ghost py-1 px-2 text-red-500 hover:text-red-400" title={t('common.delete')} onClick={() => setDelConfirm(d)}><Trash2 size={14} /></button>
+      <div className="flex justify-end items-center gap-0.5">
+        {d.status !== 'moved' && <><button className="btn-ghost py-1 px-1.5" title={t('common.edit')} onClick={() => setForm({ device: d })}><Pencil size={14} /></button>
+        <button className="btn-ghost py-1 px-1.5" title={t('inventory.copy')} onClick={() => setForm({ device: d, copy: true })}><Copy size={14} /></button></>}
+        <button className="btn-ghost py-1 px-1.5 text-red-500 hover:text-red-400" title={t('common.delete')} onClick={() => setDelConfirm(d)}><Trash2 size={14} /></button>
       </div>
     ) }] : []),
   ];
@@ -303,6 +337,13 @@ export default function Inventory() {
 
   const moveButton = canManage && targets.length > 0 && <button className="btn-secondary flex-shrink-0" title={t('inventory.firm.move')} onClick={() => setMoving({})}><ArrowRightLeft size={15} /> {t('inventory.firm.moveBtn')}</button>;
 
+  // INVENTORY_WRITEOFF_V1: radnje nad oznacenim redovima
+  const offBar = off && canManage && <>
+    <button className="btn-secondary flex-shrink-0" disabled={!rows.length} onClick={() => setMarked(picked.length === rows.length ? [] : rows.map(d => d.id))}><CheckSquare size={15} /> {t(picked.length && picked.length === rows.length ? 'inventory.off.none' : 'inventory.off.all')}</button>
+    {rows[0] && offSteps(rows[0]).slice().reverse().map(([to, Icon, k]) => (
+      <button key={to} className={`${to === 'retired' ? 'btn-primary' : 'btn-secondary'} flex-shrink-0`} disabled={!picked.length} onClick={() => setOffModal({ to, devices: picked })}><Icon size={15} /> {t(`inventory.off.${k}`)}{picked.length > 0 && ` (${picked.length})`}</button>
+    ))}
+  </>;
   const tabRows = { parts: partRows, licenses: licRows, purchases: buyRows, docs: docRows }[tab] || rows;
   const isAdmin = ['superadmin', 'admin'].includes(user?.role);   // superadmin u Backplane-u, administrator u ITventaru
   const exportMenu = (wide) => <ExportMenu wide={wide} base={base} tabName={t(`inventory.tab.${tab}`)} tabCount={tabRows.length} fillable={cat ? !inTab.length : tab === 'parts' && !parts.length} onExport={exportXlsx} onError={setError}
@@ -319,22 +360,25 @@ export default function Inventory() {
   const filters = <>
     {cat && <>
     <Select className="input py-1.5 text-sm w-40 glass" value={status} onChange={e => setStatus(e.target.value)}>
-      <option value="active">{t('inventory.filter.active')}</option>
+      <option value="active">{t('inventory.filter.allStatuses')}</option>
       {[...STATUSES, ...(devices.some(d => d.status === 'moved') ? ['moved'] : [])].map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
-      <option value="">{t('inventory.filter.allStatuses')}</option>
     </Select>
     {manyKinds(tab) && <Select className="input py-1.5 text-sm w-36 glass" value={cat[1].includes(kind) ? kind : ''} onChange={e => setKind(e.target.value)}>
       <option value="">{t('inventory.filter.allKinds')}</option>
       {cat[1].map(k => <option key={k} value={k}>{t(`inventory.kind.${k}`)}</option>)}
     </Select>}
     </>}
+    {off && <Select className="input py-1.5 text-sm w-40 glass" value={offKind} onChange={e => setOffKind(e.target.value)}>
+      <option value="">{t('inventory.filter.allKinds')}</option>
+      {KINDS.filter(k => k === offKind || inTab.some(d => d.kind === k)).map(k => <option key={k} value={k}>{t(`inventory.kind.${k}`)}</option>)}
+    </Select>}
     {tab === 'parts' && <Select className="input py-1.5 text-sm w-40 glass" value={category} onChange={e => setCategory(e.target.value)}>
       <option value="">{t('inventory.filter.allCategories')}</option>
       {categories.map(c => <option key={c} value={c}>{c}</option>)}
     </Select>}
     {tab === 'parts' && <button className={lowOnly ? 'btn-primary' : 'btn-secondary'} disabled={!nLow && !lowOnly} title={t('inventory.part.minHint')} onClick={() => setLowOnly(v => !v)}>{t('inventory.part.lowOnly')}</button>}
     {(cat || tab === 'licenses') && <button className={noBuy ? 'btn-primary' : 'btn-secondary'} title={t('inventory.filter.noBuyTitle')} onClick={() => setNoBuy(v => !v)}>{t('inventory.filter.noBuy')}</button>}
-    {(cat || tab === 'parts') && <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
+    {(cat || off || tab === 'parts') && <Select className="input py-1.5 text-sm w-40 glass" value={location} onChange={e => setLocation(e.target.value)}>
       <option value="">{t('inventory.filter.allLocations')}</option>
       {refs.filter(r => r.kind === 'location').map(r => <option key={r.id} value={r.name}>{r.name}</option>)}
     </Select>}
@@ -347,23 +391,24 @@ export default function Inventory() {
     </div>
   );
   // PHONE_V1: na telefonu su filteri i redje radnje u prozoru, a dodavanje je okruglo dugme
-  const hasFilters = !!cat || ['parts', 'licenses'].includes(tab);
-  const nFilters = (cat ? (status !== 'active') + !!(kind && catOf(kind) === tab) : 0) + (tab === 'parts' ? !!category + lowOnly : 0) + (cat || tab === 'parts' ? !!location : 0) + (cat || tab === 'licenses' ? noBuy : 0);
-  const clearFilters = () => { setStatus('active'); setKind(''); setCategory(''); setLowOnly(false); setLocation(''); setNoBuy(false); };
+  const hasFilters = !!cat || !!off || ['parts', 'licenses'].includes(tab);
+  const nFilters = (cat ? (status !== 'active') + !!(kind && catOf(kind) === tab) : 0) + (off ? !!offKind : 0) + (tab === 'parts' ? !!category + lowOnly : 0) + (cat || off || tab === 'parts' ? !!location : 0) + (cat || tab === 'licenses' ? noBuy : 0);
+  const clearFilters = () => { setStatus('active'); setKind(''); setOffKind(''); setCategory(''); setLowOnly(false); setLocation(''); setNoBuy(false); };
   const addNew = !canManage ? null : cat ? () => setForm({}) : { parts: () => setPartForm({}), licenses: () => setLicForm({}), purchases: () => setBuyForm({}) }[tab];
   const go = (fn) => () => { setSheet(false); fn(); };
   const sheetItem = (Icon, label, fn) => <button className="btn-secondary" onClick={go(fn)}><Icon size={15} /> {label}</button>;
   const count = (
     <p className="text-sm text-gray-500">
-      {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : tab === 'licenses' ? t('inventory.lic.count', { count: licenses.length }) : tab === 'purchases' ? t('inventory.buy.count', { count: purchases.length }) + (buySize ? ` · ${t('inventory.buy.size', { size: fmtSize(buySize) })}` : '') : !cat ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
-      {cat && inTab.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })} · ${t('inventory.countRetired', { count: counts.retired })}`}
+      {tab === 'parts' ? t('inventory.part.count', { count: parts.length }) + (nLow ? ` · ${t('inventory.part.low', { n: nLow })}` : '') : tab === 'licenses' ? t('inventory.lic.count', { count: licenses.length }) : tab === 'purchases' ? t('inventory.buy.count', { count: purchases.length }) + (buySize ? ` · ${t('inventory.buy.size', { size: fmtSize(buySize) })}` : '') : !cat && !off ? t('inventory.doc.count', { count: docs.length }) : filtered ? t('inventory.countFiltered', { shown: rows.length, total: inTab.length }) : t('inventory.count', { count: rows.length })}
+      {cat && inTab.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })}`}
     </p>
   );
-  const heading = <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}{remote && <span className="ml-2 badge-blue align-middle" title={t('inventory.remoteTitle', { host: remote })}>ITventar</span>}</h1>;
+  const groupItem = ([g, cats]) => ({ key: g, label: t(`inventory.group.${g}`), count: cats.reduce((n, c) => n + tabCount(c), 0) });
+  const heading = <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}{remote && <span className="ml-2 badge-blue align-middle" title={t('inventory.remoteTitle', { host: remote })}>{t('inventory.remoteBadge')}</span>}</h1>;
 
   if (allFirms && myFirms.length > 1) return (
     <AllFirms firms={myFirms} baseOf={baseOf} statusColor={STATUS_COLOR} Holder={Holder} cardHead={cardHead} onClose={() => setAllFirms(false)}
-      onOpen={(id, d) => { setAllFirms(false); openFirm(id); setTab(catOf(d.kind)); setKind(''); setStatus(GONE.includes(d.status) ? '' : 'active'); setQuery(d.assetId || d.serialNumber || [d.manufacturer, d.model].filter(Boolean).join(' ')); }} />
+      onOpen={(id, d) => { setAllFirms(false); openFirm(id); setTab(OFF_TABS.find(([, s]) => s === d.status)?.[0] || catOf(d.kind)); setKind(''); setStatus(d.status === 'moved' ? 'moved' : 'active'); setQuery(d.assetId || d.serialNumber || [d.manufacturer, d.model].filter(Boolean).join(' ')); }} />
   );
   return (
     <div className={`touch space-y-4 ${phone && addNew ? 'pb-20' : ''}`}>
@@ -396,7 +441,7 @@ export default function Inventory() {
             {refsButton}
             {exportMenu()}
             {canManage && <>{importButton}{addButton}</>}
-            </> : tab === 'parts' ? <>{refsButton}{exportMenu()}{canManage && <>{importButton}{addPart}</>}</> : tab === 'licenses' ? <>{refsButton}{exportMenu()}{canManage && addLic}</> : tab === 'purchases' ? <>{exportMenu()}{canManage && addBuy}</> : <>{exportMenu()}{canManage && <>
+            </> : off ? <>{exportMenu()}{offBar}</> : tab === 'parts' ? <>{refsButton}{exportMenu()}{canManage && <>{importButton}{addPart}</>}</> : tab === 'licenses' ? <>{refsButton}{exportMenu()}{canManage && addLic}</> : tab === 'purchases' ? <>{exportMenu()}{canManage && addBuy}</> : <>{exportMenu()}{canManage && <>
               <button className="btn-secondary" title={t('inventory.company.title')} onClick={() => setModal('company')}><Building2 size={15} /></button>
               <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
               <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
@@ -408,8 +453,9 @@ export default function Inventory() {
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
       <div>
         <Tabs label={t('inventory.title')} value={group} onChange={openGroup} items={[
-          ...GROUPS.map(([g, cats]) => ({ key: g, label: t(`inventory.group.${g}`), count: cats.reduce((n, c) => n + tabCount(c), 0) })),
-          ...['parts', 'licenses', 'purchases', 'docs'].map(k => ({ key: k, label: t(`inventory.tab.${k}`), count: tabCount(k) }))]} />
+          ...GROUPS.filter(([g]) => g !== 'off').map(groupItem),
+          ...['parts', 'licenses', 'purchases', 'docs'].map(k => ({ key: k, label: t(`inventory.tab.${k}`), count: tabCount(k) })),
+          groupItem(GROUPS.find(([g]) => g === 'off'))]} />
         <div className="nav-collapse" data-open={inGroup ? '' : undefined} inert={inGroup ? undefined : ''}>
           <div className="overflow-hidden">
             <div className="pt-2"><Tabs key={lastGroup.current} quiet label={t(`inventory.group.${lastGroup.current}`)} value={inGroup ? tab : lastTab.current[lastGroup.current]} onChange={setTab}
@@ -418,6 +464,9 @@ export default function Inventory() {
         </div>
       </div>
       <HelpBox topic="inventory" />
+      {foundOff.length > 0 && <p className="text-sm text-gray-400">{t('inventory.off.found')}{foundOff.map(([k, n]) => (
+        <button key={k} className="ml-2 text-brand-400 hover:text-brand-300" onClick={() => { setOffKind(''); setTab(k); }}>{t(`inventory.tab.${k}`)} ({n})</button>
+      ))}</p>}
 
       {tab === 'parts' ? (
         <Parts onMove={targets.length > 0 ? part => setMoving({ part }) : null} base={base} purchases={purchases} rows={partRows} parts={parts} refs={refs} devices={devices} canManage={canManage} reload={load} form={partForm} setForm={setPartForm} onError={setError} addButton={canManage && addPart} />
@@ -428,17 +477,17 @@ export default function Inventory() {
       ) : tab === 'docs' ? (
         <Documents base={base} rows={docRows} all={docs.length} canManage={canManage} reload={load} fmtDay={fmtDay} Holder={Holder} />
       ) : inTab.length === 0 ? (
-        <Empty key={tab} icon={Boxes} title={t(devices.length ? 'inventory.emptyTab' : 'inventory.emptyTitle')} subtitle={devices.length ? null : t('inventory.emptySubtitle')}
-          action={canManage && <div className="flex gap-2">{importButton}{addButton}</div>} />
+        <Empty key={tab} icon={off ? Archive : Boxes} title={t(off ? `inventory.off.empty_${off}` : devices.length ? 'inventory.emptyTab' : 'inventory.emptyTitle')} subtitle={off ? t(`inventory.off.empty_${off}Sub`) : devices.length ? null : t('inventory.emptySubtitle')}
+          action={!off && canManage && <div className="flex gap-2">{importButton}{addButton}</div>} />
       ) : rows.length === 0 ? (
         <Empty icon={Search} title={t('inventory.noMatch')} />
       ) : (
         <div key={tab} className="card p-0 overflow-hidden">{/* key: nova lista = nova kartica, pa izranja */}
-          <Table resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder']} columns={columns} rows={rows}
-            card={d => ({ ...cardHead(d, t, manyKinds(tab) && t(`inventory.kind.${d.kind}`)),
-              meta: (d.holder || d.location) && <>{d.holder && <Holder name={d.holder} kind={d.holderKind} />}{(d.location || d.department) && <span className="text-gray-500">{[d.location, d.department].filter(Boolean).join(' · ')}</span>}</>,
-              badge: <Badge color={STATUS_COLOR[d.status]}>{t(`inventory.status.${d.status}`)}</Badge>, shown: ['assetId', 'holder', 'status', 'location', 'model'] })}
-            renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} onMove={targets.length > 0 ? device => setMoving({ device }) : null} />} />
+          <Table fill resizeKey={tab === 'PC' ? 'inventory' : `inventory-${tab}`} resizeWrap={['holder', 'writeoffNote']} columns={columns} rows={rows}
+            card={d => ({ ...cardHead(d, t, (off || manyKinds(tab)) && t(`inventory.kind.${d.kind}`)),
+              meta: off ? <span className="text-gray-500">{[fmtDay(off === 'retired' ? d.retiredOn : d.writeoffOn), d.location, d.writeoffNote].filter(Boolean).join(' · ')}</span> : (d.holder || d.location) && <>{d.holder && <Holder name={d.holder} kind={d.holderKind} />}{(d.location || d.department) && <span className="text-gray-500">{[d.location, d.department].filter(Boolean).join(' · ')}</span>}</>,
+              badge: <Badge color={STATUS_COLOR[d.status]}>{t(`inventory.status.${d.status}`)}</Badge>, shown: ['assetId', 'holder', 'status', 'location', 'model', 'pick', 'kind', 'writeoffOn', 'retiredOn', 'writeoffNote'] })}
+            renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} onMove={targets.length > 0 ? device => setMoving({ device }) : null} onOff={(to, ds) => setOffModal({ to, devices: ds })} />} />
         </div>
       )}
 
@@ -474,6 +523,7 @@ export default function Inventory() {
       {modal === 'company' && <CompanyModal base={base} company={company} onSaved={setCompany} onClose={() => setModal(null)} />}
       {modal === 'refs' && <RefsModal base={base} refs={refs} codes={company?.codes} canManage={canManage} reload={load} onClose={() => setModal(null)} />}
       {modal === 'import' && <ImportModal base={base} codes={company?.codes} onDone={load} onClose={() => setModal(null)} />}
+      {offModal && <WriteoffModal base={base} what={offModal} onDone={() => { setMarked([]); load(); }} onClose={() => setOffModal(null)} />}
       {moving && <MoveModal base={base} what={moving} targets={targets} devices={devices} onDone={load} onClose={() => setMoving(null)} />}
       <ConfirmDialog open={!!delConfirm} danger title={t('inventory.deleteTitle')}
         message={t('inventory.deleteMsg', { name: delConfirm?.assetId || delConfirm?.model || '—' })}

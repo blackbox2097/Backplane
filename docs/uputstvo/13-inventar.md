@@ -6,7 +6,7 @@ inventarom**.
 
 ## Vrste opreme
 
-Svaka vrsta ima svoj tab, sa brojem uređaja koji nisu otpisani. Tabovi su u dva reda: gore je grupa, a ispod vrste u njoj. **Radna mesta** su
+Svaka vrsta ima svoj tab, sa brojem uređaja u upotrebi. Otpisana oprema je u posebnom tabu **Otpis**. Tabovi su u dva reda: gore je grupa, a ispod vrste u njoj. **Radna mesta** su
 računari i monitori, **Štampa i skeniranje** štampači, skeneri i multifunkcijski, a **Infrastruktura** serveri, mrežni uređaji, NAS i UPS.
 **Telefonija** su IP telefoni, mobilni telefoni i brojevi telefona.
 Grupa pamti poslednju otvorenu vrstu, a vrste bez uređaja su blede.
@@ -41,7 +41,7 @@ ostaje.
 - Kolone: ID, Zadužen, Status, Lokacija (ispod nje odeljenje), Model i posebna polja te vrste.
 - Filteri (važe za sve tabove): status, lokacija, kod računara i mrežnih uređaja i vrsta, i pretraga po svim podacima (može više
   reči, npr. `vostro finansije`).
-  Otpisani uređaji su sakriveni dok ih ne izabereš u filteru statusa.
+  Ako je traženi uređaj u otpisu, iznad liste piše **Nađeno u otpisu**, sa vezom ka njemu.
 - **Klik na red** otvara serijski broj, datum unosa, napomenu i **istoriju zaduženja**: ko je imao uređaj, od
   kada do kada. Istorija se čuva trajno. „Nepoznato“ znači da je podatak došao iz uvoza bez datuma.
 
@@ -52,9 +52,27 @@ ostaje.
 | **Zadužen** | ima korisnika: osobu ili mesto (vaga, portir, laboratorija…) |
 | **Slobodan** | nema korisnika |
 | **Na servisu** | može i sa korisnikom i bez njega |
-| **Otpisan** | više se ne koristi, nema korisnika |
+| **Za otpis** | razdužen, čeka potvrdu otpisa; u tabu Otpis |
+| **Otpisan** | otpis je potvrđen; u tabu Otpis |
 
-Kad uređaj postane slobodan ili otpisan, zaduženje se zatvara i ostaje u istoriji.
+Kad uređaj postane slobodan, zaduženje se zatvara i ostaje u istoriji. „Za otpis“ i „Otpisan“ se ne biraju u formi.
+
+## Otpis
+
+Otpis ide u dva koraka, a otpisana oprema nije u listama po vrsti, nego u tabu **Otpis**, sve vrste zajedno.
+
+1. **Za otpis** — dugme u otvorenom redu uređaja (klik na red). Uređaj prvo mora da se razduži; dok ima korisnika, dugme je ugašeno.
+   Može da se upiše i razlog. Ishod „Za otpis“ može da se izabere i pri izdavanju razduženja.
+2. **Otpiši** — u podtabu **Za otpis**, u otvorenom redu, ili iznad liste za sve označene uređaje. Upisuje se datum otpisa. Mesta licenci na tom uređaju se
+   oslobađaju.
+
+**Vrati u slobodne** vraća uređaj iz podtaba Za otpis među opremu u upotrebi. Pogrešno otpisan uređaj se dugmetom **Vrati u „Za otpis“** vraća
+korak nazad; licence se tada dodeljuju ponovo ručno.
+
+Razlog može da se upiše ili ispravi i naknadno, u izmeni uređaja (olovka), i kad je već otpisan.
+
+Uređaj u otpisu ne može da se zaduži ni da se prenese u drugu firmu, a istorija zaduženja ostaje. Uređaji otpisani pre ove verzije su u podtabu
+**Otpisani**, bez datuma.
 
 ## Dodavanje i izmena
 
@@ -71,7 +89,7 @@ za više istih uređaja sa jednog računa. Kod izmene postojećeg uređaja i kod
   Spiskovi, pa **Oznake u ID-u** (do 6 slova). Promena važi za nove ID-jeve.
 - Osoba, mesto, lokacija i odeljenje biraju se iz spiska ili se upisuju; nov naziv se sam dodaje u spisak.
 - **Kopiraj** otvara nov uređaj sa istom konfiguracijom, bez korisnika i serijskog broja.
-- **Obriši** je za pogrešan unos. Uređaj koji više nije u upotrebi označi kao Otpisan.
+- **Obriši** je za pogrešan unos. Uređaj koji više nije u upotrebi ide u Otpis.
 
 - Lista i dokumenti se sami osvežavaju kad neko drugi nešto promeni.
 - **Ako neko drugi snimi isti uređaj dok ti je forma otvorena**, forma to odmah javi, prikaže šta je promenjeno i učita nove
@@ -128,7 +146,7 @@ Upozorenja na istek nema.
 - **Dodeli** (ikonica u redu) vezuje licencu za uređaj, osobu ili mesto, ili oboje. Jedna dodela zauzima jedno mesto.
 - Kolona „Zauzeto / mesta“ je crvena kad je dodela više nego mesta; dodela se ne sprečava, da evidencija prati stvarno stanje.
 - Klik na red pokazuje dodele, i ranije. **X** oslobađa mesto. Licence uređaja vide se i u otvorenom redu tog uređaja.
-- Brisanjem uređaja mesto se samo oslobađa. Kod otpisanog uređaja dodela ostaje i obeležena je, pa je oslobodi ručno.
+- Brisanjem uređaja mesto se samo oslobađa. Potvrđen otpis takođe oslobađa mesta. Kod uređaja otpisanih pre ove verzije dodela je ostala i obeležena je, pa je oslobodi ručno.
 - **Ključ** je u bazi šifrovan. Vidi ga samo ko ima dozvolu Upravljanje inventarom, klikom na oko, i svaki prikaz se upisuje u
   logove. Brisanjem licence ključ se trajno briše.
 
@@ -155,7 +173,7 @@ Računi su u bazi, pa ulaze u svaki backup. Koliko ukupno zauzimaju piše u vrhu
 
 - **Samo ovaj tab** — ono što se trenutno vidi, prema filterima i pretrazi.
 - **Ceo inventar** — sve u jednom fajlu, po listovima: oprema, rezervni delovi, licence, nabavke i dokumenti. Filteri ne važe, pa
-  ulaze i otpisani uređaji.
+  ulaze i uređaji u otpisu, na svom listu **Otpis**.
 
 U tabu Licence superadmin (u ITventaru administrator) ima i **Licence sa ključevima**. Potrebno je da potvrdi i upiše lozinku svog
 naloga, a izvoz ostaje u logovima. U ostalim izvozima ključeva nema. Dok je inventar prazan, izvoz daje prazne tabele za

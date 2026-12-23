@@ -9,6 +9,12 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- Inventar tenanta koji je povezan sa ITventarom ima oznaku **ITventar povezan** (ranije samo „ITventar“).
+- Liste u **Inventaru**: zaglavlje sa nazivima kolona stoji, a redovi se skroluju ispod njega. <!-- TABLE_FILL_V1 -->
+- **Otpis u dva koraka** (Inventar i ITventar 0.16.2): nov tab **Otpis** sa podtabovima **Za otpis** i **Otpisani**. Otpisana oprema više nije
+  u listama po vrsti. Uređaj mora prvo da se razduži; razduženje može odmah da ga pošalje u „Za otpis“. Otpis se potvrđuje za jedan ili više
+  uređaja, uz datum i razlog (može da se dopuni i kasnije), i oslobađa mesta licenci. U Excelu je otpis na svom listu, a uvoz ne može da preskoči korake.
+  Povezani klijenti treba da pređu na ITventar 0.16.2. <!-- INVENTORY_WRITEOFF_V1 -->
 - **Web interfejs NAS-a** se otvara kroz Backplane, dugmetom sa globusom u listi NAS-ova, kao kod mrežnih uređaja i servera. Adresa se
   nalazi sama (Synology 5001/5000, QNAP 443/8080, TrueNAS isto kao API), a drugi port se upisuje u formi NAS-a. <!-- NASWEB_V1 -->
 - **Status servera više ne „skače“ nazad na offline.** Provera koja je krenula dok je server još bio ugašen mogla je da završi posle

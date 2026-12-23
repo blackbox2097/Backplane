@@ -28,7 +28,7 @@ export default function DocumentForm({ base, kind, device, devices, refs, compan
     devices.forEach(d => d.holder && m.set(`${d.holderKind}:${d.holder}`, [d.holder, d.holderKind, (m.get(`${d.holderKind}:${d.holder}`)?.[2] || 0) + 1]));
     return [...m.entries()].sort((a, b) => a[1][0].localeCompare(b[1][0], 'sr'));
   }, [devices]);
-  const pool = devices.filter(d => (issue ? !['retired', 'moved'].includes(d.status) && (!d.holder || mine(d)) : mine(d)));
+  const pool = devices.filter(d => (issue ? !['writeoff', 'retired', 'moved'].includes(d.status) && (!d.holder || mine(d)) : mine(d)));
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const shown = pool.filter(d => {
     const text = [d.assetId, t(`inventory.kind.${d.kind}`), d.manufacturer, d.model, ...specList(d, t), d.location, d.serialNumber].filter(Boolean).join(' ').toLowerCase();
@@ -115,6 +115,7 @@ export default function DocumentForm({ base, kind, device, devices, refs, compan
               <Select className="input" value={f.after} onChange={e => set('after', e.target.value)}>
                 <option value="free">{t('inventory.status.free')}</option>
                 <option value="service">{t('inventory.status.service')}</option>
+                <option value="writeoff">{t('inventory.status.writeoff')}</option>
               </Select>
             </div>
           )}

@@ -197,7 +197,7 @@ export default function Parts({ base, rows, parts, purchases, refs, devices, can
     <>
       {rows.length === 0 ? <Empty icon={Package} title={t(parts.length ? 'inventory.part.noMatch' : 'inventory.part.empty')} subtitle={parts.length ? null : t('inventory.part.emptySub')} action={!parts.length && addButton} /> : (
         <div className="card p-0 overflow-hidden">
-          <Table resizeKey="inventory-parts" columns={columns} rows={rows}
+          <Table fill resizeKey="inventory-parts" columns={columns} rows={rows}
             card={p => ({ title: p.name, sub: [p.manufacturer, p.partNumber, p.category].filter(Boolean).join(' · '), meta: p.location, badge: <Badge color={isLow(p) ? 'yellow' : 'gray'}>{p.quantity}</Badge>, shown: ['name', 'category', 'quantity', 'location'] })}
             renderExpanded={p => (
             <div className="grid gap-x-8 gap-y-3 lg:grid-cols-2 text-xs max-w-[66rem]">

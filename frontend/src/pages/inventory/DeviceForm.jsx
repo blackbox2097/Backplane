@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import { ModalFooter, Alert, Select, Spinner, DateInput } from '../../components/ui';
 import PurchaseStep, { Steps } from './PurchaseStep';
-import { DATES, KINDS, SPECS, SPEC_FIELDS, STATUSES, SUGGEST, fieldKey, unique } from '../../utils/inventoryKinds';
+import { DATES, KINDS, SPECS, SPEC_FIELDS, OFF, STATUSES, SUGGEST, fieldKey, unique } from '../../utils/inventoryKinds';
 
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const EMPTY = { assetId: '', kind: 'LT', status: 'free', holder: '', holderKind: 'person', location: '', department: '', manufacturer: '',
-  model: '', serialNumber: '', enteredOn: '', notes: '', ...Object.fromEntries(SPEC_FIELDS.map(k => [k, ''])) };
+  model: '', serialNumber: '', enteredOn: '', notes: '', writeoffNote: '', ...Object.fromEntries(SPEC_FIELDS.map(k => [k, ''])) };
 
 const fromDevice = (d) => {
   const f = Object.fromEntries(Object.keys(EMPTY).map(k => [k, d[k] ?? EMPTY[k]]));
@@ -21,7 +21,7 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
   const [f, setF] = useState(() => {
     const d = device ? fromDevice(device) : { ...EMPTY, kind };
     // kopija: ista konfiguracija, nov ID, bez serijskog broja i korisnika
-    return isEdit ? d : { ...d, ...unique(d.kind), holder: '', holderKind: 'person', status: 'free', enteredOn: today() };
+    return isEdit ? d : { ...d, ...unique(d.kind), holder: '', holderKind: 'person', status: 'free', writeoffNote: '', enteredOn: today() };
   });
   const [autoId, setAutoId] = useState(!isEdit);   // predlozen ID prati vrstu i datum dok ga korisnik ne promeni
   const [step, setStep] = useState(1);              // INVENTORY_WIZARD_V1: 1 = podaci, 2 = nabavka (samo nov uredjaj)
@@ -50,8 +50,9 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
     const hit = refs.find(r => ['person', 'place'].includes(r.kind) && r.name.toLowerCase() === v.trim().toLowerCase());
     return { ...p, holder: v, holderKind: hit?.kind || p.holderKind, status: v.trim() && p.status === 'free' ? 'assigned' : p.status };
   });
-  const noHolder = f.status === 'free' || f.status === 'retired';
-  const setStatus = (v) => setF(p => ({ ...p, status: v, ...(v === 'free' || v === 'retired' ? { holder: '' } : {}) }));
+  const isOff = OFF.includes(f.status);      // INVENTORY_WRITEOFF_V1: otpis se menja u tabu Otpis, ne ovde
+  const noHolder = f.status === 'free' || isOff;
+  const setStatus = (v) => setF(p => ({ ...p, status: v, ...(v === 'free' ? { holder: '' } : {}) }));
   const known = (k) => refs.some(r => (k === 'holder' ? r.kind === f.holderKind : r.kind === k) && r.name.toLowerCase() === f[k].trim().toLowerCase());
 
   // Neko drugi je snimio isti uredjaj: ucitaj novo stanje, a zadrzi polja koja je menjao ovaj korisnik.
@@ -162,13 +163,14 @@ export default function DeviceForm({ base, kind, device, copy, live, refs, purch
         <div className="space-y-3">
           <div>
             <label className="label">{t('inventory.f.status')}</label>
-            <Select className="input" value={f.status} onChange={e => setStatus(e.target.value)}>
-              {STATUSES.map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
+            <Select className="input" value={f.status} disabled={isOff} onChange={e => setStatus(e.target.value)}>
+              {(isOff ? [f.status] : STATUSES).map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
             </Select>
-            {noHolder && <p className="text-xs text-gray-500 mt-1">{t('inventory.noHolderHint')}</p>}
+            {noHolder && <p className="text-xs text-gray-500 mt-1">{t(isOff ? 'inventory.off.formHint' : 'inventory.noHolderHint')}</p>}
           </div>
+          {isOff && input('writeoffNote', { maxLength: 1000, placeholder: t('inventory.off.notePh') })}
           <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">{pick('holder', ['person', 'place'], { onChange: e => setHolder(e.target.value), disabled: f.status === 'retired' })}</div>
+            <div className="col-span-2">{pick('holder', ['person', 'place'], { onChange: e => setHolder(e.target.value), disabled: isOff })}</div>
             <div>
               <label className="label">{t('inventory.f.holderKind')}</label>
               <Select className="input" value={f.holderKind} disabled={noHolder} onChange={e => set('holderKind', e.target.value)}>

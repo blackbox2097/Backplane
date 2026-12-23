@@ -578,8 +578,30 @@ export function Empty({ icon: Icon, title, subtitle, action }) {
 // klik na dugme, link ili polje u redu i oznacavanje teksta ne otvaraju red.
 // PHONE_V1: card(row) => { title, sub, badge, meta, shown } (opciono) -- na telefonu je red kartica umesto reda tabele. shown = kljucevi
 // kolona koje kartica vec pokazuje; ostale kolone, renderExpanded i kolona 'actions' (dugmad sa ispisanim title-om) su u otvorenoj kartici.
-export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resizeKey, resizeWrap = [], renderExpanded, card }) {
+// TABLE_FILL_V1: fill = lista ide do dna prozora; zaglavlje stoji, a redovi se skroluju ispod njega (najmanje FILL_MIN)
+const FILL_MIN = 240;
+function useFillHeight(on) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current, main = el?.closest('main');
+    if (!on || !main) return undefined;
+    const fit = () => {
+      const top = el.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+      const room = Math.floor(main.clientHeight - top - parseFloat(getComputedStyle(main).paddingBottom) - 3);
+      el.style.maxHeight = `${Math.max(room, FILL_MIN)}px`;
+    };
+    fit();
+    const ro = new ResizeObserver(fit);      // prelom trake, pomoc, poruke iznad liste
+    ro.observe(main);
+    if (main.firstElementChild) ro.observe(main.firstElementChild);
+    return () => ro.disconnect();
+  }, [on]);
+  return ref;
+}
+
+export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resizeKey, resizeWrap = [], renderExpanded, card, fill }) {
   const phone = usePhone();
+  const fillRef = useFillHeight(!!fill && !(phone && card));
   const [open, setOpen] = useState(() => new Set());
   const [closing, closeRow] = useClosing();
   const cols = renderExpanded ? [{
@@ -675,11 +697,11 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
   }
 
   return (
-    <div className="overflow-x-auto" ref={rz ? colw.rootRef : undefined}>
+    <div className={fill ? 'overflow-auto [scrollbar-gutter:stable] m-px rounded-[11px]' : 'overflow-x-auto'} ref={el => { fillRef.current = el; if (rz) colw.rootRef.current = el; }}>
       <table className={clsx('w-full text-sm', (rz || columns.some(c => c.width)) && 'table-fixed')}
              style={rz ? { minWidth: colw.tableMinWidth } : undefined}>
-        <thead>
-          <tr className="border-b border-gray-800">
+        <thead className={fill ? 'sticky top-0 z-[1] bg-gray-900 shadow-[inset_0_-1px_0_#1f2937]' : undefined}>
+          <tr className={fill ? undefined : 'border-b border-gray-800'}>
             {columns.map((col, ci) => {
               const key = col.sortKey || col.key;
               const isActive = sortKey === key;

@@ -61,13 +61,13 @@ export const HELP_EN = {
   inventory: {   // INVENTORY_V1
     title: 'How does the inventory work?',
     items: [
-      'An **assigned** device has a person or a place (weighbridge, gatehouse, laboratory…). **Free** and **Retired** devices have no user, and earlier assignments stay in the history — click the row.',
+      'An **assigned** device has a person or a place (weighbridge, gatehouse, laboratory…). A **free** device has no user, and earlier assignments stay in the history — click the row.',
       'Every equipment type has its own **tab**, and the tabs are grouped: choose a group on top and a type below. Filters and the search apply to all tabs, and one handover can cover different types (e.g. a laptop and a monitor).',
       'The **ID** is suggested automatically: entry date, type code (e.g. LT, MN) and the next number for that day. You can enter another one, and the codes are changed in the **Lists**.',
       '**Spare parts** are tracked by quantity. In, out and stock count change the quantity, and for out you can choose the device the part was installed in. There is a warning only if you enter a minimum.',
       '**Licenses** are records only, without expiry warnings. One assignment (a device, a person or both) takes one seat. The key is encrypted, only those who can edit the inventory see it, and every view is logged.',
       '**Purchases:** a PDF invoice is stored once, and everything bought is linked to it (devices, licenses, spare parts). When adding an item, the purchase is the second step: choose an existing one, add a new one or mark that there is no invoice. Items can be linked later in the Purchases tab.',
-      'Retired devices are hidden until you choose them in the filter. **Deleting** is only for wrong entries.',
+      '**Write-off** has two steps: a returned device is moved to the Write-off tab with **Mark for write-off**, and the write-off is confirmed there, for several devices at once if needed. Until it is confirmed, the device can return to free. **Deleting** is only for wrong entries.',
       '**Handovers and returns** are issued in the Documents tab or from an open device row. The document changes the assignment by itself, and the PDF stays the same even if the device is edited later.',
       '**Excel:** export only the open tab or the entire inventory, with one sheet per tab. A changed spare part quantity is imported as a stock count. You can edit an exported file and import it back. The import first shows what is new and what changes. An empty cell clears the value, a missing column leaves it alone, and a device missing from the file stays as it is.',
       'People are only a list and are not application accounts. Merge duplicate or misspelled names in the **Lists**.',
