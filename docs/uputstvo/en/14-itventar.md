@@ -23,6 +23,8 @@ the first connection; if it changes later, the connection stops. After reinstall
 - **Backup now**: a copy of the client is stored in Backplane. It is also created automatically every night; see [Backup](11-administration.md#itventar-clients).
 - **Update to …**: shown when a new Backplane version came with a newer ITventar. One click sends the version to the ITventar
   server and then upgrades all clients, one by one. The first error stops the rest.
+- **Guide**: the client has it in the app, at the bottom of the menu above their name, in Serbian and English. It changes with the version, so there is no
+  need to send it as a file. After the first login, a window suggests it and shows where it is.
 - **What's new**: after an update, each of the client's users once gets a window with the changes and short instructions the next time they open
   the app. They can reopen it from their account menu.
 - **Upgrade**: shown when a newer version is installed on the server. A backup is made first, and the previous version is restored

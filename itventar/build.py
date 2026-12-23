@@ -74,6 +74,7 @@ def stage(out: Path):
         (out / "frontend/src/utils" / name).write_text(f"export const {var} = {{\n{m.group(0)}\n}};\n")
     shutil.rmtree(out / "frontend/src/locales")
     check_keys(out, all_keys)
+    check_guide(out)
 
     # nista iz nadzora ne sme da udje u izdanje
     mods = {p.relative_to(out / "backend").with_suffix("").as_posix().replace("/", ".") for p in (out / "backend/app").rglob("*.py")}
@@ -97,6 +98,24 @@ def check_keys(out: Path, keys: dict):
     d = {re.sub(r"_(one|few|other)$", "", k) for k in keys["sr"]} ^ {re.sub(r"_(one|few|other)$", "", k) for k in keys["en"]}
     if d:
         sys.exit(f"GRESKA: kljuc postoji samo na jednom jeziku: {', '.join(sorted(d))}")
+
+
+def check_guide(src: Path):
+    """Uputstvo (src/guide): ista poglavlja na oba jezika, svaka slika postoji i nema visak slika."""
+    d, heads, used = src / "frontend/src/guide", {}, set()
+    for lang in ("sr", "en"):
+        s = (d / f"{lang}.md").read_text()
+        heads[lang] = re.findall(r"^## .*\{#([\w-]+)\}$", s, re.M)
+        if len(heads[lang]) != len(re.findall(r"^## ", s, re.M)):
+            sys.exit(f"GRESKA: naslov bez {{#id}} u guide/{lang}.md")
+        used |= {f"{lang}-{n}.webp" for n in re.findall(r"^!\[.*\]\((.+)\)$", s, re.M)}
+    if heads["sr"] != heads["en"]:
+        sys.exit("GRESKA: poglavlja u guide/sr.md i guide/en.md nisu ista")
+    have = {p.name for p in (d / "img").glob("*")}
+    if {f"{n}.webp" for n in json.loads((d / "sizes.json").read_text())} != have:
+        sys.exit("GRESKA: guide/sizes.json ne odgovara slikama -- pokreni guide_shots.py")
+    if used != have:
+        sys.exit(f"GRESKA: slike uputstva -- nedostaju: {sorted(used - have)}, visak: {sorted(have - used)}")
 
 
 def source_hash(src: Path) -> str:

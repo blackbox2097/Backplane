@@ -1,7 +1,14 @@
 // ITVENTAR_NEWS_V1 -- tekst prozora "Sta je novo" (components/News.jsx). Samo ono sto korisnik primeti, najnovija verzija prva.
 // Verzija bez odeljka ovde (sitna ispravka) ne otvara prozor. Svaka stavka: title, what (sta je), how (kako se koristi; vidi samo
-// ko sme da menja inventar, ili svi uz forAll), tab (dugme "Otvori", kategorija iz utils/inventoryKinds.js).
+// ko sme da menja inventar, ili svi uz forAll), tab ili to (dugme "Otvori": kategorija iz utils/inventoryKinds.js, odnosno adresa strane).
 export const NEWS = [
+  { version: '0.20.0', items: [
+    { forAll: true, to: '/guide',
+      sr: { title: 'Uputstvo u aplikaciji', what: 'Celo uputstvo sa slikama je sada u ITventaru, uvek za verziju koju koristiš.',
+        how: 'U meniju levo, dole, iznad svog imena, klikni Uputstvo. Na telefonu je meni iza tri crte gore levo.' },
+      en: { title: 'The guide is in the app', what: 'The full illustrated guide is now in ITventar, always for the version you are using.',
+        how: 'In the menu on the left, at the bottom above your name, click Guide. On a phone, the menu is behind the three lines at the top left.' } },
+  ] },
   { version: '0.19.0', items: [
     { tab: 'purchases',
       sr: { title: 'Slikanje računa telefonom', what: 'Papirni račun više ne mora na skener: slikaš ga, a aplikacija napravi PDF.',

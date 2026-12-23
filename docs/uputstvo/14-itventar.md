@@ -22,6 +22,8 @@ povezivanju; ako se kasnije promeni, veza staje. Posle reinstalacije servera otv
 - **Backup odmah**: kopija klijenta se čuva u Backplane-u. Automatski se pravi i svake noći; vidi [Backup](11-administracija.md#itventar-klijenti).
 - **Ažuriraj na …**: pojavljuje se kad je uz novu verziju Backplane-a stigao i noviji ITventar. Jednim klikom se verzija
   šalje na ITventar server, a zatim se svi klijenti nadograđuju, jedan po jedan. Prva greška zaustavlja ostale.
+- **Uputstvo**: klijent ga ima u aplikaciji, dole u meniju iznad svog imena, na srpskom i engleskom. Menja se zajedno sa verzijom, pa ne mora da mu
+  se šalje kao fajl. Posle prve prijave prozor ga predlaže i pokazuje gde je.
 - **Šta je novo**: posle ažuriranja svaki korisnik klijenta pri sledećem otvaranju aplikacije jednom dobija prozor sa novostima i kratkim uputstvom.
   Ponovo ga otvara iz menija svog naloga.
 - **Nadogradi**: pojavljuje se kad je na serveru instalirana novija verzija. Prvo se pravi backup, a ako ne uspe, vraća se

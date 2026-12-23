@@ -51,6 +51,13 @@ async def news(user=Depends(me)):
     return {"ok": True}
 
 
+@router.put("/welcome")
+async def welcome(user=Depends(me)):
+    """ITVENTAR_GUIDE_V1: zatvoren prozor koji posle prve prijave predlaze uputstvo."""
+    await execute("UPDATE users SET welcome=FALSE WHERE id=$1", user["id"])
+    return {"ok": True}
+
+
 @router.get("/mfa")
 async def status(user=Depends(me)):
     return {"enabled": await fetchval("SELECT totp_secret IS NOT NULL FROM users WHERE id=$1", user["id"]), "required": await mfa.required(user["role"]),

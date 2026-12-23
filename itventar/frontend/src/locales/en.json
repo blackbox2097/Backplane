@@ -166,5 +166,18 @@
     "open": "Open",
     "ok": "OK",
     "again": "To open this window again, click your name at the bottom left, then “What's new”."
+  },
+  "guide": {
+    "title": "Guide",
+    "version": "For version {{v}}",
+    "contents": "Contents"
+  },
+  "welcome": {
+    "title": "Welcome to ITventar",
+    "text": "Before you start, take a look at the short guide. It shows with pictures how to add equipment, issue a handover and store an invoice.",
+    "where": "It is always at hand: in the menu on the left, at the bottom, right above your name.",
+    "wherePhone": "It is always at hand: tap the three lines at the top left, then Guide at the bottom, right above your name.",
+    "later": "Later",
+    "open": "Open the guide"
   }
 }

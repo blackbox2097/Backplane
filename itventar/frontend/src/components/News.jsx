@@ -27,7 +27,7 @@ function Version({ entry, open, onToggle, canEdit, onOpenTab }) {
               <h3 className="text-sm font-medium text-gray-200">{x.title}</h3>
               <p className="text-sm text-gray-400 mt-1">{x.what}</p>
               {x.how && (it.forAll || canEdit) && <p className="text-sm text-gray-400 mt-1"><span className="text-gray-300">{t('news.how')}</span> {x.how}</p>}
-              {it.tab && <button type="button" className="mt-2 inline-flex items-center gap-1 text-sm text-brand-400 hover:text-brand-300" onClick={() => onOpenTab(it.tab)}>{t('news.open')} <ArrowRight size={14} /></button>}
+              {(it.tab || it.to) && <button type="button" className="mt-2 inline-flex items-center gap-1 text-sm text-brand-400 hover:text-brand-300" onClick={() => onOpenTab(it)}>{t('news.open')} <ArrowRight size={14} /></button>}
             </div>
           );
         })}
@@ -49,7 +49,7 @@ export default function News({ all, onClose }) {
     api.put('/account/news').catch(() => {});      // ako ne uspe, prozor se samo pojavi i sledeci put
     onClose();
   };
-  const openTab = (tab) => { close(); navigate('/', { state: { tab } }); };
+  const openTab = (it) => { close(); if (it.to) navigate(it.to); else navigate('/', { state: { tab: it.tab } }); };
   return (
     <Modal open onClose={close} title={t('news.title')} footer={<button className="btn-primary" onClick={close}>{t('news.ok')}</button>}>
       <div className="space-y-3">

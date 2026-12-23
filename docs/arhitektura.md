@@ -728,6 +728,9 @@ fajlove, a `itventar/build.py` od njih i od `itventar/` pravi paket za instalaci
   tenanta ne prosleđuje u ITventar: PDF stiže u formu, a upisuje se tek kad se nabavka sačuva. Stanje je u memoriji (traži jedan proces, `--workers 1`).
   Token je iza `#` u adresi `/scan` i ide u zaglavlju `X-Scan-Token`. Obrada slike i pravljenje PDF-a su u pregledaču (`utils/scan.js`, ivice papira `utils/paper.js`), bez biblioteka;
   QR kod crta `vendor/qrcode.mjs` (qrcode-generator 2.0.4, MIT).
+- **Uputstvo za klijente (ITVENTAR_GUIDE_V1):** `itventar/frontend/src/guide/sr.md` i `en.md`; uz svaku izmenu koju klijent vidi menja se i ovde, na oba
+  jezika. Slike pravi `itventar/guide_shots.py` (postupak je u samoj skripti). `build.py` staje ako se poglavlja razlikuju, ili ako slika nedostaje ili je višak.
+  `users.welcome`: posle prve prijave prozor predlaže uputstvo dok ga korisnik ne zatvori.
 - **Šta je novo (ITVENTAR_NEWS_V1):** kad izmena menja nešto što klijent vidi, uz `itventar/CHANGELOG.md` ide i odeljak u
   `itventar/frontend/src/news.js` (sr i en, kratko: šta je novo i kako se koristi). Verzija bez odeljka ne otvara prozor.
   `users.news_seen` pamti dokle je korisnik pročitao.

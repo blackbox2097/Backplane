@@ -48,11 +48,12 @@ async def firms_for(user: dict) -> list[dict]:
 
 async def signed_in(u, req: Request, remember: bool, **extra) -> dict:
     # ITVENTAR_NEWS_V1: ko se prijavljuje prvi put ne dobija "Sta je novo"
-    seen = await fetchval("""UPDATE users SET news_seen = CASE WHEN last_login_at IS NULL THEN $2 ELSE news_seen END, last_login_at=NOW()
-                             WHERE id=$1 RETURNING news_seen""", u["id"], __version__)
+    # nego predlog da pogleda uputstvo (ITVENTAR_GUIDE_V1)
+    x = await fetchrow("""UPDATE users SET news_seen = CASE WHEN last_login_at IS NULL THEN $2 ELSE news_seen END, welcome = welcome OR last_login_at IS NULL,
+                                 last_login_at=NOW() WHERE id=$1 RETURNING news_seen, welcome""", u["id"], __version__)
     await log_event("auth.login", user_id=u["id"], username=u["username"], ip_address=ip(req), details=extra.pop("details", None))
     return {**await auth.new_session(u, remember), "tenants": await firms_for(u),
-            "user": {"id": str(u["id"]), "username": u["username"], "fullName": u["full_name"], "role": u["role"], "language": u["language"], "newsSeen": seen}, **extra}
+            "user": {"id": str(u["id"]), "username": u["username"], "fullName": u["full_name"], "role": u["role"], "language": u["language"], "newsSeen": x["news_seen"], "welcome": x["welcome"]}, **extra}
 
 
 @router.post("/login")
@@ -136,7 +137,7 @@ async def logout(body: RefreshIn):
 
 @router.get("/me")
 async def me(user=Depends(auth.get_current_user)):
-    u = await fetchrow("SELECT id, username, full_name AS \"fullName\", role, language, news_seen AS \"newsSeen\" FROM users WHERE id=$1", user["id"])
+    u = await fetchrow("SELECT id, username, full_name AS \"fullName\", role, language, news_seen AS \"newsSeen\", welcome FROM users WHERE id=$1", user["id"])
     return {"user": dict(u), "tenants": await firms_for(user)}
 
 

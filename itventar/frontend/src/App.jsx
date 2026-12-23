@@ -11,6 +11,7 @@ import Inventory from './pages/inventory/Inventory';   // zajednicko sa Backplan
 import Firms from './pages/Firms';
 import Users from './pages/Users';
 import Log from './pages/Log';
+import Guide from './pages/Guide';
 
 function Page({ component: C, admin }) {
   const { user } = useAuthStore();
@@ -41,6 +42,7 @@ export default function App() {
       <Route path="/scan" element={<ScanPhone />} />
       <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
       <Route path="/" element={<Page component={Inventory} />} />
+      <Route path="/guide" element={<Page component={Guide} />} />
       <Route path="/admin/firms" element={<Page component={Firms} admin />} />
       <Route path="/admin/users" element={<Page component={Users} admin />} />
       <Route path="/admin/log" element={<Page component={Log} admin />} />

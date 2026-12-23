@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Building2, ChevronDown, ClipboardList, FileText, KeyRound, Languages, LogOut, Menu, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
+import { BookOpen, Building2, ChevronDown, ClipboardList, FileText, KeyRound, Languages, LogOut, Menu, ShieldCheck, Sparkles, Users, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import clsx from 'clsx';
 import useAuthStore from '../store/authStore';
@@ -9,6 +9,7 @@ import { Select, SlideMarker, useCardStagger, useDismiss, SlideGroup } from './u
 import PasswordModal from './PasswordModal';
 import MfaModal from './Mfa';
 import News from './News';
+import Welcome from './Welcome';
 import { newsFor } from '../news';
 
 const ADMIN = [
@@ -64,6 +65,10 @@ export default function Layout({ children }) {
             {ADMIN.map(item)}
           </>}
         </nav>
+        <div className="px-3 pb-3">
+          <NavLink to="/guide" onClick={() => setSide(false)} className={({ isActive }) => clsx('flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+            isActive ? 'text-brand-300 bg-brand-600/20' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/60')}><BookOpen size={16} /> {t('guide.title')}</NavLink>
+        </div>
         <div className="p-3 border-t border-gray-800 relative" ref={menuRef}>
           <button onClick={() => setMenu(o => !o)} className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-800 transition-colors">
             <span className="w-7 h-7 rounded-full bg-brand-600/30 flex items-center justify-center text-xs font-medium text-brand-400">{user?.username?.[0]?.toUpperCase()}</span>
@@ -118,7 +123,7 @@ export default function Layout({ children }) {
       </div>
       {pw && <PasswordModal onClose={() => setPw(false)} />}
       {mfa && <MfaModal onClose={() => setMfa(false)} />}
-      {(news || fresh) && <News all={news} onClose={() => setNews(false)} />}
+      {user?.welcome ? <Welcome /> : (news || fresh) && <News all={news} onClose={() => setNews(false)} />}
     </div>
   );
 }

@@ -1,5 +1,10 @@
 # Promene — ITventar
 
+## [0.20.0]
+
+- **Uputstvo u aplikaciji:** stavka **Uputstvo** dole u meniju, iznad imena korisnika. Na srpskom i engleskom, sa slikama, uvek za verziju koju klijent ima.
+- Posle prve prijave prozor predlaže da se pogleda uputstvo i pokazuje gde se nalazi.
+
 ## [0.19.3]
 
 - Skeniranje telefonom: posle slanja se strana na telefonu sama zatvara, ako to pregledač dozvoljava.
