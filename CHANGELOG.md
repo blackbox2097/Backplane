@@ -9,6 +9,8 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Web interfejs NAS-a** se otvara kroz Backplane, dugmetom sa globusom u listi NAS-ova, kao kod mrežnih uređaja i servera. Adresa se
+  nalazi sama (Synology 5001/5000, QNAP 443/8080, TrueNAS isto kao API), a drugi port se upisuje u formi NAS-a. <!-- NASWEB_V1 -->
 - **Status servera više ne „skače“ nazad na offline.** Provera koja je krenula dok je server još bio ugašen mogla je da završi posle
   novije i upiše stari rezultat. Sada važi samo najnovija provera, i kod mrežnih uređaja, UPS-ova i NAS-ova. <!-- POLL_ORDER_V1 -->
 - Server ili mrežni uređaj koji je bio offline, a odgovori na ručno osvežavanje, odmah je online (redovne provere i dalje traže dve uspešne).

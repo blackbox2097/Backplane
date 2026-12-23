@@ -1214,6 +1214,17 @@ DO $$ BEGIN
     END IF;
 END $$;
 
+-- NASWEB_V1: web interfejs NAS-a; NULL = automatski (Synology 5001/5000, QNAP 443/8080, TrueNAS kao API)
+ALTER TABLE nas_devices ADD COLUMN IF NOT EXISTS web_scheme TEXT;
+ALTER TABLE nas_devices ADD COLUMN IF NOT EXISTS web_port   INTEGER;
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'nas_devices_web_check') THEN
+        ALTER TABLE nas_devices ADD CONSTRAINT nas_devices_web_check CHECK (
+            (web_scheme IS NULL OR web_scheme IN ('http', 'https')) AND
+            (web_port IS NULL OR web_port BETWEEN 1 AND 65535));
+    END IF;
+END $$;
+
 -- ── WEBPROXY_SRV_V1: web interfejs servera + upravljacka kartica (iLO/iDRAC/IPMI) ──
 -- web_*: Proxmox/ESXi imaju podrazumevani web (8006/443), ostali samo ako je podeseno
 ALTER TABLE servers ADD COLUMN IF NOT EXISTS web_scheme  TEXT;

@@ -4,11 +4,12 @@
 import React, { useState, useEffect, memo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Plus, HardDrive, Search, RefreshCw, Edit, Trash2, ChevronDown, ChevronRight, PlugZap, AlertTriangle,
+  Plus, HardDrive, Search, RefreshCw, Edit, Trash2, ChevronDown, ChevronRight, PlugZap, AlertTriangle, Globe,
 } from 'lucide-react';
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useLiveList from '../../utils/useLiveList';   // LIVE_LIST_V1
+import { openWebProxy } from '../../utils/openWebProxy';   // NASWEB_V1
 import useAuthStore from '../../store/authStore';
 import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, MeterBar, formatUptime, Select, useClosing, ExpandPanel,
   useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER, useRowFocus } from '../../components/ui';
@@ -28,6 +29,7 @@ export const NAS_STATUS = {
 export const NAS_SOURCE_LABEL = { truenas: 'TrueNAS Core', synology: 'Synology', qnap: 'QNAP' };
 const SOURCE_PORT = { truenas: 443, synology: 161, qnap: 161 };   // NAS_SYNO_V1, NAS_QNAP_V1
 const SNMP_SOURCES = new Set(['synology', 'qnap']);
+const WEB_PORT = { synology: { https: 5001, http: 5000 }, qnap: { https: 443, http: 8080 } };   // NASWEB_V1, isto kao WEB_PORTS u routers/nas.py
 
 export function NasStatusBadge({ status }) {
   const { t } = useTranslation();
@@ -65,6 +67,7 @@ const NasForm = memo(function NasForm({ nasRef, tenantId, defaults, onSave, onCl
     rawRetentionHours: 72, rollupBucketMinutes: 60, rollupRetentionDays: 365,
     snmpVersion: 'v2c', community: '', v3Username: '', v3SecurityLevel: 'authPriv', v3AuthProtocol: 'SHA',
     v3AuthPassword: '', v3PrivProtocol: 'AES', v3PrivPassword: '',
+    webScheme: '', webPort: '',   // NASWEB_V1: '' = automatski
     ...(isEdit ? {
       name: nas.name, description: nas.description || '', location: nas.location || '', source: nas.source,
       host: nas.host, scheme: nas.scheme, port: nas.port, verifyTls: nas.verify_tls,
@@ -74,7 +77,7 @@ const NasForm = memo(function NasForm({ nasRef, tenantId, defaults, onSave, onCl
       rollupRetentionDays: nas.rollup_retention_days,
       snmpVersion: nas.snmp_version || 'v2c', v3Username: nas.v3_username || '',
       v3SecurityLevel: nas.v3_security_level || 'authPriv', v3AuthProtocol: nas.v3_auth_protocol || 'SHA',
-      v3PrivProtocol: nas.v3_priv_protocol || 'AES',
+      v3PrivProtocol: nas.v3_priv_protocol || 'AES', webScheme: nas.web_scheme || '', webPort: nas.web_port ?? '',
     } : {}),
   }));
   const [saving, setSaving] = useState(false);
@@ -89,6 +92,7 @@ const NasForm = memo(function NasForm({ nasRef, tenantId, defaults, onSave, onCl
     port: f.port === SOURCE_PORT[f.source] ? SOURCE_PORT[src] : f.port })); };
   const secrets = () => ({ apiKey: form.apiKey || undefined, community: form.community || undefined,
     v3AuthPassword: form.v3AuthPassword || undefined, v3PrivPassword: form.v3PrivPassword || undefined });
+  const webPorts = WEB_PORT[form.source] || { [form.scheme]: form.port };
   const optInt = v => (v === '' || v === null || v === undefined) ? null : parseInt(v);
 
   const setScheme = s => setForm(f => ({ ...f, scheme: s,
@@ -116,7 +120,8 @@ const NasForm = memo(function NasForm({ nasRef, tenantId, defaults, onSave, onCl
     setSaving(true); setError('');
     try {
       const payload = { ...form, ...secrets(),
-        warnPoolPct: optInt(form.warnPoolPct), warnDiskTempC: optInt(form.warnDiskTempC) };
+        warnPoolPct: optInt(form.warnPoolPct), warnDiskTempC: optInt(form.warnDiskTempC),
+        webScheme: form.webScheme || null, webPort: optInt(form.webPort) || null };
       if (isEdit) await api.put(`/tenants/${tenantId}/nas/${nas.id}`, payload);
       else        await api.post(`/tenants/${tenantId}/nas`, payload);
       onSave();
@@ -271,6 +276,20 @@ const NasForm = memo(function NasForm({ nasRef, tenantId, defaults, onSave, onCl
             {t('nas.form.verifyTls')} <span className="text-xs text-gray-500">{t('nas.form.selfSigned')}</span>
           </label>
           </>)}
+          {/* NASWEB_V1: web interfejs kroz Backplane */}
+          <div className="grid grid-cols-2 gap-3">
+            <F label={t('network.form.web')}>
+              <Select className="input" value={form.webScheme} onChange={e => set('webScheme', e.target.value)}>
+                <option value="">{t(isSyno ? 'network.form.webAuto' : 'nas.form.webAsApi')}</option>
+                <option value="https">HTTPS</option>
+                <option value="http">HTTP</option>
+              </Select>
+            </F>
+            <F label={t('network.form.webPort')}>
+              <input className="input" type="number" min={1} max={65535} value={form.webPort} onChange={e => set('webPort', e.target.value)}
+                placeholder={form.webScheme ? String(webPorts[form.webScheme] ?? '') : Object.values(webPorts).join(' / ')} />
+            </F>
+          </div>
           <div className="flex items-center gap-3 flex-wrap">
             <button type="button" className="btn btn-secondary" onClick={handleTest} disabled={testing}>
               {testing ? <Spinner size={14} /> : <PlugZap size={16} />} {t('nas.form.testConn')}
@@ -412,7 +431,7 @@ function NasHistory({ tenantId, nasId }) {
 
 // COLRESIZE_V2/V3: podrazumevane sirine; ostatak uzima prazna kolona ispred akcija
 const NAS_COL_ORDER = ['expand', 'name', 'source', 'status', 'pools', 'disks', 'load', COL_SPACER, 'actions'];
-const NAS_COL_WIDTHS = { expand: 28, name: 300, source: 180, status: 260, pools: 300, disks: 170, load: 130, actions: 100 };
+const NAS_COL_WIDTHS = { expand: 28, name: 300, source: 180, status: 260, pools: 300, disks: 170, load: 130, actions: 136 };
 
 // EXPAND_V3: memo -- ponovo se crta samo kad se promeni bas ovaj NAS
 const NasDetails = memo(function NasDetails({ n, defaults, tenantId }) {
@@ -529,6 +548,8 @@ export default function NasDevices() {
   const [testing, setTesting] = useState(null);
   const [expanded, setExpanded] = useState(null);
   const [closing, closeRow] = useClosing();   // EXPAND_V2
+  const [webOpening, setWebOpening] = useState(null);   // NASWEB_V1
+  const [webError, setWebError] = useState('');
   const nasRef = React.useRef(null);
 
   const fetchItems = useLiveList(tenantId, async () => (await api.get(`/tenants/${tenantId}/nas`)).data,   // LIVE_LIST_V1
@@ -545,6 +566,11 @@ export default function NasDevices() {
     if (!delConfirm) return;
     await api.delete(`/tenants/${tenantId}/nas/${delConfirm.id}`);
     setDelConfirm(null); fetchItems();
+  };
+  const handleWeb = async n => {
+    setWebError(''); setWebOpening(n.id);
+    try { await openWebProxy(`/tenants/${tenantId}/nas/${n.id}/web`, n.name); }
+    catch (e) { setWebError(e.message); } finally { setWebOpening(null); }
   };
   const handleRefresh = async n => {
     setTesting(n.id);
@@ -589,6 +615,7 @@ export default function NasDevices() {
         </div>
       </div>
 
+      {webError && <Alert type="error" message={webError} onClose={() => setWebError('')} />}
       {items.length === 0 ? (
         <Empty icon={HardDrive} title={t('nas.emptyTitle')} subtitle={t('nas.emptySubtitle')}
           action={canManage && <button className="btn btn-primary" onClick={openAdd}><Plus size={16} /> {t('nas.add')}</button>} />
@@ -670,6 +697,9 @@ export default function NasDevices() {
                             {testing === n.id ? <Spinner size={14} /> : <RefreshCw size={14} />}
                           </button>
                           {canManage && (<>
+                            <button className="btn-ghost p-1.5" title={t('network.web')} onClick={() => handleWeb(n)} disabled={webOpening === n.id}>
+                              {webOpening === n.id ? <Spinner size={14} /> : <Globe size={14} />}
+                            </button>
                             <button className="btn-ghost p-1.5" title={t('common.edit')} onClick={() => openEdit(n)}><Edit size={14} /></button>
                             <button className="btn-ghost p-1.5 text-red-400" title={t('common.delete')} onClick={() => setDelConfirm(n)}><Trash2 size={14} /></button>
                           </>)}

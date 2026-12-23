@@ -385,6 +385,7 @@ _P = [
     (rf"Fajl nije ispravan {APP_NAME} backup \((.+)\)", f"Fajl nije ispravan {APP_NAME} backup ({{0}})", f"The file is not a valid {APP_NAME} backup ({{0}})"),
     (r"Neispravan cron izraz: (.+)", "Neispravan cron izraz: {0}", "Invalid cron expression: {0}"),
     (r"Neispravno ime paketa: (.+)", "Neispravno ime paketa: {0}", "Invalid package name: {0}"),
+    (r"Ime (.+) nije pronadjeno u DNS-u", "Ime {0} nije pronađeno u DNS-u", "The name {0} was not found in DNS"),
     (r"Uredjaj ne odgovara na web \((.+)\) -- podesi web port u formi uredjaja",
      "Uređaj ne odgovara na web ({0}) -- podesi web port u formi uređaja",
      "The device does not respond on the web ({0}) -- set the web port in the device form"),

@@ -40,7 +40,7 @@ ostale dozvole se uključuju po potrebi:
 | SSH ključevi | SSH ključevi tenanta |
 | Upravljanje mrežnim uređajima | Mrežni uređaji i njihov web interfejs |
 | Upravljanje UPS uređajima | UPS uređaji |
-| Upravljanje NAS uređajima | NAS uređaji |
+| Upravljanje NAS uređajima | NAS uređaji i njihov web interfejs |
 | Upravljanje sajtovima i servisima | Dodavanje, izmena i brisanje sajtova i servisa |
 | **Upravljanje inventarom** | dodavanje, izmena, brisanje i uvoz uređaja u inventaru |
 

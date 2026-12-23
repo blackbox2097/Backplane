@@ -29,6 +29,7 @@ Then NAS → **Add NAS**:
 - **Thresholds:** pool usage (%) and disk temperature (°C). An empty field means the global threshold
   (80 % and 50 °C), and 0 means that value is not monitored.
 - **Email for warnings** — turns off only the warning emails of that NAS (see “Notifications”).
+- **Web interface** and **Web port** (optional) — only when the NAS web interface is not on its usual port (see “Web interface”).
 - **History retention:** detailed data for 72 hours, then hourly averages for 365 days.
 
 The **Test connection** button checks the address and the key before saving and shows the version,
@@ -70,6 +71,20 @@ Older QTS (4.2 and similar) has a smaller set of data: volumes are shown (which 
 there, e.g. “Mirror Disk Volume”), disks with SMART state and temperature, CPU and system
 temperatures, version and uptime. There are no serial numbers, power supply states or the update
 label. A degraded volume is an urgent problem here too.
+
+## Web interface
+
+The globe button in the list opens the NAS web interface in a new tab, **through Backplane**; the computer does not need access to the
+NAS network. The “Managing NAS devices” permission is required. The ports are tried in order:
+
+| Source | Ports |
+|---|---|
+| Synology | 5001 (https), then 5000 (http) |
+| QNAP | 443 (https), then 8080 (http) |
+| TrueNAS | the same as for the API |
+
+If the NAS uses another port, enter it in the form. The inactivity timeout and the certificate are the same as for network devices (see
+[Network devices](03-network-devices.md), “Web interface”).
 
 ## List
 

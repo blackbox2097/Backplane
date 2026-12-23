@@ -735,7 +735,8 @@
       "connFail": "Konekcija neuspešna",
       "required": "Naziv i adresa NAS-a su obavezni",
       "apiKeyRequired": "API ključ je obavezan",
-      "saveError": "Greška pri čuvanju"
+      "saveError": "Greška pri čuvanju",
+      "webAsApi": "Kao API (šema i port iznad)"
     }
   },
   "scripts": {
@@ -1794,6 +1795,7 @@
         "power_blip": "UPS — kratak prekid napajanja"
       },
       "nas": {
+        "web_open": "Otvoren web interfejs",
         "create": "NAS dodat",
         "update": "NAS izmenjen",
         "delete": "NAS obrisan",

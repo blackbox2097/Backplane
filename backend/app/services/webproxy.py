@@ -5,11 +5,11 @@
 #   - port je vezan za IP korisnika + tajni token (cookie smp_<port>)
 #   - istice posle webproxy_idle_min neaktivnosti i najkasnije posle webproxy_max_hours
 # Sesije su u bazi (ne u memoriji) -- prezive restart i rade i sa vise workera.
-# Opste za bilo koji resurs (resource_type/resource_id); za sada ga koriste
-# samo mrezni uredjaji.
+# Opste za bilo koji resurs (resource_type/resource_id): mrezni uredjaji, serveri, NAS.
 import asyncio
 import logging
 import secrets
+import socket
 import ssl
 
 from app.config import get_settings
@@ -67,18 +67,29 @@ async def _http_status(host: str, port: int, tls: bool, timeout: float = 3.0) ->
                 pass
 
 
-async def detect_target(host: str, scheme: str | None, port: int | None) -> tuple[str, int]:
+async def resolve_host(host: str) -> str:
+    """NASWEB_V1: IP adresa za proxy. Nginx cilj cita iz promenljive, pa ime ne ume da razresi bez svog resolver-a."""
+    host = host.strip().strip("[]")
+    try:
+        info = await asyncio.get_running_loop().getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError:
+        raise LookupError(f"Ime {host} nije pronadjeno u DNS-u")
+    return min(info, key=lambda x: x[0] != socket.AF_INET)[4][0]      # IPv4 ako postoji
+
+
+async def detect_target(host: str, scheme: str | None, port: int | None,
+                        defaults=(("https", 443), ("http", 80))) -> tuple[str, int]:
     """Odredi (scheme, port) web interfejsa. Ako su oba zadata -- bez provere.
-    Inace proba HTTPS pa HTTP (podrazumevano 443 pa 80). Prihvata 2xx/3xx/401/403
+    Inace proba redom `defaults` (podrazumevano HTTPS 443 pa HTTP 80; NAS ima svoje portove). Prihvata 2xx/3xx/401/403
     (npr. SSTP na 443 vraca gresku pa se ide na 80)."""
     if scheme and port:
         return scheme, port
     if scheme:
-        cands = [(scheme, 443 if scheme == "https" else 80)]
+        cands = [(s, p) for s, p in defaults if s == scheme]
     elif port:
         cands = [("https", port), ("http", port)]
     else:
-        cands = [("https", 443), ("http", 80)]
+        cands = list(defaults)
     responded = None
     for sch, p in cands:
         st = await _http_status(host, p, sch == "https")

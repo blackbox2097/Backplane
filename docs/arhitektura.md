@@ -549,8 +549,8 @@ korisnici se brišu meko (soft delete).
 
 Korisnik ne mora imati mrežni pristup uređaju; saobraćaj ide preko Backplane-a.
 
-1. Dugme u UI-ju → backend proverava dozvolu (tenant + `perm_network_manage`, odnosno
-   `perm_servers_manage`), dodeljuje slobodan port iz opsega i upisuje sesiju u
+1. Dugme u UI-ju → backend proverava dozvolu (tenant + `perm_network_manage`, `perm_servers_manage` ili
+   `perm_nas_manage`), dodeljuje slobodan port iz opsega i upisuje sesiju u
    `web_proxy_sessions` (port + IP korisnika + tajni token).
 2. Browser otvara `http(s)://<host>:<port>/__smp_start?t=<token>`. Backend postavlja kolačić
    `smp_<port>` i preusmerava na `/`.
@@ -562,6 +562,9 @@ Korisnik ne mora imati mrežni pristup uređaju; saobraćaj ide preko Backplane-
    po portu, pa se kolačići uređaja čuvaju kao `smc<port>_<ime>`. Uređaj dobija samo svoje kolačiće,
    a `shim.js` to isto radi za `document.cookie`.
 6. Sesija ističe posle `webproxy_idle_min` neaktivnosti, a najkasnije posle `webproxy_max_hours`.
+
+NAS (NASWEB_V1): portovi po izvoru su u `WEB_PORTS` (`routers/nas.py`), a kopija za prikaz u formi u `NasDevices.jsx`. Nginx cilj dobija
+kao promenljivu i ne razrešava imena, pa `resolve_host()` pre toga nađe IP adresu.
 
 Konfiguraciju generiše `scripts/webproxy-nginx.sh`. Skripta je idempotentna, radi `nginx -t` i
 vraća prethodnu konfiguraciju ako provera ne prođe. Ručne izmene u generisanom fajlu se gube.

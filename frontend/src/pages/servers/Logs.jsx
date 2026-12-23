@@ -129,7 +129,7 @@ function detailsSummary(log) {
     const ch = (d.changes || []).filter(c => c.field !== 'notes').map(c => `${t(`inventory.f.${c.field}`)}: ${invVal(t, c.field, c.old)} → ${invVal(t, c.field, c.new)}`).join(', ');
     return <div className="truncate" title={ch}>{d.from && d.from !== d.name ? `${d.from} → ` : ''}{d.name}{ch ? ` — ${ch}` : d.holder ? ` — ${d.holder}` : ''}</div>;
   }
-  if (log.action.startsWith('nas.') && d.name) {   // NAS_V1
+  if (log.action.startsWith('nas.') && log.action !== 'nas.web_open' && d.name) {   // NAS_V1
     const txt = d.text || msgT(d.reason) || (d.host ? `(${d.host})` : '');
     const trans = d.from ? ` (${st(d.from)} → ${st(d.to)})` : '';
     return <div className="truncate">NAS: {d.name}{trans}{txt && log.action !== 'nas.recovery' ? ` — ${txt}` : ''}</div>;
@@ -177,7 +177,7 @@ function detailsSummary(log) {
   if (log.action === 'server.web_open' && d.name) {
     return <div className="truncate">{t('logs.d.server', { count: 1 })}: {d.name}{d.kind === 'mgmt' ? ' — iLO/iDRAC' : ''}{d.target ? ` (${d.target})` : ''}</div>;
   }
-  if (log.action === 'networkdevice.web_open' && d.name) {
+  if (['networkdevice.web_open', 'nas.web_open'].includes(log.action) && d.name) {
     return <div className="truncate">{t('logs.d.device')}: {d.name}{d.target ? ` (${d.target})` : ''}</div>;
   }
   if (['networkdevice.create', 'networkdevice.update', 'networkdevice.delete'].includes(log.action) && d.name) {
@@ -321,7 +321,7 @@ function detailsExpanded(log) {
       </div>
     );
   }
-  if (log.action.startsWith('nas.') && d.name) {   // NAS_V1
+  if (log.action.startsWith('nas.') && log.action !== 'nas.web_open' && d.name) {   // NAS_V1
     return (
       <div className="text-xs text-gray-400 bg-gray-900 rounded-lg p-3 space-y-1">
         <div>NAS: <span className="text-gray-300">{d.name}</span></div>
@@ -358,7 +358,7 @@ function detailsExpanded(log) {
       </div>
     );
   }
-  if ((log.action === 'networkdevice.web_open' || log.action === 'server.web_open') && d.name) {
+  if (['networkdevice.web_open', 'server.web_open', 'nas.web_open'].includes(log.action) && d.name) {
     return (
       <div className="text-xs text-gray-400 bg-gray-900 rounded-lg p-3 space-y-1">
         <div>{log.action === 'server.web_open' ? t('logs.d.server', { count: 1 }) : t('logs.d.device')}: <span className="text-gray-300">{d.name}</span>{d.kind === 'mgmt' ? ' (iLO/iDRAC)' : ''}</div>

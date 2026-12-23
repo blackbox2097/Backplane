@@ -720,7 +720,8 @@
       "connFail": "Connection failed",
       "required": "Name and NAS address are required",
       "apiKeyRequired": "The API key is required",
-      "saveError": "Error while saving"
+      "saveError": "Error while saving",
+      "webAsApi": "Same as the API (scheme and port above)"
     }
   },
   "scripts": {
@@ -1758,6 +1759,7 @@
         "power_blip": "UPS — short power outage"
       },
       "nas": {
+        "web_open": "Web interface opened",
         "create": "NAS added",
         "update": "NAS changed",
         "delete": "NAS deleted",

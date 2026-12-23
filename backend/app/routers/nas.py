@@ -14,6 +14,10 @@ router = APIRouter(prefix="/api/tenants", tags=["nas"])
 SOURCES = ("truenas", "synology", "qnap")   # NAS_SYNO_V1, NAS_QNAP_V1
 
 
+# NASWEB_V1: portovi na kojima se web trazi redom kad nisu upisani; TrueNAS koristi semu i port API-ja
+WEB_PORTS = {"synology": (("https", 5001), ("http", 5000)), "qnap": (("https", 443), ("http", 8080))}
+
+
 def _n(v): return None if v == "" else v
 def _ip(req: Request) -> str | None: return req.client.host if req.client else None
 
@@ -44,6 +48,24 @@ class NasIn(BaseModel):
     v3AuthPassword: str | None = None
     v3PrivProtocol: str | None = None
     v3PrivPassword: str | None = None
+    webScheme: str | None = None       # NASWEB_V1: None = automatski
+    webPort: int | None = None
+
+    @field_validator("webScheme", mode="before")
+    @classmethod
+    def check_web_scheme(cls, v):
+        if v in (None, ""):
+            return None
+        if v not in ("http", "https"):
+            raise ValueError("sema mora biti http ili https")
+        return v
+
+    @field_validator("webPort")
+    @classmethod
+    def check_web_port(cls, v):
+        if v is not None and not 1 <= v <= 65535:
+            raise ValueError("Port mora biti 1-65535")
+        return v
 
     @field_validator("snmpVersion")
     @classmethod
@@ -144,7 +166,8 @@ _LIST_SELECT = """
            n.physmem, n.uptime_sec, n.load1, n.max_disk_temp,
            n.pools, n.disks, n.alerts, n.info, n.last_seen_at, n.last_error, n.created_at,
            n.snmp_version, (n.community_enc IS NOT NULL) AS has_community,
-           n.v3_username, n.v3_security_level, n.v3_auth_protocol, n.v3_priv_protocol
+           n.v3_username, n.v3_security_level, n.v3_auth_protocol, n.v3_priv_protocol,
+           n.web_scheme, n.web_port
     FROM nas_devices n
 """
 
@@ -231,7 +254,8 @@ def _vals(b: NasIn) -> tuple:
     return (b.name, _n(b.description), _n(b.location), b.source, b.host, b.port, b.scheme,
             b.verifyTls, encrypt(b.apiKey) if b.apiKey else None, b.pollIntervalSec,
             b.warnPoolPct, b.warnDiskTempC, b.emailAlerts,
-            b.rawRetentionHours, b.rollupBucketMinutes, b.rollupRetentionDays, *_snmp_cols(b))
+            b.rawRetentionHours, b.rollupBucketMinutes, b.rollupRetentionDays, *_snmp_cols(b),
+            b.webScheme, b.webPort)
 
 
 @router.post("/{tid}/nas", status_code=201)
@@ -245,9 +269,9 @@ async def create_nas(tid: str, req: Request, body: NasIn, user=Depends(get_curre
               poll_interval_sec, warn_pool_pct, warn_disk_temp_c, email_alerts,
               raw_retention_hours, rollup_bucket_minutes, rollup_retention_days,
               snmp_version, community_enc, v3_username, v3_security_level, v3_auth_protocol,
-              v3_auth_password_enc, v3_priv_protocol, v3_priv_password_enc, tenant_id, created_by)
+              v3_auth_password_enc, v3_priv_protocol, v3_priv_password_enc, web_scheme, web_port, tenant_id, created_by)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
-                   $17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
+                   $17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
            RETURNING id, name, host, status, created_at""",
         *_vals(body), tid, user["id"])
     await log_event("nas.create", user_id=user["id"], username=user.get("username"),
@@ -271,8 +295,8 @@ async def update_nas(tid: str, nid: str, req: Request, body: NasIn, user=Depends
              v3_username=$19, v3_security_level=$20, v3_auth_protocol=$21,
              v3_auth_password_enc=COALESCE($22, v3_auth_password_enc), v3_priv_protocol=$23,
              v3_priv_password_enc=COALESCE($24, v3_priv_password_enc),
-             updated_at=NOW()
-           WHERE id=$25 AND tenant_id=$26 AND active=true
+             web_scheme=$25, web_port=$26, updated_at=NOW()
+           WHERE id=$27 AND tenant_id=$28 AND active=true
            RETURNING id, name, host, status""",
         *_vals(body), nid, tid)
     if not row:
@@ -292,10 +316,48 @@ async def delete_nas(tid: str, nid: str, req: Request, user=Depends(get_current_
     row = await fetchrow("DELETE FROM nas_devices WHERE id=$1 AND tenant_id=$2 RETURNING id, name", nid, tid)
     if not row:
         raise HTTPException(404, "NAS nije pronadjen")
+    from app.services.webproxy import close_for_resource  # NASWEB_V1
+    await close_for_resource(nid)
     await log_event("nas.delete", user_id=user["id"], username=user.get("username"),
                     tenant_id=tid, ip_address=_ip(req), resource_type="nas",
                     resource_id=nid, details={"name": row["name"]})
     return {"ok": True}
+
+
+# NASWEB_V1: web interfejs NAS-a kroz Backplane (isti obrazac kao mrezni uredjaji)
+@router.post("/{tid}/nas/{nid}/web")
+async def open_nas_web(tid: str, nid: str, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, "perm_nas_manage")
+    from app.config import get_settings
+    from app.services import webproxy
+    if not get_settings().webproxy_secret:
+        raise HTTPException(503, "Web proxy nije podesen na serveru (WEBPROXY_SECRET)")
+    n = await fetchrow("""SELECT name, source, host, scheme, port, web_scheme, web_port
+                          FROM nas_devices WHERE id=$1 AND tenant_id=$2 AND active=true""", nid, tid)
+    if not n:
+        raise HTTPException(404, "NAS nije pronadjen")
+    client_ip = req.headers.get("x-real-ip") or _ip(req)
+    ports = WEB_PORTS.get(n["source"]) or ((n["scheme"], n["port"]),)
+    scheme, port = n["web_scheme"], n["web_port"]
+    if n["source"] not in WEB_PORTS and not scheme and not port:
+        scheme, port = ports[0]                  # TrueNAS: web je na istoj adresi kao API
+    try:
+        host = await webproxy.resolve_host(n["host"])
+        scheme, port = await webproxy.detect_target(host, scheme, port, ports)
+    except LookupError as e:
+        raise HTTPException(502, str(e))
+    try:
+        sess = await webproxy.open_session(
+            user=user, tenant_id=tid, resource_type="nas", resource_id=nid,
+            client_ip=client_ip, host=host, scheme=scheme, port=port)
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+    target = f"{scheme}://{n['host']}:{port}"
+    await log_event("nas.web_open", user_id=user["id"], username=user.get("username"),
+                    tenant_id=tid, ip_address=client_ip, resource_type="nas", resource_id=nid,
+                    details={"name": n["name"], "target": target, "proxyPort": sess["port"]})
+    return {"port": sess["port"], "token": sess["token"], "target": target,
+            "scheme": sess.get("scheme", "http")}
 
 
 @router.post("/{tid}/nas/{nid}/test")

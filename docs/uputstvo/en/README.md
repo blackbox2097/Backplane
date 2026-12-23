@@ -40,7 +40,7 @@ and the other permissions are turned on as needed:
 | SSH keys | The tenant's SSH keys |
 | Managing network devices | Network devices and their web interface |
 | Managing UPS devices | UPS devices |
-| Managing NAS devices | NAS devices |
+| Managing NAS devices | NAS devices and their web interface |
 | Managing sites and services | Adding, changing and deleting sites and services |
 | **Managing the inventory** | adding, editing, deleting and importing inventory devices |
 

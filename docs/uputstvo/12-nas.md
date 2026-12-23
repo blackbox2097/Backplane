@@ -29,6 +29,7 @@ Zatim NAS → **Dodaj NAS**:
 - **Pragovi:** popunjenost pool-a (%) i temperatura diska (°C). Prazno polje znači globalni prag
   (80 % i 50 °C), a 0 znači da se ta vrednost ne prati.
 - **Mejl za upozorenja** — gasi samo mejlove za upozorenja tog NAS-a (vidi „Obaveštenja“).
+- **Web interfejs** i **Web port** (opciono) — samo ako se web NAS-a ne nalazi na uobičajenom portu (vidi „Web interfejs“).
 - **Čuvanje istorije:** detaljni podaci 72 sata, zatim proseci po satu 365 dana.
 
 Dugme **Testiraj konekciju** proverava adresu i ključ pre čuvanja i prikazuje verziju, pool-ove i
@@ -70,6 +71,20 @@ Stariji QTS (4.2 i slični) ima manji skup podataka: vide se volumeni (koji su t
 npr. „Mirror Disk Volume“), diskovi sa SMART stanjem i temperaturom, temperature CPU-a i sistema,
 verzija i uptime. Nema serijskih brojeva, stanja napajanja ni oznake ažuriranja. Degradiran volumen
 je i ovde hitan problem.
+
+## Web interfejs
+
+Dugme sa globusom u listi otvara web interfejs NAS-a u novom tabu, **preko Backplane-a**; računar ne mora da ima pristup mreži
+NAS-a. Potrebna je dozvola „Upravljanje NAS uređajima“. Portovi se probaju redom:
+
+| Izvor | Portovi |
+|---|---|
+| Synology | 5001 (https), pa 5000 (http) |
+| QNAP | 443 (https), pa 8080 (http) |
+| TrueNAS | isti kao za API |
+
+Ako NAS koristi drugi port, upiši ga u formi. Istek posle neaktivnosti i sertifikat su isti kao za mrežne uređaje (vidi
+[Mrežni uređaji](03-mrezni-uredjaji.md), „Web interfejs“).
 
 ## Lista
 
