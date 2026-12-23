@@ -113,13 +113,23 @@ export function PurchaseFields({ f, setF, file, setFile, cur, vendors, onError }
     <div className="grid grid-cols-2 gap-3">{input('number')}{input('purchasedOn', { required: true, max: today() })}</div>
     <div>
       <label className="label">{t('inventory.buy.file')}</label>
-      <div className={`flex flex-wrap items-center gap-3 text-sm text-gray-400 rounded-lg border border-dashed p-3 transition-colors ${over ? 'border-brand-500 bg-brand-600/10' : 'border-gray-700'}`}>
-        {shown && <span className="text-gray-200 break-all">{shown.name} ({fmtSize(shown.size)})</span>}
-        <label className="btn-secondary cursor-pointer"><FileUp size={15} /> {t(shown ? 'inventory.buy.replaceFile' : 'inventory.buy.pickFile')}
-          <input type="file" accept="application/pdf,.pdf,image/*" multiple className="hidden" onChange={pick} /></label>
-        <button type="button" className="btn-secondary" onClick={() => setScan(touch ? [] : 'phone')}>{touch ? <><Camera size={15} /> {t('inventory.scan.takeInvoice')}</> : <><Smartphone size={15} /> {t('inventory.scan.phone')}</>}</button>
-        {file && file !== 'remove' && <button type="button" className="btn-ghost" title={t('inventory.scan.preview')} onClick={preview}><Eye size={15} /></button>}
-        {shown && <button className="btn-ghost" title={t('inventory.buy.removeFile')} onClick={() => setFile(cur?.fileName ? 'remove' : null)}><X size={15} /></button>}
+      <div className={`text-sm rounded-lg border border-dashed p-3 space-y-3 transition-colors ${over ? 'border-brand-500 bg-brand-600/10' : 'border-gray-700'}`}>
+        {shown && (
+          <div className="flex items-center gap-2">
+            <FileText size={18} className="flex-shrink-0 text-brand-400" />
+            <span className="min-w-0 flex-1 truncate text-gray-200" title={shown.name}>{shown.name}</span>
+            <span className="flex-shrink-0 text-xs text-gray-500">{fmtSize(shown.size)}</span>
+            <span className="flex flex-shrink-0">
+              {file && <button type="button" className="btn-ghost p-1.5" title={t('inventory.scan.preview')} onClick={preview}><Eye size={16} /></button>}
+              <button type="button" className="btn-ghost p-1.5" title={t('inventory.buy.removeFile')} onClick={() => setFile(cur?.fileName ? 'remove' : null)}><X size={16} /></button>
+            </span>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <label className="btn-secondary cursor-pointer"><FileUp size={15} /> {t(shown ? 'inventory.buy.replaceFile' : 'inventory.buy.pickFile')}
+            <input type="file" accept="application/pdf,.pdf,image/*" multiple className="hidden" onChange={pick} /></label>
+          <button type="button" className="btn-secondary" onClick={() => setScan(touch ? [] : 'phone')}>{touch ? <><Camera size={15} /> {t('inventory.scan.takeInvoice')}</> : <><Smartphone size={15} /> {t('inventory.scan.phone')}</>}</button>
+        </div>
       </div>
       <p className="text-xs text-gray-500 mt-1">{t(touch ? 'inventory.buy.fileHint' : 'inventory.scan.fileHint')}</p>
       {scan === 'phone' ? <PhoneModal onFile={setFile} onClose={() => setScan(null)} /> : scan && <ScanModal files={scan} max={MAX} onFile={setFile} onClose={() => setScan(null)} />}

@@ -1,5 +1,13 @@
 # Promene — ITventar
 
+## [0.19.2]
+
+- Slikanje računa: ivice papira se pouzdanije prepoznaju, i na svetlijem stolu, sa senkom preko papira i kad prst drži ivicu.
+
+## [0.19.1]
+
+- Dodat račun u formi nabavke je pregledniji: naziv, veličina i ikonice su u jednom redu, a dugmad ispod.
+
 ## [0.19.0]
 
 - **Slikanje računa:** u nabavci se račun slika telefonom, a aplikacija iseče papir, ispravi ga i napravi PDF (više strana u jednom fajlu).

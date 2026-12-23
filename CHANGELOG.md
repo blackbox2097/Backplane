@@ -9,6 +9,9 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- Nabavke: dodat račun u formi je pregledniji; naziv, veličina i ikonice su u jednom redu, a dugmad ispod.
+- Slikanje računa: ivice papira se pouzdanije prepoznaju, i na svetlijem stolu, sa senkom preko papira i kad prst drži ivicu. ITventar 0.19.2.
+
 ## [1.4.0] — 2026-12-23
 
 Nadzor sajtova i servisa, nov Dashboard, otpis u dva koraka, web interfejs NAS-ova i pouzdaniji status servera.

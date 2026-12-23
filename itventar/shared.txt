@@ -30,6 +30,7 @@ frontend/src/components/ui
 frontend/src/pages/inventory
 frontend/src/utils/dates.js
 frontend/src/utils/scan.js
+frontend/src/utils/paper.js
 frontend/src/vendor
 frontend/src/utils/inventoryKinds.js
 frontend/src/utils/inventoryXlsx.js

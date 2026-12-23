@@ -726,7 +726,7 @@ fajlove, a `itventar/build.py` od njih i od `itventar/` pravi paket za instalaci
 - Posle izmene inventara pokrenuti `python3 itventar/build.py`; staje sa greškom ako je neko od ovih pravila prekršeno.
 - **Skeniranje (SCAN_V1):** `routers/scan.py` i `components/Scan.jsx`, zajednički. Ruta `/api/scan` je namerno van `/api/tenants/…`, pa se kod povezanog
   tenanta ne prosleđuje u ITventar: PDF stiže u formu, a upisuje se tek kad se nabavka sačuva. Stanje je u memoriji (traži jedan proces, `--workers 1`).
-  Token je iza `#` u adresi `/scan` i ide u zaglavlju `X-Scan-Token`. Obrada slike i pravljenje PDF-a su u pregledaču (`utils/scan.js`), bez biblioteka;
+  Token je iza `#` u adresi `/scan` i ide u zaglavlju `X-Scan-Token`. Obrada slike i pravljenje PDF-a su u pregledaču (`utils/scan.js`, ivice papira `utils/paper.js`), bez biblioteka;
   QR kod crta `vendor/qrcode.mjs` (qrcode-generator 2.0.4, MIT).
 - **Šta je novo (ITVENTAR_NEWS_V1):** kad izmena menja nešto što klijent vidi, uz `itventar/CHANGELOG.md` ide i odeljak u
   `itventar/frontend/src/news.js` (sr i en, kratko: šta je novo i kako se koristi). Verzija bez odeljka ne otvara prozor.

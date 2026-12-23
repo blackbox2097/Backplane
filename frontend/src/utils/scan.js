@@ -1,5 +1,7 @@
 // SCAN_V1 -- od fotografije papira do PDF-a, sve u pregledacu (bez servera i bez biblioteka).
 // Ugao = { x, y } u delovima slike (0-1), redom: gore levo, gore desno, dole desno, dole levo.
+import { findQuad } from './paper';
+
 const WORK = 2600, OUT = 2000;         // duza strana: radna slika i strana u PDF-u (oko 170 dpi za A4)
 export const FULL = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
 
@@ -26,50 +28,14 @@ export function rotate(src) {
   return c;
 }
 
-const area = (q) => Math.abs(q.reduce((s, p, i) => { const n = q[(i + 1) % 4]; return s + p.x * n.y - n.x * p.y; }, 0)) / 2;
-
-// Papir = najveca svetla celina (Otsu prag). Ako ne lici na cetvorougao, vraca celu sliku, a korisnik pomera uglove.
+// Uglovi papira, malo unutra da ne udje ivica stola; ako papir nije pouzdano nadjen, cela slika, a korisnik pomera uglove.
 export function findPaper(src) {
-  const k = 300 / Math.max(src.width, src.height), c = canvas(src.width * k, src.height * k), w = c.width, h = c.height, g = ctx(c);
-  g.filter = 'blur(1.5px)'; g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h);
-  const d = g.getImageData(0, 0, w, h).data, n = w * h, v = new Uint8Array(n), hist = new Float64Array(256);
-  for (let i = 0; i < n; i++) { v[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8; hist[v[i]]++; }
-  let sum = 0, wB = 0, sB = 0, best = -1, cut = 128;
-  for (let i = 0; i < 256; i++) sum += i * hist[i];
-  for (let i = 0; i < 256; i++) {
-    wB += hist[i]; if (!wB) continue;
-    const wF = n - wB; if (!wF) break;
-    sB += i * hist[i];
-    const m = sB / wB - (sum - sB) / wF, x = wB * wF * m * m;
-    if (x > best) { best = x; cut = i; }
-  }
-  const seen = new Uint8Array(n), stack = new Int32Array(n);
-  let top = null;
-  for (let s = 0; s < n; s++) {
-    if (seen[s] || v[s] <= cut) continue;
-    let sp = 0, size = 0; const q = [null, null, null, null], e = [Infinity, -Infinity, -Infinity, Infinity];
-    stack[sp++] = s; seen[s] = 1;
-    while (sp) {
-      const i = stack[--sp], x = i % w, y = (i / w) | 0, a = x + y, b = x - y; size++;
-      if (a < e[0]) { e[0] = a; q[0] = { x, y }; } if (b > e[1]) { e[1] = b; q[1] = { x: x + 1, y }; }
-      if (a > e[2]) { e[2] = a; q[2] = { x: x + 1, y: y + 1 }; } if (b < e[3]) { e[3] = b; q[3] = { x, y: y + 1 }; }
-      if (x > 0 && !seen[i - 1] && v[i - 1] > cut) { seen[i - 1] = 1; stack[sp++] = i - 1; }
-      if (x < w - 1 && !seen[i + 1] && v[i + 1] > cut) { seen[i + 1] = 1; stack[sp++] = i + 1; }
-      if (y > 0 && !seen[i - w] && v[i - w] > cut) { seen[i - w] = 1; stack[sp++] = i - w; }
-      if (y < h - 1 && !seen[i + w] && v[i + w] > cut) { seen[i + w] = 1; stack[sp++] = i + w; }
-    }
-    if (!top || size > top.size) top = { size, q };
-  }
-  if (!top) return FULL;
-  const A = area(top.q);
-  if (A < n * 0.12 || A > n * 0.97 || top.size < A * 0.6 || top.size > A * 1.15) return FULL;
-  // svetao sto ili senka preko papira daju iskrivljen oblik: naspramne strane slicne, uglovi 60-120 stepeni, najvise dva ugla na ivici slike
-  const side = (a, b) => [b.x - a.x, b.y - a.y], L = top.q.map((a, i) => side(a, top.q[(i + 1) % 4])), len = L.map(v => Math.hypot(...v));
-  if (Math.min(len[0], len[2]) < 0.6 * Math.max(len[0], len[2]) || Math.min(len[1], len[3]) < 0.6 * Math.max(len[1], len[3])) return FULL;
-  if (L.some((v, i) => { const u = L[(i + 1) % 4]; return Math.abs((v[0] * u[0] + v[1] * u[1]) / (len[i] * len[(i + 1) % 4])) > 0.5; })) return FULL;
-  if (top.q.filter(p => p.x < 3 || p.y < 3 || p.x > w - 3 || p.y > h - 3).length > 2) return FULL;
-  const mx = top.q.reduce((t, p) => t + p.x, 0) / 4, my = top.q.reduce((t, p) => t + p.y, 0) / 4;
-  return top.q.map(p => ({ x: Math.min(1, (p.x + (mx - p.x) * 0.008) / w), y: Math.min(1, (p.y + (my - p.y) * 0.008) / h) }));     // malo unutra, bez ivice stola
+  const k = 320 / Math.max(src.width, src.height), c = canvas(src.width * k, src.height * k), g = ctx(c);
+  g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height);
+  const r = findQuad(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+  if (!r) return FULL;
+  const mx = r.quad.reduce((t, p) => t + p.x, 0) / 4, my = r.quad.reduce((t, p) => t + p.y, 0) / 4;
+  return r.quad.map(p => ({ x: Math.min(1, (p.x + 0.5 + (mx - p.x) * 0.008) / c.width), y: Math.min(1, (p.y + 0.5 + (my - p.y) * 0.008) / c.height) }));
 }
 
 // resenje 8x8 za preslikavanje pravougaonika w x h u cetvorougao q
