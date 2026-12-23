@@ -1,37 +1,38 @@
 // ITVENTAR_NEWS_V1 -- tekst prozora "Sta je novo" (components/News.jsx). Samo ono sto korisnik primeti, najnovija verzija prva.
+// Srpski tekst (ovde i u guide/sr.md) je neutralan, bez licnog obracanja; ako se bas mora, onda Vi (Ivanova odluka, 23.12.2026).
 // Verzija bez odeljka ovde (sitna ispravka) ne otvara prozor. Svaka stavka: title, what (sta je), how (kako se koristi; vidi samo
 // ko sme da menja inventar, ili svi uz forAll), tab ili to (dugme "Otvori": kategorija iz utils/inventoryKinds.js, odnosno adresa strane).
 export const NEWS = [
   { version: '0.20.0', items: [
     { forAll: true, to: '/guide',
-      sr: { title: 'Uputstvo u aplikaciji', what: 'Celo uputstvo sa slikama je sada u ITventaru, uvek za verziju koju koristiš.',
-        how: 'U meniju levo, dole, iznad svog imena, klikni Uputstvo. Na telefonu je meni iza tri crte gore levo.' },
+      sr: { title: 'Uputstvo u aplikaciji', what: 'Celo uputstvo sa slikama je sada u ITventaru, uvek za verziju koja se koristi.',
+        how: 'Stavka Uputstvo je u meniju levo, dole, iznad imena korisnika. Na telefonu je meni iza tri crte gore levo.' },
       en: { title: 'The guide is in the app', what: 'The full illustrated guide is now in ITventar, always for the version you are using.',
         how: 'In the menu on the left, at the bottom above your name, click Guide. On a phone, the menu is behind the three lines at the top left.' } },
   ] },
   { version: '0.19.0', items: [
     { tab: 'purchases',
-      sr: { title: 'Slikanje računa telefonom', what: 'Papirni račun više ne mora na skener: slikaš ga, a aplikacija napravi PDF.',
-        how: 'U nabavci na računaru klikni Skeniraj telefonom i uperi kameru telefona u kod. Kad pošalješ sliku, račun se sam pojavi u formi. Na telefonu je tu dugme Slikaj račun. PDF ili sliku možeš i da prevučeš u prozor.' },
+      sr: { title: 'Slikanje računa telefonom', what: 'Papirni račun više ne mora na skener: dovoljna je slika telefonom, a aplikacija napravi PDF.',
+        how: 'U nabavci na računaru dugme Skeniraj telefonom prikazuje kod za kameru telefona. Kad se slika pošalje, račun se sam pojavi u formi. Na telefonu je tu dugme Slikaj račun. PDF ili slika mogu i da se prevuku u prozor.' },
       en: { title: 'Photograph invoices with your phone', what: 'No scanner needed for paper invoices: take a photo and the app makes a PDF.',
         how: 'In a purchase on your computer, click Scan with phone and point your phone camera at the code. Once you send the photo, the invoice appears in the form. On a phone, use Photograph invoice. You can also drag a PDF or image into the window.' } },
   ] },
   { version: '0.18.0', items: [
     { forAll: true,
-      sr: { title: 'Automatska odjava', what: 'Odjavljuješ se posle 2 sata bez rada, a najkasnije 12 sati od prijave.',
-        how: 'Na svom računaru ili telefonu pri prijavi uključi Ostani prijavljen, pa prijava važi 14 dana.' },
+      sr: { title: 'Automatska odjava', what: 'Odjava je automatska posle 2 sata bez rada, a najkasnije 12 sati od prijave.',
+        how: 'Uz opciju Ostani prijavljen prijava važi 14 dana. Namenjena je samo za sopstveni računar ili telefon.' },
       en: { title: 'Automatic sign-out', what: 'You are signed out after 2 hours of inactivity, or 12 hours after signing in at the latest.',
         how: 'On your own computer or phone, tick Stay signed in when signing in, and it lasts 14 days.' } },
   ] },
   { version: '0.16.0', items: [
     { tab: 'WO',
       sr: { title: 'Otpis u dva koraka', what: 'Otpisana oprema je u novom tabu Otpis, a ne više u listama po vrsti.',
-        how: 'Razduži uređaj, klikni na njegov red, pa Za otpis. Zatim ga u tabu Otpis potvrdi dugmetom Otpiši. Dok nije potvrđen, vraćaš ga sa Vrati u slobodne.' },
+        how: 'Razdužen uređaj se dugmetom Za otpis (klik na njegov red) šalje u tab Otpis, a tamo se potvrđuje dugmetom Otpiši. Dok otpis nije potvrđen, vraća ga Vrati u slobodne.' },
       en: { title: 'Two-step write-off', what: 'Written-off equipment is in the new Write-off tab, no longer in the lists by type.',
         how: 'Return the device, click its row, then Mark for write-off. Then confirm it in the Write-off tab with Write off. Until you confirm, Return to free brings it back.' } },
-    { sr: { title: 'Izvoz i uvoz iz Excela', what: 'Dugme za izvoz sada ima natpis Excel. Dugme Uvezi je uklonjeno: spisak opreme za uvoz pošalji svojoj IT podršci.' },
+    { sr: { title: 'Izvoz i uvoz iz Excela', what: 'Dugme za izvoz sada ima natpis Excel. Dugme Uvezi je uklonjeno: spisak opreme uvozi IT podrška.' },
       en: { title: 'Excel export and import', what: 'The export button is now labelled Excel. The Import button has been removed: send lists you want imported to your IT support.' } },
-    { sr: { title: 'Pregledniji dugački spiskovi', what: 'Nazivi kolona ostaju na vrhu dok skroluješ kroz listu.' },
+    { sr: { title: 'Pregledniji dugački spiskovi', what: 'Nazivi kolona ostaju na vrhu dok se lista skroluje.' },
       en: { title: 'Easier long lists', what: 'Column names stay at the top while you scroll through a list.' } },
   ] },
   { version: '0.14.0', items: [
@@ -44,7 +45,7 @@ export const NEWS = [
   { version: '0.13.0', items: [
     { forAll: true,
       sr: { title: 'Inventar na telefonu', what: 'Na telefonu se umesto široke tabele prikazuju kartice.',
-        how: 'Otvori istu adresu u pregledaču telefona. Dodirni karticu za detalje, a dugme Filteri za filtere i ređe radnje.' },
+        how: 'Adresa je ista kao na računaru. Dodir na karticu otvara detalje, a dugme Filteri filtere i ređe radnje.' },
       en: { title: 'Inventory on your phone', what: 'On a phone you get cards instead of a wide table.',
         how: 'Open the same address in your phone\'s browser. Tap a card for details, or Filters for filters and less common actions.' } },
   ] },

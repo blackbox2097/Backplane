@@ -1,7 +1,7 @@
 // src/components/ui/index.jsx
 // Zajednički UI komponente
 
-import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useContext } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useContext, startTransition } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2, AlertCircle, CheckCircle, Info, XCircle, AlertTriangle, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Columns3, GripVertical } from 'lucide-react';
 import clsx from 'clsx';
@@ -579,7 +579,10 @@ export function Empty({ icon: Icon, title, subtitle, action }) {
 // PHONE_V1: card(row) => { title, sub, badge, meta, shown } (opciono) -- na telefonu je red kartica umesto reda tabele. shown = kljucevi
 // kolona koje kartica vec pokazuje; ostale kolone, renderExpanded i kolona 'actions' (dugmad sa ispisanim title-om) su u otvorenoj kartici.
 // TABLE_FILL_V1: fill = lista ide do dna prozora; zaglavlje stoji, a redovi se skroluju ispod njega (najmanje FILL_MIN)
-const FILL_MIN = 240;
+// Velika lista (samo fill): prvo FIRST_ROWS redova, a ostali kad se kartica pojavi, ili odmah na skrol. Redovi se pamte, da promena sirine kolona
+// posle merenja ne crta sve ponovo. widthMemo: sirine iz prethodnog otvaranja, da kolone ne skoce kad stignu ostali redovi. (TAB_FIRST_V1)
+const FILL_MIN = 240, FIRST_ROWS = 50, REST_AFTER_MS = 650;
+const widthMemo = {};
 function useFillHeight(on) {
   const ref = useRef(null);
   useLayoutEffect(() => {
@@ -600,6 +603,13 @@ function useFillHeight(on) {
 }
 
 export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resizeKey, resizeWrap = [], renderExpanded, card, fill }) {
+  const [whole, setWhole] = useState(false);
+  const cutRows = !!fill && !whole && rows.length > FIRST_ROWS;
+  useEffect(() => {
+    if (!cutRows) return undefined;
+    const timer = setTimeout(() => startTransition(() => setWhole(true)), REST_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [cutRows]);
   const phone = usePhone();
   const fillRef = useFillHeight(!!fill && !(phone && card));
   const [open, setOpen] = useState(() => new Set());
@@ -627,7 +637,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
       : resizeWrap.includes(c.key) ? 280
       : c.stretch ? 200   // COLRESIZE_V4b: trake CPU/RAM/Disk (bilo 140)
       : c.key === 'name' ? 260 : undefined]).filter(([, w]) => w));
-  const colw = useColumnWidths(resizeKey || '_', defaults, { filler: COL_SPACER, fixed: fixedKeys, deps: [rows, cols.length] });
+  const colw = useColumnWidths(resizeKey || '_', defaults, { filler: COL_SPACER, fixed: fixedKeys, deps: [rows, cols.length, cutRows], keep: !fill ? null : cutRows ? 'part' : 'all' });
   const [sortKey, setSortKey] = useState(defaultSort?.key ?? null);
   const [sortDir, setSortDir] = useState(defaultSort?.dir ?? 'asc');
 
@@ -644,7 +654,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
 
   const getValue = (col, row) => col.sortValue ? col.sortValue(row) : row[col.sortKey || col.key];
 
-  const sortedRows = (() => {
+  const sortAll = () => {
     if (!sortKey) return rows;
     const col = cols.find(c => (c.sortKey || c.key) === sortKey);
     if (!col) return rows;
@@ -658,7 +668,39 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
       return String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: 'base' });
     });
     return sortDir === 'asc' ? sorted : sorted.reverse();
-  })();
+  };
+  const sortedAll = sortAll(), sortedRows = cutRows ? sortedAll.slice(0, FIRST_ROWS) : sortedAll;
+
+  const drawRows = () => sortedRows.map((row, i) => (
+            <React.Fragment key={row.id || i}>
+            <tr data-row-id={row.id}
+                className={clsx('border-b border-gray-800/50 transition-colors',
+                  (onRowClick || renderExpanded) && 'cursor-pointer hover:bg-gray-800/50')}
+                onClick={e => rowClick(row, e)}>
+              {columns.map(col => (
+                col.key === COL_SPACER ? <td key={col.key} /> :
+                <td key={col.key} className="py-2.5 px-3 text-gray-300">
+                  {rz && col.stretch
+                    ? <div data-cw-fill={col.key}>{col.render ? col.render(row) : row[col.key]}</div>
+                    : rz && !resizeWrap.includes(col.key)
+                    ? <div data-cw={col.key} className={!col.label ? 'w-max ml-auto' : 'w-max'}>{col.render ? col.render(row) : row[col.key]}</div>
+                    : (col.render ? col.render(row) : row[col.key])}
+                </td>
+              ))}
+            </tr>
+            {renderExpanded && open.has(row.id) && (
+              <tr className="border-b border-gray-800/50 bg-gray-900/40">
+                <td />
+                <td colSpan={columns.length - 1} className="px-3">
+                  <ExpandPanel closing={closing.has(row.id)} className="py-3">{renderExpanded(row)}</ExpandPanel>
+                </td>
+              </tr>
+            )}
+            </React.Fragment>
+          ));
+  const kept = useRef(null), same = [baseCols, rows, cutRows, sortKey, sortDir, open, closing];
+  if (!(phone && card) && (!fill || !kept.current || same.some((x, i) => x !== kept.current.same[i]))) kept.current = { same, rows: drawRows() };
+  const body = kept.current?.rows;
 
   if (phone && card) {
     const actions = baseCols.find(c => c.key === 'actions');
@@ -697,7 +739,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
   }
 
   return (
-    <div className={fill ? 'overflow-auto [scrollbar-gutter:stable] m-px rounded-[11px]' : 'overflow-x-auto'} ref={el => { fillRef.current = el; if (rz) colw.rootRef.current = el; }}>
+    <div onScroll={cutRows ? () => setWhole(true) : undefined} className={fill ? 'overflow-auto [scrollbar-gutter:stable] m-px rounded-[11px]' : 'overflow-x-auto'} ref={el => { fillRef.current = el; if (rz) colw.rootRef.current = el; }}>
       <table className={clsx('w-full text-sm', (rz || columns.some(c => c.width)) && 'table-fixed')}
              style={rz ? { minWidth: colw.tableMinWidth } : undefined}>
         <thead className={fill ? 'sticky top-0 z-[1] bg-gray-900 shadow-[inset_0_-1px_0_#1f2937]' : undefined}>
@@ -736,33 +778,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
           </tr>
         </thead>
         <tbody>
-          {sortedRows.map((row, i) => (
-            <React.Fragment key={row.id || i}>
-            <tr data-row-id={row.id}
-                className={clsx('border-b border-gray-800/50 transition-colors',
-                  (onRowClick || renderExpanded) && 'cursor-pointer hover:bg-gray-800/50')}
-                onClick={e => rowClick(row, e)}>
-              {columns.map(col => (
-                col.key === COL_SPACER ? <td key={col.key} /> :
-                <td key={col.key} className="py-2.5 px-3 text-gray-300">
-                  {rz && col.stretch
-                    ? <div data-cw-fill={col.key}>{col.render ? col.render(row) : row[col.key]}</div>
-                    : rz && !resizeWrap.includes(col.key)
-                    ? <div data-cw={col.key} className={!col.label ? 'w-max ml-auto' : 'w-max'}>{col.render ? col.render(row) : row[col.key]}</div>
-                    : (col.render ? col.render(row) : row[col.key])}
-                </td>
-              ))}
-            </tr>
-            {renderExpanded && open.has(row.id) && (
-              <tr className="border-b border-gray-800/50 bg-gray-900/40">
-                <td />
-                <td colSpan={columns.length - 1} className="px-3">
-                  <ExpandPanel closing={closing.has(row.id)} className="py-3">{renderExpanded(row)}</ExpandPanel>
-                </td>
-              </tr>
-            )}
-            </React.Fragment>
-          ))}
+          {body}
         </tbody>
       </table>
     </div>
@@ -1036,12 +1052,12 @@ export function withSpacer(cols) {
   while (i > 0 && !cols[i - 1].label) i--;
   return [...cols.slice(0, i), { key: COL_SPACER, label: '', sortable: false }, ...cols.slice(i)];
 }
-export function useColumnWidths(storageKey, defaults = {}, { filler, fixed = [], deps = [] } = {}) {
+export function useColumnWidths(storageKey, defaults = {}, { filler, fixed = [], deps = [], keep = null } = {}) {
   const lsKey = 'sm-colw:' + storageKey;
   const [user, setUser] = useState(() => {
     try { return JSON.parse(localStorage.getItem(lsKey) || '{}'); } catch { return {}; }
   });
-  const [mins, setMins] = useState({});
+  const [mins, setMins] = useState(() => (keep && widthMemo[storageKey]) || {});
   const minsRef = useRef({});
   const rootRef = useRef(null);
 
@@ -1061,6 +1077,8 @@ export function useColumnWidths(storageKey, defaults = {}, { filler, fixed = [],
     root.querySelectorAll('[data-cw]').forEach(el => add(el.getAttribute('data-cw'), el));
     fills.forEach(el => add(el.getAttribute('data-cw-fill'), el));
     fills.forEach(el => { el.style.width = ''; });
+    if (keep === 'part') Object.entries(widthMemo[storageKey] || {}).forEach(([k, w]) => { if (m[k] && w > m[k]) m[k] = w; });      // izmeren je samo deo redova
+    if (keep === 'all') widthMemo[storageKey] = { ...m };
     minsRef.current = m;
     setMins(prev => (JSON.stringify(prev) === JSON.stringify(m) ? prev : m));
   }, deps);   // eslint-disable-line react-hooks/exhaustive-deps

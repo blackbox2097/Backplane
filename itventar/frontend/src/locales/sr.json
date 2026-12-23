@@ -165,7 +165,7 @@
     "how": "Kako se koristi:",
     "open": "Otvori",
     "ok": "U redu",
-    "again": "Ovaj prozor ponovo otvaraš klikom na svoje ime dole levo, pa „Šta je novo“."
+    "again": "Ovaj prozor se ponovo otvara klikom na ime korisnika dole levo, pa „Šta je novo“."
   },
   "guide": {
     "title": "Uputstvo",
@@ -174,9 +174,9 @@
   },
   "welcome": {
     "title": "Dobro došli u ITventar",
-    "text": "Pre prvog rada pogledaj kratko uputstvo. Sa slikama pokazuje kako se dodaje oprema, izdaje revers i čuva račun.",
-    "where": "Uvek je pri ruci: u meniju levo, dole, odmah iznad tvog imena.",
-    "wherePhone": "Uvek je pri ruci: dodirni tri crte gore levo, pa dole, odmah iznad svog imena, Uputstvo.",
+    "text": "Pre prvog rada preporučuje se kratko uputstvo. Sa slikama pokazuje kako se dodaje oprema, izdaje revers i čuva račun.",
+    "where": "Uvek je pri ruci: u meniju levo, dole, odmah iznad imena korisnika.",
+    "wherePhone": "Uvek je pri ruci: meni je iza tri crte gore levo, a Uputstvo je na dnu, odmah iznad imena korisnika.",
     "later": "Kasnije",
     "open": "Otvori uputstvo"
   }

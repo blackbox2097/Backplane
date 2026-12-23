@@ -102,6 +102,45 @@ function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, on
   );
 }
 
+// TAB_FIRST_V1: klik odmah pomera marker, a lista se menja tek kad on skoro stigne (u WAIT predje oko 98% puta). Crtanje velike liste zauzme
+// pregledac, pa bi marker inace stao na pola. Zato je izbor ovde, u maloj komponenti: klik ne crta ponovo celu stranu.
+// INVENTORY_GROUPS_V1: grupa pamti poslednju otvorenu vrstu; drugi red ostaje iscrtan dok se skuplja
+const WAIT = 240;
+function TabBar({ value, onChange, tabCount }) {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState(value);
+  const timer = useRef(null);
+  useEffect(() => { clearTimeout(timer.current); setTab(value); }, [value]);      // promena spolja (pretraga, veza ka tabu)
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const pick = (k) => {
+    setTab(k); clearTimeout(timer.current);
+    timer.current = setTimeout(() => onChange(k), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : WAIT);
+  };
+  const group = groupOf(tab), lastTab = useRef({}), lastGroup = useRef(group);
+  const inGroup = GROUPS.find(([g]) => g === group)?.[1];
+  if (inGroup) { lastTab.current[group] = tab; lastGroup.current = group; }
+  const subTabs = GROUPS.find(([g]) => g === lastGroup.current)?.[1] || [];
+  const openGroup = (g) => {
+    const cats = GROUPS.find(([x]) => x === g)?.[1];
+    if (g !== group) pick(cats ? lastTab.current[g] || cats.find(c => tabCount(c)) || cats[0] : g);
+  };
+  const groupItem = ([g, cats]) => ({ key: g, label: t(`inventory.group.${g}`), count: cats.reduce((n, c) => n + tabCount(c), 0) });
+  return (
+    <div>
+      <Tabs label={t('inventory.title')} value={group} onChange={openGroup} items={[
+        ...GROUPS.filter(([g]) => g !== 'off').map(groupItem),
+        ...['parts', 'licenses', 'purchases', 'docs'].map(k => ({ key: k, label: t(`inventory.tab.${k}`), count: tabCount(k) })),
+        groupItem(GROUPS.find(([g]) => g === 'off'))]} />
+      <div className="nav-collapse" data-open={inGroup ? '' : undefined} inert={inGroup ? undefined : ''}>
+        <div className="overflow-hidden">
+          <div className="pt-2"><Tabs key={lastGroup.current} quiet label={t(`inventory.group.${lastGroup.current}`)} value={inGroup ? tab : lastTab.current[lastGroup.current]} onChange={pick}
+            items={subTabs.map(k => ({ key: k, label: t(`inventory.tab.${k}`), count: tabCount(k) }))} /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Inventory() {
   const { t, i18n } = useTranslation();
   const { activeTenant, tenants, hasPerm, user, multiFirm, setActiveTenant } = useAuthStore();
@@ -198,15 +237,6 @@ export default function Inventory() {
   const link = useLocation();
   useEffect(() => { if (link.state?.tab) { setAllFirms(false); setTab(link.state.tab); } }, [link.key]);   // eslint-disable-line react-hooks/exhaustive-deps
 
-  // INVENTORY_GROUPS_V1: grupa pamti poslednju otvorenu vrstu; drugi red ostaje iscrtan dok se skuplja
-  const group = groupOf(tab), lastTab = useRef({}), lastGroup = useRef(group);
-  const inGroup = GROUPS.find(([g]) => g === group)?.[1];
-  if (inGroup) { lastTab.current[group] = tab; lastGroup.current = group; }
-  const subTabs = GROUPS.find(([g]) => g === lastGroup.current)?.[1] || [];
-  const openGroup = (g) => {
-    const cats = GROUPS.find(([x]) => x === g)?.[1];
-    if (g !== group) setTab(cats ? lastTab.current[g] || cats.find(c => tabCount(c)) || cats[0] : g);
-  };
   const cat = CATS.find(([c]) => c === tab);            // undefined = delovi, licence, nabavke ili dokumenti
   // filteri vaze za sve tabove; filter vrste samo za tab kome ta vrsta pripada (racunari, mrezni uredjaji)
   const shown = useMemo(() => {
@@ -410,7 +440,6 @@ export default function Inventory() {
       {cat && inTab.length > 0 && ` · ${t('inventory.countFree', { count: counts.free })}`}
     </p>
   );
-  const groupItem = ([g, cats]) => ({ key: g, label: t(`inventory.group.${g}`), count: cats.reduce((n, c) => n + tabCount(c), 0) });
   const heading = <h1 className="text-lg font-semibold text-gray-100">{t('inventory.title')}{remote && <span className="ml-2 badge-blue align-middle" title={t('inventory.remoteTitle', { host: remote })}>{t('inventory.remoteBadge')}</span>}</h1>;
 
   if (allFirms && myFirms.length > 1) return (
@@ -460,18 +489,7 @@ export default function Inventory() {
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
       {oldRemote && <Alert type="warning" message={<>{t('inventory.remoteOld', { old: oldRemote.old, need: oldRemote.need })}{' '}
         {user?.role === 'superadmin' ? <Link className="underline hover:text-yellow-200" to="/admin/itventar">{t('inventory.remoteOldGo')}</Link> : t('inventory.remoteOldAsk')}</>} />}
-      <div>
-        <Tabs label={t('inventory.title')} value={group} onChange={openGroup} items={[
-          ...GROUPS.filter(([g]) => g !== 'off').map(groupItem),
-          ...['parts', 'licenses', 'purchases', 'docs'].map(k => ({ key: k, label: t(`inventory.tab.${k}`), count: tabCount(k) })),
-          groupItem(GROUPS.find(([g]) => g === 'off'))]} />
-        <div className="nav-collapse" data-open={inGroup ? '' : undefined} inert={inGroup ? undefined : ''}>
-          <div className="overflow-hidden">
-            <div className="pt-2"><Tabs key={lastGroup.current} quiet label={t(`inventory.group.${lastGroup.current}`)} value={inGroup ? tab : lastTab.current[lastGroup.current]} onChange={setTab}
-              items={subTabs.map(k => ({ key: k, label: t(`inventory.tab.${k}`), count: tabCount(k) }))} /></div>
-          </div>
-        </div>
-      </div>
+      <TabBar value={tab} onChange={setTab} tabCount={tabCount} />
       <HelpBox topic="inventory" skip={multiFirm ? 'import' : undefined} />
       {foundOff.length > 0 && <p className="text-sm text-gray-400">{t('inventory.off.found')}{foundOff.map(([k, n]) => (
         <button key={k} className="ml-2 text-brand-400 hover:text-brand-300" onClick={() => { setOffKind(''); setTab(k); }}>{t(`inventory.tab.${k}`)} ({n})</button>

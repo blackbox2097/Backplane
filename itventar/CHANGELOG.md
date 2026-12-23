@@ -1,5 +1,10 @@
 # Promene — ITventar
 
+## [0.20.1]
+
+- Promena taba bez zastoja: prvo se pomeri marker, pa se odmah zatim menja lista. Velike liste se crtaju brže.
+- Uputstvo i „Šta je novo“ su napisani neutralno, bez ličnog obraćanja.
+
 ## [0.20.0]
 
 - **Uputstvo u aplikaciji:** stavka **Uputstvo** dole u meniju, iznad imena korisnika. Na srpskom i engleskom, sa slikama, uvek za verziju koju klijent ima.

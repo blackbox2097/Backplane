@@ -13,7 +13,8 @@ napraviti git tag `vX.Y.Z`.
 - Slikanje računa: ivice papira se pouzdanije prepoznaju, i na svetlijem stolu, sa senkom preko papira i kad prst drži ivicu.
 - Skeniranje telefonom: posle slanja se strana na telefonu sama zatvara, ako to pregledač dozvoljava.
 - **Uputstvo u ITventaru:** klijent ima celo uputstvo sa slikama u meniju, na oba jezika, za svoju verziju. Posle prve prijave prozor ga predlaže i pokazuje gde je.
-  ITventar 0.20.0. <!-- ITVENTAR_GUIDE_V1 -->
+  Tekst je neutralan, bez ličnog obraćanja. <!-- ITVENTAR_GUIDE_V1 -->
+- Inventar: promena taba više ne zastaje. Prvo se pomeri marker, pa se odmah zatim menja lista, a velike liste se crtaju brže. ITventar 0.20.1. <!-- TAB_FIRST_V1 -->
 
 ## [1.4.0] — 2026-12-23
 
