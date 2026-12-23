@@ -1,5 +1,9 @@
 # Promene — ITventar
 
+## [0.19.3]
+
+- Skeniranje telefonom: posle slanja se strana na telefonu sama zatvara, ako to pregledač dozvoljava.
+
 ## [0.19.2]
 
 - Slikanje računa: ivice papira se pouzdanije prepoznaju, i na svetlijem stolu, sa senkom preko papira i kad prst drži ivicu.

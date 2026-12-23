@@ -2569,7 +2569,8 @@
       "expired": "Kod je istekao.",
       "newCode": "Prikaži nov kod",
       "sent": "Dokument je poslat.",
-      "sentHint": "Nastavi na računaru i sačuvaj nabavku. Ovu stranu možeš da zatvoriš.",
+      "sentHint": "Nastavi na računaru i sačuvaj nabavku.",
+      "closeSelf": "Ovu stranu možeš da zatvoriš.",
       "noConnection": "Nema veze sa aplikacijom. Proveri internet na telefonu i ponovo skeniraj kod.",
       "preview": "Pogledaj pre čuvanja",
       "fileHint": "PDF ili slike, do 5 MB. Fajl može i da se prevuče ovde. Račun otvara samo ko sme da menja inventar."

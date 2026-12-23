@@ -209,6 +209,15 @@ export default function ScanPhone() {
       await api.get('/scan/phone', { headers }).then(() => setStep('ready'), gone);
     })();
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Kad je poslato, strana se sama zatvara. Pregledac to dozvoljava samo kartici otvorenoj bas za ovaj link (bez istorije), zato ovde nema
+  // nikakve navigacije. Ako odbije, ostaje poruka da moze da se zatvori rucno.
+  const [stays, setStays] = useState(false);
+  useEffect(() => {
+    if (step !== 'sent') return undefined;
+    let later = null;
+    const timer = setTimeout(() => { window.close(); later = setTimeout(() => setStays(true), 700); }, 1800);
+    return () => { clearTimeout(timer); clearTimeout(later); };
+  }, [step]);
   const send = (f) => api.post('/scan/phone', f, { headers: { ...headers, 'Content-Type': 'application/pdf' }, timeout: 180000 })
     .then(() => setStep('sent'), e => { if (e.response?.status === 410) gone(e); else throw e; });
   return (
@@ -217,7 +226,7 @@ export default function ScanPhone() {
         <h1 className="text-lg font-semibold text-gray-100 pt-2">{t('inventory.scan.title')}</h1>
         {step === 'check' ? <Spinner size={24} className="text-brand-500" />
           : step === 'gone' ? <Alert type="error" message={msg} />
-          : step === 'sent' ? <div className="card text-center space-y-3 py-10"><CheckCircle2 size={48} className="mx-auto text-green-400" /><p className="text-gray-100">{t('inventory.scan.sent')}</p><p className="text-sm text-gray-400">{t('inventory.scan.sentHint')}</p></div>
+          : step === 'sent' ? <div className="card text-center space-y-3 py-10"><CheckCircle2 size={48} className="mx-auto text-green-400" /><p className="text-gray-100">{t('inventory.scan.sent')}</p><p className="text-sm text-gray-400">{t('inventory.scan.sentHint')}</p>{stays && <p className="text-sm text-gray-400">{t('inventory.scan.closeSelf')}</p>}</div>
           : <div className="card"><ScanPages max={5 * 1024 * 1024} doneLabel={t('inventory.scan.send')} onDone={send} /></div>}
       </div>
     </div>

@@ -2522,7 +2522,8 @@
       "expired": "The code has expired.",
       "newCode": "Show a new code",
       "sent": "The document has been sent.",
-      "sentHint": "Continue on the computer and save the purchase. You can close this page.",
+      "sentHint": "Continue on the computer and save the purchase.",
+      "closeSelf": "You can close this page.",
       "noConnection": "No connection to the application. Check the internet on your phone and scan the code again.",
       "preview": "Preview before saving",
       "fileHint": "PDF or images, up to 5 MB. You can also drag the file here. Only those who can edit the inventory can open the invoice."

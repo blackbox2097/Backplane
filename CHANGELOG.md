@@ -10,7 +10,8 @@ napraviti git tag `vX.Y.Z`.
 ## [Neobjavljeno]
 
 - Nabavke: dodat račun u formi je pregledniji; naziv, veličina i ikonice su u jednom redu, a dugmad ispod.
-- Slikanje računa: ivice papira se pouzdanije prepoznaju, i na svetlijem stolu, sa senkom preko papira i kad prst drži ivicu. ITventar 0.19.2.
+- Slikanje računa: ivice papira se pouzdanije prepoznaju, i na svetlijem stolu, sa senkom preko papira i kad prst drži ivicu.
+- Skeniranje telefonom: posle slanja se strana na telefonu sama zatvara, ako to pregledač dozvoljava. ITventar 0.19.3.
 
 ## [1.4.0] — 2026-12-23
 
