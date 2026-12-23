@@ -1,13 +1,14 @@
 // src/pages/nas/NasDevices.jsx
 // NAS uredjaji -- sopstvena kategorija (NAS_V1, 7.12.2026), prvi izvor TrueNAS
 // (REST API kljuc). Obrazac preslikan iz UpsDevices.jsx.
-import React, { useState, useEffect, useCallback, memo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Plus, HardDrive, Search, RefreshCw, Edit, Trash2, ChevronDown, ChevronRight, PlugZap, AlertTriangle,
 } from 'lucide-react';
 import api from '../../services/api';
 import ws from '../../services/ws';
+import useLiveList from '../../utils/useLiveList';   // LIVE_LIST_V1
 import useAuthStore from '../../store/authStore';
 import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, MeterBar, formatUptime, Select, useClosing, ExpandPanel,
   useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER, useRowFocus } from '../../components/ui';
@@ -530,18 +531,9 @@ export default function NasDevices() {
   const [closing, closeRow] = useClosing();   // EXPAND_V2
   const nasRef = React.useRef(null);
 
-  const fetchItems = useCallback(async () => {
-    if (!tenantId) return;
-    try {
-      const { data } = await api.get(`/tenants/${tenantId}/nas`);
-      setItems(data.devices); setDefaults(data.defaults);
-    } catch {}
-    setLoading(false);
-  }, [tenantId]);
-
-  useEffect(() => { fetchItems(); }, [fetchItems]);
+  const fetchItems = useLiveList(tenantId, async () => (await api.get(`/tenants/${tenantId}/nas`)).data,   // LIVE_LIST_V1
+    data => { if (data) { setItems(data.devices); setDefaults(data.defaults); } setLoading(false); });
   useRowFocus(!loading, id => setExpanded(id));   // ROW_FOCUS_V1
-  useEffect(() => { const t = setInterval(fetchItems, 60000); return () => clearInterval(t); }, [fetchItems]);
   useEffect(() => ws.on('nas_status', (data) => {
     setItems(prev => prev.map(n => n.id !== data.nasId ? n : { ...n, status: data.status, last_error: data.error || null }));
   }), []);

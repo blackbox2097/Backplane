@@ -27,9 +27,11 @@ from app.config import get_settings
 from app.database import fetch, fetchrow, execute
 from app.services.crypto import decrypt
 from app.services.monitor import scheduler
+from app.services.poll_order import PollOrder   # POLL_ORDER_V1
 from app.services.ws_manager import ws_manager
 
 logger = logging.getLogger(__name__)
+order = PollOrder()
 
 # Deljeni SnmpEngine -- kreira se LENJO, JEDNOM, pri prvom poll-u i zivi
 # do gasenja aplikacije. SnmpEngine() konstruktor gradi/indeksira ceo MIB
@@ -118,13 +120,13 @@ _PRIV_PROTOCOLS = {
 _status_pending: dict[str, dict] = {}
 
 
-def _confirm_status(device_id: str, old_status: str | None, raw_status: str) -> str | None:
+def _confirm_status(device_id: str, old_status: str | None, raw_status: str, manual: bool = False) -> str | None:
     """Identicna logika kao monitor._confirm_status, samo odvojen kes (_status_pending
     iznad) da SNMP i server debounce ne dele stanje -- razlicite skale poll intervala."""
     cfg = get_settings()
     did = str(device_id)
 
-    if not old_status or old_status == "unknown":
+    if not old_status or old_status == "unknown" or (manual and old_status == "offline" and raw_status != "offline"):
         _status_pending.pop(did, None)
         return raw_status
 
@@ -415,13 +417,26 @@ async def _eval_iface_warnings(did) -> tuple[str | None, str | None]:
     return await _read_iface_warnings(did)
 
 
+async def _claim(device: dict) -> bool:
+    """POLL_ORDER_V1: False = noviji rezultat je vec upisan ili je uredjaj menjan. Status i razlog se citaju tek
+    sada, jer ih je druga provera mogla promeniti od pocetka ove."""
+    row = await fetchrow("SELECT status, warning_kind, last_error FROM network_devices WHERE id=$1 AND active=true", device["id"])
+    if not row or not order.claim(device["id"], device["_ticket"]):
+        logger.info(f"SNMP {device.get('name')}: rezultat starije provere odbacen")
+        return False
+    device.update(dict(row))
+    return True
+
+
 async def _poll_and_save(device: dict):
     did = device["id"]
-    old_status = device.get("status")  # POTVRDJEN status pre ovog poll-a
     try:
         result = await _poll(device)
     except Exception as e:
         err = str(e)[:500]
+        if not await _claim(device):
+            return
+        old_status = device.get("status")
         logger.warning(f"SNMP poll neuspeo za {device.get('name', did)}: {e}")
         confirmed = _confirm_status(did, old_status, "offline")
         display_status = confirmed or old_status or "offline"
@@ -436,6 +451,10 @@ async def _poll_and_save(device: dict):
         if confirmed and old_status and old_status != "offline":
             await _log_status_transition(device, old_status, "offline", error=err)
         return
+
+    if not await _claim(device):
+        return
+    old_status = device.get("status")  # POTVRDJEN status pre ovog poll-a
 
     # NW_WARN_V1: status uredjaja se racuna POSLE interfejsa (vidi kraj funkcije)
     ifaces = result["interfaces"]
@@ -530,7 +549,7 @@ async def _poll_and_save(device: dict):
         raw_kind, warn_reason = device.get("warning_kind"), device.get("last_error")
 
     raw_status = "warning" if raw_kind else "online"
-    confirmed = _confirm_status(did, old_status, raw_status)
+    confirmed = _confirm_status(did, old_status, raw_status, device.get("_manual", False))
     display_status = confirmed or old_status or raw_status
     prev_kind = device.get("warning_kind")
     if display_status == "warning":
@@ -566,13 +585,16 @@ async def _poll_and_save(device: dict):
 async def _poll_guarded(device: dict):
     cfg = get_settings()
     _last_polled[str(device["id"])] = time.time()
-    old_status = device.get("status")
+    device.setdefault("_ticket", order.ticket())
     try:
         await asyncio.wait_for(_poll_and_save(device), timeout=cfg.snmp_poll_watchdog_sec)
     except asyncio.TimeoutError:
         err = f"Watchdog timeout ({cfg.snmp_poll_watchdog_sec}s)"
         logger.error(f"{device.get('name', device.get('id'))}: {err}")
         try:
+            if not await _claim(device):
+                return
+            old_status = device.get("status")
             confirmed = _confirm_status(device["id"], old_status, "offline")
             display_status = confirmed or old_status or "offline"
             await execute(
@@ -651,6 +673,7 @@ def _prune_caches(active_ids: set[str]):
     for cache in (_last_polled, _iface_last_polled, _status_pending):
         for k in [k for k in cache if k not in active_ids]:
             cache.pop(k, None)
+    order.prune(active_ids)
     for k in [k for k in _iface_prev if k.split(":", 1)[0] not in active_ids]:
         _iface_prev.pop(k, None)
 
@@ -660,6 +683,7 @@ async def poll_snmp_all():
     (snmp_poll_tick_sec), ali stvarno poll-uje samo uredjaje kojima je
     istekao njihov sopstveni poll_interval_sec."""
     cfg = get_settings()
+    ticket = order.ticket()
     try:
         rows = await fetch("SELECT * FROM network_devices WHERE active=true ORDER BY tenant_id, id")
     except Exception as e:
@@ -678,7 +702,7 @@ async def poll_snmp_all():
         interval = r["poll_interval_sec"]
         last = _last_polled.get(did)
         if last is None or (now - last) >= interval:
-            due.append(dict(r))
+            due.append({**dict(r), "_ticket": ticket})
     if not due:
         return
 
@@ -690,10 +714,11 @@ async def poll_snmp_all():
 
 
 async def poll_snmp_single(device_id: str):
+    ticket = order.ticket()
     row = await fetchrow("SELECT * FROM network_devices WHERE id=$1 AND active=true", device_id)
     if not row:
         raise ValueError("Uredjaj nije pronadjen")
-    await _poll_guarded(dict(row))
+    await _poll_guarded({**dict(row), "_ticket": ticket, "_manual": True})
     return {"ok": True}
 
 

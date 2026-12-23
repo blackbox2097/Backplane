@@ -5,6 +5,7 @@ from app.database import fetch, fetchrow, execute
 from app.services.auth import get_current_user, check_tenant_perm
 from app.services.crypto import encrypt
 from app.services.audit import log_event
+from app.services.bgtasks import create_bg_task
 from app.config import get_settings
 
 router = APIRouter(prefix="/api/tenants", tags=["network-devices"])
@@ -113,6 +114,8 @@ async def create_network_device(tid: str, req: Request, body: NetworkDeviceIn, u
         await log_event("networkdevice.create", user_id=user["id"], username=user.get("username"),
                         tenant_id=tid, ip_address=_ip(req), resource_type="network_device",
                         resource_id=str(row["id"]), details={"name": body.name})
+        from app.services.snmp import poll_snmp_single
+        create_bg_task(poll_snmp_single(str(row["id"])))   # prva provera odmah
         return dict(row)
     except Exception as e:
         if "unique" in str(e).lower():
@@ -150,6 +153,9 @@ async def update_network_device(tid: str, did: str, req: Request, body: NetworkD
     await log_event("networkdevice.update", user_id=user["id"], username=user.get("username"),
                     tenant_id=tid, ip_address=_ip(req), resource_type="network_device",
                     resource_id=did, details={"name": body.name})
+    from app.services import snmp
+    snmp.order.invalidate(did)                       # POLL_ORDER_V1: provera u toku ima stare podatke
+    create_bg_task(snmp.poll_snmp_single(did))
     return dict(row)
 
 

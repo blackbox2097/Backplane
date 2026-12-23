@@ -28,9 +28,11 @@ from app.config import get_settings
 from app.database import fetch, fetchrow, execute
 from app.services.bgtasks import create_bg_task
 from app.services.monitor import scheduler
+from app.services.poll_order import PollOrder   # POLL_ORDER_V1
 from app.services.ws_manager import ws_manager
 
 logger = logging.getLogger(__name__)
+order = PollOrder()
 
 POLL_TICK_SEC     = 5
 POLL_WATCHDOG_SEC = 45
@@ -237,10 +239,20 @@ async def _process_alerts(nas: dict, alerts: list, status_changed_to_warning: bo
                       json.dumps(current), nas["id"])
 
 
+async def _claim(nas: dict) -> bool:
+    """POLL_ORDER_V1: False = noviji rezultat je vec upisan ili je uredjaj menjan. Red se cita ponovo, jer ga je
+    druga provera mogla promeniti od pocetka ove (status, vec prijavljeni problemi)."""
+    row = await fetchrow("SELECT * FROM nas_devices WHERE id=$1 AND active=true", nas["id"])
+    if not row or not order.claim(nas["id"], nas["_ticket"]):
+        logger.info(f"NAS {nas.get('name')}: rezultat starije provere odbacen")
+        return False
+    nas.update(dict(row))
+    return True
+
+
 async def _poll_and_save(nas: dict):
     from app.services.notify import notify_nas_pool
     uid = nas["id"]
-    old_status = nas.get("status")
     source = nas.get("source") or "truenas"
     try:
         adapter = _adapters().get(source)
@@ -250,6 +262,9 @@ async def _poll_and_save(nas: dict):
     except Exception as e:
         err = (str(e) or type(e).__name__)[:500]   # neki izuzeci nemaju poruku
         logger.warning(f"NAS poll ({source}) neuspeo za {nas.get('name', uid)}: {err}")
+        if not await _claim(nas):
+            return
+        old_status = nas.get("status")
         confirmed = _confirm_status(uid, old_status, "offline")
         display = confirmed or old_status or "offline"
         await execute("UPDATE nas_devices SET status=$1, last_error=$2 WHERE id=$3", display, err, uid)
@@ -258,6 +273,9 @@ async def _poll_and_save(nas: dict):
             await _status_transition(nas, old_status, "offline", err)
         return
 
+    if not await _claim(nas):
+        return
+    old_status = nas.get("status")
     suid = str(uid)
     status, pool_problems, warns, active = evaluate(nas, r, _hyst.get(suid, set()))
     _hyst[suid] = active
@@ -344,6 +362,7 @@ async def _poll_guarded(nas: dict):
     uid = str(nas["id"])
     _last_polled[uid] = time.time()
     _in_flight.add(uid)
+    nas.setdefault("_ticket", order.ticket())
     try:
         await asyncio.wait_for(_poll_and_save(nas), timeout=POLL_WATCHDOG_SEC)
     except Exception:
@@ -367,11 +386,13 @@ def _prune(active_ids: set[str]):
     for cache in (_last_polled, _status_pending, _hyst):
         for k in [k for k in cache if k not in active_ids]:
             cache.pop(k, None)
+    order.prune(active_ids)
 
 
 async def poll_nas_all():
     """Neblokirajuci tik (obrazac snmp.poll_snmp_all): dospeli uredjaji se
     pokrecu kao taskovi, tik ne ceka najsporiji uredjaj -> nema preskocenih tikova."""
+    ticket = order.ticket()
     try:
         rows = await fetch("SELECT * FROM nas_devices WHERE active=true ORDER BY tenant_id, id")
     except Exception as e:
@@ -387,14 +408,15 @@ async def poll_nas_all():
         if last is None or (now - last) >= r["poll_interval_sec"]:
             _in_flight.add(uid)
             _last_polled[uid] = now
-            create_bg_task(_run_limited(dict(r)))
+            create_bg_task(_run_limited({**dict(r), "_ticket": ticket}))
 
 
 async def poll_nas_single(nas_id: str):
+    ticket = order.ticket()
     row = await fetchrow("SELECT * FROM nas_devices WHERE id=$1 AND active=true", nas_id)
     if not row:
         raise ValueError("NAS nije pronadjen")
-    await _poll_guarded(dict(row))
+    await _poll_guarded({**dict(row), "_ticket": ticket})
     return {"ok": True}
 
 

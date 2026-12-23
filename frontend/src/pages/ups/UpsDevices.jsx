@@ -1,7 +1,7 @@
 // src/pages/ups/UpsDevices.jsx
 // UPS uredjaji -- sopstvena kategorija (odluka 9.11.2026), prva faza NUT izvor.
 // Obrazac preslikan iz NetworkDevices.jsx.
-import React, { useState, useEffect, useCallback, memo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Plus, BatteryCharging, Search, RefreshCw, Edit, Trash2, // UPS_EDIT_ICON: ista ikona kao serveri/mrezni
@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import ws from '../../services/ws';
+import useLiveList from '../../utils/useLiveList';   // LIVE_LIST_V1
 import useAuthStore from '../../store/authStore';
 import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, MeterBar, Select, useClosing, ExpandPanel,
   useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER, useRowFocus } from '../../components/ui';
@@ -429,21 +430,10 @@ export default function UpsDevices() {
   const [closing, closeRow] = useClosing();   // EXPAND_V2
   const upsRef = React.useRef(null);
 
-  const fetchItems = useCallback(async () => {
-    if (!tenantId) return;
-    try {
-      const { data } = await api.get(`/tenants/${tenantId}/ups`);
-      setItems(data);
-    } catch {}
-    setLoading(false);
-  }, [tenantId]);
+  const fetchItems = useLiveList(tenantId, async () => (await api.get(`/tenants/${tenantId}/ups`)).data,   // LIVE_LIST_V1
+    data => { if (data) setItems(data); setLoading(false); });
 
-  useEffect(() => { fetchItems(); }, [fetchItems]);
   useRowFocus(!loading, id => setExpanded(id));   // ROW_FOCUS_V1
-  useEffect(() => {
-    const t = setInterval(fetchItems, 60000);  // metrike se osvezavaju na 60s
-    return () => clearInterval(t);
-  }, [fetchItems]);
   useEffect(() => {
     const unsub = ws.on('ups_status', (data) => {
       setItems(prev => prev.map(u => u.id !== data.upsId ? u : {

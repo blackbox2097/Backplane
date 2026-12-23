@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Edit, Trash2, Plug, Server, TerminalSquare, ArrowDown, ArrowUp, Cpu, RotateCw, ExternalLink, Search, Download } from 'lucide-react';
 import api from '../../services/api';
 import ws from '../../services/ws';
+import useLiveList from '../../utils/useLiveList';   // LIVE_LIST_V1
 import useAuthStore from '../../store/authStore';
 import {
   StatusBadge, Badge, MetricCell, DiskCell, Modal, ModalFooter, ConfirmDialog,
@@ -541,16 +542,8 @@ export default function Servers() {
   // useRef — čuva server koji se edituje, ne trigeruje re-render forme
   const editServerRef = useRef(null);
 
-  const fetchServers = useCallback(async () => {
-    if (!tenantId) return;
-    try {
-      const { data } = await api.get(`/tenants/${tenantId}/servers`);
-      setServers(data);
-    } catch {}
-    setLoading(false);
-  }, [tenantId]);
-
-  useEffect(() => { fetchServers(); }, [fetchServers]);
+  const fetchServers = useLiveList(tenantId, async () => (await api.get(`/tenants/${tenantId}/servers`)).data,   // LIVE_LIST_V1
+    data => { if (data) setServers(data); setLoading(false); });
   useRowFocus(!loading);   // ROW_FOCUS_V1
   useEffect(() => {
     const unsub = ws.on('metrics', (data) => {
@@ -649,6 +642,9 @@ export default function Servers() {
     } finally {
       setTesting(null);
     }
+    // POLL_ORDER_V1: Test osvezava i status u redu, ne samo oznaku pored dugmeta
+    try { await api.post(`/tenants/${tenantId}/monitoring/${server.id}/poll`); } catch {}
+    fetchServers();
   };
 
   const openProcesses = (server) => setProcModalServer(server);

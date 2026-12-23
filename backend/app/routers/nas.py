@@ -280,6 +280,9 @@ async def update_nas(tid: str, nid: str, req: Request, body: NasIn, user=Depends
     await log_event("nas.update", user_id=user["id"], username=user.get("username"),
                     tenant_id=tid, ip_address=_ip(req), resource_type="nas",
                     resource_id=nid, details={"name": body.name})
+    from app.services import nas_poller
+    nas_poller.order.invalidate(nid)                 # POLL_ORDER_V1: provera u toku ima stare podatke
+    create_bg_task(nas_poller.poll_nas_single(nid))
     return dict(row)
 
 

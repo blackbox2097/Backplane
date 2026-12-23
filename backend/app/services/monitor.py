@@ -7,8 +7,10 @@ from app.database import fetch, fetchrow, execute
 from app.services.crypto import decrypt
 from app.services.ws_manager import ws_manager
 from app.services.bgtasks import create_bg_task
+from app.services.poll_order import PollOrder   # POLL_ORDER_V1
 
 logger    = logging.getLogger(__name__)
+order     = PollOrder()
 scheduler = AsyncIOScheduler()
 
 # Memorijski kes za racunanje mrezne brzine (rx/tx su kumulativni brojaci
@@ -106,17 +108,18 @@ def _net_rate(server_id: str, rx_bytes: int, tx_bytes: int) -> tuple[float | Non
     return rx_kbps, tx_kbps
 
 
-def _confirm_status(server_id, old_status: str | None, raw_status: str) -> str | None:
+def _confirm_status(server_id, old_status: str | None, raw_status: str, manual: bool = False) -> str | None:
     """Debounce logika za promenu statusa.
     Vraca POTVRDJEN novi status ako je promena potvrdjena ovim poll-om
     (raw_status se ponovio dovoljno puta zaredom), ili None ako:
       - nema promene u odnosu na trenutni potvrdjeni status, ili
       - promena je jos u toku potvrdjivanja (treba jos poll-ova).
-    Prva klasifikacija servera (old_status prazan/unknown) se potvrdjuje odmah."""
+    Prva klasifikacija servera (old_status prazan/unknown) se potvrdjuje odmah, kao i
+    povratak sa offline kad je proveru trazio korisnik (manual): odgovor servera je dovoljan dokaz."""
     sid = str(server_id)
     cfg = get_settings()
 
-    if not old_status or old_status == "unknown":
+    if not old_status or old_status == "unknown" or (manual and old_status == "offline" and raw_status != "offline"):
         _status_pending.pop(sid, None)
         return raw_status
 
@@ -236,9 +239,18 @@ async def _track_conn_via(srv: dict):
                                  success=(via != "fallback")))
 
 
+async def _claim(srv: dict) -> tuple[bool, str | None]:
+    """POLL_ORDER_V1: (da li se rezultat upisuje, POTVRDJEN status iz baze). Status se cita tek sada, jer ga je
+    druga provera mogla promeniti od pocetka ove."""
+    row = await fetchrow("SELECT status FROM servers WHERE id=$1 AND active=true", srv["id"])
+    if not row or not order.claim(srv["id"], srv["_ticket"]):
+        logger.info(f"{srv.get('name')}: rezultat starije provere odbacen (noviji je vec upisan ili je server menjan)")
+        return False, None
+    return True, row["status"]
+
+
 async def _poll(server: dict):
     srv = dict(server)
-    old_status = srv.get("status")  # POTVRDJEN status pre ovog poll-a
     if srv.get("private_key_enc"): srv["_private_key"]    = decrypt(srv["private_key_enc"])
     if srv.get("ssh_password"):    srv["_ssh_password"]   = decrypt(srv["ssh_password"])
     if srv.get("sudo_password"):   srv["_sudo_password"]  = decrypt(srv["sudo_password"])
@@ -248,6 +260,8 @@ async def _poll(server: dict):
         # SSH primarno, auto-fallback na WinRM za Windows ako SSH konekcija ne uspe
         from app.services.conn_dispatch import get_metrics
         m = await get_metrics(srv)
+        if not order.fresh(srv["id"], srv["_ticket"]):
+            return
         await _track_conn_via(srv)  # WINRM_FB_V1
         # NSRV_WARN_V1: pragovi po serveru umesto fiksnih 90%
         high, warn_reason = _eval_thresholds(srv, m)
@@ -292,7 +306,10 @@ async def _poll(server: dict):
 
         await sysinfo.maybe_refresh(srv, m.get("uptimeSeconds"))   # SYSINFO_V1: hardver/OS
 
-        confirmed = _confirm_status(srv["id"], old_status, raw_status)
+        ok, old_status = await _claim(srv)
+        if not ok:
+            return
+        confirmed = _confirm_status(srv["id"], old_status, raw_status, srv.get("_manual", False))
         display_status = confirmed or old_status or raw_status
         if display_status == "warning":
             # tokom debounce-a ka online zadrzava se poslednji razlog
@@ -332,6 +349,9 @@ async def _poll(server: dict):
             await _log_status_transition(srv, old_status, confirmed, metrics=m, error=warn_text, notify=not quiet)
     except Exception as e:
         err = str(e)[:500]
+        ok, old_status = await _claim(srv)
+        if not ok:
+            return
         confirmed = _confirm_status(srv["id"], old_status, "offline")
         display_status = confirmed or old_status or "offline"
 
@@ -355,13 +375,16 @@ async def _poll_guarded(server: dict):
     naredne pokusaje (max_instances=1 podrazumevano)."""
     cfg = get_settings()
     _last_polled[str(server["id"])] = time.time()
+    server.setdefault("_ticket", order.ticket())
     try:
         await asyncio.wait_for(_poll(server), timeout=cfg.poll_watchdog_sec)
     except asyncio.TimeoutError:
         err = f"Watchdog timeout ({cfg.poll_watchdog_sec}s) -- poll nije zavrsen na vreme"
         logger.error(f"{server.get('name', server.get('id'))}: {err}")
         try:
-            old_status = server.get("status")
+            ok, old_status = await _claim(server)
+            if not ok:
+                return
             confirmed = _confirm_status(server["id"], old_status, "offline")
             display_status = confirmed or old_status or "offline"
             await execute("UPDATE servers SET status=$1, last_error=$2 WHERE id=$3",
@@ -418,6 +441,7 @@ async def poll_all():
     poll-uje SAMO servere kojima je istekao njihov sopstveni poll_interval_sec
     (ili globalni monitor_interval_sec ako custom interval nije podesen)."""
     cfg = get_settings()
+    ticket = order.ticket()
     try:
         rows = await fetch(
             """SELECT s.*, sk.private_key_enc, sk.key_file_path
@@ -439,7 +463,7 @@ async def poll_all():
         interval = r["poll_interval_sec"] or cfg.monitor_interval_sec
         last = _last_polled.get(sid)
         if last is None or (now - last) >= interval:
-            due.append(dict(r))
+            due.append({**dict(r), "_ticket": ticket})
     if not due:
         return
 
@@ -451,13 +475,15 @@ async def poll_all():
 
 
 async def poll_single(server_id: str):
+    """Provera na zahtev (Osvezi, Test, posle dodavanja i izmene)."""
+    ticket = order.ticket()
     rows = await fetch(
         """SELECT s.*, sk.private_key_enc, sk.key_file_path
            FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
            WHERE s.id=$1 AND s.active=true""", server_id)
     if not rows:
         raise ValueError("Server nije pronadjen")
-    await _poll_guarded(dict(rows[0]))
+    await _poll_guarded({**dict(rows[0]), "_ticket": ticket, "_manual": True})
     return {"ok": True}
 
 

@@ -19,9 +19,11 @@ from app.config import get_settings
 from app.database import fetch, fetchrow, execute
 from app.services.bgtasks import create_bg_task
 from app.services.monitor import scheduler
+from app.services.poll_order import PollOrder   # POLL_ORDER_V1
 from app.services.ws_manager import ws_manager
 
 logger = logging.getLogger(__name__)
+order = PollOrder()
 
 POLL_TICK_SEC     = 5     # koliko cesto scheduler proverava koji UPS-ovi su "dospeli"
 POLL_WATCHDOG_SEC = 30    # gornja granica za ceo poll jednog UPS-a (adapter + upis)
@@ -148,9 +150,19 @@ async def _process_events(ups: dict, events: list[dict]):
     await execute("UPDATE ups_devices SET last_event_id=$1 WHERE id=$2", new[-1]["id"], uid)
 
 
+async def _claim(ups: dict) -> bool:
+    """POLL_ORDER_V1: False = noviji rezultat je vec upisan ili je uredjaj menjan. Red se cita ponovo, jer ga je
+    druga provera mogla promeniti od pocetka ove (status, vec prijavljeni problemi)."""
+    row = await fetchrow("SELECT * FROM ups_devices WHERE id=$1 AND active=true", ups["id"])
+    if not row or not order.claim(ups["id"], ups["_ticket"]):
+        logger.info(f"UPS {ups.get('name')}: rezultat starije provere odbacen")
+        return False
+    ups.update(dict(row))
+    return True
+
+
 async def _poll_and_save(ups: dict):
     uid = ups["id"]
-    old_status = ups.get("status")
     source = ups.get("source") or "nut"
     try:
         adapter = _adapters().get(source)
@@ -160,6 +172,9 @@ async def _poll_and_save(ups: dict):
     except Exception as e:
         err = str(e)[:500]
         logger.warning(f"UPS poll ({source}) neuspeo za {ups.get('name', uid)}: {err}")
+        if not await _claim(ups):
+            return
+        old_status = ups.get("status")
         confirmed = _confirm_status(uid, old_status, "offline")
         display = confirmed or old_status or "offline"
         await execute("UPDATE ups_devices SET status=$1, last_error=$2 WHERE id=$3", display, err, uid)
@@ -168,6 +183,9 @@ async def _poll_and_save(ups: dict):
             await _log_status_transition(ups, old_status, "offline", reason=err)
         return
 
+    if not await _claim(ups):
+        return
+    old_status = ups.get("status")
     status, reason = r["status"], r.get("reason")
     confirmed = _confirm_status(uid, old_status, status)
     display = confirmed or old_status or status
@@ -210,6 +228,7 @@ async def _poll_guarded(ups: dict):
     uid = str(ups["id"])
     _last_polled[uid] = time.time()
     _in_flight.add(uid)
+    ups.setdefault("_ticket", order.ticket())
     try:
         await asyncio.wait_for(_poll_and_save(ups), timeout=POLL_WATCHDOG_SEC)
     except Exception:
@@ -219,6 +238,7 @@ async def _poll_guarded(ups: dict):
 
 
 async def poll_ups_all():
+    ticket = order.ticket()
     try:
         rows = await fetch("SELECT * FROM ups_devices WHERE active=true ORDER BY tenant_id, id")
     except Exception as e:
@@ -233,17 +253,18 @@ async def poll_ups_all():
         if str(r["id"]) in _in_flight:
             continue
         if last is None or (now - last) >= r["poll_interval_sec"]:
-            due.append(dict(r))
+            due.append({**dict(r), "_ticket": ticket})
     for i in range(0, len(due), MAX_PARALLEL):
         await asyncio.gather(*[_poll_guarded(u) for u in due[i:i + MAX_PARALLEL]],
                              return_exceptions=True)
 
 
 async def poll_ups_single(ups_id: str):
+    ticket = order.ticket()
     row = await fetchrow("SELECT * FROM ups_devices WHERE id=$1 AND active=true", ups_id)
     if not row:
         raise ValueError("UPS nije pronadjen")
-    await _poll_guarded(dict(row))
+    await _poll_guarded({**dict(row), "_ticket": ticket})
     return {"ok": True}
 
 

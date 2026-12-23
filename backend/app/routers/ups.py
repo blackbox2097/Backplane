@@ -279,6 +279,9 @@ async def update_ups(tid: str, uid: str, req: Request, body: UpsIn, user=Depends
     await log_event("ups.update", user_id=user["id"], username=user.get("username"),
                     tenant_id=tid, ip_address=_ip(req), resource_type="ups",
                     resource_id=uid, details={"name": body.name})
+    from app.services import ups_poller
+    ups_poller.order.invalidate(uid)                 # POLL_ORDER_V1: provera u toku ima stare podatke
+    create_bg_task(ups_poller.poll_ups_single(uid))
     return dict(row)
 
 

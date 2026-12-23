@@ -9,6 +9,13 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Status servera više ne „skače“ nazad na offline.** Provera koja je krenula dok je server još bio ugašen mogla je da završi posle
+  novije i upiše stari rezultat. Sada važi samo najnovija provera, i kod mrežnih uređaja, UPS-ova i NAS-ova. <!-- POLL_ORDER_V1 -->
+- Server ili mrežni uređaj koji je bio offline, a odgovori na ručno osvežavanje, odmah je online (redovne provere i dalje traže dve uspešne).
+  **Test** u listi servera osvežava i status u redu. Posle dodavanja i izmene provera kreće odmah. <!-- POLL_ORDER_V1 -->
+- Liste servera, mrežnih uređaja, UPS-ova i NAS-ova i Monitoring osvežavaju se na 60 s, kad se veza sa aplikacijom ponovo uspostavi i
+  kad se vratiš na karticu pregledača. <!-- LIVE_LIST_V1 -->
+- Ispravka: obrisan opis, hostname ili korisnik servera se sada zaista briše; ranije je ostajala stara vrednost. <!-- SRV_CLEAR_V1 -->
 - **Sajtovi i servisi** (nova stranica, grupa **Servisi** u meniju): nadzor sajtova (odgovor, HTTP kod, očekivani tekst, istek SSL sertifikata),
   portova i DNS zapisa, sa izborom DNS servera po servisu. Offline posle 3 neuspele provere zaredom; upozorenje 14 dana pre isteka sertifikata.
   Uz svaki servis stoje odziv, dostupnost za 24 h i 30 dana i istorija do godinu dana. Alarmi, Logovi, Automatizacija i Dashboard

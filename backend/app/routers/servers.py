@@ -5,6 +5,7 @@ from app.database import fetch, fetchrow, execute
 from app.services.auth import get_current_user, check_tenant_perm
 from app.services.crypto import encrypt, decrypt, ssh_fingerprint
 from app.services.audit import log_event
+from app.services.bgtasks import create_bg_task
 
 router = APIRouter(prefix="/api/tenants", tags=["servers"])
 
@@ -297,6 +298,8 @@ async def create_server(tid: str, body: ServerIn, req: Request, user=Depends(get
                         tenant_id=tid, ip_address=_ip(req),
                         resource_type="server", resource_id=str(row["id"]),
                         details={"name": body.name, "ipAddress": body.ipAddress, "osType": body.osType})
+        from app.services.monitor import poll_single
+        create_bg_task(poll_single(str(row["id"])))   # prva provera odmah
         return dict(row)
     except HTTPException:
         raise
@@ -307,6 +310,7 @@ async def create_server(tid: str, body: ServerIn, req: Request, user=Depends(get
 
 @router.put("/{tid}/servers/{sid}")
 async def update_server(tid: str, sid: str, body: ServerUp, req: Request, user=Depends(get_current_user)):
+    from app.services import monitor
     await check_tenant_perm(tid, user, "perm_servers_manage")
     row = await fetchrow(
         """UPDATE servers SET
@@ -351,6 +355,12 @@ async def update_server(tid: str, sid: str, body: ServerUp, req: Request, user=D
     if "vmLinkId" in body.model_fields_set and row["os_type"] not in _HV_TYPES:
         await _set_vm_link(tid, sid, body.vmLinkId or None)
     await _set_web_fields(sid, body, body.model_fields_set)
+    # SRV_CLEAR_V1: COALESCE iznad cuva staru vrednost i kad je polje namerno obrisano -- poslato prazno se brise
+    empty = [col for f, col in _CLEARABLE.items() if f in body.model_fields_set and not getattr(body, f)]
+    if empty:
+        await execute(f"UPDATE servers SET {', '.join(f'{c}=NULL' for c in empty)} WHERE id=$1", sid)
+    monitor.order.invalidate(sid)                    # POLL_ORDER_V1: provera u toku ima stare podatke
+    create_bg_task(monitor.poll_single(sid))
     if body.isDockerHost is False and row["os_type"] == "linux":
         # flag skinut -> kontejneri vise ne pripadaju hostu
         from app.database import execute as _db_execute
@@ -361,6 +371,10 @@ async def update_server(tid: str, sid: str, body: ServerUp, req: Request, user=D
                     resource_type="server", resource_id=sid,
                     details=body.model_dump(exclude={"sshPassword", "sudoPassword", "winrmPassword", "hvSecret"}, exclude_none=True))
     return dict(row)
+
+
+# SRV_CLEAR_V1: neobavezna tekstualna polja koja korisnik sme da isprazni
+_CLEARABLE = {"description": "description", "hostname": "hostname", "sshUser": "ssh_user", "winrmUser": "winrm_user"}
 
 
 # WEBPROXY_SRV_V1: polja web interfejsa -- menjaju se samo poslata (null brise)

@@ -109,7 +109,7 @@ Kolone: Server (naziv i oznake), Status, CPU, RAM, Disk, Uptime, Mreža, Procesi
 - **Disk** prikazuje sistemski disk (`/` ili `C:`). Kada pokazivač stoji na disku, vide se sve
   particije, a crveni trougao označava da je neki drugi disk preko 90 %.
 - **Procesi** — klik na broj otvara listu procesa sa CPU % i RAM %.
-- **Konekcija** — dugme **Test** proverava pristup serveru. Oznaka **fallback** znači da SSH ne
+- **Konekcija** — dugme **Test** proverava pristup serveru i odmah osvežava status u redu. Oznaka **fallback** znači da SSH ne
   radi, pa se server trenutno prati preko WinRM-a. Treba proveriti OpenSSH servis na serveru.
 - **Akcije:** terminal, restart, web interfejs (globus), lista VM-ova/kontejnera, izmena, brisanje.
 - **Pretraga i filter po statusu** su gore desno, kao i izvoz liste u CSV.
@@ -188,7 +188,8 @@ ostaje na lozinci.
 - SSH servis ne radi ili je port blokiran firewall-om
 - Backplane ne može da dođe do mreže servera (ruta, VPN)
 
-Dugme **Test** ponavlja proveru i prikazuje grešku odmah.
+Dugme **Test** ponavlja proveru i prikazuje grešku odmah. Kad server odgovori, status je odmah online; bez toga se
+povratak potvrđuje sa dve uspešne redovne provere.
 
 **Windows server ima oznaku „fallback“.** SSH na serveru ne radi, pa se koristi WinRM. Nadzor
 radi, ali treba proveriti OpenSSH Server (servis `sshd`). Oznaka nestaje sama kada SSH proradi.

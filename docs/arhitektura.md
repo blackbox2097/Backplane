@@ -162,6 +162,11 @@ Pojedinosti:
   praćenje. CPU upozorenje se javlja tek na `server_cpu_sustain_polls`-tom uzastopnom pollu iznad
   praga. Za mrežne uređaje `warning` nastaje od grešaka i discarda po portu (prozor 15 min,
   histereza).
+- **Redosled provera** (`poll_order.py`, POLL_ORDER_V1): provere istog uređaja mogu da se preklope (redovna čeka timeout, ručna završi
+  ranije). Redni broj se uzima **pre** `SELECT`-a uređaja, a rezultat se upisuje samo kroz `claim()`: starija provera se odbacuje.
+  Potvrđen status se čita iz baze tek posle toga. Ruta koja menja uređaj zove `order.invalidate(id)`, pa pokreće `poll_*_single`.
+  Isto važi za `monitor`, `snmp`, `nas_poller` i `ups_poller`, i za svaki novi poller. Ručna provera (`_manual`) potvrđuje povratak sa
+  offline odmah; pad i dalje traži `status_debounce_polls`.
 - **Za vreme patchinga** (`servers.patch_mute_until`) promena statusa se samo upisuje u audit, bez
   mejla i automatizacije.
 
@@ -602,6 +607,8 @@ React + Vite + Tailwind; build se kopira u `/opt/backplane/frontend/dist`.
   `translate_text()` u `services/i18n.py` (za mejlove). Spojeni tekstovi (` | `, `; `, `, `) se
   prevode deo po deo; u šablonu `{t0}` prevodi grupu celim katalogom (npr. „restart nije uspeo:
   <razlog>“). Važi i za stare zapise u bazi. Pokriva i patching (dijagnoza, greške, napomene).
+- `src/utils/useLiveList.js` — učitavanje liste uređaja: odmah, na 60 s, posle ponovnog povezivanja i po povratku na karticu
+  pregledača; zakasneli odgovori (i od prethodnog tenanta) se odbacuju. Nova lista uređaja koristi ovo, ne sopstveni `setInterval`.
 - `src/services/ws.js` — WebSocket sa ponovnim povezivanjem (eksponencijalno, do 30 s) i
   pretplatom `on(event, cb)`.
 - `src/pages/<oblast>/` — stranice po modulima; `src/components/` — deljene komponente (`ui/`,

@@ -1,9 +1,10 @@
 // src/pages/network/NetworkDevices.jsx
-import React, { useState, useEffect, useCallback, memo } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, Router, ArrowDown, ArrowUp, Search, Download, Columns3 } from 'lucide-react';
 import api from '../../services/api';
 import ws from '../../services/ws';
+import useLiveList from '../../utils/useLiveList';   // LIVE_LIST_V1
 import useAuthStore from '../../store/authStore';
 import {
   StatusBadge, Modal, ModalFooter, ConfirmDialog,
@@ -330,16 +331,8 @@ export default function NetworkDevices() {
 
   const editDeviceRef = React.useRef(null);
 
-  const fetchDevices = useCallback(async () => {
-    if (!tenantId) return;
-    try {
-      const { data } = await api.get(`/tenants/${tenantId}/network-devices`);
-      setDevices(data);
-    } catch {}
-    setLoading(false);
-  }, [tenantId]);
-
-  useEffect(() => { fetchDevices(); }, [fetchDevices]);
+  const fetchDevices = useLiveList(tenantId, async () => (await api.get(`/tenants/${tenantId}/network-devices`)).data,   // LIVE_LIST_V1
+    data => { if (data) setDevices(data); setLoading(false); });
   useEffect(() => {
     const unsub = ws.on('network_status', (data) => {
       setDevices(prev => prev.map(d => d.id !== data.deviceId ? d : {

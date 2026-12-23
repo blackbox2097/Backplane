@@ -111,7 +111,7 @@ actions.
 - **Disk** shows the system disk (`/` or `C:`). When the pointer rests on the disk, all partitions
   are shown, and a red triangle marks that another disk is over 90 %.
 - **Processes** — clicking the number opens the process list with CPU % and RAM %.
-- **Connection** — the **Test** button checks access to the server. The **fallback** label means SSH
+- **Connection** — the **Test** button checks access to the server and refreshes the status in the row. The **fallback** label means SSH
   does not work, so the server is currently monitored through WinRM. Check the OpenSSH service on the
   server.
 - **Actions:** terminal, restart, web interface (globe), list of VMs/containers, edit, delete.
@@ -194,7 +194,8 @@ list. The most common causes:
 - the SSH service is not running or the port is blocked by a firewall
 - Backplane cannot reach the server's network (route, VPN)
 
-The **Test** button repeats the check and shows the error right away.
+The **Test** button repeats the check and shows the error right away. When the server responds, the status is online at once;
+without it, two successful regular checks confirm the recovery.
 
 **A Windows server has the “fallback” label.** SSH on the server does not work, so WinRM is used.
 Monitoring works, but check OpenSSH Server (the `sshd` service). The label disappears by itself when

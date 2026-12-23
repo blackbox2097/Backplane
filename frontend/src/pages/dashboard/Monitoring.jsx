@@ -5,6 +5,7 @@ import RingGauge from '../../components/charts/RingGauge';   // RINGS_V1
 import { RefreshCw } from 'lucide-react';
 import api from '../../services/api';
 import ws from '../../services/ws';
+import useLiveList from '../../utils/useLiveList';   // LIVE_LIST_V1
 import useAuthStore from '../../store/authStore';
 import { StatusBadge, MeterBar, Spinner, formatUptime, formatNetSpeed } from '../../components/ui';
 import ProcessListModal from '../../components/ProcessListModal';
@@ -70,7 +71,7 @@ function ServerHistoryCard({ tenantId, serverId, title, refreshKey, children }) 
 }
 
 export default function Monitoring() {
-  const { activeTenant, accessToken } = useAuthStore();
+  const { activeTenant } = useAuthStore();
   const tenantId = activeTenant?.id;
   const { t } = useTranslation();   // I18N_V1
 
@@ -81,18 +82,13 @@ export default function Monitoring() {
   const [polling,  setPolling]   = useState(null);
   const [procModalServer, setProcModalServer] = useState(null);
 
-  const fetchLatest = async () => {
-    if (!tenantId) return;
-    const { data } = await api.get(`/tenants/${tenantId}/monitoring`);
-    setServers(data); setLoading(false);
-    if (!selected && data.length) setSelected(data[0].id);
-  };
+  const fetchLatest = useLiveList(tenantId, async () => (await api.get(`/tenants/${tenantId}/monitoring`)).data, data => {   // LIVE_LIST_V1
+    if (data) { setServers(data); if (data.length) setSelected(cur => (data.some(s => s.id === cur) ? cur : data[0].id)); }
+    setLoading(false);
+  });
 
 
   useEffect(() => {
-    fetchLatest();
-    if (accessToken) ws.connect(accessToken);
-
     const unsub = ws.on('metrics', (data) => {
       if (data.tenantId !== tenantId) return;
       setServers(prev => prev.map(s =>
@@ -109,7 +105,7 @@ export default function Monitoring() {
       ));
     });
     return unsub;
-  }, [tenantId, accessToken]);
+  }, [tenantId]);
 
 
   const handlePoll = async (serverId) => {
