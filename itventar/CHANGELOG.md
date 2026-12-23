@@ -1,5 +1,10 @@
 # Promene — ITventar
 
+## [0.20.2]
+
+- Poruke, objašnjenja i greške su napisani neutralno, bez ličnog obraćanja.
+- Pri promeni taba stara lista kratko izbledi, pa se pojavi nova.
+
 ## [0.20.1]
 
 - Promena taba bez zastoja: prvo se pomeri marker, pa se odmah zatim menja lista. Velike liste se crtaju brže.

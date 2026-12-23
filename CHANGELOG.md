@@ -14,7 +14,8 @@ napraviti git tag `vX.Y.Z`.
 - Skeniranje telefonom: posle slanja se strana na telefonu sama zatvara, ako to pregledač dozvoljava.
 - **Uputstvo u ITventaru:** klijent ima celo uputstvo sa slikama u meniju, na oba jezika, za svoju verziju. Posle prve prijave prozor ga predlaže i pokazuje gde je.
   Tekst je neutralan, bez ličnog obraćanja. <!-- ITVENTAR_GUIDE_V1 -->
-- Inventar: promena taba više ne zastaje. Prvo se pomeri marker, pa se odmah zatim menja lista, a velike liste se crtaju brže. ITventar 0.20.1. <!-- TAB_FIRST_V1 -->
+- Inventar: promena taba više ne zastaje. Prvo se pomeri marker, pa se odmah zatim menja lista, uz kratko nestajanje stare, a velike liste se crtaju brže. <!-- TAB_FIRST_V1 -->
+- ITventar i Inventar: poruke, objašnjenja i greške su neutralne, bez ličnog obraćanja. ITventar 0.20.2.
 
 ## [1.4.0] — 2026-12-23
 

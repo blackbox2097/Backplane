@@ -244,6 +244,11 @@ tr[data-row-id] { scroll-margin-top: 6rem; }   /* ispod lepljive trake na vrhu s
   .card-actions .btn-ghost { min-height: 44px; justify-content: center; border: 1px solid rgb(55 65 81); padding: 0.5rem 0.75rem; }
   .card-actions .btn-ghost::after { content: attr(title); }
 }
+/* TAB_FIRST_V1: lista koja odlazi; krace od WAIT u Inventory.jsx. Bez svojstava koja se nasledjuju (npr. pointer-events):
+   preracunala bi se svaka celija velike tabele, a marker bi zastao. */
+@keyframes list-out { to { opacity: 0; } }
+.list-swap[data-out] :is(.card, .rise) { animation: list-out 180ms ease-out forwards; animation-delay: 0s !important; }
+.list-swap .card { will-change: opacity; }      /* sloj je spreman unapred, pa pocetak nestajanja ne koci marker */
 /* NAV_ANIM_V1: grupa u sidebaru -- glatko otvaranje/zatvaranje */
 .nav-collapse {
   display: grid;
@@ -256,5 +261,5 @@ tr[data-row-id] { scroll-margin-top: 6rem; }   /* ispod lepljive trake na vrhu s
   .nav-collapse, .drawer-up, .drawer-down, .modal-resize { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card, .rise, .dropdown-down, .dropdown-up, .dropdown-down > div > *, .dropdown-up > div > *, .badge-dot-blink { animation: none; }
+  .card, .rise, .list-swap[data-out] :is(.card, .rise), .dropdown-down, .dropdown-up, .dropdown-down > div > *, .dropdown-up > div > *, .badge-dot-blink { animation: none; }
 }

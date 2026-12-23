@@ -16,23 +16,23 @@
     "subtitle": "Inventar računara i zaduženja",
     "username": "Korisničko ime",
     "password": "Lozinka",
-    "submit": "Prijavi se",
+    "submit": "Prijava",
     "remember": "Ostani prijavljen",
-    "rememberHint": "Do 14 dana, samo na svom računaru. Bez ovoga se odjavljuješ posle 2 sata bez rada, a najkasnije posle 12 sati.",
-    "why_idle": "Odjavljen si zbog neaktivnosti.",
-    "why_expired": "Prijava je istekla. Prijavi se ponovo."
+    "rememberHint": "Do 14 dana, samo za sopstveni računar. Bez ovoga je odjava posle 2 sata bez rada, a najkasnije posle 12 sati.",
+    "why_idle": "Odjava zbog neaktivnosti.",
+    "why_expired": "Prijava je istekla. Potrebna je nova prijava."
   },
   "password": {
     "title": "Promena lozinke",
     "current": "Trenutna lozinka",
     "new": "Nova lozinka (najmanje 10 karaktera)",
-    "confirm": "Ponovi novu lozinku",
+    "confirm": "Nova lozinka, još jednom",
     "mismatch": "Nova lozinka i ponovljena lozinka nisu iste",
-    "changed": "Lozinka je promenjena. Na drugim uređajima treba ponovo da se prijaviš."
+    "changed": "Lozinka je promenjena. Na drugim uređajima je potrebna nova prijava."
   },
   "common": {
-    "selectTenant": "Izaberi firmu.",
-    "error": "Radnja nije uspela. Pokušaj ponovo."
+    "selectTenant": "Nije izabrana nijedna firma.",
+    "error": "Radnja nije uspela. Pokušajte ponovo."
   },
   "firms": {
     "label": "Firma:",
@@ -48,8 +48,8 @@
     "offHint": "Isključena firma se ne vidi u inventaru, a podaci ostaju sačuvani.",
     "subtitle": "Svaka firma ima svoj inventar, spiskove i dokumente",
     "deleteQ": "Obrisati firmu „{{name}}“? Može da se obriše samo firma bez inventara.",
-    "noneAdmin": "Još nema firmi. Dodaj prvu na strani Firme.",
-    "noneUser": "Nije ti dodeljena nijedna firma. Obrati se administratoru."
+    "noneAdmin": "Još nema firmi. Prva se dodaje na strani Firme.",
+    "noneUser": "Nalogu nije dodeljena nijedna firma. Dodeljuje je administrator."
   },
   "users": {
     "subtitle": "Administrator vidi i menja sve; korisnik samo firme koje su mu dodeljene",
@@ -75,7 +75,7 @@
     "mfaAll": "Dva koraka obavezna za sve",
     "mfaAllQ": "Svi korisnici će pri sledećoj prijavi morati da podese kod na telefonu. Ko ga još nema, biće odjavljen najkasnije za sat vremena. Nastaviti?",
     "mfaReset": "Poništi drugi korak",
-    "mfaResetQ": "Poništiti drugi korak za „{{name}}“? Koristi ovo kad korisnik izgubi telefon i rezervne kodove. Odjavljuje se svuda, a dok ga ponovo ne podesi, za ulazak je dovoljna lozinka. Prvo proveri da to stvarno traži on.",
+    "mfaResetQ": "Poništiti drugi korak za „{{name}}“? Služi za slučaj kad korisnik izgubi telefon i rezervne kodove. Odjavljuje se svuda, a dok ga ponovo ne podesi, za ulazak je dovoljna lozinka. Prvo treba proveriti da zahtev stvarno dolazi od tog korisnika.",
     "mfaOn": "Uključen",
     "mfaOff": "Nije uključen"
   },
@@ -129,7 +129,7 @@
     "title": "Prijava u dva koraka",
     "on": "Uključena",
     "off": "Isključena",
-    "required": "Obavezna je za tvoj nalog.",
+    "required": "Obavezna je za ovaj nalog.",
     "about": "Pri prijavi se, uz lozinku, traži i kod iz aplikacije na telefonu (Google Authenticator, Microsoft Authenticator, Aegis…). Ko sazna samo lozinku, ne može da uđe.",
     "codesLeft": "Preostalo rezervnih kodova: {{n}}",
     "turnOn": "Uključi",
@@ -138,26 +138,26 @@
     "newCodes": "Novi rezervni kodovi",
     "newPhone": "Drugi telefon",
     "ask": {
-      "setup": "Potvrdi da si to ti, pa skeniraj kod telefonom. Dosadašnje podešavanje važi dok ne upišeš prvi kod sa novog telefona.",
+      "setup": "Potrebna je potvrda identiteta, a zatim skeniranje koda telefonom. Dosadašnje podešavanje važi do upisa prvog koda sa novog telefona.",
       "codes": "Stari rezervni kodovi prestaju da važe.",
       "disable": "Za prijavu će biti dovoljna samo lozinka."
     },
     "codeOrRecovery": "Kod iz aplikacije ili rezervni kod",
-    "scan": "Skeniraj ovaj kod aplikacijom za kodove na telefonu:",
-    "manual": "Ako ne možeš da skeniraš, upiši ručno:",
-    "first": "Upiši šestocifreni kod koji aplikacija prikaže:",
-    "mustSetup": "Za tvoj nalog je obavezna prijava u dva koraka. Podešava se jednom, traje oko minut.",
-    "enterCode": "Upiši šestocifreni kod iz aplikacije na telefonu.",
-    "enterRecovery": "Upiši jedan od rezervnih kodova. Svaki važi samo jednom.",
+    "scan": "Ovaj kod se skenira aplikacijom za kodove na telefonu:",
+    "manual": "Ako skeniranje ne uspe, upisuje se ručno:",
+    "first": "Šestocifreni kod koji aplikacija prikaže:",
+    "mustSetup": "Za ovaj nalog je obavezna prijava u dva koraka. Podešava se jednom, traje oko minut.",
+    "enterCode": "Šestocifreni kod iz aplikacije na telefonu.",
+    "enterRecovery": "Jedan od rezervnih kodova. Svaki važi samo jednom.",
     "useRecovery": "Nemam telefon, imam rezervni kod",
     "useCode": "Imam kod iz aplikacije",
     "back": "Nazad na prijavu",
-    "codesHint": "Sačuvaj ove rezervne kodove, prikazuju se samo sada. Svaki važi jednom, kad telefon nije pri ruci. Ne drži ih zajedno sa lozinkom.",
+    "codesHint": "Rezervne kodove treba sačuvati, prikazuju se samo sada. Svaki važi jednom, kad telefon nije pri ruci. Ne treba ih držati zajedno sa lozinkom.",
     "copy": "Kopiraj",
     "copied": "Kopirano",
     "save": "Sačuvaj kao fajl",
-    "stored": "Sačuvao sam ih",
-    "storedEnter": "Sačuvao sam ih, nastavi"
+    "stored": "Kodovi su sačuvani",
+    "storedEnter": "Kodovi su sačuvani, nastavak"
   },
   "news": {
     "title": "Šta je novo",

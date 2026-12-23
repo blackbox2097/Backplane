@@ -1,5 +1,5 @@
 // src/pages/inventory/Inventory.jsx -- INVENTORY_V1 (16.12.2026): inventar opreme po tenantu; INVENTORY_KINDS_V1: tab po vrsti
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { ArrowRightLeft, Plus, Search, Boxes, Layers, Pencil, Trash2, Copy, Upload, ListTree, User, MapPin, FileText, Building2, SlidersHorizontal, Undo2, Archive, CheckSquare } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -106,14 +106,14 @@ function Details({ base, device, partsStamp, licStamp, buy, canManage, onDoc, on
 // pregledac, pa bi marker inace stao na pola. Zato je izbor ovde, u maloj komponenti: klik ne crta ponovo celu stranu.
 // INVENTORY_GROUPS_V1: grupa pamti poslednju otvorenu vrstu; drugi red ostaje iscrtan dok se skuplja
 const WAIT = 240;
-function TabBar({ value, onChange, tabCount }) {
+function TabBar({ value, onChange, onLeave, tabCount }) {
   const { t } = useTranslation();
   const [tab, setTab] = useState(value);
   const timer = useRef(null);
   useEffect(() => { clearTimeout(timer.current); setTab(value); }, [value]);      // promena spolja (pretraga, veza ka tabu)
   useEffect(() => () => clearTimeout(timer.current), []);
   const pick = (k) => {
-    setTab(k); clearTimeout(timer.current);
+    setTab(k); clearTimeout(timer.current); onLeave(k !== value);
     timer.current = setTimeout(() => onChange(k), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : WAIT);
   };
   const group = groupOf(tab), lastTab = useRef({}), lastGroup = useRef(group);
@@ -210,6 +210,11 @@ export default function Inventory() {
   }, [tenantId, base, t]);
   useEffect(() => { setLoading(true); setDevices([]); setRefs([]); setDocs([]); setParts([]); setLicenses([]); setPurchases([]); setLowOnly(false); setCategory(''); setNoBuy(false); setLocation(''); setOffKind(''); setMarked([]); load(); }, [load]);
   useEffect(() => { setMarked([]); }, [tab]);
+
+  // TAB_FIRST_V1: stara lista izbledi dok marker klizi (samo atribut, bez ponovnog crtanja), a nova izranja kao kartica
+  const listBox = useRef(null);
+  const fadeList = (out) => listBox.current?.toggleAttribute('data-out', out);
+  useLayoutEffect(() => { fadeList(false); }, [tab]);
 
   // INVENTORY_LIVE_V1: izmena drugog korisnika (ili drugog taba) osvezava listu; i posle prekida veze
   useEffect(() => {
@@ -489,12 +494,13 @@ export default function Inventory() {
       {error && <Alert type="error" message={error} onClose={() => setError('')} />}
       {oldRemote && <Alert type="warning" message={<>{t('inventory.remoteOld', { old: oldRemote.old, need: oldRemote.need })}{' '}
         {user?.role === 'superadmin' ? <Link className="underline hover:text-yellow-200" to="/admin/itventar">{t('inventory.remoteOldGo')}</Link> : t('inventory.remoteOldAsk')}</>} />}
-      <TabBar value={tab} onChange={setTab} tabCount={tabCount} />
+      <TabBar value={tab} onChange={setTab} onLeave={fadeList} tabCount={tabCount} />
       <HelpBox topic="inventory" skip={multiFirm ? 'import' : undefined} />
       {foundOff.length > 0 && <p className="text-sm text-gray-400">{t('inventory.off.found')}{foundOff.map(([k, n]) => (
         <button key={k} className="ml-2 text-brand-400 hover:text-brand-300" onClick={() => { setOffKind(''); setTab(k); }}>{t(`inventory.tab.${k}`)} ({n})</button>
       ))}</p>}
 
+      <div ref={listBox} className="list-swap">
       {tab === 'parts' ? (
         <Parts onMove={targets.length > 0 ? part => setMoving({ part }) : null} base={base} purchases={purchases} rows={partRows} parts={parts} refs={refs} devices={devices} canManage={canManage} reload={load} form={partForm} setForm={setPartForm} onError={setError} addButton={canManage && addPart} />
       ) : tab === 'licenses' ? (
@@ -517,6 +523,7 @@ export default function Inventory() {
             renderExpanded={d => <Details base={base} device={d} partsStamp={parts.map(p => p.rev).join()} buy={purchases.find(p => p.id === d.purchaseId)} licStamp={licenses.map(l => `${l.rev}:${l.used}`).join()} canManage={canManage} onError={setError} onDoc={(k, device) => setDocForm({ kind: k, device })} onMove={targets.length > 0 ? device => setMoving({ device }) : null} onOff={(to, ds) => setOffModal({ to, devices: ds })} />} />
         </div>
       )}
+      </div>
 
       {phone && addNew && (
         <button className="btn-primary fixed bottom-5 right-5 z-10 !m-0 h-14 w-14 justify-center !rounded-full shadow-lg shadow-black/50" aria-label={t({ parts: 'inventory.part.add', licenses: 'inventory.lic.add', purchases: 'inventory.buy.add' }[tab] || 'inventory.add')} onClick={addNew}><Plus size={24} /></button>
