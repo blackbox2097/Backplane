@@ -49,9 +49,9 @@ Dashboard daje pregled stanja kroz sve dostupne tenante.
 - **Oprema (semafori):** po jedan red za servere, mrežne uređaje, UPS-ove i NAS-ove, sa brojem uređaja po statusu
   (online, upozorenje, offline). Klik na broj otvara listu tih uređaja; ukupan broj stoji uz naziv
   (klik otvara celu listu, prelaz mišem pokazuje raspodelu po tipu).
-- **Servisi:** isti takav red za sajtove i servise (poglavlje 15); vidi se kad je dodat bar jedan.
+- **Servisi:** isti takav red za sajtove i servise (poglavlje 15) i domene (poglavlje 16); vidi se kad je dodat bar jedan.
 - **Problemi:** jedna lista svih uređaja koji su trenutno u upozorenju ili offline (serveri, mrežni
-  uređaji, UPS, NAS, sajtovi i servisi), grupisana po tenantu, najozbiljniji prvi, sa razlogom i vremenom od kada traje.
+  uređaji, UPS, NAS, sajtovi i servisi, domeni), grupisana po tenantu, najozbiljniji prvi, sa razlogom i vremenom od kada traje.
   Dugmad iznad liste prikazuju samo jednu vrstu. Klik na red otvara listu u tom tenantu, tačno na tom
   uređaju: red kratko zasvetli, a mrežni uređaj, UPS i NAS se i razmotaju. Kad problema ima više nego
   što staje, **Prikaži sve** širi karticu nadole.

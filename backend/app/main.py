@@ -62,6 +62,8 @@ async def lifespan(app: FastAPI):
     start_nas()
     from app.services.service_poller import start as start_services   # SERVICES_V1
     start_services()
+    from app.services.domains import start as start_domains   # DOMAINS_V1
+    start_domains()
     from app.services.notify import start as start_notify_digest
     start_notify_digest()
     from app.services.itventar_backup import start as start_itventar_backup   # ITVENTAR_BACKUP_V1
@@ -170,6 +172,8 @@ from app.routers import nas as nas_router   # NAS_V1
 app.include_router(nas_router.router)
 from app.routers import services as services_router   # SERVICES_V1
 app.include_router(services_router.router)
+from app.routers import domains as domains_router   # DOMAINS_V1
+app.include_router(domains_router.router)
 from app.routers import inventory as inventory_router   # INVENTORY_V1
 app.include_router(inventory_router.router)
 from app.routers import scan as scan_router   # SCAN_V1

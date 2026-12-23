@@ -27,6 +27,7 @@ const CATEGORIES = [
   { label: 'ups',       prefix: 'ups.'           },
   { label: 'nas',       prefix: 'nas.'           },
   { label: 'services',  prefix: 'service.'       },   // SERVICES_V1
+  { label: 'domains',   prefix: 'domain.'        },   // DOMAINS_V1
   { label: 'inventory', prefix: 'inventory.'     },
   { label: 'patching',  prefix: 'patch.'         },
   { label: 'scripts',   prefix: 'script.'        },
@@ -138,6 +139,10 @@ function detailsSummary(log) {
   if (log.action.startsWith('service.') && d.name) {
     const txt = log.action === 'service.recovery' ? '' : msgT(d.reason) || d.target;
     return <div className="truncate">{d.name}{d.from ? ` (${st(d.from)} → ${st(d.to)})` : ''}{txt ? ` — ${txt}` : ''}</div>;
+  }
+  if (log.action.startsWith('domain.') && d.name) {   // DOMAINS_V1
+    const txt = d.changes ? d.changes.map(c => msgT(`${c.what}: ${c.old} -> ${c.new}`)).join(' | ') : msgT(d.reason);
+    return <div className="truncate" title={txt || ''}>{d.name}{d.from ? ` (${st(d.from)} → ${st(d.to)})` : ''}{txt ? ` — ${txt}` : ''}</div>;
   }
   if (log.action.startsWith('server.pool_') && d.name) {   // SYSINFO_RAID_V1
     return <div className="truncate">{t('logs.d.server', { count: 1 })}: {d.name} — {msgT(d.reason)}</div>;
@@ -340,6 +345,16 @@ function detailsExpanded(log) {
         {d.target && <div>{t('logs.d.address')}: <span className="text-gray-300 break-all">{d.target}</span></div>}
         {(d.from || d.to) && <div>{t('logs.d.status')}: {st(d.from)} -&gt; {st(d.to)}</div>}
         {d.reason && <div>{t('logs.d.reason')}: <span className="text-gray-300">{msgT(d.reason)}</span></div>}
+      </div>
+    );
+  }
+  if (log.action.startsWith('domain.') && d.name) {   // DOMAINS_V1
+    return (
+      <div className="text-xs text-gray-400 bg-gray-900 rounded-lg p-3 space-y-1">
+        <div>{t('logs.d.domain')}: <span className="text-gray-300">{d.name}</span></div>
+        {(d.from || d.to) && <div>{t('logs.d.status')}: {st(d.from)} -&gt; {st(d.to)}</div>}
+        {d.reason && <div>{t('logs.d.reason')}: <span className="text-gray-300">{msgT(d.reason)}</span></div>}
+        {(d.changes || []).map(c => <div key={c.what} className="break-all">{msgT(`${c.what}: ${c.old} -> ${c.new}`)}</div>)}
       </div>
     );
   }

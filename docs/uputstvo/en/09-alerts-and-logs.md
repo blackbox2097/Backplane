@@ -23,6 +23,7 @@ that existed before the translation receive Serbian; new ones get English by def
 | UPS | On battery / battery low (immediately) · Recovery and power restoration (immediately) · Unavailable · Warning (replace battery, overload, bypass) |
 | NAS | Pool problem and recovery (immediately, once) · Warning · New event from the NAS · Unavailable · Recovery |
 | Sites and services | Down (3 failed checks in a row) · Works again · SSL certificate warning |
+| Domains | Registration expiry (30, 14, 7 and 1 day ahead, expired, renewed) · Change of name servers, mail records or registrar |
 | Script execution | Failed execution · Report after every execution |
 
 Besides the tenant switches, every server, network device, NAS and https site has its own **Email for warnings**

@@ -88,7 +88,8 @@
     "itventar": "ITventar",
     "calendar": "Calendar",
     "services": "Services",
-    "webServices": "Sites and services"
+    "webServices": "Sites and services",
+    "domains": "Domains"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -959,6 +960,12 @@
         "status_offline": "Site/service is down",
         "status_warning": "Site/service in warning",
         "recovery": "Site/service works again"
+      },
+      "domain": {
+        "status_warning": "Domain registration expires soon",
+        "status_offline": "Domain has expired or does not exist",
+        "recovery": "Domain OK again",
+        "changed": "Domain records changed"
       }
     },
     "res": {
@@ -967,7 +974,8 @@
       "ups": "UPS",
       "nas": "NAS",
       "automation_rule": "Automation",
-      "service": "Sites and services"
+      "service": "Sites and services",
+      "domain": "Domains"
     },
     "allOf": "All — {{what}}",
     "events": "Events",
@@ -1408,7 +1416,8 @@
       "noEmail": "Has no email address, so the reminder only appears in the bell.",
       "remindHint": "Sent by email and shown in the bell in the application.",
       "myNoEmail": "You have no email address, so the reminder only appears in the bell. Enter it in the user menu → My email."
-    }
+    },
+    "domain": "Domain expires"
   },
   "patching": {
     "title": "Patching",
@@ -1617,7 +1626,8 @@
       "inventory": "Inventory",
       "itventar": "ITventar",
       "calendar": "Calendar",
-      "services": "Services"
+      "services": "Services",
+      "domains": "Domains"
     },
     "scriptStatus": {
       "cancelled": "Script cancelled",
@@ -1677,7 +1687,8 @@
       "withAutoReboot": " — with automatic restart",
       "byRule": "rule “{{rule}}”",
       "invImport": "added {{added}}, updated {{updated}}",
-      "service": "Service"
+      "service": "Service",
+      "domain": "Domain"
     },
     "action": {
       "auth": {
@@ -1896,6 +1907,15 @@
         "status_online": "Service is up",
         "recovery": "Service works again",
         "internet_back": "The application server had no internet"
+      },
+      "domain": {
+        "create": "Domain added",
+        "update": "Domain changed",
+        "delete": "Domain deleted",
+        "status_warning": "Domain registration expires soon",
+        "status_offline": "Domain has expired or does not exist",
+        "recovery": "Domain OK again",
+        "changed": "Domain records changed"
       }
     }
   },
@@ -1938,12 +1958,15 @@
       "alertServerPool": "Server pool or RAID problem (Proxmox, Windows) and its recovery — sent immediately, once",
       "alertServiceOffline": "A site or service is down (3 failed checks in a row)",
       "alertServiceRecovery": "A site or service works again",
-      "alertServiceWarning": "SSL certificate warning (expires soon, or the server does not send the intermediate certificate)"
+      "alertServiceWarning": "SSL certificate warning (expires soon, or the server does not send the intermediate certificate)",
+      "alertDomainExpiry": "Domain registration expires soon (30, 14, 7 and 1 day ahead), has expired or was renewed",
+      "alertDomainChange": "Name servers, MX, SPF, DMARC or registrar changed"
     },
     "emailPh": "operator@company.com",
     "mailLang": "Email language",
     "langError": "Changing the language failed",
-    "services": "Sites and services — when to send alerts"
+    "services": "Sites and services — when to send alerts",
+    "domains": "Domains — when to send alerts"
   },
   "infra": {
     "title": "Sites & racks",
@@ -3295,6 +3318,107 @@
       "targetRequired": "Enter an address",
       "dnsRequired": "Enter the address of the DNS server",
       "saveError": "Error while saving"
+    }
+  },
+  "domains": {
+    "title": "Domains",
+    "add": "Add domain",
+    "emptyTitle": "No domains",
+    "emptySubtitle": "Domains appear here on their own when a site or service with a public address is added. Add one by hand only if it has no service.",
+    "noMatchFilter": "No domain matches the selected filter",
+    "checkNow": "Check now",
+    "notWatched": "Not monitored",
+    "deleteTitle": "Delete domain",
+    "deleteMsg": "Delete the domain “{{name}}” from the list?",
+    "st": {
+      "online": "OK",
+      "warning": "Expires soon",
+      "offline": "Problem",
+      "unknown": "Waiting for check"
+    },
+    "col": {
+      "name": "Domain",
+      "status": "Status",
+      "expires": "Expires",
+      "registrar": "Registrar",
+      "mail": "Mail records",
+      "services": "Services"
+    },
+    "noDate": "no date",
+    "byHand": "entered by hand",
+    "legend": {
+      "ok": "OK",
+      "warn": "could be better",
+      "bad": "needs fixing",
+      "none": "not used",
+      "unknown": "not verified"
+    },
+    "d": {
+      "registration": "Registration",
+      "registrar": "Registrar",
+      "registered": "Registered",
+      "expires": "Expires",
+      "registryStatus": "Registry status",
+      "ns": "Name servers",
+      "mail": "Mail records",
+      "services": "Services that use it",
+      "noServices": "No service uses this domain.",
+      "mailTo": "Notifications go to",
+      "tenantMail": "tenant recipients",
+      "checked": "Checked: registration {{whois}}, records {{dns}}",
+      "pending": "A change was noticed ({{what}}). Waiting for a second check, in about 10 minutes.",
+      "noExpiry": "The registry does not publish the expiry date for this domain. Enter it when editing the domain so the warning works.",
+      "changes": "Changes",
+      "noChanges": "No changes recorded yet.",
+      "off": "The domain is not monitored: no checks and no notifications."
+    },
+    "mail": {
+      "unknown": "The query failed.",
+      "mx": {
+        "nomail": "No MX record: the domain does not receive mail.",
+        "ok": "Mail for the domain is delivered to these servers."
+      },
+      "spf": {
+        "missing": "No SPF record. Recipients do not know which servers may send mail on behalf of the domain.",
+        "multiple": "There are {{n}} SPF records and only one is allowed. Recipients therefore reject them all.",
+        "open": "Allows any server on the internet to send on behalf of the domain (+all).",
+        "lookups": "Needs {{n}} DNS queries and 10 are allowed. Recipients treat such a record as invalid.",
+        "weak": "Does not end with -all or ~all, so it does not protect against forged senders.",
+        "ok": "The record is valid."
+      },
+      "dkim": {
+        "nomail": "The domain has no mail, so DKIM is not needed.",
+        "missing": "No key for selector: {{sel}}.",
+        "notfound": "Not found among the usual selectors. If it is used, enter the selector when editing the domain.",
+        "ok": "The key exists, selector: {{sel}}."
+      },
+      "dmarc": {
+        "missing": "No DMARC record. Recipients decide on their own what to do with mail forged on behalf of the domain.",
+        "multiple": "There are {{n}} DMARC records and only one is allowed.",
+        "invalid": "The record has no valid policy (p=).",
+        "monitor": "The policy is p=none: monitoring only, forged mail is not stopped.",
+        "quarantine": "Forged mail goes to spam (p=quarantine).",
+        "reject": "Forged mail is rejected (p=reject)."
+      }
+    },
+    "ch": {
+      "status_warning": "Expires soon",
+      "status_offline": "Problem",
+      "recovery": "OK again"
+    },
+    "form": {
+      "name": "Domain *",
+      "nameHint": "Only for a domain that has no site or service in the list, e.g. one used only for mail.",
+      "active": "Monitor this domain",
+      "activeHint": "Turn off for domains that are not yours, e.g. if you monitor a provider's site.",
+      "emails": "Send notifications to another email",
+      "emailsHint": "Empty = this tenant's alert recipients. If you enter an address, notifications for this domain go only there. Separate several addresses with a comma.",
+      "dkim": "DKIM selector",
+      "dkimHint": "Empty = the usual ones are tried (Microsoft 365, Google and others).",
+      "expires": "Expiry date",
+      "expiresHint": "The registry does not publish it, so it is entered here by hand.",
+      "nameRequired": "The domain is required",
+      "saveError": "Saving failed"
     }
   }
 }

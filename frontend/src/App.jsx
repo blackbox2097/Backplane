@@ -31,6 +31,7 @@ import NetworkDevices from './pages/network/NetworkDevices';
 import UpsDevices from './pages/ups/UpsDevices';
 import NasDevices from './pages/nas/NasDevices';   // NAS_V1
 import Services from './pages/services/Services';   // SERVICES_V1
+import Domains from './pages/services/Domains';   // DOMAINS_V1
 import Calendar from './pages/calendar/Calendar';   // GLOBAL_CAL_V1
 import Inventory from './pages/inventory/Inventory';   // INVENTORY_V1
 import DeviceModels from './pages/rack/DeviceModels';
@@ -102,6 +103,7 @@ export default function App() {
       <Route path="/ups" element={<Page component={UpsDevices} />} />
       <Route path="/nas" element={<Page component={NasDevices} />} />
       <Route path="/services" element={<Page component={Services} />} />
+      <Route path="/domains" element={<Page component={Domains} />} />
       <Route path="/inventory" element={<Page component={Inventory} />} />
       <Route path="/patching" element={<Page component={Patching} />} />
       <Route path="/device-models" element={<Page component={DeviceModels} superadminOnly />} />

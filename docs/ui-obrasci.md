@@ -272,7 +272,7 @@ Svaka lista ima isti raspored:
 | — | Dashboard |
 | Serveri | Spisak servera, Monitoring, SSH ključevi |
 | — | Mrežni uređaji, UPS, NAS |
-| Servisi | Sajtovi i servisi (kasnije Domeni i Cloud) |
+| Servisi | Sajtovi i servisi, Domeni (kasnije Cloud) |
 | Operacije | Skripte, Izvršavanje, Patching, Zakazivanje, Automatizacija |
 | — | Alarmi, Logovi |
 | Infrastruktura | Lokacije i rackovi, Modeli uređaja (superadmin) |

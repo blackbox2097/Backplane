@@ -50,9 +50,9 @@ The Dashboard gives an overview of the state across all available tenants.
   number of devices per status (online, warning, offline). Clicking a number opens the list of those
   devices; the total stands next to the name (a click
   opens the whole list, hovering shows the breakdown by type).
-- **Services:** the same kind of row for sites and services (chapter 15); shown when at least one is added.
+- **Services:** the same kind of row for sites and services (chapter 15) and domains (chapter 16); shown when at least one is added.
 - **Problems:** one list of all devices that are currently in warning or offline (servers, network
-  devices, UPS, NAS, sites and services), grouped by tenant, the most serious first, with the reason and how long it has
+  devices, UPS, NAS, sites and services, domains), grouped by tenant, the most serious first, with the reason and how long it has
   lasted. The buttons above the list show only one kind. Clicking a row opens the list in that tenant,
   right at that device: the row lights up briefly, and a network device, UPS or NAS also expands.
   When there are more problems than fit, **Show all** extends the card downwards.

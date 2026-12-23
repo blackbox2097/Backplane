@@ -644,6 +644,26 @@
   "Server aplikacije nema internet, provera je pauzirana": [
    null,
    "The application server has no internet, the check is paused"
+  ],
+  "Domen nije registrovan": [
+   null,
+   "The domain is not registered"
+  ],
+  "Domen ne postoji u DNS-u": [
+   null,
+   "The domain does not exist in DNS"
+  ],
+  "WHOIS server ne odgovara": [
+   null,
+   "The WHOIS server does not respond"
+  ],
+  "WHOIS: neocekivan odgovor": [
+   "WHOIS: neočekivan odgovor",
+   "WHOIS: unexpected response"
+  ],
+  "Registar ovog nastavka ne objavljuje podatke": [
+   null,
+   "The registry for this extension does not publish data"
   ]
  },
  "words": {
@@ -662,6 +682,10 @@
   "ispraznjena": [
    "ispražnjena",
    "depleted"
+  ],
+  "nema": [
+   null,
+   "none"
   ]
  },
  "patterns": [
@@ -1109,6 +1133,26 @@
    "Server ne salje medjusertifikat \\((.+)\\)",
    "Server ne šalje međusertifikat ({0})",
    "The server does not send the intermediate certificate ({0})"
+  ],
+  [
+   "Registracija istice (\\d\\d\\.\\d\\d\\.\\d{4})",
+   "Registracija ističe {0}",
+   "The registration expires on {0}"
+  ],
+  [
+   "Registracija je istekla (\\d\\d\\.\\d\\d\\.\\d{4})",
+   "Registracija je istekla {0}",
+   "The registration expired on {0}"
+  ],
+  [
+   "Registracija vazi do (\\d\\d\\.\\d\\d\\.\\d{4})",
+   "Registracija važi do {0}",
+   "The registration is valid until {0}"
+  ],
+  [
+   "(NS|MX|SPF|DMARC|Registrar): (.+) -> (.+)",
+   "{0}: {w1} → {w2}",
+   "{0}: {w1} → {w2}"
   ]
  ]
 }

@@ -34,6 +34,11 @@ const SERVICE_TRIGGERS = [   // SERVICES_V1
   { key: 'alertServiceWarning',  dbKey: 'alert_service_warning',  label: 'alerts.t.alertServiceWarning' },
 ];
 
+const DOMAIN_TRIGGERS = [   // DOMAINS_V1
+  { key: 'alertDomainExpiry', dbKey: 'alert_domain_expiry', label: 'alerts.t.alertDomainExpiry' },
+  { key: 'alertDomainChange', dbKey: 'alert_domain_change', label: 'alerts.t.alertDomainChange' },
+];
+
 const UPS_TRIGGERS = [
   { key: 'alertUpsOnBattery',       dbKey: 'alert_ups_on_battery',       label: 'alerts.t.alertUpsOnBattery' },
   { key: 'alertUpsRecovery',        dbKey: 'alert_ups_recovery',         label: 'alerts.t.alertUpsRecovery' },
@@ -212,6 +217,19 @@ export default function Alerts() {
       <div className="card space-y-3">
         <p className="text-sm font-medium text-gray-300">{t('alerts.services')}</p>
         {SERVICE_TRIGGERS.map(tr => (
+          <label key={tr.key} className="flex items-center justify-between cursor-pointer py-1">
+            <span className="text-sm text-gray-400">{t(tr.label)}</span>
+            <input type="checkbox" className="accent-brand-500 w-4 h-4"
+              checked={settings?.[tr.dbKey] || false}
+              disabled={!canManage || !settings?.alerts_enabled}
+              onChange={e => updateSetting(tr.dbKey, tr.key, e.target.checked)} />
+          </label>
+        ))}
+      </div>
+
+      <div className="card space-y-3">
+        <p className="text-sm font-medium text-gray-300">{t('alerts.domains')}</p>
+        {DOMAIN_TRIGGERS.map(tr => (
           <label key={tr.key} className="flex items-center justify-between cursor-pointer py-1">
             <span className="text-sm text-gray-400">{t(tr.label)}</span>
             <input type="checkbox" className="accent-brand-500 w-4 h-4"

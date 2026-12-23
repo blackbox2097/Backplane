@@ -93,6 +93,7 @@ _KINDS = {
     "ups":     ("ups_devices", "ups", ("warning", "on_battery", "low_battery", "offline"), "ups_id", "x.host", "NULL::text"),
     "nas":     ("nas_devices", "nas", ("warning", "offline"), "nas_id", "x.host", "NULL::text"),
     "service": ("service_checks", "service", ("warning", "offline"), "service_id", "x.target || COALESCE(':' || x.port, '')", "x.kind"),   # SERVICES_V1
+    "domain":  ("domains", "domain", ("warning", "offline"), "domain_id", "COALESCE(x.registrar, '')", "NULL::text"),   # DOMAINS_V1
 }
 _SEVERITY = {"offline": 0, "low_battery": 1, "on_battery": 2, "warning": 3}
 
@@ -226,6 +227,16 @@ async def service_stats(user=Depends(get_current_user)):
              FROM service_checks WHERE $1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[])""", tids)
     d = dict(r)
     return {**{k: d[k] for k in ("total", "online", "warning", "offline")}, "typeCounts": {k: d[k] for k in ("http", "tcp", "dns") if d[k]}}
+
+
+@router.get("/domain-stats")
+async def domain_stats(user=Depends(get_current_user)):
+    """Semafor za domene (DOMAINS_V1); oni koji se ne prate se ne broje."""
+    tids = await _accessible_tenant_ids(user)
+    return dict(await fetchrow(
+        """SELECT count(*) AS total, count(*) FILTER (WHERE status = 'online') AS online, count(*) FILTER (WHERE status = 'warning') AS warning,
+                  count(*) FILTER (WHERE status = 'offline') AS offline
+             FROM domains WHERE active AND ($1::uuid[] IS NULL OR tenant_id = ANY($1::uuid[]))""", tids))
 
 
 @router.get("/ups-stats")

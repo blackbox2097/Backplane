@@ -96,6 +96,7 @@ MAIL = {
     "w.nas_pool_problem": ("{n} problem sa pool-om", "{n} pool problem", "{n} pool problems"),
     "w.warning":       ("{n} upozorenja", "{n} warning", "{n} warnings"),
     "w.nas_event":     ("{n} NAS događaj", "{n} NAS event", "{n} NAS events"),
+    "w.domain_change": ("{n} promena domena", "{n} domain change", "{n} domain changes"),
     "h.offline":       ("Offline", "Offline"),
     "h.warning":       ("Upozorenje", "Warning"),
     "h.recovery":      ("Oporavak", "Recovery"),
@@ -128,6 +129,7 @@ STATUS_LABEL = {   # status -> (sr, en)
     "low_battery": ("PRAZNA BATERIJA", "BATTERY EMPTY"), "power_blip": ("KRATAK PREKID NAPAJANJA", "SHORT POWER OUTAGE"),
     "nas_pool_problem": ("PROBLEM SA POOL-OM", "POOL PROBLEM"), "nas_pool_ok": ("POOL ISPRAVAN", "POOL OK"),
     "nas_event": ("DOGAĐAJ", "EVENT"),
+    "domain_change": ("PROMENA ZAPISA", "RECORDS CHANGED"),
 }
 
 
@@ -149,19 +151,22 @@ async def _send_digest_unlocked(only_tenant: str | None = None):
     pojedinacnih mejlova). I18N_V1: jedan mejl po jeziku primalaca."""
     if only_tenant:
         tenant_rows = await fetch(
-            "SELECT DISTINCT tenant_id FROM pending_notifications WHERE tenant_id=$1", only_tenant)
+            "SELECT DISTINCT tenant_id, recipients FROM pending_notifications WHERE tenant_id=$1", only_tenant)
     else:
-        tenant_rows = await fetch("SELECT DISTINCT tenant_id FROM pending_notifications")
+        tenant_rows = await fetch("SELECT DISTINCT tenant_id, recipients FROM pending_notifications")
     for trow in tenant_rows:
         tenant_id = str(trow["tenant_id"])
         items = await fetch(
-            "SELECT * FROM pending_notifications WHERE tenant_id=$1 ORDER BY occurred_at", tenant_id)
+            "SELECT * FROM pending_notifications WHERE tenant_id=$1 AND recipients IS NOT DISTINCT FROM $2 ORDER BY occurred_at",
+            tenant_id, trow["recipients"])
         if not items:
             continue
         ids = [i["id"] for i in items]
         _trows = await fetch("SELECT name FROM tenants WHERE id=$1", tenant_id)
         tenant_label = html.escape(_trows[0]["name"]) if _trows else "?"
         by_lang = await get_recipients_by_lang(tenant_id)
+        if trow["recipients"]:                 # DOMAINS_V1: domen ima svoje primaoce, jezik je kao kod primalaca tenanta
+            by_lang = {next(iter(sorted(by_lang, key=lambda k: (-len(by_lang[k]), k != "sr"))), "sr"): trow["recipients"].split(",")}
         if not by_lang:
             await execute("DELETE FROM pending_notifications WHERE id = ANY($1::bigint[])", ids)
             continue
@@ -179,7 +184,7 @@ async def _send_digest_unlocked(only_tenant: str | None = None):
         # linija servera ostaje uz napomenu (Ivanova odluka: opcija a).
         def _cat(st):
             return ("offline" if st == "offline" else "online" if st in ("online", "nas_pool_ok")
-                    else "warning" if st in ("warning", "on_battery", "low_battery", "power_blip", "nas_pool_problem", "nas_event") else None)
+                    else "warning" if st in ("warning", "on_battery", "low_battery", "power_blip", "nas_pool_problem", "nas_event", "domain_change") else None)
         corr_nested: dict = {}       # parent_key -> [imena povezanih servera]
         corr_skip: set = set()       # child kljucevi prikazani ispod hipervizora
         corr_note: dict = {}         # child_key -> ime hipervizora koji je offline
@@ -237,7 +242,7 @@ async def _send_digest_unlocked(only_tenant: str | None = None):
                 metrics_html = (f'<div style="margin-top:2px; font-size:13px;">{" &nbsp;|&nbsp; ".join(metrics_parts)}</div>'
                                 if metrics_parts else "")
                 err_label = mt(lang, "l.reason" if last["new_status"] == "warning"
-                               else "l.details" if last["new_status"] in ("nas_pool_problem", "nas_pool_ok", "nas_event")
+                               else "l.details" if last["new_status"] in ("nas_pool_problem", "nas_pool_ok", "nas_event", "domain_change", "online")
                                else "l.error")
                 err_txt = translate_text(last["error_message"], lang) if last["error_message"] else None
                 error_html = (f'<div style="color:#888; font-size:12px; margin-top:2px;">{err_label}: {html.escape(err_txt)}</div>'
@@ -259,7 +264,7 @@ async def _send_digest_unlocked(only_tenant: str | None = None):
                 </div>"""
                 if last["new_status"] == "offline":
                     offline_lines.append(line)
-                elif last["new_status"] in ("warning", "on_battery", "low_battery", "power_blip", "nas_pool_problem", "nas_event"):
+                elif last["new_status"] in ("warning", "on_battery", "low_battery", "power_blip", "nas_pool_problem", "nas_event", "domain_change"):
                     warning_lines.append(line)
                     warn_kinds[last["new_status"]] = warn_kinds.get(last["new_status"], 0) + 1
                 elif last["new_status"] in ("online", "nas_pool_ok"):
@@ -270,7 +275,7 @@ async def _send_digest_unlocked(only_tenant: str | None = None):
             _plus = lambda n: mt(lang, "digest.plus", n=n) if n else ""
             # DIGEST_SUBJECT_V1 (4.12.2026): UPS stanja imenom u naslovu ("1 na bateriji"), ne kao "upozorenja"
             _warn_txt = [mt(lang, f"w.{k}", n=warn_kinds[k]) for k in (
-                "low_battery", "on_battery", "power_blip", "nas_pool_problem", "warning", "nas_event") if warn_kinds.get(k)]
+                "low_battery", "on_battery", "power_blip", "nas_pool_problem", "warning", "domain_change", "nas_event") if warn_kinds.get(k)]
             off_txt = mt(lang, "digest.offline", n=len(offline_lines)) + _plus(corr_counts["offline"])
             rec_txt = mt(lang, "digest.recovery", n=len(recovery_lines)) + _plus(corr_counts["online"])
             if offline_lines: subject_parts.append(off_txt)
@@ -646,6 +651,19 @@ async def notify_service_status(svc: dict, old_status: str, new_status: str):
            VALUES ($1,'service',$2,$3,$4,$5,$6)""",
         svc["tenant_id"], svc["id"], svc["name"], old_status, "online" if is_recovery else new_status,
         err[:300] if err and (is_offline or is_warning) else None)
+
+
+async def notify_domain(dom: dict, old_status: str, new_status: str, text: str | None):
+    """DOMAINS_V1: istek registracije (warning/offline/online) ili promena zapisa (domain_change) -- digest.
+    Mejl upisan uz domen zamenjuje primaoce tenanta."""
+    change = new_status == "domain_change"
+    t = await fetchrow("SELECT alerts_enabled, alert_domain_expiry, alert_domain_change FROM tenants WHERE id=$1", dom["tenant_id"])
+    if not t or not t["alerts_enabled"] or not t["alert_domain_change" if change else "alert_domain_expiry"]:
+        return
+    await execute(
+        """INSERT INTO pending_notifications (tenant_id, resource_type, resource_id, resource_name, old_status, new_status, error_message, recipients)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)""",
+        dom["tenant_id"], "domain_change" if change else "domain", dom["id"], dom["name"], old_status, new_status, text[:2000] if text else None, dom["emails"])
 
 
 async def notify_internet_back(since, until, paused: dict[str, str]):

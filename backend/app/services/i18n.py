@@ -157,6 +157,14 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Cekanje na odgovor mora biti 1-30 sekundi": ("Čekanje na odgovor mora biti 1-30 sekundi", "The timeout must be 1-30 seconds"),
     "Upozorenje za sertifikat mora biti 0-365 dana": (None, "The certificate warning must be 0-365 days"),
     "Servis nije pronadjen": ("Servis nije pronađen", "Service not found"),
+    # -- domeni (DOMAINS_V1)
+    "Domen nije pronadjen": ("Domen nije pronađen", "Domain not found"),
+    "Neispravan naziv domena": (None, "Invalid domain name"),
+    "Domen je vec u listi": ("Domen je već u listi", "The domain is already in the list"),
+    "Neispravna mejl adresa": (None, "Invalid email address"),
+    "Neispravan DKIM selektor": (None, "Invalid DKIM selector"),
+    "Domen se koristi u Sajtovima i servisima. Umesto brisanja iskljuci pracenje.":
+        ("Domen se koristi u Sajtovima i servisima. Umesto brisanja isključi praćenje.", "The domain is used in Sites and services. Turn off monitoring instead of deleting it."),
     "snmpVersion mora biti v2c ili v3": (None, "snmpVersion must be v2c or v3"),
     "Polje je obavezno": (None, "The field is required"),
     "Šema mora biti http ili https": (None, "The scheme must be http or https"),

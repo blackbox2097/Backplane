@@ -30,8 +30,9 @@ const nav = [
   { to: '/network-devices', icon: Router, label: 'nav.networkDevices' },
   { to: '/ups', icon: BatteryCharging, label: 'nav.ups' },
   { to: '/nas', icon: HardDrive, label: 'nav.nas' },   // NAS_V1
-  { id: 'Servisi', label: 'nav.services', icon: Globe, items: [   // SERVICES_V1; kasnije i Domeni i Cloud
+  { id: 'Servisi', label: 'nav.services', icon: Globe, items: [   // SERVICES_V1; kasnije i Cloud
     { to: '/services', icon: MonitorCheck, label: 'nav.webServices' },
+    { to: '/domains', icon: AtSign, label: 'nav.domains' },   // DOMAINS_V1
   ] },
   // SCHED_UNIFIED_V1 (3.12.2026): Patching pod Operacijama; "Zakazano" -> objedinjeno "Zakazivanje"
   { id: 'Operacije', label: 'nav.operations', icon: Workflow, items: [

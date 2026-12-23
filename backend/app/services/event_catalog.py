@@ -19,6 +19,7 @@ register_resource("network_device", "network_devices", "Mrežni uređaji", "netw
 register_resource("ups", "ups_devices", "UPS", "ups.delete")
 register_resource("nas", "nas_devices", "NAS", "nas.delete")
 register_resource("service", "service_checks", "Sajtovi i servisi", "service.delete")   # SERVICES_V1
+register_resource("domain", "domains", "Domeni", "domain.delete")   # DOMAINS_V1
 
 PCT = {"unit": "%", "min": 1, "max": 100}
 
@@ -68,6 +69,11 @@ register_event("nas.alert", "nas", "Upozorenje sa NAS-a")
 register_event("service.status_offline", "service", "Sajt/servis ne radi", cancel_by=["service.recovery"], state=("status", ["offline"]))
 register_event("service.status_warning", "service", "Sajt/servis u upozorenju", cancel_by=["service.recovery"], state=("status", ["warning", "offline"]))
 register_event("service.recovery", "service", "Sajt/servis ponovo radi")
+# ── domeni (domains.py) ───────────────────────────────────────────────────────
+register_event("domain.status_warning", "domain", "Registracija domena uskoro ističe", cancel_by=["domain.recovery"], state=("status", ["warning", "offline"]))
+register_event("domain.status_offline", "domain", "Domen je istekao ili ne postoji", cancel_by=["domain.recovery"], state=("status", ["offline"]))
+register_event("domain.recovery", "domain", "Domen ponovo u redu")
+register_event("domain.changed", "domain", "Promenjeni zapisi domena")
 
 # engleski nazivi (isti kao frontend automation.ev.*) -- za tekst mejla/webhook-a; nov dogadjaj bez
 # engleskog naziva koristi srpski label
@@ -112,6 +118,10 @@ LABEL_EN = {
     "service.status_offline": "Site/service is down",
     "service.status_warning": "Site/service in warning",
     "service.recovery": "Site/service works again",
+    "domain.status_warning": "Domain registration expires soon",
+    "domain.status_offline": "Domain has expired or does not exist",
+    "domain.recovery": "Domain OK again",
+    "domain.changed": "Domain records changed",
     "automation.rule_done": "Rule finished",
 }
 

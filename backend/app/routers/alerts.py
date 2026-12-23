@@ -30,6 +30,8 @@ class AlertSettingsUp(BaseModel):
     alertServiceOffline:      bool | None = None
     alertServiceRecovery:     bool | None = None
     alertServiceWarning:      bool | None = None
+    alertDomainExpiry:        bool | None = None   # DOMAINS_V1
+    alertDomainChange:        bool | None = None
     alertOnExecutionFailure:  bool | None = None
     alertOnExecutionReport:   bool | None = None
 
@@ -56,7 +58,7 @@ async def get_alert_settings(tid: str, user=Depends(get_current_user)):
                   alert_network_offline, alert_network_recovery, alert_network_warning,
                   alert_ups_on_battery, alert_ups_offline, alert_ups_recovery, alert_ups_warning,
                   alert_nas_offline, alert_nas_recovery, alert_nas_warning, alert_nas_pool, alert_nas_events,
-                  alert_service_offline, alert_service_recovery, alert_service_warning,
+                  alert_service_offline, alert_service_recovery, alert_service_warning, alert_domain_expiry, alert_domain_change,
                   alert_on_execution_failure, alert_on_execution_report
            FROM tenants WHERE id=$1""", tid)
     if not row:
@@ -90,13 +92,15 @@ async def update_alert_settings(tid: str, body: AlertSettingsUp, user=Depends(ge
              alert_server_pool          = COALESCE($20, alert_server_pool),
              alert_service_offline      = COALESCE($21, alert_service_offline),
              alert_service_recovery     = COALESCE($22, alert_service_recovery),
-             alert_service_warning      = COALESCE($23, alert_service_warning)
+             alert_service_warning      = COALESCE($23, alert_service_warning),
+             alert_domain_expiry        = COALESCE($24, alert_domain_expiry),
+             alert_domain_change        = COALESCE($25, alert_domain_change)
            WHERE id=$14
            RETURNING alerts_enabled, alert_on_offline, alert_on_recovery, alert_on_warning, alert_server_pool,
                      alert_network_offline, alert_network_recovery, alert_network_warning,
                   alert_ups_on_battery, alert_ups_offline, alert_ups_recovery, alert_ups_warning,
                   alert_nas_offline, alert_nas_recovery, alert_nas_warning, alert_nas_pool, alert_nas_events,
-                  alert_service_offline, alert_service_recovery, alert_service_warning,
+                  alert_service_offline, alert_service_recovery, alert_service_warning, alert_domain_expiry, alert_domain_change,
                      alert_on_execution_failure, alert_on_execution_report""",
         body.alertsEnabled, body.alertOnOffline, body.alertOnRecovery, body.alertOnWarning,
         body.alertNetworkOffline, body.alertNetworkRecovery, body.alertNetworkWarning,
@@ -104,7 +108,8 @@ async def update_alert_settings(tid: str, body: AlertSettingsUp, user=Depends(ge
         body.alertUpsOnBattery, body.alertUpsOffline, body.alertUpsRecovery, body.alertUpsWarning,
         tid, body.alertNasOffline, body.alertNasRecovery, body.alertNasWarning,
         body.alertNasPool, body.alertNasEvents, body.alertServerPool,
-        body.alertServiceOffline, body.alertServiceRecovery, body.alertServiceWarning)
+        body.alertServiceOffline, body.alertServiceRecovery, body.alertServiceWarning,
+        body.alertDomainExpiry, body.alertDomainChange)
     if not row:
         raise HTTPException(404, "Tenant nije pronadjen")
     return dict(row)

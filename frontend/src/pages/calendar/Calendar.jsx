@@ -84,7 +84,7 @@ export default function Calendar() {
         </div>
         <div className="flex items-center gap-2 flex-wrap">
         <SlideGroup className="rounded-lg border border-gray-800 overflow-hidden text-sm" value={category} onChange={setCategory}
-          items={[['', t('schedule.all')], ...Object.entries(CATEGORIES).map(([k, v]) => [k, t(v.label)]), ['entry', t('calendar.item.cats')]]}
+          items={[['', t('schedule.all')], ...Object.entries(CATEGORIES).map(([k, v]) => [k, t(v.label)]), ['entry', t('calendar.item.cats')], ['domain', t('nav.domains')]]}
           item="px-3 py-1.5" on="text-gray-100" off="text-gray-500 hover:text-gray-300" marker="bg-gray-800" />
         <div className="relative" ref={menuRef}>
           <button className="btn-primary" aria-haspopup="menu" aria-expanded={menu} onClick={() => (editable.length ? setMenu(m => !m) : newItem())}>

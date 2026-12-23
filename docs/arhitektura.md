@@ -76,6 +76,7 @@ FastAPI + asyncpg. Kod je podeljen na:
 | Mrežni uređaji | `snmp.py` (poller, interfejsi, upozorenja po portu) |
 | UPS | `ups_poller.py` (opšta logika) + adapteri `nut.py`, `viewpower.py`, `ups_snmp.py` |
 | Sajtovi i servisi | `service_poller.py` (stanje, istorija, internet servera) + `service_check.py` (jedna provera, bez baze) |
+| Domeni | `domains.py` (lista, stanje, promene, obaveštenja) + `domain_check.py` (WHOIS/RDAP i DNS, bez baze) |
 | NAS | `nas_poller.py` (opšta logika, pragovi, statusi) + adapteri `truenas.py`, `synology.py`, `qnap.py` |
 | Čuvanje metrika | `retention.py` (raw → rollup) |
 | Obaveštenja | `notify.py` (SMTP, digest), `automation.py` (pravila na događaje) |
@@ -116,6 +117,8 @@ Postoji **jedan** `AsyncIOScheduler` (`monitor.scheduler`). Svi moduli dodaju po
 | `ups_poll` — UPS-ovi | tik 5 s | `ups_poller.py` |
 | `nas_poll` — NAS-ovi | tik 5 s, neblokirajući (semafor 5) | `nas_poller.py` |
 | `service_poll` — sajtovi i servisi | tik 5 s, neblokirajući (semafor 10) | `service_poller.py` |
+| `domain_poll` — domeni | tik 60 s; DNS na 1 h, registracija na 24 h | `domains.py` |
+| `domain_daily` — pragovi isteka | svaki dan u 08:00 | `domains.py` |
 | `retention` — raw → rollup | 300 s (`retention_tick_sec`) | `retention.py` |
 | `notify_digest` — zbirni mejlovi | 300 s (`notification_digest_interval_sec`) | `notify.py` |
 | `sched_<id>` — korisnički rasporedi | cron ili jednom | `schedules.py` |
@@ -233,6 +236,19 @@ Proveri u formi) i na grešku diže `CheckFail` sa razlogom iz `status_messages.
 - **Internet servera** (`_Net`): kad provera javne adrese ne uspe, a ne odgovara ni 1.1.1.1, 8.8.8.8 ni 9.9.9.9 (port 443), stanje se ne menja i
   merenje se ne upisuje. Po povratku ide `service.internet_back` i jedan mejl po primaocu (`notify_internet_back`). Proba se računa tek kad je
   bar jednom uspela, jer je firewall može blokirati.
+
+### Domeni
+
+`DOMAINS_V1`. Red u `domains` nastaje iz `service_checks`: `sync()` posle svake izmene servisa i na svaki tik; `manual` = dodat ručno i ne
+nestaje sam; `active = false` = „Ne prati“.
+
+- **Ime domena** (`registrable()`) ide po `assets/public_suffixes.txt` (izvod iz Public Suffix List), pa `x.firma.co.rs` daje `firma.co.rs`.
+- **Registracija:** `.rs` i `.срб` preko WHOIS-a RNIDS-a, ostali preko RDAP-a (IANA spisak), a ako ga nema, WHOIS. Podaci o vlasniku se ne čitaju.
+  Upiti idu jedan po jedan, sa razmakom od 3 s, jer registri blokiraju česte upite.
+- **DNS** uvek preko javnih servera. `None` = upit nije uspeo i ne sme da se tumači kao „nema zapisa“ (`[]`).
+- **Promena** (`TRACKED`) prvo ide u `pending`, a javlja se kad je sledeća provera potvrdi. DKIM se ne prati, jer ga provajderi sami menjaju.
+- **Status** računa `verdict()`, a prelaz i mejl `settle()`; `notified_days` je poslednji prag za koji je poslat mejl.
+- **Primaoci:** `domains.emails` se upisuje u `pending_notifications.recipients`, pa digest takve redove šalje posebno.
 
 ### NAS
 
@@ -403,7 +419,7 @@ kao `snmp.py`).
   izlazu (`exec_output_chunk` dopisuje).
 - `ws_manager.broadcast(event, data, tenant_id)` šalje događaj samo korisnicima koji imaju pristup
   tom tenantu (superadmin dobija sve).
-- Događaji: `metrics`, `network_status`, `ups_status`, `nas_status`, `service_status`, `inventory` (samo `tenantId`; stranica ponovo učitava listu), `exec_created`, `exec_server_start`,
+- Događaji: `metrics`, `network_status`, `ups_status`, `nas_status`, `service_status`, `domain_status`, `inventory` (samo `tenantId`; stranica ponovo učitava listu), `exec_created`, `exec_server_start`,
   `exec_output_chunk`, `exec_server_done`, `exec_finished`, `patch_run`, `patch_output`.
 - `/ws/terminal/{tenant}/{server}` — interaktivni SSH terminal (Paramiko shell ↔ WebSocket).
 - Keepalive: uvicorn šalje ping na 20 s, a Nginx `/ws` ima `proxy_read_timeout 3600s`.
@@ -504,6 +520,7 @@ Grupe tabela:
 | Mrežni uređaji | `network_devices`, `network_device_interfaces`, `network_device_interface_metrics`, `…_rollup` |
 | UPS | `ups_devices`, `ups_metrics`, `ups_metrics_rollup` |
 | Sajtovi i servisi | `service_checks`, `service_metrics`, `service_metrics_rollup` |
+| Domeni | `domains` (promene su u `audit_log`) |
 | NAS | `nas_devices`, `nas_metrics`, `nas_pool_metrics`, `nas_metrics_rollup`, `nas_pool_metrics_rollup` |
 | Skripte i izvršavanje | `scripts`, `executions`, `execution_results` |
 | Zakazivanje i patching | `schedules`, `schedule_runs`, `patch_runs` |

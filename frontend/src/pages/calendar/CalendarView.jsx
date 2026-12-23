@@ -5,9 +5,11 @@
 // kockice sa svojom ikonicom, a za ceo dan stoje u nedelji iznad satnice. Klik otvara bočni panel dana. `picked` = izabrani tenanti ([] = svi).
 import React, { useState, useEffect, useCallback, useMemo, useRef, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, ChevronRight, X, Play, Edit, CheckCircle2, XCircle, Loader2, AlertTriangle, BookOpen, PackageCheck, Plus, StickyNote, AlertCircle, Bell, Trash2, Undo2, Repeat, Check } from 'lucide-react';
+import { AtSign, ChevronLeft, ChevronRight, X, Play, Edit, CheckCircle2, XCircle, Loader2, AlertTriangle, BookOpen, PackageCheck, Plus, StickyNote, AlertCircle, Bell, Trash2, Undo2, Repeat, Check } from 'lucide-react';
 import clsx from 'clsx';
+import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
+import useAuthStore from '../../store/authStore';
 import { Spinner, usePhone, SlideGroup } from '../../components/ui';
 import { describeSchedule, DAYS, dayShort } from '../../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -22,6 +24,7 @@ const CAT = {
   script: { label: 'schedule.cat.script', icon: BookOpen },
   patch:  { label: 'schedule.cat.patch',  icon: PackageCheck },
   entry:  { label: 'calendar.item.cat',   icon: StickyNote },
+  domain: { label: 'calendar.domain',     icon: AtSign },   // DOMAINS_V1: istek registracije
 };
 const STATE = {
   done:      { label: 'schedule.cal.successful', icon: CheckCircle2, cls: 'text-green-400' },
@@ -164,6 +167,11 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
           target: '', conflicts: x.conflicts, conflict: false };
         // vise dana: stoji u svakom od njih
         for (let d = new Date(at.getFullYear(), at.getMonth(), at.getDate()); d < (x.allDay ? it.ends : at) || dayKey(d) === dayKey(at); d = addDays(d, 1)) (m[dayKey(d)] ||= []).push(it);
+        return;
+      }
+      if (cat === 'domain') {
+        (m[dayKey(at)] ||= []).push({ id: `d-${x.domainId}`, at, ends: new Date(x.endsAt), cat, state: x.state, name: x.name, tenant, allDay: true, domainId: x.domainId,
+          target: '', conflicts: [], conflict: false });
         return;
       }
       let ends = x.endsAt ? new Date(x.endsAt) : null;
@@ -445,6 +453,28 @@ function EntryCard({ it, onItem, onClose }) {
   );
 }
 
+// DOMAINS_V1: dan isteka registracije
+function DomainCard({ it }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { tenants, setActiveTenant } = useAuthStore();
+  const open = () => {
+    const x = tenants.find(y => y.id === it.tenant.id);
+    if (x) setActiveTenant(x);
+    navigate(`/domains?focus=${it.domainId}`);
+  };
+  return (
+    <button className="w-full text-left rounded-lg border border-gray-800 p-3 flex items-start gap-2 hover:bg-gray-800/30" onClick={open}>
+      <span className="mt-px"><Cube it={it} /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm text-gray-200 truncate">{it.name}</span>
+        <span className="block text-xs text-gray-300">{it.tenant.name}</span>
+        <span className="block text-xs text-gray-500">{t('calendar.domain')}</span>
+      </span>
+    </button>
+  );
+}
+
 function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canManage, canRun, onNewItem, onItem }) {
   const { t } = useTranslation();   // I18N_V1
   const [open, setOpen] = useState(focusId);
@@ -470,6 +500,7 @@ function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canMa
           {items.length === 0 && <p className="text-sm text-gray-500 p-2">{t('schedule.cal.noItems')}</p>}
           {[...items.filter(x => x.entry), ...items.filter(x => !x.entry)].map(it => {
             if (it.entry) return <EntryCard key={it.id} it={it} onItem={onItem} onClose={onClose} />;
+            if (it.domainId) return <DomainCard key={it.id} it={it} />;
             const S = STATE[it.state];
             const isOpen = open === it.id;
             return (

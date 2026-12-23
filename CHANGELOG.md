@@ -9,6 +9,9 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Domeni** (nova stranica, grupa **Servisi**): istek registracije (30, 14, 7 i 1 dan ranije), DNS serveri i mejl zapisi (MX, SPF, DKIM, DMARC) sa
+  objašnjenjem šta nije u redu, i obaveštenje kad ih neko promeni. Lista se sama pravi iz Sajtova i servisa; uz domen može da se upiše drugi
+  mejl za obaveštenja. Datum isteka je i u Kalendaru, a problemi na Dashboard-u. Server aplikacije mora da ima izlaz na port 43. <!-- DOMAINS_V1 -->
 - Nabavke: dodat račun u formi je pregledniji; naziv, veličina i ikonice su u jednom redu, a dugmad ispod.
 - Slikanje računa: ivice papira se pouzdanije prepoznaju, i na svetlijem stolu, sa senkom preko papira i kad prst drži ivicu.
 - Skeniranje telefonom: posle slanja se strana na telefonu sama zatvara, ako to pregledač dozvoljava.

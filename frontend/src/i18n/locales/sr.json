@@ -88,7 +88,8 @@
     "itventar": "ITventar",
     "calendar": "Kalendar",
     "services": "Servisi",
-    "webServices": "Sajtovi i servisi"
+    "webServices": "Sajtovi i servisi",
+    "domains": "Domeni"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -981,6 +982,12 @@
         "status_offline": "Sajt/servis ne radi",
         "status_warning": "Sajt/servis u upozorenju",
         "recovery": "Sajt/servis ponovo radi"
+      },
+      "domain": {
+        "status_warning": "Registracija domena uskoro ističe",
+        "status_offline": "Domen je istekao ili ne postoji",
+        "recovery": "Domen ponovo u redu",
+        "changed": "Promenjeni zapisi domena"
       }
     },
     "res": {
@@ -989,7 +996,8 @@
       "ups": "UPS",
       "nas": "NAS",
       "automation_rule": "Automatizacija",
-      "service": "Sajtovi i servisi"
+      "service": "Sajtovi i servisi",
+      "domain": "Domeni"
     },
     "allOf": "Svi — {{what}}",
     "events": "Događaji",
@@ -1441,7 +1449,8 @@
       "noEmail": "Nema upisan mejl, pa mu podsetnik stiže samo u zvonce.",
       "remindHint": "Stiže mejlom i u zvonce u aplikaciji.",
       "myNoEmail": "Nemaš upisan mejl, pa podsetnik stiže samo u zvonce. Upiši ga u korisničkom meniju → Moj mejl."
-    }
+    },
+    "domain": "Ističe domen"
   },
   "patching": {
     "title": "Patching",
@@ -1652,7 +1661,8 @@
       "inventory": "Inventar",
       "itventar": "ITventar",
       "calendar": "Kalendar",
-      "services": "Servisi"
+      "services": "Servisi",
+      "domains": "Domeni"
     },
     "scriptStatus": {
       "cancelled": "Skripta otkazana",
@@ -1713,7 +1723,8 @@
       "withAutoReboot": " — uz automatski restart",
       "byRule": "pravilo „{{rule}}“",
       "invImport": "dodato {{added}}, izmenjeno {{updated}}",
-      "service": "Servis"
+      "service": "Servis",
+      "domain": "Domen"
     },
     "action": {
       "auth": {
@@ -1932,6 +1943,15 @@
         "status_online": "Servis radi",
         "recovery": "Servis ponovo radi",
         "internet_back": "Server aplikacije nije imao internet"
+      },
+      "domain": {
+        "create": "Domen dodat",
+        "update": "Domen izmenjen",
+        "delete": "Domen obrisan",
+        "status_warning": "Registracija domena uskoro ističe",
+        "status_offline": "Domen je istekao ili ne postoji",
+        "recovery": "Domen ponovo u redu",
+        "changed": "Promenjeni zapisi domena"
       }
     }
   },
@@ -1974,12 +1994,15 @@
       "alertServerPool": "Problem sa pool-om ili RAID-om servera (Proxmox, Windows) i njegov oporavak — šalje se odmah, jednom",
       "alertServiceOffline": "Sajt ili servis ne radi (3 neuspele provere zaredom)",
       "alertServiceRecovery": "Sajt ili servis ponovo radi",
-      "alertServiceWarning": "Upozorenje za SSL sertifikat (uskoro ističe ili server ne šalje međusertifikat)"
+      "alertServiceWarning": "Upozorenje za SSL sertifikat (uskoro ističe ili server ne šalje međusertifikat)",
+      "alertDomainExpiry": "Registracija domena uskoro ističe (30, 14, 7 i 1 dan ranije), istekla je ili je produžena",
+      "alertDomainChange": "Promenjeni DNS serveri, MX, SPF, DMARC ili registrar"
     },
     "emailPh": "operater@firma.com",
     "mailLang": "Jezik mejlova",
     "langError": "Promena jezika nije uspela",
-    "services": "Sajtovi i servisi — kada slati alarme"
+    "services": "Sajtovi i servisi — kada slati alarme",
+    "domains": "Domeni — kada slati alarme"
   },
   "infra": {
     "title": "Lokacije i rackovi",
@@ -3361,6 +3384,107 @@
       "targetRequired": "Upiši adresu",
       "dnsRequired": "Upiši adresu DNS servera",
       "saveError": "Greška pri čuvanju"
+    }
+  },
+  "domains": {
+    "title": "Domeni",
+    "add": "Dodaj domen",
+    "emptyTitle": "Nema domena",
+    "emptySubtitle": "Domeni se sami pojavljuju ovde kad se doda sajt ili servis sa javnom adresom. Ručno se dodaje samo domen koji nema servis.",
+    "noMatchFilter": "Nijedan domen ne odgovara izabranom filteru",
+    "checkNow": "Proveri odmah",
+    "notWatched": "Ne prati se",
+    "deleteTitle": "Obriši domen",
+    "deleteMsg": "Obrisati domen „{{name}}“ iz liste?",
+    "st": {
+      "online": "U redu",
+      "warning": "Uskoro ističe",
+      "offline": "Problem",
+      "unknown": "Čeka proveru"
+    },
+    "col": {
+      "name": "Domen",
+      "status": "Status",
+      "expires": "Ističe",
+      "registrar": "Registrar",
+      "mail": "Mejl zapisi",
+      "services": "Servisi"
+    },
+    "noDate": "nema datuma",
+    "byHand": "upisano ručno",
+    "legend": {
+      "ok": "u redu",
+      "warn": "može bolje",
+      "bad": "treba popraviti",
+      "none": "ne koristi se",
+      "unknown": "nije provereno"
+    },
+    "d": {
+      "registration": "Registracija",
+      "registrar": "Registrar",
+      "registered": "Registrovan",
+      "expires": "Ističe",
+      "registryStatus": "Status kod registra",
+      "ns": "DNS serveri",
+      "mail": "Mejl zapisi",
+      "services": "Servisi koji ga koriste",
+      "noServices": "Nijedan servis ne koristi ovaj domen.",
+      "mailTo": "Obaveštenja idu na",
+      "tenantMail": "primaoci tenanta",
+      "checked": "Provereno: registracija {{whois}}, zapisi {{dns}}",
+      "pending": "Primećena je promena ({{what}}). Čeka se druga provera, za oko 10 minuta.",
+      "noExpiry": "Registar ne objavljuje datum isteka za ovaj domen. Upiši ga u izmeni domena, da upozorenje radi.",
+      "changes": "Promene",
+      "noChanges": "Još nema zabeleženih promena.",
+      "off": "Domen se ne prati: nema provera ni obaveštenja."
+    },
+    "mail": {
+      "unknown": "Upit nije uspeo.",
+      "mx": {
+        "nomail": "Nema MX zapisa: domen ne prima mejl.",
+        "ok": "Mejl za domen stiže na ove servere."
+      },
+      "spf": {
+        "missing": "Nema SPF zapisa. Primaoci ne znaju koji serveri smeju da šalju mejl u ime domena.",
+        "multiple": "Postoji {{n}} SPF zapisa, a sme samo jedan. Primaoci zato odbacuju sve.",
+        "open": "Dozvoljava svakom serveru na internetu da šalje u ime domena (+all).",
+        "lookups": "Traži {{n}} DNS upita, a dozvoljeno je 10. Primaoci takav zapis smatraju neispravnim.",
+        "weak": "Ne završava se sa -all ili ~all, pa ne štiti od lažnih pošiljalaca.",
+        "ok": "Zapis je ispravan."
+      },
+      "dkim": {
+        "nomail": "Domen nema mejl, pa DKIM nije potreban.",
+        "missing": "Nema ključa za selektor: {{sel}}.",
+        "notfound": "Nije pronađen među uobičajenim selektorima. Ako se koristi, upiši selektor u izmeni domena.",
+        "ok": "Ključ postoji, selektor: {{sel}}."
+      },
+      "dmarc": {
+        "missing": "Nema DMARC zapisa. Primaoci sami odlučuju šta rade sa lažnim mejlovima u ime domena.",
+        "multiple": "Postoji {{n}} DMARC zapisa, a sme samo jedan.",
+        "invalid": "U zapisu nema ispravnog pravila (p=).",
+        "monitor": "Pravilo je p=none: samo nadzor, lažni mejlovi se ne zaustavljaju.",
+        "quarantine": "Lažni mejlovi idu u spam (p=quarantine).",
+        "reject": "Lažni mejlovi se odbijaju (p=reject)."
+      }
+    },
+    "ch": {
+      "status_warning": "Uskoro ističe",
+      "status_offline": "Problem",
+      "recovery": "Ponovo u redu"
+    },
+    "form": {
+      "name": "Domen *",
+      "nameHint": "Samo za domen koji nema sajt ili servis u listi, npr. ako služi samo za mejl.",
+      "active": "Prati ovaj domen",
+      "activeHint": "Isključi za tuđe domene, npr. ako pratiš sajt nekog provajdera.",
+      "emails": "Obaveštenja na drugi mejl",
+      "emailsHint": "Prazno = primaoci alarma ovog tenanta. Ako upišeš adresu, obaveštenja za ovaj domen idu samo na nju. Više adresa razdvoji zarezom.",
+      "dkim": "DKIM selektor",
+      "dkimHint": "Prazno = probaju se uobičajeni (Microsoft 365, Google i drugi).",
+      "expires": "Datum isteka",
+      "expiresHint": "Registar ga ne objavljuje, pa se ovde upisuje ručno.",
+      "nameRequired": "Domen je obavezan",
+      "saveError": "Čuvanje nije uspelo"
     }
   }
 }

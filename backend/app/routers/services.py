@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.database import fetch, fetchrow
+from app.services import domains   # DOMAINS_V1
 from app.services import service_check as sc
 from app.services import service_poller as poller
 from app.services.audit import log_event
@@ -142,6 +143,7 @@ async def create_service(tid: str, body: ServiceIn, req: Request, user=Depends(g
     r = await fetchrow(f"INSERT INTO service_checks ({', '.join(row)}) VALUES ({', '.join(f'${i + 1}' for i in range(len(row)))}) RETURNING id", *row.values())
     sid = str(r["id"])
     await _log("create", tid, sid, user, req, name=row["name"], target=row["target"])
+    await domains.sync(tid)
     create_bg_task(poller.poll_single(sid))
     return {"id": sid}
 
@@ -158,6 +160,7 @@ async def update_service(tid: str, sid: str, body: ServiceIn, req: Request, user
     await fetchrow(f"UPDATE service_checks SET {sets}, updated_at=NOW() WHERE id=$1 RETURNING id", old["id"], *row.values())
     poller.forget(sid)
     await _log("update", tid, sid, user, req, name=row["name"], target=row["target"])
+    await domains.sync(tid)
     create_bg_task(poller.poll_single(sid))
     return {"id": sid}
 
@@ -169,6 +172,7 @@ async def delete_service(tid: str, sid: str, req: Request, user=Depends(get_curr
     if not r:
         raise HTTPException(404, "Servis nije pronadjen")
     await _log("delete", tid, sid, user, req, name=r["name"])
+    await domains.sync(tid)
     return {"ok": True}
 
 

@@ -603,9 +603,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_device_unique
 ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS ups_id UUID;
 ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS nas_id UUID;
 ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS service_id UUID;   -- SERVICES_V1
+ALTER TABLE dashboard_dismissals ADD COLUMN IF NOT EXISTS domain_id UUID;    -- DOMAINS_V1
 ALTER TABLE dashboard_dismissals DROP CONSTRAINT IF EXISTS dashboard_dismissals_target_check;
 ALTER TABLE dashboard_dismissals ADD CONSTRAINT dashboard_dismissals_target_check CHECK (
-    num_nonnulls(server_id, device_id, ups_id, nas_id, service_id) = 1
+    num_nonnulls(server_id, device_id, ups_id, nas_id, service_id, domain_id) = 1
 );
 CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_ups_unique
     ON dashboard_dismissals (operator_id, ups_id) WHERE ups_id IS NOT NULL;
@@ -613,6 +614,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_nas_unique
     ON dashboard_dismissals (operator_id, nas_id) WHERE nas_id IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_service_unique
     ON dashboard_dismissals (operator_id, service_id) WHERE service_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS dashboard_dismissals_domain_unique
+    ON dashboard_dismissals (operator_id, domain_id) WHERE domain_id IS NOT NULL;
 -- "od kada traje" i vracanje sakrivenog problema traze poslednji prelaz resursa
 CREATE INDEX IF NOT EXISTS idx_audit_resource ON audit_log (resource_id, occurred_at DESC) WHERE resource_id IS NOT NULL;
 
@@ -2027,3 +2030,45 @@ DO $$ BEGIN
     END IF;
 END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON service_checks, service_metrics, service_metrics_rollup TO backplane;
+
+-- ── DOMAINS_V1 (23.12.2026): nadzor domena ──
+-- Lista se izvodi iz service_checks (services/domains.py sync()); manual = dodat rucno, npr. domen samo za mejl.
+CREATE TABLE IF NOT EXISTS domains (
+    id              UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id       UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    name            TEXT        NOT NULL,                       -- malim slovima, IDN u punycode obliku
+    manual          BOOLEAN     NOT NULL DEFAULT FALSE,
+    active          BOOLEAN     NOT NULL DEFAULT TRUE,          -- FALSE = "Ne prati" (tudji domen)
+    emails          TEXT,                                       -- primaoci umesto primalaca tenanta, razdvojeni zarezom
+    dkim_selectors  TEXT,                                       -- NULL = probaju se uobicajeni
+    expires_manual  DATE,                                       -- samo kad registar ne objavljuje istek
+    status          TEXT        NOT NULL DEFAULT 'unknown' CHECK (status IN ('online', 'warning', 'offline', 'unknown')),
+    last_error      TEXT,
+    registered      BOOLEAN,
+    registrar       TEXT,
+    registered_on   DATE,
+    expires_on      DATE,
+    registry_status JSONB,
+    records         JSONB,                                      -- poslednji potvrdjeni zapisi (domain_check.records)
+    pending         JSONB,                                      -- primecena promena koja ceka drugu proveru
+    notified_days   INTEGER,                                    -- poslednji prag za koji je poslato upozorenje na istek
+    whois_error     TEXT,
+    dns_error       TEXT,
+    whois_at        TIMESTAMPTZ,
+    dns_at          TIMESTAMPTZ,
+    whois_next_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    dns_next_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (tenant_id, name)
+);
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS alert_domain_expiry BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE tenants ADD COLUMN IF NOT EXISTS alert_domain_change BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE pending_notifications ADD COLUMN IF NOT EXISTS recipients TEXT;   -- NULL = primaoci tenanta
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'dashboard_dismissals_domain_fkey') THEN
+        ALTER TABLE dashboard_dismissals ADD CONSTRAINT dashboard_dismissals_domain_fkey
+            FOREIGN KEY (domain_id) REFERENCES domains(id) ON DELETE CASCADE;
+    END IF;
+END $$;
+GRANT SELECT, INSERT, UPDATE, DELETE ON domains TO backplane;

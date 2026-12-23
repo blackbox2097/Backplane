@@ -33,6 +33,15 @@ async def calendar(start: datetime, end: datetime, user=Depends(get_current_user
         schedules.update(d["schedules"])
         hits.update(d["entryHits"])
         items += [{**x, "tenantId": tid} for x in d["items"]]
+    zone = core.now_local().tzinfo                 # DOMAINS_V1: istek registracije, ceo dan
+    for d in await fetch(
+            """SELECT id, tenant_id, name, COALESCE(expires_on, expires_manual) AS day FROM domains
+                WHERE active AND tenant_id = ANY($1::uuid[]) AND COALESCE(expires_on, expires_manual) BETWEEN $2 AND $3""",
+            [t["id"] for t in await fetch("SELECT id FROM tenants WHERE active AND ($1::uuid[] IS NULL OR id = ANY($1::uuid[]))", tids)],
+            start.astimezone(zone).date(), end.astimezone(zone).date()):
+        at = datetime.combine(d["day"], time(), zone)
+        items.append({"category": "domain", "domainId": str(d["id"]), "tenantId": str(d["tenant_id"]), "name": d["name"], "allDay": True, "state": "planned",
+                      "at": at.isoformat(), "endsAt": datetime.combine(d["day"] + timedelta(days=1), time(), zone).isoformat()})
     mine = await planner.visible(user, tids)
     marks = await planner.dates([i["id"] for i in mine])
     for it in mine:

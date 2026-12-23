@@ -5,7 +5,7 @@
 // Sve se osvezava uzivo: promena stanja sa WebSocket-a -> ponovno ucitavanje (sa zadrskom), i na 60 s.
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
+import { AtSign,
   Server, Wifi, WifiOff, AlertTriangle, CheckCircle2, Mail, FileText, X, Router, BatteryCharging,
   HardDrive, CalendarClock, ShieldCheck, StickyNote, Globe, ChevronUp, ChevronDown
 } from 'lucide-react';
@@ -93,6 +93,7 @@ const STAT_ACCENTS = {
   teal:   { bar: 'bg-teal-500',   icon: 'text-teal-400' },
   amber:  { bar: 'bg-amber-500',  icon: 'text-amber-400' },   // NAS_V1
   pink:   { bar: 'bg-pink-500',   icon: 'text-pink-400' },    // SERVICES_V1
+  cyan:   { bar: 'bg-cyan-500',   icon: 'text-cyan-400' },    // DOMAINS_V1
 };
 
 // ukupan broj stoji uz naziv (link na celu listu); tip: raspodela po OS-u / tipu, na prelaz misem
@@ -190,6 +191,7 @@ const KINDS = {
   ups:     { icon: BatteryCharging, color: 'text-teal-400',   path: '/ups',             label: 'dashboard.ups' },
   nas:     { icon: HardDrive,       color: 'text-amber-400',  path: '/nas',             label: 'dashboard.nas' },
   service: { icon: Globe,           color: 'text-pink-400',   path: '/services',        label: 'dashboard.services' },   // SERVICES_V1
+  domain:  { icon: AtSign,          color: 'text-cyan-400',   path: '/domains',         label: 'nav.domains' },          // DOMAINS_V1
 };
 
 function ProblemList({ problems, onOpen, onDismiss }) {
@@ -416,13 +418,13 @@ export default function Dashboard() {
   const fetchAll = useCallback(async () => {
     // sve u istom talasu -- kartica koja stigne kasnije izranja posle ostalih (DASH_NAS_SYNC_V1)
     const get = (u, def) => api.get(`/dashboard/${u}`).then(r => r.data).catch(() => def);
-    const [stats, net, ups, nas, services, problems, sched, logs] = await Promise.all([
-      get('stats'), get('network-stats'), get('ups-stats'), get('nas-stats'), get('service-stats'), get('problems'), get('schedules'), get('logs?limit=100'),
+    const [stats, net, ups, nas, services, domains, problems, sched, logs] = await Promise.all([
+      get('stats'), get('network-stats'), get('ups-stats'), get('nas-stats'), get('service-stats'), get('domain-stats'), get('problems'), get('schedules'), get('logs?limit=100'),
     ]);
     // neuspeo zahtev ne brise ono sto je vec prikazano
     setD(prev => ({
       stats: stats || prev?.stats || ZERO, net: net || prev?.net || ZERO, ups: ups || prev?.ups || ZERO, nas: nas || prev?.nas || ZERO,
-      services: services || prev?.services || ZERO,
+      services: services || prev?.services || ZERO, domains: domains || prev?.domains || ZERO,
       problems: problems || prev?.problems || [], sched: sched || prev?.sched || { items: [], tasks: [], patch: {} }, logs: logs || prev?.logs || [],
     }));
   }, []);
@@ -447,7 +449,7 @@ export default function Dashboard() {
     const off = [
       ws.on('metrics', onStatus('server', 'serverId')), ws.on('network_status', onStatus('network', 'deviceId')),
       ws.on('ups_status', onStatus('ups', 'upsId')), ws.on('nas_status', onStatus('nas', 'nasId')),
-      ws.on('service_status', onStatus('service', 'serviceId')),
+      ws.on('service_status', onStatus('service', 'serviceId')), ws.on('domain_status', onStatus('domain', 'domainId')),
       ws.on('exec_finished', soon), ws.on('patch_run', soon),
     ];
     return () => { clearTimeout(timer); clearInterval(every); off.forEach(f => f()); };
@@ -477,7 +479,8 @@ export default function Dashboard() {
   if (!d) return <div className="flex items-center justify-center h-64"><Spinner size={32} className="text-brand-500" /></div>;
   if (!user) return null;
 
-  const { stats, net, ups, nas, services, sched } = d;
+  const { stats, net, ups, nas, services, domains, sched } = d;
+  const online = services.total + domains.total > 0;
   const tip = (counts, label) => Object.entries(counts || {}).map(([k, n]) => `${label(k)}: ${n}`).join('\n');
   const netTypes = Object.fromEntries(Object.entries(net.typeCounts || {})
     .sort(([a], [b]) => (NET_TYPE_ORDER.indexOf(a) + 99) % 99 - (NET_TYPE_ORDER.indexOf(b) + 99) % 99));
@@ -507,8 +510,8 @@ export default function Dashboard() {
       {/* mreza 2x2: Oprema | Problemi, Servisi | Zakazano -- kartice u istom redu su uvek iste visine.
           Na nizem ekranu gornji red uzima koliko mu treba, a donji ostatak, da stranica ne skroluje. */}
       <div className={clsx('grid grid-cols-1 lg:grid-cols-2 lg:grid-rows-[repeat(2,minmax(min-content,1fr))] gap-4 lg:flex-1',
-        services.total > 0 && '[@media(max-height:960px)]:lg:grid-rows-[min-content_minmax(10rem,1fr)]')}>
-          <StatGroup title={t('dashboard.equipment')} className={clsx('lg:col-start-1 lg:row-start-1', !services.total && 'lg:row-span-2')}>
+        online && '[@media(max-height:960px)]:lg:grid-rows-[min-content_minmax(10rem,1fr)]')}>
+          <StatGroup title={t('dashboard.equipment')} className={clsx('lg:col-start-1 lg:row-start-1', !online && 'lg:row-span-2')}>
           <StatRow icon={Server} title={t('dashboard.servers')} accent="sky" stats={stats} path="/servers" statusPath={overview('servers')}
             tip={tip(stats.osCounts, k => OS_LABELS[k] || k)} />
           {net.total > 0 && (
@@ -527,10 +530,11 @@ export default function Dashboard() {
               notes={nas.poolProblem > 0 && <div className="text-xs text-red-400 mt-0.5 pl-3">{t('dashboard.poolProblem', { count: nas.poolProblem })}</div>} />
           )}
           </StatGroup>
-          {services.total > 0 && (
+          {online && (
             <StatGroup title={t('dashboard.services')} className="lg:col-start-1 lg:row-start-2">
-              <StatRow icon={Globe} title={t('nav.webServices')} accent="pink" stats={services} path="/services" statusPath={st => `/services?status=${st}`}
-                tip={tip(services.typeCounts, k => t(`services.kind.${k}`))} />
+              {services.total > 0 && <StatRow icon={Globe} title={t('nav.webServices')} accent="pink" stats={services} path="/services" statusPath={st => `/services?status=${st}`}
+                tip={tip(services.typeCounts, k => t(`services.kind.${k}`))} />}
+              {domains.total > 0 && <StatRow icon={AtSign} title={t('nav.domains')} accent="cyan" stats={domains} path="/domains" statusPath={st => `/domains?status=${st}`} />}
             </StatGroup>
           )}
         <ProblemList problems={d.problems.filter(p => !hidden.has(`${p.kind}-${p.id}`))} onDismiss={dismiss}

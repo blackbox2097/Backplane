@@ -3,6 +3,17 @@
 // helpTexts.js (srpski) -- prevodi se zajedno sa modulom kome pripada. **tekst** = podebljano.
 
 export const HELP_EN = {
+  domains: {   // DOMAINS_V1
+    title: 'How does domain monitoring work?',
+    items: [
+      'The list is built from **Sites and services**: www.firma.rs and mail.firma.rs give one domain, firma.rs. When you delete the last service, the domain disappears too. “Add domain” is only for domains without a service, e.g. mail only.',
+      'A warning about registration expiry arrives **30, 14, 7 and 1 day ahead**, and when it expires. The date is also shown in the Calendar.',
+      'A change of name servers, MX, SPF, DMARC or registrar is emailed with the old and the new value, once a second check confirms it.',
+      '**Mail records:** green is OK, yellow could be better, red needs fixing. This is shown only here; it sends no email and does not change the status.',
+      'Notifications go to the tenant’s alert recipients. You can enter **another email** for a domain, and then its notifications go only there.',
+      'Turn off a domain that is not yours (e.g. a provider’s site) when editing it: “Monitor this domain”.',
+    ],
+  },
   services: {   // SERVICES_V1
     title: 'How does monitoring of sites and services work?',
     items: [

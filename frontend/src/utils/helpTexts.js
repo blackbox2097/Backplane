@@ -3,6 +3,17 @@
 // **tekst** = podebljano. Osnova i za korisnicku dokumentaciju.
 
 export const HELP = {
+  domains: {   // DOMAINS_V1
+    title: 'Kako radi nadzor domena?',
+    items: [
+      'Lista se sama pravi iz **Sajtova i servisa**: www.firma.rs i mail.firma.rs daju jedan domen, firma.rs. Kad obrišeš poslednji servis, nestaje i domen. „Dodaj domen“ je samo za domene bez servisa, npr. samo za mejl.',
+      'Upozorenje na istek registracije stiže **30, 14, 7 i 1 dan ranije**, i kad istekne. Datum se vidi i u Kalendaru.',
+      'Promena DNS servera, MX, SPF, DMARC ili registrara stiže mejlom sa starom i novom vrednošću, tek kad je potvrdi i druga provera.',
+      '**Mejl zapisi:** zeleno je u redu, žuto može bolje, crveno treba popraviti. To se vidi samo ovde, ne šalje mejl i ne menja status.',
+      'Obaveštenja idu primaocima alarma tenanta. Uz domen možeš da upišeš **drugi mejl**, pa za njega idu samo tamo.',
+      'Tuđ domen (npr. sajt provajdera) isključi u izmeni: „Prati ovaj domen“.',
+    ],
+  },
   services: {   // SERVICES_V1
     title: 'Kako radi nadzor sajtova i servisa?',
     items: [
