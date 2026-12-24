@@ -167,6 +167,8 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Nema mreznih uredjaja za skeniranje": ("Nema mrežnih uređaja za skeniranje", "There are no network devices to scan"),
     "Uredjaj nije na ovoj mapi": ("Uređaj nije na ovoj mapi", "The device is not on this map"),
     "Grupa nije pronadjena": ("Grupa nije pronađena", "Group not found"),
+    "Izaberi dva razlicita uredjaja sa mape": ("Izaberi dva različita uređaja sa mape", "Choose two different devices from the map"),
+    "Veza nije pronadjena": ("Veza nije pronađena", "Link not found"),
     "Grupa mora imati bar dva uredjaja": ("Grupa mora imati bar dva uređaja", "A group needs at least two devices"),
     "Neispravan DKIM selektor": (None, "Invalid DKIM selector"),
     "Domen se koristi u Sajtovima i servisima. Umesto brisanja iskljuci pracenje.":
@@ -346,6 +348,8 @@ WORDS: dict[str, tuple[str | None, str]] = {
 # poruke sa promenljivim delom: regex nad srpskom porukom -> (srpski sablon, engleski sablon)
 # {0}, {1}... su grupe iz regexa; {w0} je grupa 0 prevedena preko WORDS
 _P = [
+    # TOPOLOGY_EDIT_V1
+    (r"^Na portu (.+?) je vec rucna veza sa uredjajem (.+)$", r"Na portu {0} je već ručna veza sa uređajem {1}", r"Port {0} already has a manual link to {1}"),
     (r"Na ITventar serveru jednom instaliraj (.*) rucno \(docker/install\.sh\); posle toga verzije stizu odavde", "Na ITventar serveru jednom instaliraj {0} ručno (docker/install.sh); posle toga verzije stižu odavde", "Install {0} manually once on the ITventar server (docker/install.sh); after that, versions arrive from here"),
     (rf"Backup nije sacuvan u {APP_NAME}-u: (.+)", f"Backup nije sačuvan u {APP_NAME}-u: {{0}}", f"The backup was not saved in {APP_NAME}: {{0}}"),
     (r"backup je iz novije verzije \((.+)\) nego sto je ovde \((.+)\) -- prvo nadogradi", "Backup je iz novije verzije ({0}) nego što je na ITventar serveru ({1}) — prvo nadogradi", "The backup is from a newer version ({0}) than the one on the ITventar server ({1}) — upgrade first"),

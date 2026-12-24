@@ -74,7 +74,7 @@ FastAPI + asyncpg. Kod je podeljen na:
 |---|---|
 | Nadzor servera | `monitor.py` (poller, VM/kontejner sync), `conn_dispatch.py` (izbor SSH/WinRM/API), `ssh.py`, `winrm.py`, `proxmox.py`, `esxi.py` |
 | Mrežni uređaji | `snmp.py` (poller, interfejsi, upozorenja po portu) |
-| Mapa mreže | `topology.py` (SNMP čitanje, skeniranje, stanje) + `topology_build.py` (veze iz pročitanih tabela, bez baze i mreže) |
+| Mapa mreže | `topology.py` (SNMP čitanje, skeniranje, stanje) + `topology_build.py` (veze iz pročitanih tabela, bez baze i mreže) + `topology_edit.py` (ručne izmene preko skeniranih veza) |
 | UPS | `ups_poller.py` (opšta logika) + adapteri `nut.py`, `viewpower.py`, `ups_snmp.py` |
 | Sajtovi i servisi | `service_poller.py` (stanje, istorija, internet servera) + `service_check.py` (jedna provera, bez baze) |
 | Domeni | `domains.py` (lista, stanje, promene, obaveštenja) + `domain_check.py` (WHOIS/RDAP i DNS, bez baze) |
@@ -202,7 +202,7 @@ Pojedinosti:
 `TOPOLOGY_V1`. Skeniranje (`POST …/topology/scan`) se pokreće samo dugmetom, jedno po tenantu, i samo čita: MAC tabele, LLDP susede, ARP i MAC adrese
 interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega ne upisuje, nego se dodaje pri svakom čitanju mape.
 
-- **Oznake uređaja:** `n:` mrežni uređaj, `v:` server, `h:` NAS, `u:` UPS (iza je `id`), `x:` uređaj van nadzora, `s:` deljena veza.
+- **Oznake uređaja:** `n:` mrežni uređaj, `v:` server, `h:` NAS, `u:` UPS (iza je `id`), `x:` uređaj van nadzora, `m:` ručno dodat uređaj, `s:` deljena veza.
 - **Direktna veza** između A i B postoji ako nijedan treći uređaj ne vidi A i B na različitim portovima. LLDP je dokaz samo kad je na portu tačno jedan
   poznat sused, jer MikroTik ume da prijavi celu L2 mrežu.
 - **Više uređaja na istom segmentu:** ako su bežični, veza ide zvezdasto od pristupne tačke; ako nisu, dodaje se čvor „svič van nadzora“.
@@ -212,7 +212,9 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
   saobraćaj, i ostali idu iza njega; ako ne može da se odredi, dodaje se zajednički čvor. Potrebno je jer MAC adrese u tabelama ističu.
 - Algoritam mora da daje isti rezultat za iste podatke: prolazi se kroz sortirane liste, do stanja u kom se ništa više ne menja.
 - **Lokacija:** mapa po vrednosti `network_devices.location`. Server, NAS i UPS idu na mapu uređaja na koji su povezani. Veza ka drugoj lokaciji je izlaz.
-- **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.
+- **Ručne veze** (`TOPOLOGY_EDIT_V1`): `apply()` ih primenjuje pri svakom čitanju mape. Red u `topo_links` zamenjuje skeniranu vezu, a `hidden` je sakriva. Kad je ručno rečeno
+  šta je na portu, ono što je skeniranje našlo na njemu ide iza tog uređaja, a pretpostavljeni čvor nestaje.
+- **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`, `topo_devices`, `topo_links`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.
 - **Frontend** (`pages/infra/topology/`): `layout.js` računa raspored, linije i magnet; React Flow (`@xyflow/react` v12) samo crta i prevlači.
   Verzija 13 traži zustand 5, pa se ostaje na 12.
 
@@ -541,7 +543,7 @@ Grupe tabela:
 | Korisnici i pristup | `tenants`, `users`, `operator_tenants`, `user_sessions`, `ldap_configs` |
 | Serveri (`/monitoring/{id}/history?minutes=` = raw + rollup za period, svedeno na ~300 tačaka u SQL-u; stari `?limit=` = poslednjih N merenja) | `servers`, `ssh_keys`, `metrics`, `metrics_rollup`, `virtual_machines`, `docker_stack_monitoring`, `server_nics`, `server_sysinfo` |
 | Mrežni uređaji | `network_devices`, `network_device_interfaces`, `network_device_interface_metrics`, `…_rollup` |
-| Mapa mreže | `topo_scans` (poslednje skeniranje), `topo_maps` (početna tačka), `topo_positions`, `topo_groups` |
+| Mapa mreže | `topo_scans` (poslednje skeniranje), `topo_maps` (početna tačka), `topo_positions`, `topo_groups`, `topo_devices` (ručno dodati uređaji), `topo_links` (ručne i obrisane veze) |
 | UPS | `ups_devices`, `ups_metrics`, `ups_metrics_rollup` |
 | Sajtovi i servisi | `service_checks`, `service_metrics`, `service_metrics_rollup` |
 | Domeni | `domains` (promene su u `audit_log`) |

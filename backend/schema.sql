@@ -2118,3 +2118,29 @@ CREATE TABLE IF NOT EXISTS topo_groups (
 );
 CREATE INDEX IF NOT EXISTS idx_topo_groups_map ON topo_groups (tenant_id, location);
 GRANT SELECT, INSERT, UPDATE, DELETE ON topo_scans, topo_maps, topo_positions, topo_groups TO backplane;
+
+-- ── TOPOLOGY_EDIT_V1 (24.12.2026): rucne izmene na mapi, jace od skeniranja (services/topology_edit.py) ──
+-- uredjaj van nadzora koji je korisnik dodao; na mapi m:<id>
+CREATE TABLE IF NOT EXISTS topo_devices (
+    id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    location      TEXT        NOT NULL,
+    name          TEXT        NOT NULL,
+    kind          TEXT        NOT NULL DEFAULT 'other',
+    ip            TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_topo_devices_tenant ON topo_devices (tenant_id);
+-- jedan red po paru uredjaja (a < b). hidden = veza koju je skeniranje naslo, a korisnik obrisao
+CREATE TABLE IF NOT EXISTS topo_links (
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    a             TEXT        NOT NULL,
+    b             TEXT        NOT NULL,
+    pa            TEXT,                                      -- port na a
+    pb            TEXT,
+    speed         BIGINT,                                    -- NULL = iz nadzora
+    medium        TEXT,                                      -- fiber | copper | wifi; NULL = iz skeniranja
+    hidden        BOOLEAN     NOT NULL DEFAULT FALSE,
+    PRIMARY KEY (tenant_id, a, b),
+    CHECK (a < b)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON topo_devices, topo_links TO backplane;

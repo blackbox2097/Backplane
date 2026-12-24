@@ -45,6 +45,14 @@
 .topo-group.far > span { font-size: 22px; top: 6px; }
 
 .topo .react-flow__edge, .topo .react-flow__edge-path { pointer-events: none; }
+.topo.editing .react-flow__edge-interaction { pointer-events: stroke; cursor: pointer; }
+.topo.editing .react-flow__edge:hover .wire { stroke: #c7d2fe; }
+/* utikac: prevlacenjem na drugi uredjaj pravi se veza */
+.topo .topo-plug.react-flow__handle { width: 20px; height: 20px; border-radius: 50%; background: #4f46e5; border: 2px solid #c7d2fe; transition: opacity .15s; }
+.topo .topo-plug::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 600; line-height: 1; pointer-events: none; }
+.topo.editing .topo-plug.react-flow__handle { pointer-events: all; cursor: crosshair; }
+.topo.editing .topo-node:hover .topo-plug, .topo.editing .topo-node.sel .topo-plug { opacity: 1; }
+.topo .react-flow__connection-path { stroke: #a5b4fc; stroke-width: 2.5; stroke-dasharray: 6 5; }
 .topo .react-flow__edge-path.wire { stroke: #55637c; stroke-width: 1.8; transition: stroke .15s, opacity .2s; }
 /* boja i debljina = brzina, dupla linija = optika, isprekidana = pretpostavljena */
 .topo .react-flow__edge-path.wire.g1 { stroke: #8b9bb8; }

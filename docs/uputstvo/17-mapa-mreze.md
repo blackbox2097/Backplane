@@ -58,8 +58,28 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 - **Grupa:** izaberi dva ili više uređaja i klikni **Grupiši**. Iza njih se pojavi obojena pozadina. Klik na nju otvara naziv i boju, a kad se ona
   prevuče, pomera se cela grupa. Uređaj može da bude samo u jednoj grupi.
 - **Početna tačka** je uređaj od kog mapa kreće. Aplikacija ga bira sama, a može da se izabere i drugi. Tada se raspored slaže iz početka.
-- **Složi ponovo** vraća automatski raspored. Grupe ostaju.
+- **Dugme sa strelicom ukrug** (Složi ponovo) vraća automatski raspored. Grupe ostaju.
 
-Novo skeniranje ne dira položaje, grupe i početnu tačku. Uređaj koji se prvi put pojavi dobija mesto pored onog na koji je povezan.
+### Veze
+
+- **Izmena:** klikni na liniju. Može da se promeni uređaj na koji vodi, port, medijum (bakar, optika, bežično) i brzina. **Automatski** znači da važi ono što
+  javljaju uređaji. Kad se pretpostavljena veza sačuva, postaje potvrđena.
+- **Nova veza ili premeštanje:** pređi mišem preko uređaja i prevuci **+** na drugi uređaj. Ako prvi već ima vezu, forma nudi da se ona ukloni. Isto može i
+  dugmetom **Izmeni vezu** u podacima uređaja.
+- **Brisanje:** **Obriši vezu** u formi. Obrisana veza se ne vraća ni posle novog skeniranja.
+- **Ručne izmene veza** iznad mape je spisak svega što je promenjeno. **Vrati** poništava izmenu.
+
+### Uređaji koje skeniranje nije uhvatilo
+
+**Dodaj uređaj** ima dva dela:
+
+- **Van nadzora:** običan svič, internet, oprema provajdera i slično. Upiši naziv i vrstu, i na koji je uređaj i port povezan. Ako je skeniranje na tom portu našlo
+  druge uređaje, oni sami prelaze iza novog.
+- **Iz nadzora:** serveri, NAS i UPS uređaji koje aplikacija prati, a skeniranje im nije našlo mesto.
+
+Kad skeniranje pretpostavi svič, izaberi njegovu karticu i klikni **Upiši uređaj**: pravi uređaj staje na to mesto, sa svim vezama. Ručno dodat uređaj nema
+status, jer ga aplikacija ne prati.
+
+Novo skeniranje ne dira ručne izmene, položaje, grupe i početnu tačku. Uređaj koji se prvi put pojavi dobija mesto pored onog na koji je povezan.
 
 Mapa ne menja povezivanje u rackovima (poglavlje 10).

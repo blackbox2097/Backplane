@@ -1922,7 +1922,12 @@
       "topology": {
         "scan": "Network map scanned",
         "group_create": "Map group created",
-        "group_delete": "Map group deleted"
+        "group_delete": "Map group deleted",
+        "link_set": "Map link changed",
+        "link_delete": "Map link deleted",
+        "link_reset": "Map link reverted",
+        "device_create": "Device added to the map",
+        "device_delete": "Device deleted from the map"
       }
     }
   },
@@ -3451,7 +3456,7 @@
     "undoHint": "Takes back the last move (Ctrl+Z)",
     "relayout": "Arrange again",
     "relayoutMsg": "This map is arranged automatically and devices moved by hand lose their place. Groups stay. It can be undone until you finish editing.",
-    "editHint": "Drag a device to move it. Shift + drag selects several devices, Ctrl + click adds one more. Changes are saved right away.",
+    "editHint": "Drag a device to move it, click a line to change it. Shift + drag selects several devices, Ctrl + click adds one more. Changes are saved right away.",
     "emptyTitle": "No network devices",
     "emptySubtitle": "The map is built from monitored network devices. Add them on the Network devices page.",
     "loadError": "Error loading the map",
@@ -3510,7 +3515,8 @@
       "ups": "UPS",
       "shared": "Shared link",
       "exit": "Another location",
-      "other": "Device"
+      "other": "Device",
+      "internet": "Internet"
     },
     "legend": {
       "g1": "1G",
@@ -3523,7 +3529,8 @@
       "lldp": "Confirmed (LLDP)",
       "mac": "Assumed (MAC table)",
       "wifi": "Wireless",
-      "vm": "Virtual machine"
+      "vm": "Virtual machine",
+      "manual": "Entered manually"
     },
     "d": {
       "model": "Model",
@@ -3547,6 +3554,45 @@
       "amber": "Yellow",
       "rose": "Red",
       "gray": "Gray"
-    }
+    },
+    "deviceAddShort": "Add device",
+    "deviceAdd": "Add a device to the map",
+    "deviceEdit": "Edit device",
+    "deviceDelete": "Delete the device from the map",
+    "deviceDeleteMsg": "{{name}} and its links are deleted from the map. The devices behind it go back to where the scan found them.",
+    "deviceNamePh": "e.g. Hallway switch",
+    "device": "Device",
+    "kindLabel": "Type",
+    "monitored": "Monitored",
+    "connectedTo": "Connected to",
+    "notConnected": "Not connected",
+    "pickDevice": "Choose a device",
+    "pickTarget": "Choose the device it is connected to",
+    "pickFree": "Choose a device",
+    "nameNeeded": "Enter the device name",
+    "freeHint": "Devices that are monitored, but the scan did not find their place.",
+    "freeNone": "All monitored devices are already on the map.",
+    "takeoverHint": "Devices the scan found on that port move behind this device.",
+    "replaceHint": "The device takes the place of the assumed one, with all its links.",
+    "linkAdd": "Add link",
+    "linkEdit": "Edit link",
+    "linkDelete": "Delete link",
+    "linkHint": "A manual link overrides the scan and stays when the network is scanned again.",
+    "linkHidden": "Deleted link",
+    "reset": "Revert",
+    "resetHint": "Brings back what the scan found",
+    "auto": "Automatic",
+    "nameIt": "Enter the device",
+    "place": "Add to map",
+    "plugHint": "Drag to another device to connect them",
+    "edits": "Manual link changes",
+    "editsHint": "Revert undoes the change, so what the scan found applies.",
+    "editsNone": "There are no manual changes.",
+    "medium": {
+      "copper": "Copper",
+      "fiber": "Fiber",
+      "wifi": "Wireless"
+    },
+    "moveFrom": "Move: remove the link to {{name}}"
   }
 }

@@ -1,0 +1,168 @@
+// src/pages/infra/topology/EditForms.jsx -- TOPOLOGY_EDIT_V1 (24.12.2026): forme za rucne izmene mape (veza, uredjaj, spisak izmena)
+import React, { useEffect, useId, useState } from 'react';
+import { Link2, RotateCcw, Trash2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import api from '../../../services/api';
+import { Alert, Modal, ModalFooter, Select, SlideGroup, Spinner } from '../../../components/ui';
+
+export const MANUAL_KINDS = ['switch', 'router', 'ap', 'internet', 'server', 'nas', 'ups', 'other'];
+const SPEEDS = [1e8, 1e9, 2.5e9, 5e9, 1e10, 2.5e10, 4e10, 1e11];
+const speedName = b => (b >= 1e9 ? `${+(b / 1e9).toFixed(1)}G` : `${Math.round(b / 1e6)}M`);
+
+// Slanje sa porukom o gresci u samoj formi
+function useSend(onDone) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const send = async fn => {
+    setBusy(true); setError('');
+    try { const r = await fn(); await onDone(r?.data); }
+    catch (e) { const d = e?.response?.data?.detail; setError(typeof d === 'string' ? d : t('topology.saveError')); setBusy(false); }
+  };
+  return { busy, error, setError, send };
+}
+
+// Naziv porta: predlog iz nadzora, ali moze i slobodan unos
+function PortInput({ tid, node, value, onChange, label }) {
+  const id = useId(), { t } = useTranslation();
+  const [ports, setPorts] = useState([]);
+  useEffect(() => {
+    let on = true;
+    setPorts([]);
+    if (node?.startsWith('n:')) api.get(`/tenants/${tid}/topology/ports`, { params: { node } }).then(r => { if (on) setPorts(r.data); }).catch(() => {});
+    return () => { on = false; };
+  }, [tid, node]);
+  return (
+    <div>
+      <label className="label" htmlFor={id}>{label}</label>
+      <input id={id} className="input" maxLength={100} value={value} onChange={e => onChange(e.target.value)} list={ports.length ? `${id}-l` : undefined} placeholder={t('common.optional')} autoComplete="off" />
+      {ports.length > 0 && <datalist id={`${id}-l`}>{ports.map(p => <option key={p} value={p} />)}</datalist>}
+    </div>
+  );
+}
+
+// Uredjaji sa mapa, grupisani po lokaciji (otvorena mapa prva)
+function deviceOptions(targets, skip) {
+  return targets.map(([loc, list]) => { const l = list.filter(n => n.id !== skip); return l.length ? <optgroup key={loc} label={loc}>{l.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}</optgroup> : null; });
+}
+
+// form: { up, port, down, own, speed, medium, old, edited, move, moveName }; move = veza koju nova moze da zameni
+// up je gornji uredjaj i moze da se promeni, down je uredjaj cija je veza
+export function LinkForm({ tid, form, targets, nameOf, onDone, onClose }) {
+  const { t } = useTranslation();
+  const [f, setF] = useState({ up: form.up || '', port: form.port || '', own: form.own || '', speed: form.speed ? String(form.speed) : '', medium: form.medium || '', move: !!form.move });
+  const { busy, error, setError, send } = useSend(onDone);
+  const set = k => v => setF(p => ({ ...p, [k]: v }));
+  const base = `/tenants/${tid}/topology/links`;
+  const save = () => {
+    if (!f.up) { setError(t('topology.pickTarget')); return; }
+    send(() => api.put(base, { a: f.up, b: form.down, pa: f.port.trim() || null, pb: f.own.trim() || null, speed: f.speed ? Number(f.speed) : null, medium: f.medium || null, old: form.old || (f.move ? form.move : null) }));
+  };
+  return (
+    <Modal open onClose={onClose} title={t(form.old ? 'topology.linkEdit' : 'topology.linkAdd')}>
+      <form className="space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
+        {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+        <div className="grid sm:grid-cols-[1fr_9rem] gap-3">
+          <div><label className="label">{t('topology.connectedTo')}</label>
+            <Select className="input" value={f.up} onChange={e => setF(p => ({ ...p, up: e.target.value, port: e.target.value === form.up ? form.port || '' : '' }))}><option value="">{t('topology.pickDevice')}</option>{deviceOptions(targets, form.down)}</Select></div>
+          <PortInput tid={tid} node={f.up} value={f.port} onChange={set('port')} label={t('topology.d.port')} />
+          <div className="min-w-0"><span className="label">{t('topology.device')}</span><div className="input bg-transparent truncate" title={nameOf(form.down)}>{nameOf(form.down)}</div></div>
+          <PortInput tid={tid} node={form.down} value={f.own} onChange={set('own')} label={t('topology.d.port')} />
+        </div>
+        <div className="grid sm:grid-cols-2 gap-3">
+          <div><label className="label">{t('topology.d.media')}</label>
+            <Select className="input" value={f.medium} onChange={e => set('medium')(e.target.value)}><option value="">{t('topology.auto')}</option>{['copper', 'fiber', 'wifi'].map(m => <option key={m} value={m}>{t(`topology.medium.${m}`)}</option>)}</Select></div>
+          <div><label className="label">{t('topology.d.speed')}</label>
+            <Select className="input" value={f.speed} onChange={e => set('speed')(e.target.value)} disabled={f.medium === 'wifi'}><option value="">{t('topology.auto')}</option>{SPEEDS.map(s => <option key={s} value={String(s)}>{speedName(s)}</option>)}</Select></div>
+        </div>
+        {form.move && <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer"><input type="checkbox" checked={f.move} onChange={e => set('move')(e.target.checked)} /> {t('topology.moveFrom', { name: form.moveName })}</label>}
+        <p className="text-xs text-gray-500">{t('topology.linkHint')}</p>
+        <ModalFooter>
+          {form.old && <div className="flex gap-2 mr-auto">
+            <button type="button" className="btn-danger" disabled={busy} onClick={() => send(() => api.post(`${base}/delete`, { a: form.old[0], b: form.old[1] }))}><Trash2 size={16} /> {t('topology.linkDelete')}</button>
+            {form.edited && <button type="button" className="btn-secondary" disabled={busy} onClick={() => send(() => api.post(`${base}/reset`, { a: form.old[0], b: form.old[1] }))} title={t('topology.resetHint')}><RotateCcw size={16} /> {t('topology.reset')}</button>}
+          </div>}
+          <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="button" className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner size={14} />} {t('common.save')}</button>
+        </ModalFooter>
+        <button type="submit" className="hidden" />
+      </form>
+    </Modal>
+  );
+}
+
+// form: { id?, name, kind, ip, to, port, replace } ; free = uredjaji iz nadzora koji nemaju mesto na mapi
+export function DeviceForm({ tid, location, form, targets, free, onDone, onClose }) {
+  const { t } = useTranslation();
+  const [tab, setTab] = useState(form.pick ? 'own' : 'new');
+  const [f, setF] = useState({ name: form.name || '', kind: form.kind || 'switch', ip: form.ip || '', to: form.to || '', port: '', own: '', pick: form.pick || '' });
+  const { busy, error, setError, send } = useSend(onDone);
+  const set = k => v => setF(p => ({ ...p, [k]: v }));
+  const base = `/tenants/${tid}/topology`, fresh = !form.id && !form.replace, own = fresh && tab === 'own';
+  const save = () => {
+    if (own) {
+      if (!f.pick || !f.to) { setError(t(f.pick ? 'topology.pickTarget' : 'topology.pickFree')); return; }
+      send(() => api.put(`${base}/links`, { a: f.to, b: f.pick, pa: f.port.trim() || null, pb: f.own.trim() || null }).then(() => ({ data: { id: f.pick } })));
+      return;
+    }
+    if (!f.name.trim()) { setError(t('topology.nameNeeded')); return; }
+    const body = { location, name: f.name, kind: f.kind, ip: f.ip || null };
+    send(() => (form.id ? api.put(`${base}/devices/${form.id.slice(2)}`, body) : api.post(`${base}/devices`, { ...body, to: f.to || null, port: f.port.trim() || null, replace: form.replace || null })));
+  };
+  return (
+    <Modal open onClose={onClose} title={t(form.id ? 'topology.deviceEdit' : 'topology.deviceAdd')}>
+      <form className="space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
+        {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+        {fresh && <SlideGroup className="rounded-lg border border-gray-800 text-sm w-max max-w-full" value={tab} onChange={v => { setTab(v); setError(''); }} label={t('topology.deviceAdd')}
+          items={[['new', t('topology.unmonitored')], ['own', <>{t('topology.monitored')} <span className="text-xs opacity-60">{free.length}</span></>]]}
+          item="px-3 py-1.5 whitespace-nowrap" on="text-gray-100" off="text-gray-500 hover:text-gray-300" marker="bg-gray-800" />}
+        {own ? (free.length ? <div><label className="label">{t('topology.device')}</label>
+          <Select className="input" value={f.pick} onChange={e => set('pick')(e.target.value)}><option value="">{t('topology.pickDevice')}</option>{free.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}</Select>
+          <p className="text-xs text-gray-500 mt-1.5">{t('topology.freeHint')}</p></div> : <p className="text-sm text-gray-400">{t('topology.freeNone')}</p>) : <>
+          <div className="grid sm:grid-cols-[1fr_11rem] gap-3">
+            <div><label className="label" htmlFor="topo-dev-name">{t('topology.groupName')}</label><input id="topo-dev-name" autoFocus className="input" maxLength={100} value={f.name} onChange={e => set('name')(e.target.value)} placeholder={t('topology.deviceNamePh')} /></div>
+            <div><label className="label">{t('topology.kindLabel')}</label><Select className="input" value={f.kind} onChange={e => set('kind')(e.target.value)}>{MANUAL_KINDS.map(k => <option key={k} value={k}>{t(`topology.kind.${k}`)}</option>)}</Select></div>
+          </div>
+          <div><label className="label" htmlFor="topo-dev-ip">{t('topology.d.ip')}</label><input id="topo-dev-ip" className="input" maxLength={100} value={f.ip} onChange={e => set('ip')(e.target.value)} placeholder={t('common.optional')} /></div>
+        </>}
+        {fresh && !(own && !free.length) && <>
+          <div className="grid sm:grid-cols-[1fr_9rem] gap-3">
+            <div><label className="label">{t('topology.connectedTo')}</label><Select className="input" value={f.to} onChange={e => setF(p => ({ ...p, to: e.target.value, port: '' }))}><option value="">{own ? t('topology.pickDevice') : t('topology.notConnected')}</option>{deviceOptions(targets)}</Select></div>
+            <PortInput tid={tid} node={f.to} value={f.port} onChange={set('port')} label={t('topology.d.port')} />
+          </div>
+          {!own && <p className="text-xs text-gray-500">{t('topology.takeoverHint')}</p>}
+        </>}
+        {form.replace && <p className="text-xs text-gray-500">{t('topology.replaceHint')}</p>}
+        <ModalFooter>
+          <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="button" className="btn-primary" disabled={busy || (own && !free.length)} onClick={save}>{busy && <Spinner size={14} />} {t(form.id ? 'common.save' : 'common.add')}</button>
+        </ModalFooter>
+        <button type="submit" className="hidden" />
+      </form>
+    </Modal>
+  );
+}
+
+export function EditsList({ tid, rows, nameOf, onChanged, onClose }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(null), [error, setError] = useState('');
+  const back = async r => {
+    setBusy(r); setError('');
+    try { await api.post(`/tenants/${tid}/topology/links/reset`, { a: r.a, b: r.b }); await onChanged(); } catch { setError(t('topology.saveError')); }
+    setBusy(null);
+  };
+  return (
+    <Modal open onClose={onClose} title={t('topology.edits')}>
+      <div className="space-y-3 text-sm">
+        {error && <Alert type="error" message={error} />}
+        <p className="text-xs text-gray-500">{t('topology.editsHint')}</p>
+        {!rows.length && <p className="text-gray-400">{t('topology.editsNone')}</p>}
+        <ul className="divide-y divide-gray-800">{rows.map(r => (
+          <li key={`${r.a}|${r.b}`} className="flex items-center gap-3 py-2">
+            {r.hidden ? <Trash2 size={14} className="text-red-400 flex-shrink-0" /> : <Link2 size={14} className="text-brand-400 flex-shrink-0" />}
+            <div className="flex-1 min-w-0"><div className="break-words">{nameOf(r.a)}{r.pa ? ` (${r.pa})` : ''} – {nameOf(r.b)}{r.pb ? ` (${r.pb})` : ''}</div><div className="text-xs text-gray-500">{t(r.hidden ? 'topology.linkHidden' : 'topology.proof.manual')}</div></div>
+            <button type="button" className="btn-secondary !text-xs flex-shrink-0" disabled={!!busy} onClick={() => back(r)}>{busy === r ? <Spinner size={13} /> : <RotateCcw size={14} />} {t('topology.reset')}</button>
+          </li>))}</ul>
+      </div>
+    </Modal>
+  );
+}

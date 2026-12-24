@@ -60,8 +60,28 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 - **Group:** select two or more devices and click **Group**. A colored background appears behind them. Clicking it opens the name and color, and dragging it
   moves the whole group. A device can be in one group only.
 - **Starting point** is the device the map starts from. The application picks it, and another one can be chosen. The layout is then arranged from scratch.
-- **Arrange again** brings back the automatic layout. Groups stay.
+- **The circular arrow button** (Arrange again) brings back the automatic layout. Groups stay.
 
-A new scan does not touch positions, groups and the starting point. A device that appears for the first time is placed next to the one it is connected to.
+### Links
+
+- **Changing:** click a line. The device it leads to, the port, the medium (copper, fiber, wireless) and the speed can be changed. **Automatic** means that what the
+  devices report applies. Once an assumed link is saved, it becomes confirmed.
+- **New link or moving:** hover over a device and drag the **+** to another device. If the first one already has a link, the form offers to remove it. **Edit link** in the
+  device details does the same.
+- **Deleting:** **Delete link** in the form. A deleted link does not come back after a new scan.
+- **Manual link changes** above the map is a list of everything that was changed. **Revert** undoes a change.
+
+### Devices the scan did not find
+
+**Add device** has two parts:
+
+- **Not monitored:** a plain switch, internet, provider equipment and similar. Enter the name and type, and which device and port it is connected to. If the scan found
+  other devices on that port, they move behind the new one by themselves.
+- **Monitored:** servers, NAS and UPS devices that are monitored, but the scan did not find their place.
+
+When the scan assumes a switch, select its card and click **Enter the device**: the real device takes that place, with all the links. A device added by hand has no
+status, because it is not monitored.
+
+A new scan does not touch manual changes, positions, groups and the starting point. A device that appears for the first time is placed next to the one it is connected to.
 
 The map does not change the cabling in racks (chapter 10).

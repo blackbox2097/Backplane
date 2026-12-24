@@ -1958,7 +1958,12 @@
       "topology": {
         "scan": "Mapa mreže skenirana",
         "group_create": "Grupa na mapi napravljena",
-        "group_delete": "Grupa na mapi obrisana"
+        "group_delete": "Grupa na mapi obrisana",
+        "link_set": "Veza na mapi izmenjena",
+        "link_delete": "Veza na mapi obrisana",
+        "link_reset": "Veza na mapi vraćena",
+        "device_create": "Uređaj dodat na mapu",
+        "device_delete": "Uređaj obrisan sa mape"
       }
     }
   },
@@ -3517,7 +3522,7 @@
     "undoHint": "Vraća poslednje pomeranje (Ctrl+Z)",
     "relayout": "Složi ponovo",
     "relayoutMsg": "Raspored ove mape se slaže automatski, a ručno pomereni uređaji gube svoje mesto. Grupe ostaju. Može da se poništi dok ne završiš uređivanje.",
-    "editHint": "Prevuci uređaj da ga pomeriš. Shift + prevlačenje bira više uređaja, Ctrl + klik dodaje još jedan. Izmene se čuvaju odmah.",
+    "editHint": "Prevuci uređaj da ga pomeriš, a klikni na liniju da je izmeniš. Shift + prevlačenje bira više uređaja, Ctrl + klik dodaje još jedan. Izmene se čuvaju odmah.",
     "emptyTitle": "Nema mrežnih uređaja",
     "emptySubtitle": "Mapa se pravi od mrežnih uređaja iz nadzora. Dodaj ih na stranici Mrežni uređaji.",
     "loadError": "Greška pri učitavanju mape",
@@ -3583,7 +3588,8 @@
       "ups": "UPS",
       "shared": "Deljena veza",
       "exit": "Druga lokacija",
-      "other": "Uređaj"
+      "other": "Uređaj",
+      "internet": "Internet"
     },
     "legend": {
       "g1": "1G",
@@ -3596,7 +3602,8 @@
       "lldp": "Potvrđena (LLDP)",
       "mac": "Pretpostavljena (MAC tabela)",
       "wifi": "Bežična",
-      "vm": "Virtuelna mašina"
+      "vm": "Virtuelna mašina",
+      "manual": "Ručno uneta"
     },
     "d": {
       "model": "Model",
@@ -3620,6 +3627,45 @@
       "amber": "Žuta",
       "rose": "Crvena",
       "gray": "Siva"
-    }
+    },
+    "deviceAddShort": "Dodaj uređaj",
+    "deviceAdd": "Dodaj uređaj na mapu",
+    "deviceEdit": "Izmeni uređaj",
+    "deviceDelete": "Obriši uređaj sa mape",
+    "deviceDeleteMsg": "{{name}} i njegove veze se brišu sa mape. Uređaji iza njega se vraćaju tamo gde ih je našlo skeniranje.",
+    "deviceNamePh": "npr. Svič u hodniku",
+    "device": "Uređaj",
+    "kindLabel": "Vrsta",
+    "monitored": "Iz nadzora",
+    "connectedTo": "Povezan na",
+    "notConnected": "Nije povezan",
+    "pickDevice": "Izaberi uređaj",
+    "pickTarget": "Izaberi na koji uređaj je povezan",
+    "pickFree": "Izaberi uređaj",
+    "nameNeeded": "Upiši naziv uređaja",
+    "freeHint": "Uređaji koje aplikacija prati, a skeniranje im nije našlo mesto.",
+    "freeNone": "Svi uređaji iz nadzora su već na mapi.",
+    "takeoverHint": "Uređaji koje je skeniranje našlo na tom portu prelaze iza ovog uređaja.",
+    "replaceHint": "Uređaj staje na mesto pretpostavljenog, sa svim njegovim vezama.",
+    "linkAdd": "Dodaj vezu",
+    "linkEdit": "Izmeni vezu",
+    "linkDelete": "Obriši vezu",
+    "linkHint": "Ručna veza je jača od skeniranja i ostaje i kad se mreža ponovo skenira.",
+    "linkHidden": "Obrisana veza",
+    "reset": "Vrati",
+    "resetHint": "Vraća ono što je našlo skeniranje",
+    "auto": "Automatski",
+    "nameIt": "Upiši uređaj",
+    "place": "Dodaj na mapu",
+    "plugHint": "Prevuci na drugi uređaj da ih povežeš",
+    "edits": "Ručne izmene veza",
+    "editsHint": "Vrati poništava izmenu, pa važi ono što je našlo skeniranje.",
+    "editsNone": "Nema ručnih izmena.",
+    "medium": {
+      "copper": "Bakar",
+      "fiber": "Optika",
+      "wifi": "Bežično"
+    },
+    "moveFrom": "Premesti: ukloni vezu sa uređajem {{name}}"
   }
 }
