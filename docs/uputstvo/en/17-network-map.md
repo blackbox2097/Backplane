@@ -58,7 +58,7 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
   selects a device and everything behind it.
 - **Ports follow the layout:** when you drag a device above the one it is connected to, the link and the port labels move to the other edge. When they are at the same height, they move to the side.
 - **Magnet** lines a device up with the others while you move it. The button turns it off, and it does not work while Alt is held.
-- **Group:** click **Group**, then the devices you want together, then **Create group**. A colored background appears behind them. Clicking it opens the name and color, and dragging it
+- **Group:** click **Group**, then the devices you want together, then **Create group**. A colored background appears behind them. Clicking it or the name opens the name and color, and dragging it
   moves the whole group. A device can be in one group only.
 - **A frame** with a single line is made by the map when five or more end devices are behind the same device. Clicking the frame offers **Split** and
   **Turn into a group**. A split frame is brought back with **Put in a frame** in the details of the device they are behind.

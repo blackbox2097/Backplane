@@ -43,8 +43,19 @@ export const PackNode = memo(function PackNode({ data }) {
 });
 
 export const GroupNode = memo(function GroupNode({ data, selected }) {
+  return <div className={`topo-group ${selected ? 'sel' : ''}`} style={{ '--g': GROUP_COLORS[data.color] || GROUP_COLORS.indigo }} />;
+});
+
+// Naziv grupe je poseban cvor, jer grupa stoji iza linija, a naziv mora da bude iznad njih
+export const NAME_H = 26;
+const pen = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+export function nameWidth(name, max) {
+  if (pen) pen.font = `500 13px ${getComputedStyle(document.body).fontFamily}`;
+  return Math.min(max, Math.ceil(pen ? pen.measureText(name).width : name.length * 7.5) + 28);
+}
+export const GroupName = memo(function GroupName({ data }) {
   const far = useFar();
-  return <div className={`topo-group ${selected ? 'sel' : ''} ${far ? 'far' : ''}`} style={{ '--g': GROUP_COLORS[data.color] || GROUP_COLORS.indigo }}>{data.name && <span>{data.name}</span>}</div>;
+  return <div className={`topo-gname ${data.sel ? 'sel' : ''} ${far ? 'far' : ''}`} style={{ '--g': GROUP_COLORS[data.color] || GROUP_COLORS.indigo, '--k': data.k }} title={data.name}><span>{data.name}</span></div>;
 });
 
 // path i mesta oznaka racuna layout.js iz polozaja kartica

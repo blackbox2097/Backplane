@@ -56,7 +56,7 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
   uređaj i sve iza njega.
 - **Portovi prate raspored:** kad uređaj prevučeš iznad onog na koji je povezan, veza i oznake portova pređu na drugu ivicu. Kad su u istoj visini, prelaze na bočnu.
 - **Magnet** poravnava uređaj sa ostalima dok ga pomeraš. Isključuje se dugmetom, a dok držiš Alt ne radi ni kad je uključen.
-- **Grupa:** klikni **Grupiši**, zatim na uređaje koje želiš zajedno, pa **Napravi grupu**. Iza njih se pojavi obojena pozadina. Klik na nju otvara naziv i boju, a kad se ona
+- **Grupa:** klikni **Grupiši**, zatim na uređaje koje želiš zajedno, pa **Napravi grupu**. Iza njih se pojavi obojena pozadina. Klik na nju ili na naziv otvara naziv i boju, a kad se ona
   prevuče, pomera se cela grupa. Uređaj može da bude samo u jednoj grupi.
 - **Okvir** sa jednom linijom mapa pravi sama kad je iza istog uređaja pet ili više krajnjih uređaja. Klik na okvir nudi **Razdvoj** i **Pretvori u grupu**.
   Razdvojen okvir se vraća dugmetom **Složi u okvir** u podacima uređaja iza kog su.

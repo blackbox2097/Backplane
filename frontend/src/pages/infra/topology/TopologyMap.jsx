@@ -14,12 +14,12 @@ import { Alert, ConfirmDialog, Empty, Modal, SlideGroup, Spinner, StatusBadge } 
 import HelpBox from '../../../components/HelpBox';
 import msgT from '../../../utils/msgText';
 import { fmtDateTime } from '../../../utils/dates';
-import { H, PACK_PAD, W, autoLayout, below, boundsOf, buildTree, mergeLayout, packable, packsOf, route, snap, visible, widths, wires } from './layout';
-import { DeviceNode, FIT, GROUP_COLORS, GroupNode, Guides, KIND, PackNode, Wire, Zoom, kindOf } from './parts';
+import { H, PACK_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, mergeLayout, packable, packsOf, route, snap, visible, widths, wires } from './layout';
+import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Wire, Zoom, kindOf } from './parts';
 import { DeviceForm, EditsList, LinkForm, MANUAL_KINDS } from './EditForms';   // TOPOLOGY_EDIT_V1
 import './topology.css';
 
-const nodeTypes = { device: DeviceNode, pack: PackNode, bubble: GroupNode };
+const nodeTypes = { device: DeviceNode, pack: PackNode, bubble: GroupNode, gname: GroupName };
 const edgeTypes = { wire: Wire };
 const LIST = { n: '/network-devices', v: '/servers', h: '/nas', u: '/ups' };
 const SNAP_KEY = 'topology-snap';
@@ -146,20 +146,25 @@ function Map() {
   }, [tree, closed, hits, query, chain, one, packed, nw, label, kindText, fold]);
 
   const handles = (w, h) => [{ type: 'target', position: 'top', x: w / 2, y: 0, width: 1, height: 1 }, { type: 'source', position: 'bottom', x: w / 2, y: h, width: 1, height: 1 }, { type: 'source', id: 'link', position: 'left', x: -10, y: h / 2 - 10, width: 20, height: 20 }];
+  const lines = useMemo(() => wires(tree, closed, pos, nw, count), [tree, closed, pos, nw, count]);
   const nodes = useMemo(() => {
     const box = (id, type, b, zIndex, extra) => ({ id, type, position: { x: b.x, y: b.y }, width: b.width, height: b.height, measured: { width: b.width, height: b.height }, handles: handles(b.width, b.height), zIndex, ...extra });
     const g = groups.map(v => {
-      const b = boundsOf(v.nodes, pos, nw, 24, v.name ? 42 : 24);
+      const b = boundsOf(v.nodes, pos, nw, 24, v.name ? 38 : 24);
       return b && box(`g:${v.id}`, 'bubble', b, -3, { data: v, selected: sel.has(`g:${v.id}`), draggable: edit, selectable: edit, style: edit ? undefined : { pointerEvents: 'none' } });
     }).filter(Boolean);
+    const names = g.filter(v => v.data.name).map(v => {
+      const width = nameWidth(v.data.name, v.width - 36), x = labelX({ ...v.position, width: v.width }, width, lines.map(l => l.path));
+      return box(`gn:${v.data.id}`, 'gname', { x, y: v.position.y - NAME_H / 2, width, height: NAME_H }, 2, { data: { name: v.data.name, color: v.data.color, sel: v.selected, k: Math.max(1, Math.min(1.5, (v.position.x + v.width - 8 - x) / width)) }, selectable: false, draggable: edit, style: edit ? undefined : { pointerEvents: 'none' } });
+    });
     const p = packs.map(v => box(v.id, 'pack', boundsOf(v.leaf, pos, nw, PACK_PAD), -2, { data: { bare: !!v.group, sel: one === v.id, dim: query.length > 1 || (!!chain && v.up !== one && !v.leaf.includes(one)) }, selectable: false, draggable: edit, style: edit && !v.group ? undefined : { pointerEvents: 'none' } }));
-    return [...g, ...p, ...Object.keys(cards).map(id => box(id, 'device', { ...pos[id], width: nw[id], height: H }, 1, { data: cards[id], selected: sel.has(id), draggable: edit }))];
-  }, [groups, packs, cards, pos, nw, sel, edit, chain, one, query]);
+    return [...g, ...names, ...p, ...Object.keys(cards).map(id => box(id, 'device', { ...pos[id], width: nw[id], height: H }, 1, { data: cards[id], selected: sel.has(id), draggable: edit }))];
+  }, [groups, packs, cards, pos, nw, sel, edit, chain, one, query, lines]);
 
   const edges = useMemo(() => {
     const cls = (l, hot, dim, down) => [l.wifi ? 'wifi' : l.proof, l.speed >= 1e10 ? 'g10' : l.speed >= 1e9 && 'g1', l.fiber && 'fiber', l.warning && 'warn', hot && 'hot', dim && 'dim', down && 'down'].filter(Boolean).join(' ');
     const nm = id => tree.all[id]?.node.name || '';
-    const w = wires(tree, closed, pos, nw, count).map(v => {
+    const w = lines.map(v => {
       const ends = v.leaf || [v.to], hot = !!chain && ends.some(id => chain.has(id)) && chain.has(v.from);
       const dim = query.length > 1 || (!!chain && !hot && v.from !== one), down = ends.every(id => ['offline', 'lost'].includes(cards[id]?.state));
       const all = f => v.leaf.every(id => f(tree.all[id].link));
@@ -173,7 +178,7 @@ function Map() {
       return { id: `l:${i}`, source: u, target: d, type: 'wire', data: { link: l, hit: edit, path: route(...a, ...z, 2), a, z, label: pu, own: pd, fiber: l.fiber, cls: cls(l, false, !!chain || query.length > 1, false), fromName: nm(u), toName: nm(d) } };
     });
     return [...w, ...extra];
-  }, [tree, closed, pos, nw, count, chain, one, query, cards, edit]);
+  }, [tree, lines, pos, nw, chain, one, query, cards, edit]);
 
   // ── zoom na celu mapu pri otvaranju ──
   const fitKey = ready ? `${tid}|${where}|${data.scan.finishedAt}` : null;
@@ -202,7 +207,7 @@ function Map() {
     const ids = new Set();
     for (const n of all?.length ? all : [node]) {
       if (n.type === 'device') ids.add(n.id);
-      else (n.type === 'pack' ? packs.find(p => p.id === n.id)?.leaf : groups.find(g => `g:${g.id}` === n.id)?.nodes)?.forEach(x => pos[x] && ids.add(x));
+      else (n.type === 'pack' ? packs.find(p => p.id === n.id)?.leaf : groups.find(g => `g:${g.id}` === n.id || `gn:${g.id}` === n.id)?.nodes)?.forEach(x => pos[x] && ids.add(x));
     }
     const list = [...ids];
     dragRef.current = { lead: node.id, start: { ...node.position }, ids: list, origin: Object.fromEntries(list.map(id => [id, pos[id]])), box: boundsOf(list, pos, nw, 0),
@@ -278,6 +283,7 @@ function Map() {
   const clickNode = (_, n) => {
     if (!edit) return;
     const pack = n.type === 'pack' && packs.find(p => p.id === n.id);
+    if (!picking && n.type === 'gname') { setSel(new Set([`g:${n.id.slice(3)}`])); return; }
     if (!picking) { if (pack) setSel(new Set([n.id])); return; }
     const ids = pack ? pack.leaf : n.type === 'device' && n.data.n.kind !== 'exit' ? [n.id] : [];
     setSel(p => { const s = new Set(p), on = ids.every(id => s.has(id)); ids.forEach(id => (on ? s.delete(id) : s.add(id))); return s; });

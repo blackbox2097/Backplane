@@ -216,6 +216,26 @@ export function route(x1, y1, x2, y2, lane = 0, dir = 1) {
   return `M${x1} ${y1}C${x1} ${y1 + s} ${x2} ${y2 - s} ${x2} ${y2}`;
 }
 
+// Naziv grupe stoji na gornjoj ivici, na prvom mestu sleva kroz koje ne prolazi nijedna linija (GROUP_LABEL_V1).
+// Kad takvog mesta nema, ostaje levo, a linija prolazi iza oznake.
+export function labelX(box, width, lines) {
+  const top = box.y - 14, bottom = box.y + 14, from = box.x + 18, to = Math.max(from, box.x + box.width - 18 - width), cross = [];
+  for (const path of lines) {
+    const n = path.match(/[MVHQC]|-?[\d.]+(?:e-?\d+)?/g);
+    let c = '', x = 0, y = 0;
+    for (let i = 0; i < n.length;) {
+      if (/[A-Z]/.test(n[i])) { c = n[i]; i += 1; }
+      const px = x, py = y;
+      if (c === 'V') y = +n[i++];
+      else if (c === 'H') x = +n[i++];
+      else { i += { M: 0, Q: 2, C: 4 }[c]; x = +n[i++]; y = +n[i++]; }
+      if (c !== 'M' && Math.min(py, y) < bottom && Math.max(py, y) > top) cross.push([Math.min(px, x) - 6, Math.max(px, x) + 6]);
+    }
+  }
+  for (let x = from; x <= to; x += 8) if (!cross.some(([a, b]) => a < x + width && b > x)) return x;
+  return from;
+}
+
 // ── magnet ────────────────────────────────────────────────────────────────────
 // Kutija koja se prevlaci lepi se za ivice i sredine ostalih, pa tek onda za mrezu. -> { dx, dy, v: [x], h: [y] } (v, h = pomocne linije)
 export const GRID = 13;
