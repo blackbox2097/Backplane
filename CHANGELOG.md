@@ -9,6 +9,10 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Sajtovi i servisi se utišavaju tokom patchinga:** u formi servisa je novo polje **Radi na serverima**. Dok se neki od izabranih servera ažurira ili
+  restartuje, mejl za taj servis ne stiže, a merenja ne ulaze u dostupnost. <!-- PATCH_MUTE_V2 -->
+- **Problem koji ostane posle patchinga se javlja:** server ili servis koji ne radi ni kad utišavanje istekne sada šalje mejl i pokreće pravila automatizacije.
+  Do sada se takav pad video samo u aplikaciji.
 - **Domeni** (nova stranica, grupa **Servisi**): istek registracije (30, 14, 7 i 1 dan ranije), DNS serveri i mejl zapisi (MX, SPF, DKIM, DMARC) sa
   objašnjenjem šta nije u redu, i obaveštenje kad ih neko promeni. Lista se sama pravi iz Sajtova i servisa; uz domen može da se upiše drugi
   mejl za obaveštenja. Datum isteka je i u Kalendaru, a problemi na Dashboard-u. Server aplikacije mora da ima izlaz na port 43. <!-- DOMAINS_V1 -->

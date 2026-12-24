@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from app.config import get_settings
 from app.database import fetch, fetchrow, execute
+from app.services import mute
 from app.services.crypto import decrypt
 from app.services.ws_manager import ws_manager
 from app.services.bgtasks import create_bg_task
@@ -151,9 +152,13 @@ async def _log_status_transition(srv: dict, old_status: str, new_status: str,
     is_recovery = new_status == "online" and old_status in ("warning", "offline")
     action = "server.recovery" if is_recovery else f"server.status_{new_status}"
 
-    # PATCHING_V1: dok traje azuriranje (patch_mute_until) -- samo audit, bez mejla i automatizacije
-    mute = srv.get("patch_mute_until")
-    muted = bool(mute and mute > datetime.now(timezone.utc))
+    # PATCHING_V1: dok traje azuriranje (patch_mute_until) -- samo audit, bez mejla i automatizacije.
+    # PATCH_MUTE_V2: ako problem ostane i kad utisavanje istekne, javlja se tada (_after_mute)
+    before = srv.get("mute_from")
+    keep, mail_from, muted = mute.settle(old_status, new_status, before, mute.active(srv.get("patch_mute_until")), notify)
+    if keep != before:
+        await execute("UPDATE servers SET mute_from=$2 WHERE id=$1", srv["id"], keep)
+        srv["mute_from"] = keep
 
     # AUTO_EVENTS_V1: automatizacija dobija promenu statusa iz audit upisa ispod (events.on_audit);
     # details["patching"] = True je utisava
@@ -187,12 +192,23 @@ async def _log_status_transition(srv: dict, old_status: str, new_status: str,
         details=details, success=(new_status != "offline"), error_message=error
     ))
 
-    if muted or not notify:
+    if not mail_from:
         return
     notify_srv = dict(srv)
     if error:
         notify_srv["last_error"] = error
-    create_bg_task(notify_server_status(notify_srv, old_status, new_status, metrics=metrics))
+    create_bg_task(notify_server_status(notify_srv, mail_from, new_status, metrics=metrics))
+
+
+async def _after_mute(srv: dict, status: str, raw_status: str, metrics: dict | None = None, error: str | None = None):
+    """PATCH_MUTE_V2: utisavanje je isteklo, a u ovoj proveri nema promene -- stanje drugacije od onog za koje korisnik
+    zna javlja se sada. Dok potvrda drugog stanja traje (raw != status), ceka se sledeca provera."""
+    if not srv.get("mute_from") or raw_status != status or mute.active(srv.get("patch_mute_until")):
+        return
+    if srv["mute_from"] == status:
+        await execute("UPDATE servers SET mute_from=NULL WHERE id=$1", srv["id"])
+        return
+    await _log_status_transition(srv, srv["mute_from"], status, metrics=metrics, error=error)
 
 
 async def _save_nics(server_id, nics: list[dict]):
@@ -242,10 +258,11 @@ async def _track_conn_via(srv: dict):
 async def _claim(srv: dict) -> tuple[bool, str | None]:
     """POLL_ORDER_V1: (da li se rezultat upisuje, POTVRDJEN status iz baze). Status se cita tek sada, jer ga je
     druga provera mogla promeniti od pocetka ove."""
-    row = await fetchrow("SELECT status FROM servers WHERE id=$1 AND active=true", srv["id"])
+    row = await fetchrow("SELECT status, patch_mute_until, mute_from FROM servers WHERE id=$1 AND active=true", srv["id"])
     if not row or not order.claim(srv["id"], srv["_ticket"]):
         logger.info(f"{srv.get('name')}: rezultat starije provere odbacen (noviji je vec upisan ili je server menjan)")
         return False, None
+    srv["patch_mute_until"], srv["mute_from"] = row["patch_mute_until"], row["mute_from"]
     return True, row["status"]
 
 
@@ -347,6 +364,8 @@ async def _poll(server: dict):
                 quiet = old_status == "warning" and sid in _pool_only
                 _pool_only.discard(sid)
             await _log_status_transition(srv, old_status, confirmed, metrics=m, error=warn_text, notify=not quiet)
+        else:
+            await _after_mute(srv, display_status, raw_status, metrics=m, error=warn_text)
     except Exception as e:
         err = str(e)[:500]
         ok, old_status = await _claim(srv)
@@ -364,6 +383,8 @@ async def _poll(server: dict):
 
         if confirmed and old_status and old_status != "offline":
             await _log_status_transition(srv, old_status, "offline", error=err)
+        else:
+            await _after_mute(srv, display_status, "offline", error=err)
 
 
 async def _poll_guarded(server: dict):
@@ -397,6 +418,8 @@ async def _poll_guarded(server: dict):
             # audit/mejl/automatizaciju kao svaki drugi pad (ranije je izostajao)
             if confirmed and old_status and old_status != "offline":
                 await _log_status_transition(server, old_status, "offline", error=err)
+            else:
+                await _after_mute(server, display_status, "offline", error=err)
         except Exception:
             logger.exception(f"Greska pri obradi watchdog timeout-a za {server.get('name')}")
 

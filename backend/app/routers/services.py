@@ -3,6 +3,7 @@
 import ipaddress
 import json
 import re
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
@@ -34,6 +35,7 @@ class ServiceIn(BaseModel):
     pollIntervalSec: int = 60
     timeoutSec: int = 10
     emailAlerts: bool = True
+    serverIds: list[UUID] = []         # PATCH_MUTE_V2: na kojim serverima radi (utisavanje tokom patchinga)
 
 
 def _clean(b: ServiceIn, need_name: bool = True) -> dict:
@@ -75,9 +77,19 @@ def _clean(b: ServiceIn, need_name: bool = True) -> dict:
             "poll_interval_sec": b.pollIntervalSec, "timeout_sec": b.timeoutSec, "email_alerts": b.emailAlerts}
 
 
+async def _servers(tid: str, ids: list[UUID]) -> list[UUID]:
+    """Samo serveri istog tenanta -- tenanti su potpuno odvojeni."""
+    ids = list(dict.fromkeys(ids))
+    if ids and len(await fetch("SELECT id FROM servers WHERE tenant_id=$1 AND active AND id = ANY($2::uuid[])", tid, ids)) != len(ids):
+        raise HTTPException(400, "Server nije pronadjen")
+    return ids
+
+
 # dostupnost: pojedinacna merenja i sabrani sati zajedno
 _SELECT = """
-    SELECT s.*, u.up_24h, u.up_30d
+    SELECT s.*, u.up_24h, u.up_30d,
+           ARRAY(SELECT v.name FROM servers v WHERE v.id = ANY(s.server_ids) ORDER BY lower(v.name)) AS server_names,
+           EXISTS (SELECT 1 FROM servers v WHERE v.id = ANY(s.server_ids) AND v.patch_mute_until > NOW()) AS muted
       FROM service_checks s
       LEFT JOIN LATERAL (
           SELECT 100.0 * sum(ok_count) FILTER (WHERE t > NOW() - INTERVAL '24 hours') / NULLIF(sum(n) FILTER (WHERE t > NOW() - INTERVAL '24 hours'), 0) AS up_24h,
@@ -139,7 +151,7 @@ async def test_service(tid: str, body: ServiceIn, user=Depends(get_current_user)
 @router.post("/{tid}/services", status_code=201)
 async def create_service(tid: str, body: ServiceIn, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_services_manage")
-    row = {**_clean(body), "tenant_id": tid, "created_by": user["id"]}
+    row = {**_clean(body), "server_ids": await _servers(tid, body.serverIds), "tenant_id": tid, "created_by": user["id"]}
     r = await fetchrow(f"INSERT INTO service_checks ({', '.join(row)}) VALUES ({', '.join(f'${i + 1}' for i in range(len(row)))}) RETURNING id", *row.values())
     sid = str(r["id"])
     await _log("create", tid, sid, user, req, name=row["name"], target=row["target"])
@@ -151,12 +163,12 @@ async def create_service(tid: str, body: ServiceIn, req: Request, user=Depends(g
 @router.put("/{tid}/services/{sid}")
 async def update_service(tid: str, sid: str, body: ServiceIn, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_services_manage")
-    old, row = await _one(tid, sid), _clean(body)
+    old, row = await _one(tid, sid), {**_clean(body), "server_ids": await _servers(tid, body.serverIds)}
     # druga adresa ili vrsta: staro stanje i sertifikat vise ne vaze
     moved = any(old[k] != row[k] for k in ("kind", "target", "port", "record_type"))
     sets = ", ".join(f"{k}=${i + 2}" for i, k in enumerate(row))
     if moved:
-        sets += ", status='unknown', last_error=NULL, response_ms=NULL, cert_expires_at=NULL, cert_issuer=NULL, info=NULL"
+        sets += ", status='unknown', last_error=NULL, response_ms=NULL, cert_expires_at=NULL, cert_issuer=NULL, info=NULL, mute_from=NULL"
     await fetchrow(f"UPDATE service_checks SET {sets}, updated_at=NOW() WHERE id=$1 RETURNING id", old["id"], *row.values())
     poller.forget(sid)
     await _log("update", tid, sid, user, req, name=row["name"], target=row["target"])

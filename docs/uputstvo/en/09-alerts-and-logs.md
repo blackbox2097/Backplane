@@ -47,7 +47,7 @@ needed to confirm it (see “Statuses” in chapter 1).
 **Exceptions that are sent immediately:** UPS on battery, battery low, power restoration and a short
 power outage (chapter 4), and a pool problem on a NAS and its recovery (chapter 12).
 
-During patching a server does not send status change emails (chapter 6). Scheduled jobs have their
+During patching a server and the services on it do not send status change emails; if the problem remains, the email arrives afterwards (chapter 6). Scheduled jobs have their
 own email settings (chapter 7), but use the same recipients and the same main switch.
 
 ## Logs

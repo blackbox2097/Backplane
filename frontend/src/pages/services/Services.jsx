@@ -39,11 +39,19 @@ function ServiceForm({ service, tenantId, defaults, onSave, onClose }) {
     verifyTls: service?.verify_tls ?? true, certWarnDays: service?.cert_warn_days ?? '',
     dns: !service?.dns_server ? '' : service.dns_server === 'public' ? 'public' : 'own', dnsIp: service?.dns_server && service.dns_server !== 'public' ? service.dns_server : '',
     pollIntervalSec: service?.poll_interval_sec ?? 60, timeoutSec: service?.timeout_sec ?? 10, emailAlerts: service?.email_alerts ?? true,
+    serverIds: service?.server_ids || [],
   }));
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
   const [res, setRes] = useState(null);
   const [error, setError] = useState('');
+  const [servers, setServers] = useState(null);     // null = ucitava se, false = greska
+  useEffect(() => {
+    let off = false;
+    api.get(`/tenants/${tenantId}/servers`).then(r => !off && setServers(r.data)).catch(() => !off && setServers(false));
+    return () => { off = true; };
+  }, [tenantId]);
+  const toggleServer = id => setF(x => ({ ...x, serverIds: x.serverIds.includes(id) ? x.serverIds.filter(v => v !== id) : [...x.serverIds, id] }));
   const set = (k, v) => { setF(x => ({ ...x, [k]: v })); setRes(null); };
   const http = f.kind === 'http';
   const https = http && !/^http:\/\//i.test(f.target.trim());
@@ -52,7 +60,7 @@ function ServiceForm({ service, tenantId, defaults, onSave, onClose }) {
     name: f.name, description: f.description, kind: f.kind, target: f.target, port: f.port === '' ? null : parseInt(f.port, 10), recordType: f.recordType,
     keyword: f.keyword, expectedStatus: f.expectedStatus, verifyTls: f.verifyTls, certWarnDays: f.certWarnDays === '' ? null : parseInt(f.certWarnDays, 10),
     dnsServer: f.dns === 'own' ? f.dnsIp.trim() : f.dns || null, pollIntervalSec: parseInt(f.pollIntervalSec, 10) || 0, timeoutSec: parseInt(f.timeoutSec, 10) || 0,
-    emailAlerts: f.emailAlerts,
+    emailAlerts: f.emailAlerts, serverIds: f.serverIds,
   });
   const fail = (e, def) => { const d = e.response?.data?.detail; return typeof d === 'string' ? d : def; };
   const checked = () => {
@@ -108,6 +116,21 @@ function ServiceForm({ service, tenantId, defaults, onSave, onClose }) {
             </F>
           )}
           <F label={t('services.form.description')}><input className="input" value={f.description} onChange={e => set('description', e.target.value)} /></F>
+          <div>
+            <span className="label">{t('services.form.servers', { count: f.serverIds.length })}</span>
+            <div className="border border-gray-800 rounded-lg max-h-40 overflow-y-auto divide-y divide-gray-800/60">
+              {!servers || !servers.length ? (
+                <div className="px-3 py-2 text-sm text-gray-500">{servers === null ? <Spinner size={14} /> : t(servers ? 'services.form.noServers' : 'services.form.serversError')}</div>
+              ) : servers.map(s => (
+                <label key={s.id} className="flex items-center gap-2 px-3 py-1.5 cursor-pointer hover:bg-gray-800/50">
+                  <input type="checkbox" className="accent-brand-500" checked={f.serverIds.includes(s.id)} onChange={() => toggleServer(s.id)} />
+                  <span className="text-sm text-gray-300 truncate">{s.name}</span>
+                  <span className="text-xs text-gray-600">{s.ip_address}</span>
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 mt-1">{t('services.form.serversHint')}</p>
+          </div>
         </div>
 
         <div className="space-y-4">
@@ -252,6 +275,7 @@ function Details({ s, tenantId }) {
     s.keyword && [t(`services.form.keyword.${s.kind}`), s.keyword],
     s.cert_expires_at && [t('services.d.cert'), `${certText(t, s.cert_expires_at, s.cert_days)}${s.cert_issuer ? ` · ${s.cert_issuer}` : ''}`],
     [t('services.form.dns'), !s.dns_server ? t('services.form.dnsSystem') : s.dns_server === 'public' ? t('services.form.dnsPublic') : s.dns_server],
+    s.server_names?.length > 0 && [t('services.d.servers'), s.server_names.join(', ')],
     [t('services.d.checked'), s.last_checked_at && fmtDateTime(s.last_checked_at, true)],
     s.status === 'offline' && [t('services.d.lastOk'), s.last_seen_at ? fmtDateTime(s.last_seen_at, true) : t('common.never')],
   ].filter(Boolean);
@@ -386,7 +410,7 @@ export default function Services() {
                         <span className="truncate" title={address(s)}>{address(s)}</span>
                       </div></td>
                       <td className="py-2.5 px-3">
-                        <div data-cw="status" className="w-max"><StatusBadge status={s.status} /></div>
+                        <div data-cw="status" className="w-max flex items-center gap-1.5"><StatusBadge status={s.status} />{s.muted && <span className="badge-gray" title={t('services.mutedHint')}>{t('services.muted')}</span>}</div>
                         {s.last_error && <div className="text-xs text-gray-500 mt-0.5 truncate" title={msgT(s.last_error)}>{msgT(s.last_error)}</div>}
                       </td>
                       <td className="py-2.5 px-3 text-xs text-gray-300 tabular-nums"><div data-cw="response" className="w-max">{s.response_ms != null ? `${s.response_ms} ms` : <span className="text-gray-600">—</span>}</div></td>

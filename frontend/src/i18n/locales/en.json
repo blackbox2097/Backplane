@@ -3261,7 +3261,8 @@
       "answers": "Records",
       "cert": "SSL",
       "checked": "Checked",
-      "lastOk": "Last worked"
+      "lastOk": "Last worked",
+      "servers": "Runs on"
     },
     "hist": {
       "title": "History",
@@ -3317,8 +3318,14 @@
       "nameRequired": "Enter a name",
       "targetRequired": "Enter an address",
       "dnsRequired": "Enter the address of the DNS server",
-      "saveError": "Error while saving"
-    }
+      "saveError": "Error while saving",
+      "servers": "Runs on servers ({{count}} selected)",
+      "serversHint": "Optional. While any of them is being patched or restarted, no email about this service is sent. For a site behind a reverse proxy, select the proxy as well.",
+      "noServers": "No servers",
+      "serversError": "Error loading the servers"
+    },
+    "muted": "patching",
+    "mutedHint": "The server of this service is being patched or restarted. Emails are paused."
   },
   "domains": {
     "title": "Domains",

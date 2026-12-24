@@ -171,7 +171,8 @@ Pojedinosti:
   Isto važi za `monitor`, `snmp`, `nas_poller` i `ups_poller`, i za svaki novi poller. Ručna provera (`_manual`) potvrđuje povratak sa
   offline odmah; pad i dalje traži `status_debounce_polls`.
 - **Za vreme patchinga** (`servers.patch_mute_until`) promena statusa se samo upisuje u audit, bez
-  mejla i automatizacije.
+  mejla i automatizacije. `mute_from` (`PATCH_MUTE_V2`, `services/mute.py`) čuva poslednje stanje za koje korisnik zna; prva provera
+  posle isteka ga poredi sa stvarnim i razliku javlja tada (`_after_mute`). Isto pravilo koriste i sajtovi/servisi.
 
 ### Veze ka serverima (`conn_dispatch.py`)
 
@@ -233,6 +234,8 @@ Proveri u formi) i na grešku diže `CheckFail` sa razlogom iz `status_messages.
   javna adresa, keš 24 h) i provera ponovi. Lanac i dalje mora da se završi u CA iz sistema; root sa AIA adrese se ne dodaje. Uspeh = `warning`.
 - **Stanje:** offline posle `FAILS_TO_OFFLINE` (3) neuspele zaredom, a nov servis odmah; `warning` za nepotpun lanac i istek sertifikata
   (`cert_warn_days`, NULL = `service_cert_warn_days`, 0 = ne prati). Svaka pojedinačna provera ulazi u dostupnost.
+- **Serveri servisa** (`server_ids`, ručno, samo isti tenant): dok je bilo koji utišan, promene idu samo u audit, a merenja se ne upisuju.
+  Brisanje servera ga sklanja iz liste.
 - **Internet servera** (`_Net`): kad provera javne adrese ne uspe, a ne odgovara ni 1.1.1.1, 8.8.8.8 ni 9.9.9.9 (port 443), stanje se ne menja i
   merenje se ne upisuje. Po povratku ide `service.internet_back` i jedan mejl po primaocu (`notify_internet_back`). Proba se računa tek kad je
   bar jednom uspela, jer je firewall može blokirati.

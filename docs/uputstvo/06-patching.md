@@ -55,7 +55,10 @@ nastavlja kada se veza vrati.
 
 Za vreme ažuriranja server je „utišan“: promene njegovog statusa (npr. offline zbog restarta) se
 upisuju u logove, ali ne šalju mejl, a pravila automatizacije za taj server (uključujući CPU, RAM i
-disk) se ne pokreću.
+disk) se ne pokreću. Isto važi za sajtove i servise kojima je ovaj server izabran u polju **Radi na serverima** (poglavlje 15).
+
+Utišavanje traje još 10 minuta posle ažuriranja, odnosno 5 minuta posle restarta. Ako server ili servis ni tada ne radi kao pre
+ažuriranja, mejl stiže odmah po isteku, a pokreću se i pravila automatizacije.
 
 ## Restart
 

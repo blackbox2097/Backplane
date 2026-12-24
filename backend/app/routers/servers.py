@@ -459,7 +459,9 @@ async def delete_server(tid: str, sid: str, req: Request, user=Depends(get_curre
                       RETURNING id, name),
                 u AS (UPDATE schedules SET server_ids = array_remove(server_ids, d.id)
                       FROM d WHERE d.id = ANY(schedules.server_ids)
-                        AND schedules.id NOT IN (SELECT id FROM p))  -- SCHED_UNIFIED_V1
+                        AND schedules.id NOT IN (SELECT id FROM p)),  -- SCHED_UNIFIED_V1
+                sv AS (UPDATE service_checks SET server_ids = array_remove(server_ids, d.id)
+                       FROM d WHERE d.id = ANY(service_checks.server_ids))  -- PATCH_MUTE_V2
            SELECT id, name,
                   (SELECT array_agg(id::text) FROM p) AS p_ids,
                   (SELECT array_agg(name) FROM p) AS p_names FROM d""", sid, tid)

@@ -26,6 +26,8 @@ Checks run from the server that runs the application, so internal services it ca
 - **DNS server:** by default the one the application server uses. If the internal DNS gives an internal address for the site and you
   want to check the public one, choose **Public**.
 - **Check every:** 60 seconds by default, at least 30.
+- **Runs on servers** (optional): the servers this service depends on. The application does not guess them. For a site behind a reverse
+  proxy, select both the web server and the proxy.
 
 ## Statuses
 
@@ -50,6 +52,13 @@ error. The fix is on the site's server: next to the certificate, install the `.c
 All public sites would then look as if they were down. So the application first checks its own connection: without internet, checks of
 public addresses are paused, the status stays the same and that time does not count towards availability. When the connection is back,
 **one email** arrives for the whole outage (one shorter than 2 minutes is only written to the Logs). Internal services are checked as usual in the meantime.
+
+## During patching
+
+While any server from **Runs on servers** is being updated or restarted, a “patching” mark is shown next to the status. Status changes are
+written to the Logs, but no email is sent, automation rules are not started, and the checks from that period do not count towards
+availability. If the service still does not work when the muting ends (chapter 6), the email arrives then. A service without selected
+servers is not muted.
 
 ## Notifications
 

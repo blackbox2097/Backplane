@@ -26,6 +26,8 @@ Provera ide sa servera na kom radi aplikacija, pa mogu da se prate i interni ser
 - **DNS server:** podrazumevano isti koji koristi server aplikacije. Ako interni DNS za sajt daje internu adresu, a hoćeš da se
   proverava javna, izaberi **Javni**.
 - **Provera na svakih:** podrazumevano 60 sekundi, najmanje 30.
+- **Radi na serverima** (opciono): serveri od kojih servis zavisi. Aplikacija ih ne pogađa sama. Za sajt iza reverse proxy servera
+  izaberi i web server i proxy.
 
 ## Statusi
 
@@ -51,6 +53,12 @@ Tada bi svi javni sajtovi izgledali kao da ne rade. Zato aplikacija prvo proveri
 adresa se pauziraju, status ostaje isti i to vreme ne ulazi u dostupnost. Kad se veza vrati, stiže **jedan mejl** za ceo prekid (kraći
 od 2 minuta se samo upisuje u Logove).
 Interni servisi se za to vreme proveravaju kao i obično.
+
+## Tokom patchinga
+
+Dok se neki od servera iz polja **Radi na serverima** ažurira ili restartuje, uz status stoji oznaka „patching“. Promene statusa se
+upisuju u Logove, ali mejl ne stiže, pravila automatizacije se ne pokreću, a merenja iz tog perioda ne ulaze u dostupnost. Ako servis ne
+radi ni kad utišavanje istekne (poglavlje 6), mejl stiže tada. Servis bez izabranih servera se ne utišava.
 
 ## Obaveštenja
 

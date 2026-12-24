@@ -46,7 +46,7 @@ Zato mejl za pad uređaja stiže sa kašnjenjem do 5 minuta, plus vreme potrebno
 napajanja (poglavlje 4), kao i problem sa pool-om na NAS-u (poglavlje 12) ili pool-om/RAID-om servera (poglavlje 2) i njegov oporavak. Odmah stiže i mejl da je server aplikacije
 bio bez interneta (poglavlje 15).
 
-Za vreme patchinga server ne šalje mejlove o promeni statusa (poglavlje 6). Zakazani rasporedi
+Za vreme patchinga server i servisi na njemu ne šalju mejlove o promeni statusa; ako problem ostane, mejl stiže posle (poglavlje 6). Zakazani rasporedi
 imaju sopstveno podešavanje mejla (poglavlje 7), ali koriste iste primaoce i isti glavni prekidač.
 
 ## Logovi

@@ -7,6 +7,8 @@
 #   - upozorenje kad SSL sertifikat istice za manje od cert_warn_days dana (NULL = globalno, 0 = ne prati)
 #   - kad sam Backplane server ostane bez interneta, javne adrese zadrzavaju stanje i ne racunaju se u dostupnost;
 #     kad se veza vrati, stize jedan mejl za ceo prekid (notify_internet_back)
+#   - dok traje patching ili restart servera na kom servis radi (server_ids), promene idu samo u Logove, a merenja se ne
+#     racunaju u dostupnost; ako servis ne radi i kad utisavanje istekne, mejl stize tada (PATCH_MUTE_V2, 24.12.2026)
 import asyncio
 import json
 import logging
@@ -15,6 +17,7 @@ from datetime import datetime, timezone
 
 from app.config import get_settings
 from app.database import execute, fetch, fetchrow
+from app.services import mute
 from app.services import service_check as sc
 from app.services.bgtasks import create_bg_task
 from app.services.monitor import scheduler
@@ -114,13 +117,34 @@ async def _audit(svc: dict, action: str, details: dict, success: bool = True, er
                              details={"name": svc["name"], **details}, success=success, error_message=err))
 
 
-async def _transition(svc: dict, old: str, new: str, reason: str | None, notify: bool = True):
+async def _mute_state(svc: dict) -> tuple[bool, str | None]:
+    """(da li je neki od servera servisa utisan, mute_from) -- iz baze, jer je patching mogao da krene posle pocetka provere."""
+    row = await fetchrow(
+        """SELECT sc.mute_from, EXISTS (SELECT 1 FROM servers s WHERE s.id = ANY(sc.server_ids) AND s.patch_mute_until > NOW()) AS muted
+             FROM service_checks sc WHERE sc.id=$1""", svc["id"])
+    return (row["muted"], row["mute_from"]) if row else (False, None)
+
+
+async def _transition(svc: dict, old: str, new: str, reason: str | None, muted: bool, before: str | None, notify: bool = True):
     from app.services.notify import notify_service_status
+    keep, mail_from, silent = mute.settle(old, new, before, muted, notify)
+    if keep != before:
+        await execute("UPDATE service_checks SET mute_from=$2 WHERE id=$1", svc["id"], keep)
     recovery = new == "online" and old in ("warning", "offline")
-    await _audit(svc, "service.recovery" if recovery else f"service.status_{new}", {"from": old, "to": new, "reason": reason},
+    await _audit(svc, "service.recovery" if recovery else f"service.status_{new}", {"from": old, "to": new, "reason": reason, **({"patching": True} if silent else {})},
                  success=new != "offline", err=reason if new != "online" else None)
-    if notify:
-        create_bg_task(notify_service_status({**svc, "last_error": reason}, old, new))
+    if mail_from:
+        create_bg_task(notify_service_status({**svc, "last_error": reason}, mail_from, new))
+
+
+async def _after_mute(svc: dict, status: str, reason: str | None, muted: bool, before: str | None):
+    """Utisavanje je isteklo, a stanje se u ovoj proveri nije promenilo."""
+    if not before or muted:
+        return
+    if before == status:
+        await execute("UPDATE service_checks SET mute_from=NULL WHERE id=$1", svc["id"])
+    else:
+        await _transition(svc, before, status, reason, muted, before)
 
 
 async def _broadcast(svc: dict, status: str, error: str | None):
@@ -149,11 +173,15 @@ async def _poll_and_save(svc: dict):
                              new, msg, svc["id"])
         if not row:                # obrisan u medjuvremenu
             return
-        await execute("INSERT INTO service_metrics (service_id, ok) VALUES ($1, false)", svc["id"])
+        muted, before = await _mute_state(svc)
+        if not muted:
+            await execute("INSERT INTO service_metrics (service_id, ok) VALUES ($1, false)", svc["id"])
         await _broadcast(svc, new, msg)
         if new != old:
             # nov ili izmenjen servis koji ne radi: samo zapis ("od kada", sakrivanje na Dashboard-u), bez mejla -- korisnik upravo gleda formu
-            await _transition(svc, old, new, msg, notify=old != "unknown")
+            await _transition(svc, old, new, msg, muted, before, notify=old != "unknown")
+        elif new == "offline":
+            await _after_mute(svc, new, msg, muted, before)
         return
 
     _fails.pop(sid, None)
@@ -168,10 +196,14 @@ async def _poll_and_save(svc: dict):
         new, reason, r["ms"], r.get("cert_expires_at"), r.get("cert_issuer"), json.dumps(info), svc["id"])
     if not row:
         return
-    await execute("INSERT INTO service_metrics (service_id, ok, response_ms) VALUES ($1, true, $2)", svc["id"], r["ms"])
+    muted, before = await _mute_state(svc)
+    if not muted:
+        await execute("INSERT INTO service_metrics (service_id, ok, response_ms) VALUES ($1, true, $2)", svc["id"], r["ms"])
     await _broadcast(svc, new, reason)
     if new != old and not (old == "unknown" and new == "online"):
-        await _transition(svc, old, new, reason)
+        await _transition(svc, old, new, reason, muted, before)
+    elif new == old:
+        await _after_mute(svc, new, reason, muted, before)
 
 
 async def _guarded(svc: dict):

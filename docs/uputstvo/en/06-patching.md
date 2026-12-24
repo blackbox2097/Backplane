@@ -54,7 +54,10 @@ Backplane does not interrupt the update, and following it continues when the con
 
 During an update the server is “muted”: changes of its status (e.g. offline because of a restart)
 are written to the logs, but do not send an email, and automation rules for that server (including
-CPU, RAM and disk) are not triggered.
+CPU, RAM and disk) are not triggered. The same applies to sites and services that have this server selected in **Runs on servers** (chapter 15).
+
+Muting lasts 10 more minutes after the update, or 5 minutes after a restart. If the server or the service still does not work as before
+the update, the email arrives as soon as the muting ends, and the automation rules are started as well.
 
 ## Restart
 

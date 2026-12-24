@@ -3325,7 +3325,8 @@
       "answers": "Zapisi",
       "cert": "SSL",
       "checked": "Provereno",
-      "lastOk": "Poslednji put radio"
+      "lastOk": "Poslednji put radio",
+      "servers": "Radi na"
     },
     "hist": {
       "title": "Istorija",
@@ -3383,8 +3384,14 @@
       "nameRequired": "Upiši naziv",
       "targetRequired": "Upiši adresu",
       "dnsRequired": "Upiši adresu DNS servera",
-      "saveError": "Greška pri čuvanju"
-    }
+      "saveError": "Greška pri čuvanju",
+      "servers": "Radi na serverima (izabrano: {{count}})",
+      "serversHint": "Opciono. Dok se neki od njih ažurira ili restartuje, za ovaj servis ne stiže mejl. Za sajt iza reverse proxy servera izaberi i njega.",
+      "noServers": "Nema servera",
+      "serversError": "Greška pri učitavanju servera"
+    },
+    "muted": "patching",
+    "mutedHint": "Server na kom servis radi se ažurira ili restartuje. Mejlovi su pauzirani."
   },
   "domains": {
     "title": "Domeni",

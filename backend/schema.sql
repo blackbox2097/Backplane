@@ -2029,6 +2029,11 @@ DO $$ BEGIN
             FOREIGN KEY (service_id) REFERENCES service_checks(id) ON DELETE CASCADE;
     END IF;
 END $$;
+-- PATCH_MUTE_V2 (24.12.2026): serveri na kojima servis radi (utisavanje tokom patchinga) i mute_from = poslednje stanje
+-- za koje korisnik zna, dok je promena utisana (services/mute.py)
+ALTER TABLE service_checks ADD COLUMN IF NOT EXISTS server_ids UUID[] NOT NULL DEFAULT '{}';
+ALTER TABLE service_checks ADD COLUMN IF NOT EXISTS mute_from TEXT;
+ALTER TABLE servers ADD COLUMN IF NOT EXISTS mute_from TEXT;
 GRANT SELECT, INSERT, UPDATE, DELETE ON service_checks, service_metrics, service_metrics_rollup TO backplane;
 
 -- ── DOMAINS_V1 (23.12.2026): nadzor domena ──
