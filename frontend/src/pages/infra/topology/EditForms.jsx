@@ -1,9 +1,9 @@
 // src/pages/infra/topology/EditForms.jsx -- TOPOLOGY_EDIT_V1 (24.12.2026): forme za rucne izmene mape (veza, uredjaj, spisak izmena)
 import React, { useEffect, useId, useState } from 'react';
-import { AlertTriangle, Check, Link2, Pencil, RotateCcw, ScanSearch, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowLeftRight, ArrowUp, Check, Equal, EyeOff, Link2, Minus, Pencil, Plus, RotateCcw, ScanSearch, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
-import { Alert, Modal, ModalFooter, Select, SlideGroup, Spinner } from '../../../components/ui';
+import { Alert, Empty, Modal, ModalFooter, Select, SlideGroup, Spinner } from '../../../components/ui';
 
 export const MANUAL_KINDS = ['switch', 'router', 'ap', 'internet', 'server', 'nas', 'ups', 'other'];
 const SPEEDS = [1e8, 1e9, 2.5e9, 5e9, 1e10, 2.5e10, 4e10, 1e11];
@@ -40,6 +40,16 @@ function PortInput({ tid, node, value, onChange, label }) {
   );
 }
 
+// Portovi se popunjavaju sami kad skeniranje zna na kom portu se ova dva uredjaja vide; upisano se ne menja
+function usePorts(tid, a, b, fill) {
+  useEffect(() => {
+    if (!a || !b || (!a.startsWith('n:') && !b.startsWith('n:'))) return undefined;
+    let on = true;
+    api.get(`/tenants/${tid}/topology/seen`, { params: { a, b } }).then(r => { if (on) fill(r.data); }).catch(() => {});
+    return () => { on = false; };
+  }, [tid, a, b]);   // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 // Uredjaji sa mapa, grupisani po lokaciji (otvorena mapa prva)
 function deviceOptions(targets, skip) {
   return targets.map(([loc, list]) => { const l = list.filter(n => n.id !== skip); return l.length ? <optgroup key={loc} label={loc}>{l.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}</optgroup> : null; });
@@ -53,6 +63,7 @@ export function LinkForm({ tid, form, targets, nameOf, onDone, onClose }) {
   const { busy, error, setError, send } = useSend(onDone);
   const set = k => v => setF(p => ({ ...p, [k]: v }));
   const base = `/tenants/${tid}/topology/links`;
+  usePorts(tid, f.up, form.down, p => setF(q => (q.up === f.up ? { ...q, port: q.port || p.a || '', own: q.own || p.b || '' } : q)));
   const save = () => {
     if (!f.up) { setError(t('topology.pickTarget')); return; }
     send(() => api.put(base, { a: f.up, b: form.down, pa: f.port.trim() || null, pb: f.own.trim() || null, speed: f.speed ? Number(f.speed) : null, medium: f.medium || null, old: form.old || (f.move ? form.move : null) }));
@@ -97,6 +108,7 @@ export function DeviceForm({ tid, location, form, targets, free, onDone, onClose
   const [f, setF] = useState({ name: form.name || '', kind: form.kind || 'switch', ip: form.ip || '', to: form.to || '', port: '', own: '', pick: form.pick || '' });
   const { busy, error, setError, send } = useSend(onDone);
   const set = k => v => setF(p => ({ ...p, [k]: v }));
+  usePorts(tid, f.to, tab === 'own' ? f.pick : '', p => setF(q => (q.to === f.to && q.pick === f.pick ? { ...q, port: q.port || p.a || '' } : q)));
   const base = `/tenants/${tid}/topology`, fresh = !form.id && !form.replace, own = fresh && tab === 'own';
   const save = () => {
     if (own) {
@@ -175,7 +187,7 @@ export function ScanDialog({ location, own, layout, superadmin, onScan, onClose 
           <span>{t('topology.scanForce')}<span className="block text-xs text-gray-500 mt-0.5">{t('topology.scanForceHint')}</span></span></label>}
         {force && <div className="flex gap-2 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-red-200"><AlertTriangle size={16} className="flex-shrink-0 mt-0.5" />
           <div><p>{t('topology.scanLoses')}</p><ul className="list-disc pl-4 mt-1 space-y-0.5">
-            <li>{t('topology.loseLinks', { n: own.links })}</li><li>{t('topology.loseDevices', { n: own.devices })}</li><li>{t(layout ? 'topology.loseLayout' : 'topology.loseRoot')}</li></ul></div></div>}
+            <li>{t('topology.loseLinks', { n: own.links })}</li><li>{t('topology.loseDevices', { n: own.devices })}</li><li>{t('topology.loseMoved', { n: own.moved })}</li><li>{t(layout ? 'topology.loseLayout' : 'topology.loseRoot')}</li></ul></div></div>}
         <ModalFooter>
           <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
           <button type="button" className={force ? 'btn-danger' : 'btn-primary'} onClick={() => onScan(force)}><ScanSearch size={16} /> {t(force ? 'topology.scanForceGo' : 'topology.scan')}</button>
@@ -185,12 +197,15 @@ export function ScanDialog({ location, own, layout, superadmin, onScan, onClose 
   );
 }
 
-export function EditsList({ tid, rows, nameOf, onChanged, onClose }) {
+export function EditsList({ tid, rows, over, locName, nameOf, onChanged, onClose }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(null), [error, setError] = useState('');
   const back = async r => {
     setBusy(r); setError('');
-    try { await api.post(`/tenants/${tid}/topology/links/reset`, { a: r.a, b: r.b }); await onChanged(); } catch { setError(t('topology.saveError')); }
+    try {
+      if (r.type) await api.put(`/tenants/${tid}/topology/node`, { node: r.node, ...{ hidden: { hidden: false }, moved: { location: null }, same: { same: null } }[r.type] });
+      else await api.post(`/tenants/${tid}/topology/links/reset`, { a: r.a, b: r.b });
+      await onChanged(); } catch { setError(t('topology.saveError')); }
     setBusy(null);
   };
   return (
@@ -198,13 +213,89 @@ export function EditsList({ tid, rows, nameOf, onChanged, onClose }) {
       <div className="space-y-3 text-sm">
         {error && <Alert type="error" message={error} />}
         <p className="text-xs text-gray-500">{t('topology.editsHint')}</p>
-        {!rows.length && <p className="text-gray-400">{t('topology.editsNone')}</p>}
-        <ul className="divide-y divide-gray-800">{rows.map(r => (
+        {!rows.length && !over.length && <p className="text-gray-400">{t('topology.editsNone')}</p>}
+        <ul className="divide-y divide-gray-800">{over.map(o => { const I = { hidden: EyeOff, moved: ArrowLeftRight, same: Equal }[o.type]; return (
+          <li key={`${o.type}|${o.node}`} className="flex items-center gap-3 py-2">
+            <I size={14} className="text-brand-400 flex-shrink-0" />
+            <div className="flex-1 min-w-0"><div className="break-words">{o.name}</div><div className="text-xs text-gray-500">{t(`topology.over.${o.type}`, { map: locName(o.location ?? ''), name: o.target })}</div></div>
+            <button type="button" className="btn-secondary !text-xs flex-shrink-0" disabled={!!busy} onClick={() => back(o)}>{busy === o ? <Spinner size={13} /> : <RotateCcw size={14} />} {t('topology.reset')}</button>
+          </li>); })}{rows.map(r => (
           <li key={`${r.a}|${r.b}`} className="flex items-center gap-3 py-2">
             {r.hidden ? <Trash2 size={14} className="text-red-400 flex-shrink-0" /> : <Link2 size={14} className="text-brand-400 flex-shrink-0" />}
             <div className="flex-1 min-w-0"><div className="break-words">{nameOf(r.a)}{r.pa ? ` (${r.pa})` : ''} – {nameOf(r.b)}{r.pb ? ` (${r.pb})` : ''}</div><div className="text-xs text-gray-500">{t(r.hidden ? 'topology.linkHidden' : 'topology.proof.manual')}</div></div>
             <button type="button" className="btn-secondary !text-xs flex-shrink-0" disabled={!!busy} onClick={() => back(r)}>{busy === r ? <Spinner size={13} /> : <RotateCcw size={14} />} {t('topology.reset')}</button>
           </li>))}</ul>
+      </div>
+    </Modal>
+  );
+}
+
+// Sta je poslednje skeniranje naslo drugacije od prethodnog
+export function ChangesList({ rows, canShow, onShow, onClose }) {
+  const { t } = useTranslation();
+  const icon = { added: [Plus, 'text-green-400'], removed: [Minus, 'text-red-400'], port: [ArrowLeftRight, 'text-yellow-400'] };
+  const end = (id, name) => (canShow(id) ? <button type="button" className="text-left text-brand-400 hover:text-brand-300 break-words" onClick={() => onShow(id)}>{name}</button> : <span>{name || t('topology.hiddenSwitch')}</span>);
+  return (
+    <Modal open onClose={onClose} title={t('topology.changes')}>
+      <div className="space-y-3 text-sm">
+        <p className="text-xs text-gray-500">{t('topology.changesHint')}</p>
+        <ul className="divide-y divide-gray-800">{rows.map((c, i) => { const [I, cls] = icon[c.type]; return (
+          <li key={i} className="flex items-start gap-3 py-2">
+            <I size={14} className={`${cls} flex-shrink-0 mt-0.5`} />
+            <div className="flex-1 min-w-0">
+              <div className="break-words">{end(c.a, c.an)}{c.pa ? ` (${c.pa})` : ''} – {end(c.b, c.bn)}{c.pb ? ` (${c.pb})` : ''}</div>
+              <div className="text-xs text-gray-500">{t(`topology.change.${c.type}`)}{c.type === 'port' && `: ${[c.oa !== c.pa && c.oa && `${c.an} ${c.oa} → ${c.pa}`, c.ob !== c.pb && c.ob && `${c.bn} ${c.ob} → ${c.pb}`].filter(Boolean).join(', ')}`}{c.manual && ` · ${t('topology.changeManual')}`}</div>
+            </div>
+          </li>); })}</ul>
+        {!rows.length && <Empty icon={ScanSearch} title={t('topology.changesNone')} />}
+      </div>
+    </Modal>
+  );
+}
+
+// Uredjaj van nadzora je zapravo ovaj iz nadzora
+export function SameForm({ tid, node, devices, onDone, onClose }) {
+  const { t } = useTranslation();
+  const [pick, setPick] = useState('');
+  const { busy, error, setError, send } = useSend(onDone);
+  const save = () => { if (!pick) { setError(t('topology.pickFree')); return; } send(() => api.put(`/tenants/${tid}/topology/node`, { node: node.id, same: pick }).then(() => ({ data: { id: pick } }))); };
+  return (
+    <Modal open onClose={onClose} title={t('topology.sameTitle', { name: node.name })}>
+      <div className="space-y-4">
+        {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+        <p className="text-sm text-gray-300">{t('topology.sameText', { name: node.name })}</p>
+        <div><label className="label">{t('topology.sameDevice')}</label>
+          <Select className="input" value={pick} onChange={e => setPick(e.target.value)}><option value="">{t('topology.pickDevice')}</option>{devices.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></div>
+        <ModalFooter>
+          <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="button" className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner size={14} />} {t('common.save')}</button>
+        </ModalFooter>
+      </div>
+    </Modal>
+  );
+}
+
+// Nazivi i redosled tabova. Lokacija na uredjajima se ne menja
+export function MapsForm({ tid, maps, onDone, onClose }) {
+  const { t } = useTranslation();
+  const [rows, setRows] = useState(() => maps.map(m => ({ location: m.location, title: m.title || '' })));
+  const { busy, error, setError, send } = useSend(onDone);
+  const move = (i, d) => setRows(p => { const n = [...p]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n; });
+  return (
+    <Modal open onClose={onClose} title={t('topology.mapsEdit')}>
+      <div className="space-y-4">
+        {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+        <p className="text-xs text-gray-500">{t('topology.mapsHint')}</p>
+        <ul className="space-y-2">{rows.map((m, i) => (
+          <li key={m.location} className="flex items-center gap-2">
+            <input className="input flex-1 min-w-0" maxLength={80} value={m.title} placeholder={m.location || t('topology.noLocation')} aria-label={t('topology.mapTitle', { name: m.location || t('topology.noLocation') })} onChange={e => setRows(p => p.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} />
+            <button type="button" className="btn-secondary !p-2" disabled={!i} aria-label={t('topology.mapUp')} title={t('topology.mapUp')} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
+            <button type="button" className="btn-secondary !p-2" disabled={i === rows.length - 1} aria-label={t('topology.mapDown')} title={t('topology.mapDown')} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
+          </li>))}</ul>
+        <ModalFooter>
+          <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="button" className="btn-primary" disabled={busy} onClick={() => send(() => api.put(`/tenants/${tid}/topology/maps`, rows.map(m => ({ location: m.location, title: m.title.trim() || null }))))}>{busy && <Spinner size={14} />} {t('common.save')}</button>
+        </ModalFooter>
       </div>
     </Modal>
   );

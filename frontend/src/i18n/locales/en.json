@@ -1928,7 +1928,10 @@
         "link_reset": "Map link reverted",
         "device_create": "Device added to the map",
         "device_delete": "Device deleted from the map",
-        "rename": "Device renamed from the map"
+        "rename": "Device renamed from the map",
+        "hide": "Map device hidden or restored",
+        "move": "Device moved to another map",
+        "same": "Map device recognized"
       }
     }
   },
@@ -3586,7 +3589,7 @@
     "nameIt": "Enter the device",
     "place": "Add to map",
     "plugHint": "Drag to another device to connect them",
-    "edits": "Manual link changes",
+    "edits": "Manual changes",
     "editsHint": "Revert undoes the change, so what the scan found applies.",
     "editsNone": "There are no manual changes.",
     "medium": {
@@ -3620,6 +3623,35 @@
     "rename": "Change name",
     "toGroup": "Add to group...",
     "groupNoName": "Group {{n}} (no name)",
-    "members": "Add or remove devices"
+    "members": "Add or remove devices",
+    "changes": "Changes since the previous scan",
+    "changesHint": "What the last scan of this location found differently from the one before. A device that has been silent for a while can drop out of the MAC tables and show up again later.",
+    "changesNone": "No changes",
+    "change": {
+      "added": "New link",
+      "removed": "Link no longer found",
+      "port": "Port changed"
+    },
+    "changeManual": "a manual change applies on the map",
+    "scanSees": "The scan found it on {{name}}.",
+    "restore": "Restore the scanned link",
+    "same": "This is a monitored device",
+    "sameTitle": "{{name}}: which device is it?",
+    "sameText": "Neighbors report it as {{name}}, but it is monitored under another name. Once you choose which one it is, only the monitored device stays on the map, with all the links. This also applies to later scans.",
+    "sameDevice": "Monitored device",
+    "hide": "Hide",
+    "hideHint": "Not shown on the map or in the warning. It can be brought back from the manual changes.",
+    "toMap": "Move to map...",
+    "over": {
+      "hidden": "Hidden",
+      "moved": "Moved to the {{map}} map",
+      "same": "Recognized as {{name}}. After reverting, scan the location again."
+    },
+    "mapsEdit": "Map names and order",
+    "mapsHint": "An empty field means the location name is used. The location on the devices themselves does not change.",
+    "mapTitle": "Name of the {{name}} map",
+    "mapUp": "Move up",
+    "mapDown": "Move down",
+    "loseMoved": "hidden and moved devices: {{n}}"
   }
 }

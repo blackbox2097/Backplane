@@ -24,11 +24,28 @@ COLORS = ("indigo", "sky", "teal", "amber", "rose", "gray")
 async def get_map(tid: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)
     scan = await fetchrow("SELECT * FROM topo_scans WHERE tenant_id=$1", tid)
-    objects, graph, added, rows = await topo.sources(tid, scan)
+    objects, graph, added, rows, over = await topo.sources(tid, scan)
     ext, shared = graph["ext"], graph["shared"]
     links = apply(graph["links"], rows)
-    loc = topo.place({**objects, **added}, links)
+    loc = topo.place({**objects, **added}, links, over)
     loc |= {n: o["location"] for n, o in added.items() if n not in loc}
+    # sta je korisnik sakrio, prebacio ili prepoznao (TOPOLOGY_NODES_V1)
+    kinds = {n: o["kind"] for n, o in {**objects, **added}.items()}
+    named = {n: o["name"] for n, o in {**ext, **((scan and scan["graph"]) or topo.EMPTY)["ext"], **objects, **added}.items()}
+    changed = []
+    for n, o in sorted(over.items()):
+        if n not in named and n not in loc and not o["same"]:
+            continue
+        base = {"node": n, "name": o["name"] or named.get(n) or n[2:], "kind": kinds.get(n, "other")}
+        if o["hidden"]:
+            changed.append({**base, "type": "hidden", "location": loc.get(n)})
+        elif o["location"] is not None and n in loc:
+            changed.append({**base, "type": "moved", "location": loc[n]})
+        if o["same"]:
+            changed.append({**base, "type": "same", "target": objects[o["same"]]["name"], "location": loc.get(o["same"])})
+    hidden = {n for n, o in over.items() if o["hidden"]}
+    links = [ln for ln in links if ln["a"] not in hidden and ln["b"] not in hidden]
+    loc = {n: x for n, x in loc.items() if n not in hidden}
 
     # brzina i stanje porta iz redovnog nadzora
     ports = {(f"n:{r['device_id']}", r["if_name"]): r for r in await fetch(
@@ -54,18 +71,24 @@ async def get_map(tid: str, user=Depends(get_current_user)):
             nodes.append({"id": n, "name": "", "kind": "shared", "names": shared[n]["names"], "port": shared[n].get("port", False), "location": where})
     # pre SCAN_LOCATION_V1 se skenirala cela mreza odjednom
     done_at = scan["finished_at"] if scan and not await fetchrow("SELECT 1 FROM topo_maps WHERE tenant_id=$1 AND scanned_at IS NOT NULL LIMIT 1", tid) else None
-    maps = {r["location"]: {"root": r["root"], "split": r["split"], "scannedAt": r["scanned_at"] or done_at} for r in await fetch("SELECT location, root, split, scanned_at FROM topo_maps WHERE tenant_id=$1", tid)}
+    maps = {r["location"]: {"root": r["root"], "split": r["split"], "scannedAt": r["scanned_at"] or done_at,
+                            "title": r["title"], "sort": r["sort"], "changes": r["changes"] or []} for r in await fetch("SELECT location, root, split, scanned_at, title, sort, changes FROM topo_maps WHERE tenant_id=$1", tid)}
+    blank = {"root": None, "split": [], "scannedAt": done_at, "title": None, "sort": None, "changes": []}
+    order = lambda v: (maps.get(v, blank)["sort"] is None, maps.get(v, blank)["sort"] or 0, v == "", v.lower())
     done, total = topo.progress.get(tid, (0, 0))
     return {
         "scan": {"running": topo.running(tid), "done": done, "total": total, "finishedAt": scan["finished_at"] if scan else None, "startedBy": scan["started_by"] if scan else None,
                  "error": scan["error"] if scan else None, "failed": scan["failed"] if scan else []},
-        "maps": [{"location": x, **maps.get(x, {"root": None, "split": [], "scannedAt": done_at})} for x in sorted({n["location"] for n in nodes}, key=lambda v: (v == "", v.lower()))],
+        "maps": [{"location": x, **maps.get(x, blank)} for x in sorted({n["location"] for n in nodes}, key=order)],
         "nodes": nodes, "links": links,
         "edits": [{k: r[k] for k in ("a", "b", "pa", "pb", "speed", "medium", "hidden")} for r in rows],
+        "overrides": changed,
+        # skenirana veza za svaki par koji je korisnik menjao, da moze da se vidi i vrati
+        "scanned": [{k: ln[k] for k in ("a", "b", "pa", "pb")} for ln in apply(graph["links"], []) if any(r["a"] == ln["a"] and r["b"] == ln["b"] for r in rows)],
         "positions": [dict(r) for r in await fetch("SELECT location, node, x, y FROM topo_positions WHERE tenant_id=$1", tid)],
         "groups": [dict(r) for r in await fetch("SELECT id, location, name, color, nodes FROM topo_groups WHERE tenant_id=$1 ORDER BY id", tid)],
         # serveri, NAS i UPS kojima skeniranje nije naslo mesto
-        "unplaced": sorted(({"id": n, "name": o["name"], "kind": o["kind"], "status": o["status"]} for n, o in objects.items() if n not in loc), key=lambda v: v["name"].lower()),
+        "unplaced": sorted(({"id": n, "name": o["name"], "kind": o["kind"], "status": o["status"]} for n, o in objects.items() if n not in loc and n not in hidden), key=lambda v: v["name"].lower()),
     }
 
 
@@ -257,7 +280,7 @@ class DeviceIn(BaseModel):
 
 async def _now(tid: str) -> tuple[dict[str, str], dict, list[dict]]:
     """-> (id -> naziv svega sto moze da se poveze, skeniranje, rucne veze)"""
-    objects, graph, added, rows = await topo.sources(tid, await fetchrow("SELECT graph FROM topo_scans WHERE tenant_id=$1", tid))
+    objects, graph, added, rows, _over = await topo.sources(tid, await fetchrow("SELECT graph FROM topo_scans WHERE tenant_id=$1", tid))
     names = {n: o["name"] for n, o in {**graph["ext"], **objects, **added}.items()} | {n: "svic van nadzora" for n in graph["shared"]}
     return names, graph, rows
 
@@ -336,6 +359,75 @@ async def list_ports(tid: str, node: str, user=Depends(get_current_user)):
     return [r["if_name"] for r in await fetch(
         """SELECT i.if_name FROM network_device_interfaces i JOIN network_devices d ON d.id=i.device_id
             WHERE d.tenant_id=$1 AND 'n:' || d.id = $2 AND i.if_name IS NOT NULL AND COALESCE(i.if_type::text, '6') IN ('6', '62', '69', '71', '117', '161') ORDER BY i.if_index""", tid, node)]
+
+
+@router.get("/{tid}/topology/seen")
+async def seen_ports(tid: str, a: str, b: str, user=Depends(get_current_user)):
+    """Na kom portu skeniranje vidi ova dva uredjaja, i kad izmedju njih ima drugih: {a: port na a, b: port na b}."""
+    await check_tenant_perm(tid, user)
+    sees = {f"n:{r['device_id']}": r["sees"] or {} for r in await fetch(
+        "SELECT t.device_id, t.sees FROM topo_reads t JOIN network_devices d ON d.id=t.device_id WHERE d.tenant_id=$1 AND 'n:' || d.id = ANY($2)", tid, [a, b])}
+    return {"a": sees.get(a, {}).get(b), "b": sees.get(b, {}).get(a)}
+
+
+class NodeIn(BaseModel):
+    node: str = Field(max_length=200)
+    location: str | None = Field(None, max_length=200)    # null = automatski
+    hidden: bool = False
+    same: str | None = Field(None, max_length=200)
+
+
+@router.put("/{tid}/topology/node")
+async def save_node(tid: str, body: NodeIn, req: Request, user=Depends(get_current_user)):
+    """Prebacivanje na drugu mapu, sakrivanje i "ovo je taj uredjaj". Menja samo poslata polja."""
+    await check_tenant_perm(tid, user, "perm_network_manage")
+    sent = body.model_fields_set - {"node"}
+    objects = await topo.objects_of(tid)
+    kind = body.node[:2]
+    if not sent or kind not in ("n:", "v:", "h:", "u:", "x:", "m:") or (kind in ("n:", "v:", "h:", "u:") and body.node not in objects):
+        raise HTTPException(404, "Uredjaj nije pronadjen")
+    if body.same and (kind != "x:" or body.same not in objects):
+        raise HTTPException(400, "Izaberi uredjaj iz nadzora")
+    async with (await get_pool()).acquire() as con, con.transaction():
+        if kind == "m:" and body.location is not None:     # rucno dodat uredjaj ima svoju mapu
+            await con.execute("UPDATE topo_devices SET location=$3 WHERE tenant_id=$1 AND 'm:' || id = $2", tid, body.node, body.location)
+            sent.discard("location")
+        await con.execute("INSERT INTO topo_nodes (tenant_id, node) VALUES ($1, $2) ON CONFLICT DO NOTHING", tid, body.node)
+        for f in sorted(sent):
+            await con.execute(f"UPDATE topo_nodes SET {f}=$3 WHERE tenant_id=$1 AND node=$2", tid, body.node, getattr(body, f))
+        await con.execute("DELETE FROM topo_nodes WHERE tenant_id=$1 AND location IS NULL AND NOT hidden AND same IS NULL", tid)
+        if "location" in body.model_fields_set or body.hidden:              # polozaj i grupa vaze samo na mapi na kojoj su napravljeni
+            await _claim(con, tid, None, [body.node])
+        if body.same:
+            # kad ga i skeniranje prepozna, pod starim nazivom postoji jos samo na spisku izmena
+            old = await con.fetchval("SELECT graph->'ext'->$2::text->>'name' FROM topo_scans WHERE tenant_id=$1", tid, body.node)
+            await con.execute("INSERT INTO topo_names (tenant_id, node, name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", tid, body.node, old or body.node[2:])
+            await con.execute("""INSERT INTO topo_links (tenant_id, a, b, pa, pb, speed, medium, hidden)
+                SELECT tenant_id, LEAST(o, $3), GREATEST(o, $3), CASE WHEN o < $3 THEN po ELSE pn END, CASE WHEN o < $3 THEN pn ELSE po END, speed, medium, hidden
+                  FROM (SELECT *, CASE WHEN a=$2 THEN b ELSE a END AS o, CASE WHEN a=$2 THEN pb ELSE pa END AS po, CASE WHEN a=$2 THEN pa ELSE pb END AS pn
+                          FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)) q WHERE o <> $3 ON CONFLICT DO NOTHING""", tid, body.node, body.same)
+            await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)", tid, body.node)
+            await _claim(con, tid, None, [body.node])
+    name = objects.get(body.node, {}).get("name") or body.node[2:]
+    action = "same" if "same" in sent else "hide" if "hidden" in sent else "move"
+    await _log(f"topology.{action}", tid, user, req, name=f"{name} = {objects[body.same]['name']}" if body.same else name, undo=not (body.same or body.hidden or body.location is not None))
+    return {"ok": True}
+
+
+class MapIn(BaseModel):
+    location: str = Field("", max_length=200)
+    title: str | None = Field(None, max_length=80)
+
+
+@router.put("/{tid}/topology/maps")
+async def save_maps(tid: str, body: list[MapIn], user=Depends(get_current_user)):
+    """Nazivi i redosled mapa, onako kako su poslate."""
+    await check_tenant_perm(tid, user, "perm_network_manage")
+    async with (await get_pool()).acquire() as con, con.transaction():
+        await con.executemany("""INSERT INTO topo_maps (tenant_id, location, title, sort) VALUES ($1, $2, $3, $4)
+                                 ON CONFLICT (tenant_id, location) DO UPDATE SET title=$3, sort=$4""",
+                              [(tid, m.location, (m.title or "").strip() or None, i) for i, m in enumerate(body[:500])])
+    return {"ok": True}
 
 
 def _device(b: DeviceIn) -> tuple[str, str, str | None]:

@@ -199,9 +199,11 @@ def _usable_ip(ip: str | None) -> bool:
     return not (a.is_loopback or a.is_link_local or a.is_unspecified or a.is_multicast)
 
 
-def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: list[dict], data: dict[str, dict], vm: dict[str, str]) -> dict:
+def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: list[dict], data: dict[str, dict], vm: dict[str, str], same: dict[str, str] | None = None) -> dict:
     """devices: mrezni uredjaji (id = n:<uuid>); ifaces: id -> {ifIndex: {name, type, mac}}; others: serveri, NAS i UPS {id, kind, name, ips, macs};
-    data: id -> read_device(). -> graf za topo_scans.graph"""
+    data: id -> read_device(); same: naziv ili MAC pod kojim se uredjaj javlja susedima -> id (korisnik ga je prepoznao).
+    -> graf za topo_scans.graph i "sees" (ko koga vidi na kom portu)"""
+    same = same or {}
     nodes = {d["id"]: {"kind": d["device_type"]} for d in devices} | {o["id"]: {"kind": o["kind"]} for o in others}
     mac_of, ip_of, name_of = defaultdict(set), defaultdict(set), defaultdict(set)
 
@@ -236,12 +238,23 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
         if len(hit) == 1 and len(macs) == 1 and not mac_of.get(next(iter(macs))):
             mac_of[next(iter(macs))] |= hit
 
+    def alias(n: dict) -> str | None:
+        name = (n.get("name") or "").strip()
+        return same.get(norm(name) if name.lower() not in NO_NAME else as_mac(n.get("chassis")) or "")
+
+    # MAC pod kojim se javlja prepoznat uredjaj vredi i za MAC tabele
+    for r in data.values():
+        for n in r.get("lldp", []) + r.get("nb", []) if same else ():
+            m = as_mac(n.get("chassis"))
+            if m and alias(n) and not mac_of.get(m):
+                mac_of[m].add(alias(n))
+
     def only(table, key):
         hit = table.get(key) if key else None
         return next(iter(hit)) if hit and len(hit) == 1 else None
 
     def who(n: dict) -> str | None:
-        return only(mac_of, as_mac(n.get("chassis"))) or only(mac_of, as_mac(n.get("port"))) or only(ip_of, n.get("ip")) \
+        return alias(n) or only(mac_of, as_mac(n.get("chassis"))) or only(mac_of, as_mac(n.get("port"))) or only(ip_of, n.get("ip")) \
             or (only(name_of, norm(n.get("name"))) if (n.get("name") or "").strip().lower() not in NO_NAME else None)
 
     sees: dict[str, dict[str, str]] = {n: {} for n in nodes}
@@ -328,7 +341,7 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
     # isti fizicki port moze da ima vlan podinterfejse; klijenti se broje samo na portovima bez ijednog poznatog uredjaja
     clients = {i: n for i, c in unknown.items() if (n := sum(v for p, v in c.items() if p not in used[i] and p not in set(sees[i].values())))}
     placed = {ln[k] for ln in res["links"] for k in ("a", "b")}
-    return {"links": res["links"], "clients": clients,
+    return {"links": res["links"], "clients": clients, "sees": sees,
             "shared": {k: {"names": [ext[n]["name"] for n in v["names"] if n in ext], "port": v.get("port", False)} for k, v in res["shared"].items()},
             "ext": {k: v for k, v in ext.items() if k in placed}}
 
@@ -363,13 +376,14 @@ async def objects_of(tid: str) -> dict[str, dict]:
     return out
 
 
-def place(objects: dict[str, dict], links: list[dict]) -> dict[str, str]:
-    """Cvor -> lokacija. Mrezni uredjaj ima svoju, a ostali idu na mapu najblizeg uredjaja koji je ima."""
+def place(objects: dict[str, dict], links: list[dict], over: dict[str, dict] | None = None) -> dict[str, str]:
+    """Cvor -> lokacija. Mrezni uredjaj ima svoju, a ostali idu na mapu najblizeg uredjaja koji je ima. over: gde ih je korisnik prebacio."""
     near = defaultdict(set)
     for ln in links:
         near[ln["a"]].add(ln["b"])
         near[ln["b"]].add(ln["a"])
     loc = {n: o["location"] for n, o in sorted(objects.items()) if o.get("location")}
+    loc |= {n: o["location"] for n, o in sorted((over or {}).items()) if o["location"] is not None and (n in objects or n in near)}
     queue = deque(sorted(loc))
     while queue:
         n = queue.popleft()
@@ -385,17 +399,65 @@ def place(objects: dict[str, dict], links: list[dict]) -> dict[str, str]:
     return loc
 
 
-async def sources(tid: str, scan) -> tuple[dict, dict, dict, list[dict]]:
-    """-> (oprema iz nadzora, poslednje skeniranje, rucno dodati uredjaji, rucne veze). Veze ka uredjajima kojih vise nema se izostavljaju."""
-    graph = (scan and scan["graph"]) or {"links": [], "ext": {}, "shared": {}, "clients": {}}
+EMPTY = {"links": [], "ext": {}, "shared": {}, "clients": {}}
+
+
+async def sources(tid: str, scan) -> tuple[dict, dict, dict, list[dict], dict]:
+    """-> (oprema iz nadzora, poslednje skeniranje, rucno dodati uredjaji, rucne veze, {cvor: {location, hidden, same}}).
+    Veze ka uredjajima kojih vise nema se izostavljaju, a prepoznat uredjaj (same) staje na mesto onog van nadzora."""
+    graph = (scan and scan["graph"]) or EMPTY
     objects = await objects_of(tid)
     added = {f"m:{r['id']}": dict(r) for r in await fetch("SELECT id, location, name, kind, ip FROM topo_devices WHERE tenant_id=$1", tid)}
     names = {r["node"]: r["name"] for r in await fetch("SELECT node, name FROM topo_names WHERE tenant_id=$1", tid)}
     graph = {**graph, "ext": {n: {**v, "name": names.get(n, v["name"])} for n, v in graph["ext"].items()}}
+    over = {r["node"]: {"location": r["location"], "hidden": r["hidden"], "same": r["same"] if r["same"] in objects else None, "name": names.get(r["node"])}
+            for r in await fetch("SELECT node, location, hidden, same FROM topo_nodes WHERE tenant_id=$1", tid)}
+    graph = recognize(graph, {n: o["same"] for n, o in over.items() if o["same"]})
     known = lambda n: n in objects or n in graph["ext"] or n in graph["shared"] or n in added
     ok = lambda ln: known(ln["a"]) and known(ln["b"])
     rows = [dict(r) for r in await fetch("SELECT * FROM topo_links WHERE tenant_id=$1 ORDER BY a, b", tid)]
-    return objects, {**graph, "links": [ln for ln in graph["links"] if ok(ln)]}, added, [r for r in rows if ok(r)]
+    return objects, {**graph, "links": [ln for ln in graph["links"] if ok(ln)]}, added, [r for r in rows if ok(r)], over
+
+
+def recognize(graph: dict, same: dict[str, str]) -> dict:
+    """Uredjaji van nadzora koje je korisnik prepoznao, dok ih i skeniranje ne prepozna."""
+    if not any(n in graph["ext"] for n in same):
+        return graph
+    links = {}
+    for ln in sorted(graph["links"], key=lambda v: (v["a"] in same or v["b"] in same, v["a"], v["b"])):      # veze samog uredjaja imaju prednost
+        a, b = same.get(ln["a"], ln["a"]), same.get(ln["b"], ln["b"])
+        if a != b and (min(a, b), max(a, b)) not in links:
+            links[(min(a, b), max(a, b))] = {**ln, "a": a, "b": b}
+    return {**graph, "links": list(links.values()), "ext": {n: v for n, v in graph["ext"].items() if n not in same}}
+
+
+def changes(old: list[dict], new: list[dict], region: set[str], shown: set[tuple], manual: set[tuple], name) -> list[dict]:
+    """Sta je drugacije nego pri proslom skeniranju iste mape. Pretpostavljeni cvorovi menjaju oznaku, pa se porede kao "neki svic".
+    manual: promena se na mapi ne vidi, jer vazi rucna izmena."""
+    def table(links):
+        out = {}
+        for ln in links:
+            if ln["a"] in region or ln["b"] in region:
+                a, b, pa, pb = (ln["a"], ln["b"], ln["pa"], ln["pb"]) if ln["a"] < ln["b"] else (ln["b"], ln["a"], ln["pb"], ln["pa"])
+                key = (b, "s") if a.startswith("s:") else (a, "s") if b.startswith("s:") else (a, b)
+                out[key] = (pb if a.startswith("s:") else pa, None if key[1] == "s" else pb, (a, b))
+        return out
+    x, y, out = table(old), table(new), []
+    for k in sorted(x.keys() | y.keys()):
+        o, n = x.get(k), y.get(k)
+        if o and n:
+            if not any(p and q and p != q for p, q in zip(o[:2], n[:2])):
+                continue
+            kind, by_hand = "port", k in manual
+        elif n:
+            kind, by_hand = "added", n[2] not in shown
+        else:
+            kind, by_hand = "removed", o[2] in shown
+        an, bn = name(k[0]), "" if k[1] == "s" else name(k[1])
+        if an and bn is not None:
+            out.append({"type": kind, "a": k[0], "b": k[1], "an": an, "bn": bn, "pa": (n or o)[0], "pb": (n or o)[1], "manual": by_hand,
+                        **({"oa": o[0], "ob": o[1]} if kind == "port" else {})})
+    return out[:200]
 
 
 # ── skeniranje ────────────────────────────────────────────────────────────────
@@ -437,20 +499,30 @@ async def _scan(tid: str, username: str | None, location: str, force: bool):
 
 async def _store(tid: str, username, location: str, force: bool, new: dict, targets: dict[str, str], failed: list[dict]) -> dict:
     """Upisuje novo stanje jedne mape. Veze ostalih mapa ostaju kakve su bile."""
+    sees = new.pop("sees")
     scan = await fetchrow("SELECT * FROM topo_scans WHERE tenant_id=$1", tid)
-    objects, old, added, rows = await sources(tid, scan)
-    before = place({**objects, **added}, apply(old["links"], rows)) | {n: o["location"] for n, o in added.items()}
+    objects, old, added, rows, over = await sources(tid, scan)
+    before = place({**objects, **added}, apply(old["links"], rows), over) | {n: o["location"] for n, o in added.items()}
     here = {n for n, x in before.items() if x == location}
-    drop_links, drop_dev = [], []
+    drop_links, drop_dev, drop_over = [], [], []
     if force:
         drop_dev = [n for n in added if n in here]
         drop_links = [r for r in rows if r["a"] in here or r["b"] in here]
         rows = [r for r in rows if r not in drop_links]
         added = {n: o for n, o in added.items() if n not in drop_dev}
+        drop_over = [n for n, o in over.items() if (n in here or o["location"] == location) and (o["hidden"] or o["location"] is not None)]
+        over = {n: o for n, o in over.items() if n not in drop_over}
     known = objects.keys() | new["ext"].keys() | new["shared"].keys() | added.keys()
-    after = place({**objects, **added}, apply(new["links"], [r for r in rows if r["a"] in known and r["b"] in known]))
-    old = {**old, "ext": (scan["graph"] or {}).get("ext", {})}                  # bez naziva koje je korisnik upisao
-    graph = merge(old, new, here | {n for n, x in after.items() if x == location} | targets.keys())
+    shown = apply(new["links"], [r for r in rows if r["a"] in known and r["b"] in known])
+    after = place({**objects, **added}, shown, over)
+    region = here | {n for n, x in after.items() if x == location} | targets.keys()
+    # cuva se ono sto je skeniranje naslo, bez naziva i prepoznavanja koje je dodao korisnik
+    raw = scan["graph"] or EMPTY
+    there = lambda n: n in objects or n in raw["ext"] or n in raw["shared"]
+    graph = merge({**raw, "links": [ln for ln in raw["links"] if there(ln["a"]) and there(ln["b"])]}, new, region)
+    named = {n: o["name"] for n, o in {**new["ext"], **old["ext"], **objects, **added}.items()}
+    diff = changes(old["links"], graph["links"], region, {(ln["a"], ln["b"]) for ln in shown}, {(r["a"], r["b"]) for r in rows}, named.get) \
+        if any(ln["a"] in here or ln["b"] in here for ln in old["links"]) else []
     names = set(targets.values())
     kept = [f for f in (scan["failed"] or []) if f["name"] not in names and any(o["name"] == f["name"] for o in objects.values())]
     async with (await get_pool()).acquire() as con, con.transaction():
@@ -458,6 +530,8 @@ async def _store(tid: str, username, location: str, force: bool, new: dict, targ
         await con.executemany("INSERT INTO topo_maps (tenant_id, location, scanned_at) VALUES ($1,$2,$3) ON CONFLICT (tenant_id, location) DO UPDATE SET scanned_at=COALESCE(topo_maps.scanned_at, $3)",
                               [(tid, x, scan["finished_at"]) for x in sorted(set(before.values())) if scan["finished_at"]])
         await con.execute("INSERT INTO topo_maps (tenant_id, location, scanned_at) VALUES ($1,$2,NOW()) ON CONFLICT (tenant_id, location) DO UPDATE SET scanned_at=NOW()", tid, location)
+        await con.execute("UPDATE topo_maps SET changes=$3::jsonb WHERE tenant_id=$1 AND location=$2", tid, location, diff)
+        await con.executemany("UPDATE topo_reads SET sees=$2::jsonb WHERE device_id=$1", [(n[2:], v) for n, v in sees.items() if n.startswith("n:")])
         await con.execute("UPDATE topo_scans SET graph=$2::jsonb, devices=$3, failed=$4::jsonb, finished_at=NOW() WHERE tenant_id=$1",
                           tid, graph, len(targets), sorted(kept + failed, key=lambda f: f["name"]))
         if force:
@@ -466,8 +540,10 @@ async def _store(tid: str, username, location: str, force: bool, new: dict, targ
             await con.execute("UPDATE topo_groups SET nodes = ARRAY(SELECT n FROM unnest(nodes) n WHERE NOT n = ANY($2::text[])) WHERE tenant_id=$1 AND nodes && $2::text[]", tid, drop_dev)
             await con.execute("DELETE FROM topo_groups WHERE tenant_id=$1 AND cardinality(nodes) < 2", tid)
             await con.execute("DELETE FROM topo_positions WHERE tenant_id=$1 AND location=$2", tid, location)
+            await con.execute("UPDATE topo_nodes SET location=NULL, hidden=false WHERE tenant_id=$1 AND node = ANY($2)", tid, drop_over)
+            await con.execute("DELETE FROM topo_nodes WHERE tenant_id=$1 AND location IS NULL AND NOT hidden AND same IS NULL", tid)
             await con.execute("UPDATE topo_maps SET root=NULL, split='{}' WHERE tenant_id=$1 AND location=$2", tid, location)
-    return {"links": sum(ln["a"] in after and after[ln["a"]] == location or after.get(ln["b"]) == location for ln in graph["links"]),
+    return {"changes": len(diff), "links": sum(ln["a"] in after and after[ln["a"]] == location or after.get(ln["b"]) == location for ln in graph["links"]),
             **({"removedLinks": len(drop_links), "removedDevices": len(drop_dev)} if force else {})}
 
 
@@ -488,8 +564,8 @@ def unpack_read(r: dict) -> dict:
 
 async def targets_of(tid: str, location: str) -> set[str]:
     """Mrezni uredjaji koji su na ovoj mapi."""
-    objects, graph, added, rows = await sources(tid, await fetchrow("SELECT graph FROM topo_scans WHERE tenant_id=$1", tid))
-    return {n for n, x in place({**objects, **added}, apply(graph["links"], rows)).items() if x == location and n.startswith("n:")}
+    objects, graph, added, rows, over = await sources(tid, await fetchrow("SELECT graph FROM topo_scans WHERE tenant_id=$1", tid))
+    return {n for n, x in place({**objects, **added}, apply(graph["links"], rows), over).items() if x == location and n.startswith("n:")}
 
 
 async def _collect(tid: str, location: str) -> tuple[dict, dict[str, str], list[dict]]:
@@ -542,7 +618,9 @@ async def _collect(tid: str, location: str) -> tuple[dict, dict[str, str], list[
             progress[tid] = (done, len(todo))
     await asyncio.gather(*(job(d) for d in todo))
     data = {k: unpack_read(v) for k, v in reads.items() if v}
-    return interpret(devices, ifaces, others, data, vm), targets, failed
+    ids = {d["id"] for d in devices} | {o["id"] for o in others}
+    same = {r["node"][2:]: r["same"] for r in await fetch("SELECT node, same FROM topo_nodes WHERE tenant_id=$1 AND node LIKE 'x:%' AND same IS NOT NULL", tid) if r["same"] in ids}
+    return interpret(devices, ifaces, others, data, vm, same), targets, failed
 
 
 async def recover():

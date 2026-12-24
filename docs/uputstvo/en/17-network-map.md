@@ -11,8 +11,11 @@ the network; it does not run on its own.
 
 The first scan takes longer, because the devices at other locations are read once too. Without them it is not possible to tell what is behind what.
 
+When a location is scanned again, **Changes since the previous scan** above the map shows new links, links no longer found and changed ports. A device that has been silent
+for a while can drop out of the MAC tables and show up again later.
+
 A normal scan keeps everything that was set by hand. In the confirmation a superadmin can choose **Force**: this deletes the manually changed links, manually added
-devices, the layout and the starting point of that map, and the map is built from scratch. Only groups stay. This cannot be undone.
+devices, hidden and moved devices, the layout and the starting point of that map, and the map is built from scratch. Only groups stay. This cannot be undone.
 
 If a device did not respond, or it is not known where it is connected, a yellow warning is shown above the map. Clicking it opens the list.
 
@@ -33,8 +36,8 @@ are connected to.
 | Dotted line | Wireless link |
 | Gray line | A link below 10 Gb/s; darker gray is below 1 Gb/s or an unknown speed |
 | Blue, thicker line | A link of 10 Gb/s or faster |
-| Double line | Fiber |
-| Yellow line | Warning on the port: errors or discarded packets |
+| Yellow line | Fiber; a thicker one is 10 Gb/s or faster |
+| Orange line, port label with an exclamation mark | Warning on the port: errors or discarded packets |
 | Dashed frame | Unmonitored device |
 
 **A port has only one link.** If several devices are seen on the same port, the map puts one on the port and the others behind it. When it is not possible to
@@ -81,8 +84,22 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
   devices report applies. Once an assumed link is saved, it becomes confirmed.
 - **New link or moving:** hover over a device and drag the **+** to another device. If the first one already has a link, the form offers to remove it. **Edit link** in the
   device details does the same.
+- **The port** is filled in by itself when the scan knows on which port the two devices see each other.
 - **Deleting:** **Delete link** in the form. A deleted link does not come back after a new scan.
-- **Manual link changes** above the map is a list of everything that was changed. **Revert** undoes a change.
+- **Restoring:** the panel of a device whose link you deleted or changed says where the scan found it. **Restore the scanned link** brings that back.
+- **Manual changes** above the map is a list of everything that was changed. **Revert** undoes a change.
+
+### A device on the map
+
+In the panel of the selected device:
+
+- **Move to map...** moves it to another location, only on the map. The location on the device itself does not change, and the link to it becomes an exit to that location.
+- **Hide** removes it from the map. The same can be done in the warning above the map, for devices whose place was not found.
+- **This is a monitored device:** for a device that neighbors report under another name. Once you choose which one it is, only the monitored device stays on the map, with all the links.
+
+All three are undone in **Manual changes**.
+
+**Map names and order** (the list button in the toolbar) changes the names of the tabs and their order.
 
 ### Devices the scan did not find
 

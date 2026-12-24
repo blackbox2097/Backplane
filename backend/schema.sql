@@ -2163,3 +2163,18 @@ CREATE TABLE IF NOT EXISTS topo_names (
     PRIMARY KEY (tenant_id, node)
 );
 GRANT SELECT, INSERT, UPDATE, DELETE ON topo_reads, topo_names TO backplane;
+
+-- ── TOPOLOGY_NODES_V1 (24.12.2026): izmene uredjaja na mapi ──
+CREATE TABLE IF NOT EXISTS topo_nodes (
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    node          TEXT        NOT NULL,
+    location      TEXT,                                      -- mapa na koju je prebacen; NULL = automatski
+    hidden        BOOLEAN     NOT NULL DEFAULT FALSE,
+    same          TEXT,                                      -- x: uredjaj van nadzora je zapravo ovaj iz nadzora
+    PRIMARY KEY (tenant_id, node)
+);
+ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS title TEXT;               -- naziv taba; NULL = naziv lokacije
+ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS sort INTEGER;
+ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS changes JSONB;            -- razlike izmedju poslednja dva skeniranja
+ALTER TABLE topo_reads ADD COLUMN IF NOT EXISTS sees JSONB;              -- {uredjaj: port} za sve sto ovaj uredjaj vidi
+GRANT SELECT, INSERT, UPDATE, DELETE ON topo_nodes TO backplane;

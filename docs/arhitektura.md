@@ -215,6 +215,9 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
   saobraćaj, i ostali idu iza njega; ako ne može da se odredi, dodaje se zajednički čvor. Potrebno je jer MAC adrese u tabelama ističu.
 - Algoritam mora da daje isti rezultat za iste podatke: prolazi se kroz sortirane liste, do stanja u kom se ništa više ne menja.
 - **Lokacija:** mapa po vrednosti `network_devices.location`. Server, NAS i UPS idu na mapu uređaja na koji su povezani. Veza ka drugoj lokaciji je izlaz.
+- **Izmene uređaja** (`topo_nodes`, `TOPOLOGY_NODES_V1`): prebačen na drugu mapu (`location`, jače od lokacije uređaja), sakriven (`hidden`) i prepoznat (`same`: uređaj `x:` je
+  zapravo ovaj iz nadzora). Prepoznavanje ulazi i u sledeće skeniranje, a dok ga nema, `recognize()` ga primenjuje pri čitanju.
+- **Promene** (`topo_maps.changes`) su razlika poslednja dva skeniranja iste lokacije. `topo_reads.sees` čuva na kom portu uređaj vidi koga, za popunjavanje porta u formi.
 - **Ručne veze** (`TOPOLOGY_EDIT_V1`): `apply()` ih primenjuje pri svakom čitanju mape. Red u `topo_links` zamenjuje skeniranu vezu, a `hidden` je sakriva. Kad je ručno rečeno
   šta je na portu, ono što je skeniranje našlo na njemu ide iza tog uređaja, a pretpostavljeni čvor nestaje.
 - **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`, `topo_devices`, `topo_links`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.
@@ -548,7 +551,7 @@ Grupe tabela:
 | Korisnici i pristup | `tenants`, `users`, `operator_tenants`, `user_sessions`, `ldap_configs` |
 | Serveri (`/monitoring/{id}/history?minutes=` = raw + rollup za period, svedeno na ~300 tačaka u SQL-u; stari `?limit=` = poslednjih N merenja) | `servers`, `ssh_keys`, `metrics`, `metrics_rollup`, `virtual_machines`, `docker_stack_monitoring`, `server_nics`, `server_sysinfo` |
 | Mrežni uređaji | `network_devices`, `network_device_interfaces`, `network_device_interface_metrics`, `…_rollup` |
-| Mapa mreže | `topo_scans` (poslednje skeniranje), `topo_maps` (početna tačka), `topo_positions`, `topo_groups`, `topo_devices` (ručno dodati uređaji), `topo_links` (ručne i obrisane veze), `topo_reads` (pročitano sa uređaja), `topo_names` (nazivi uređaja van nadzora) |
+| Mapa mreže | `topo_scans` (poslednje skeniranje), `topo_maps` (početna tačka), `topo_positions`, `topo_groups`, `topo_devices` (ručno dodati uređaji), `topo_links` (ručne i obrisane veze), `topo_reads` (pročitano sa uređaja), `topo_names` (nazivi uređaja van nadzora), `topo_nodes` (prebačeni, sakriveni i prepoznati uređaji) |
 | UPS | `ups_devices`, `ups_metrics`, `ups_metrics_rollup` |
 | Sajtovi i servisi | `service_checks`, `service_metrics`, `service_metrics_rollup` |
 | Domeni | `domains` (promene su u `audit_log`) |

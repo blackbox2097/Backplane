@@ -1964,7 +1964,10 @@
         "link_reset": "Veza na mapi vraćena",
         "device_create": "Uređaj dodat na mapu",
         "device_delete": "Uređaj obrisan sa mape",
-        "rename": "Naziv uređaja promenjen sa mape"
+        "rename": "Naziv uređaja promenjen sa mape",
+        "hide": "Uređaj na mapi sakriven ili vraćen",
+        "move": "Uređaj prebačen na drugu mapu",
+        "same": "Uređaj na mapi prepoznat"
       }
     }
   },
@@ -3659,7 +3662,7 @@
     "nameIt": "Upiši uređaj",
     "place": "Dodaj na mapu",
     "plugHint": "Prevuci na drugi uređaj da ih povežeš",
-    "edits": "Ručne izmene veza",
+    "edits": "Ručne izmene",
     "editsHint": "Vrati poništava izmenu, pa važi ono što je našlo skeniranje.",
     "editsNone": "Nema ručnih izmena.",
     "medium": {
@@ -3694,6 +3697,35 @@
     "rename": "Promeni naziv",
     "toGroup": "Dodaj u grupu...",
     "groupNoName": "Grupa {{n}} (bez naziva)",
-    "members": "Dodaj ili ukloni uređaje"
+    "members": "Dodaj ili ukloni uređaje",
+    "changes": "Promene od prošlog skeniranja",
+    "changesHint": "Šta je poslednje skeniranje ove lokacije našlo drugačije od prethodnog. Uređaj koji je neko vreme ćutao može da nestane iz MAC tabela, pa da se kasnije ponovo pojavi.",
+    "changesNone": "Nema promena",
+    "change": {
+      "added": "Nova veza",
+      "removed": "Veza više nije nađena",
+      "port": "Promenjen port"
+    },
+    "changeManual": "na mapi važi ručna izmena",
+    "scanSees": "Skeniranje ga je našlo na uređaju {{name}}.",
+    "restore": "Vrati skeniranu vezu",
+    "same": "To je uređaj iz nadzora",
+    "sameTitle": "{{name}}: koji je to uređaj?",
+    "sameText": "Susedi ga prijavljuju kao {{name}}, a u nadzoru je pod drugim nazivom. Kad izabereš koji je, na mapi ostaje samo uređaj iz nadzora, sa svim vezama. To važi i za sledeća skeniranja.",
+    "sameDevice": "Uređaj iz nadzora",
+    "hide": "Sakrij",
+    "hideHint": "Ne prikazuje se na mapi ni u upozorenju. Vraća se iz ručnih izmena.",
+    "toMap": "Prebaci na mapu...",
+    "over": {
+      "hidden": "Sakriven",
+      "moved": "Prebačen na mapu {{map}}",
+      "same": "Prepoznat kao {{name}}. Posle vraćanja ponovo skeniraj lokaciju."
+    },
+    "mapsEdit": "Naziv i redosled mapa",
+    "mapsHint": "Prazno polje znači da se koristi naziv lokacije. Lokacija na samim uređajima se ne menja.",
+    "mapTitle": "Naziv mape {{name}}",
+    "mapUp": "Pomeri gore",
+    "mapDown": "Pomeri dole",
+    "loseMoved": "sakriveni i prebačeni uređaji: {{n}}"
   }
 }

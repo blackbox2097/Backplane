@@ -60,23 +60,21 @@
 .topo.editing .topo-node:hover .topo-plug, .topo.editing .topo-node.sel .topo-plug { opacity: 1; pointer-events: all; }
 .topo .react-flow__connection-path { stroke: #a5b4fc; stroke-width: 2.5; stroke-dasharray: 6 5; }
 .topo .react-flow__edge-path.wire { stroke: #55637c; stroke-width: 1.8; transition: stroke .15s, opacity .2s; }
-/* boja i debljina = brzina, dupla linija = optika, isprekidana = pretpostavljena */
+/* boja = brzina ili optika (zuta), deblja = 10G i brze, isprekidana = pretpostavljena, narandzasta = upozorenje na portu */
 .topo .react-flow__edge-path.wire.g1 { stroke: #8b9bb8; }
 .topo .react-flow__edge-path.wire.g10 { stroke: #38bdf8; stroke-width: 3; }
 .topo .wire.mac { stroke-dasharray: 7 5; }
 .topo .react-flow__edge-path.wire.wifi { stroke: #2dd4bf; stroke-width: 2.2; stroke-dasharray: 1 7; stroke-linecap: round; }
-.topo .react-flow__edge-path.wire.warn { stroke: #facc15; }
+.topo .react-flow__edge-path.wire.fiber { stroke: #facc15; }
+.topo .react-flow__edge-path.wire.warn { stroke: #fb923c; }
 .topo .react-flow__edge-path.wire.hot { stroke: #a5b4fc; stroke-width: 3.6; filter: drop-shadow(0 0 5px #818cf8); }
-.topo .react-flow__edge-path.wire.fiber { stroke-width: 5.5; }
-.topo .react-flow__edge-path.wire.fiber.g10 { stroke-width: 7; }
-.topo .wire-core { fill: none; stroke: #060b18; stroke-width: 2.2; }
-.topo .wire-core.g10 { stroke-width: 2.6; }
 .topo .wire.dim { opacity: .18; }
 .topo .react-flow__edge-path.wire.down { stroke: #ef4444; stroke-dasharray: 4 6; }
 .topo-chip { position: absolute; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 500; line-height: 1; padding: 3px 7px; border-radius: 99px;
   background: #0b1220; border: 1px solid #64748b; color: #cbd5e1; pointer-events: all; }
 .topo-chip.g10 { border-color: #0ea5e9; color: #bae6fd; }
 .topo-chip.wifi { border-color: #0f9488; color: #99f6e4; }
-.topo-chip.warn { border-color: #ca8a04; color: #fde68a; }
+.topo-chip.fiber { border-color: #ca8a04; color: #fef08a; }
+.topo-chip.warn { border-color: #fb923c; background: #7c2d12; color: #ffedd5; }
 .topo-chip.dim { opacity: .15; }
 .topo-guide { position: absolute; background: #f472b6; pointer-events: none; z-index: 4; }

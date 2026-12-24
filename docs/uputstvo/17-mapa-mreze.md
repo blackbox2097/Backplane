@@ -11,8 +11,11 @@ promeni; ono se ne pokreće samo.
 
 Prvo skeniranje traje duže, jer se jednom pročitaju i uređaji na ostalim lokacijama. Bez njih ne može da se odredi ko je iza koga.
 
+Kad se lokacija ponovo skenira, **Promene od prošlog skeniranja** iznad mape pokazuju nove veze, one koje više nisu nađene i promenjene portove. Uređaj koji je neko
+vreme ćutao može da nestane iz MAC tabela, pa da se kasnije ponovo pojavi.
+
 Obično skeniranje čuva sve što je ručno podešeno. Superadmin u potvrdi može da izabere **Prinudno**: tada se na toj mapi brišu ručno izmenjene veze, ručno dodati
-uređaji, raspored i početna tačka, pa se mapa pravi iz početka. Ostaju samo grupe. To ne može da se poništi.
+uređaji, sakrivanja i prebacivanja, raspored i početna tačka, pa se mapa pravi iz početka. Ostaju samo grupe. To ne može da se poništi.
 
 Ako neki uređaj nije odgovorio ili nije nađeno gde je povezan, iznad mape stoji žuto upozorenje. Klik na njega otvara spisak.
 
@@ -31,8 +34,8 @@ Na mapi su mrežni uređaji, serveri, NAS i UPS. Računari, telefoni i ostalo su
 | Tačkasta linija | Bežična veza |
 | Siva linija | Veza sporija od 10 Gb/s; tamnija siva je ispod 1 Gb/s ili nepoznata brzina |
 | Plava, deblja linija | Veza od 10 Gb/s ili brža |
-| Dupla linija | Optika |
-| Žuta linija | Upozorenje na portu: greške ili odbačeni paketi |
+| Žuta linija | Optika; deblja je od 10 Gb/s ili brža |
+| Narandžasta linija, oznaka porta sa uzvičnikom | Upozorenje na portu: greške ili odbačeni paketi |
 | Isprekidan okvir | Uređaj van nadzora |
 
 **Port na uređaju ima samo jednu vezu.** Ako se na istom portu vidi više uređaja, mapa jedan stavlja na port, a ostale iza njega. Kad ne može da se odredi
@@ -79,8 +82,22 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
   javljaju uređaji. Kad se pretpostavljena veza sačuva, postaje potvrđena.
 - **Nova veza ili premeštanje:** pređi mišem preko uređaja i prevuci **+** na drugi uređaj. Ako prvi već ima vezu, forma nudi da se ona ukloni. Isto može i
   dugmetom **Izmeni vezu** u podacima uređaja.
+- **Port** se popuni sam kad skeniranje zna na kom portu se ta dva uređaja vide.
 - **Brisanje:** **Obriši vezu** u formi. Obrisana veza se ne vraća ni posle novog skeniranja.
-- **Ručne izmene veza** iznad mape je spisak svega što je promenjeno. **Vrati** poništava izmenu.
+- **Vraćanje:** u panelu uređaja čiju si vezu obrisao ili promenio piše gde ga je skeniranje našlo. **Vrati skeniranu vezu** vraća to stanje.
+- **Ručne izmene** iznad mape je spisak svega što je promenjeno. **Vrati** poništava izmenu.
+
+### Uređaj na mapi
+
+U panelu izabranog uređaja:
+
+- **Prebaci na mapu...** ga premešta na drugu lokaciju, samo na mapi. Lokacija na samom uređaju se ne menja, a veza ka njemu postaje izlaz ka toj lokaciji.
+- **Sakrij** ga uklanja sa mape. Isto može i u upozorenju iznad mape, za uređaje kojima nije nađeno mesto.
+- **To je uređaj iz nadzora:** za uređaj koji susedi prijavljuju pod drugim nazivom. Kad izabereš koji je, na mapi ostaje samo uređaj iz nadzora, sa svim vezama.
+
+Sve troje se poništava u **Ručne izmene**.
+
+**Naziv i redosled mapa** (dugme sa spiskom u traci) menja nazive tabova i njihov raspored.
 
 ### Uređaji koje skeniranje nije uhvatilo
 
