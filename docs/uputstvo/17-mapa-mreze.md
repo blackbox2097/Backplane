@@ -54,9 +54,12 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 
 - **Pomeranje:** prevuci uređaj. Shift i prevlačenje po praznom delu bira više uređaja, a Ctrl i klik dodaje još jedan. **Izaberi granu** bira
   uređaj i sve iza njega.
+- **Portovi prate raspored:** kad uređaj prevučeš iznad onog na koji je povezan, veza i oznake portova pređu na drugu ivicu. Kad su u istoj visini, prelaze na bočnu.
 - **Magnet** poravnava uređaj sa ostalima dok ga pomeraš. Isključuje se dugmetom, a dok držiš Alt ne radi ni kad je uključen.
-- **Grupa:** izaberi dva ili više uređaja i klikni **Grupiši**. Iza njih se pojavi obojena pozadina. Klik na nju otvara naziv i boju, a kad se ona
+- **Grupa:** klikni **Grupiši**, zatim na uređaje koje želiš zajedno, pa **Napravi grupu**. Iza njih se pojavi obojena pozadina. Klik na nju otvara naziv i boju, a kad se ona
   prevuče, pomera se cela grupa. Uređaj može da bude samo u jednoj grupi.
+- **Okvir** sa jednom linijom mapa pravi sama kad je iza istog uređaja pet ili više krajnjih uređaja. Klik na okvir nudi **Razdvoj** i **Pretvori u grupu**.
+  Razdvojen okvir se vraća dugmetom **Složi u okvir** u podacima uređaja iza kog su.
 - **Početna tačka** je uređaj od kog mapa kreće. Aplikacija ga bira sama, a može da se izabere i drugi. Tada se raspored slaže iz početka.
 - **Dugme sa strelicom ukrug** (Složi ponovo) vraća automatski raspored. Grupe ostaju.
 
@@ -71,7 +74,7 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 
 ### Uređaji koje skeniranje nije uhvatilo
 
-**Dodaj uređaj** ima dva dela:
+Dugme **+ Uređaj** otvara formu sa dva dela:
 
 - **Van nadzora:** običan svič, internet, oprema provajdera i slično. Upiši naziv i vrstu, i na koji je uređaj i port povezan. Ako je skeniranje na tom portu našlo
   druge uređaje, oni sami prelaze iza novog.

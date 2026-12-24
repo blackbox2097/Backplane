@@ -215,6 +215,7 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
 - **Ručne veze** (`TOPOLOGY_EDIT_V1`): `apply()` ih primenjuje pri svakom čitanju mape. Red u `topo_links` zamenjuje skeniranu vezu, a `hidden` je sakriva. Kad je ručno rečeno
   šta je na portu, ono što je skeniranje našlo na njemu ide iza tog uređaja, a pretpostavljeni čvor nestaje.
 - **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`, `topo_devices`, `topo_links`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.
+- **Okvir** (pack) pravi `layout.js` kad je iza istog uređaja pet ili više krajnjih; uređaji iz iste grupe imaju svoj. Razdvojeni su u `topo_maps.split`.
 - **Frontend** (`pages/infra/topology/`): `layout.js` računa raspored, linije i magnet; React Flow (`@xyflow/react` v12) samo crta i prevlači.
   Verzija 13 traži zustand 5, pa se ostaje na 12.
 

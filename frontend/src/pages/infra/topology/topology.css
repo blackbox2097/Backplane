@@ -38,6 +38,9 @@
 
 .topo-pack { width: 100%; height: 100%; border-radius: 18px; border: 1px solid #24304a; background: rgb(13 21 39 / .6); transition: opacity .2s; }
 .topo-pack.dim { opacity: .35; }
+.topo-pack.bare { border-color: transparent; background: none; }
+.topo.editing .topo-pack:not(.bare) { cursor: pointer; border-style: dashed; border-color: #3b4a6b; }
+.topo-pack.sel, .topo.editing .topo-pack.sel { border-color: #818cf8; box-shadow: 0 0 0 3px rgb(129 140 248 / .2); }
 /* grupa: obojen oblak iza izabranih uredjaja */
 .topo-group { position: relative; width: 100%; height: 100%; border-radius: 30px; border: 1px solid color-mix(in srgb, var(--g) 42%, transparent); background: color-mix(in srgb, var(--g) 11%, transparent); transition: box-shadow .15s, opacity .2s; }
 .topo-group.sel { box-shadow: 0 0 0 3px color-mix(in srgb, var(--g) 26%, transparent); border-color: var(--g); }
@@ -50,8 +53,8 @@
 /* utikac: prevlacenjem na drugi uredjaj pravi se veza */
 .topo .topo-plug.react-flow__handle { width: 20px; height: 20px; border-radius: 50%; background: #4f46e5; border: 2px solid #c7d2fe; transition: opacity .15s; }
 .topo .topo-plug::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 600; line-height: 1; pointer-events: none; }
-.topo.editing .topo-plug.react-flow__handle { pointer-events: all; cursor: crosshair; }
-.topo.editing .topo-node:hover .topo-plug, .topo.editing .topo-node.sel .topo-plug { opacity: 1; }
+.topo.editing .topo-plug.react-flow__handle { cursor: crosshair; }
+.topo.editing .topo-node:hover .topo-plug, .topo.editing .topo-node.sel .topo-plug { opacity: 1; pointer-events: all; }
 .topo .react-flow__connection-path { stroke: #a5b4fc; stroke-width: 2.5; stroke-dasharray: 6 5; }
 .topo .react-flow__edge-path.wire { stroke: #55637c; stroke-width: 1.8; transition: stroke .15s, opacity .2s; }
 /* boja i debljina = brzina, dupla linija = optika, isprekidana = pretpostavljena */

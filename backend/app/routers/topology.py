@@ -99,12 +99,12 @@ async def get_map(tid: str, user=Depends(get_current_user)):
             nodes.append({"id": n, "name": ext[n]["name"], "kind": "switch" if ext[n]["hub"] else "other", "ip": ext[n]["ip"], "ext": True, "location": where})
         else:
             nodes.append({"id": n, "name": "", "kind": "shared", "names": shared[n]["names"], "port": shared[n].get("port", False), "location": where})
-    maps = {r["location"]: r["root"] for r in await fetch("SELECT location, root FROM topo_maps WHERE tenant_id=$1", tid)}
+    maps = {r["location"]: {"root": r["root"], "split": r["split"]} for r in await fetch("SELECT location, root, split FROM topo_maps WHERE tenant_id=$1", tid)}
     done, total = topo.progress.get(tid, (0, 0))
     return {
         "scan": {"running": topo.running(tid), "done": done, "total": total, "finishedAt": scan["finished_at"] if scan else None, "startedBy": scan["started_by"] if scan else None,
                  "error": scan["error"] if scan else None, "failed": scan["failed"] if scan else []},
-        "maps": [{"location": x, "root": maps.get(x)} for x in sorted({n["location"] for n in nodes}, key=lambda v: (v == "", v.lower()))],
+        "maps": [{"location": x, **maps.get(x, {"root": None, "split": []})} for x in sorted({n["location"] for n in nodes}, key=lambda v: (v == "", v.lower()))],
         "nodes": nodes, "links": links,
         "edits": [{k: r[k] for k in ("a", "b", "pa", "pb", "speed", "medium", "hidden")} for r in rows],
         "positions": [dict(r) for r in await fetch("SELECT location, node, x, y FROM topo_positions WHERE tenant_id=$1", tid)],
@@ -159,6 +159,20 @@ async def save_root(tid: str, body: RootIn, req: Request, user=Depends(get_curre
     await check_tenant_perm(tid, user, "perm_network_manage")
     await execute("""INSERT INTO topo_maps (tenant_id, location, root) VALUES ($1, $2, $3)
                      ON CONFLICT (tenant_id, location) DO UPDATE SET root=$3""", tid, body.location, body.root)
+    return {"ok": True}
+
+
+class SplitIn(BaseModel):
+    location: str = ""
+    packs: list[str] = Field(max_length=1000)
+
+
+@router.put("/{tid}/topology/split")
+async def save_split(tid: str, body: SplitIn, user=Depends(get_current_user)):
+    """Automatski okviri koje je korisnik razdvojio (PACK_SPLIT_V1)."""
+    await check_tenant_perm(tid, user, "perm_network_manage")
+    await execute("""INSERT INTO topo_maps (tenant_id, location, split) VALUES ($1, $2, $3)
+                     ON CONFLICT (tenant_id, location) DO UPDATE SET split=$3""", tid, body.location, sorted({p[:300] for p in body.packs}))
     return {"ok": True}
 
 

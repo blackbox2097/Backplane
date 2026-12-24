@@ -2144,3 +2144,5 @@ CREATE TABLE IF NOT EXISTS topo_links (
     CHECK (a < b)
 );
 GRANT SELECT, INSERT, UPDATE, DELETE ON topo_devices, topo_links TO backplane;
+-- automatski okviri (vise krajnjih uredjaja iza istog) koje je korisnik razdvojio: pack:<uredjaj>[:<grupa>]
+ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS split TEXT[] NOT NULL DEFAULT '{}';

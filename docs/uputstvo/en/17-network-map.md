@@ -56,9 +56,12 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 
 - **Moving:** drag a device. Shift and dragging over an empty area selects several devices, and Ctrl and click adds one more. **Select branch**
   selects a device and everything behind it.
+- **Ports follow the layout:** when you drag a device above the one it is connected to, the link and the port labels move to the other edge. When they are at the same height, they move to the side.
 - **Magnet** lines a device up with the others while you move it. The button turns it off, and it does not work while Alt is held.
-- **Group:** select two or more devices and click **Group**. A colored background appears behind them. Clicking it opens the name and color, and dragging it
+- **Group:** click **Group**, then the devices you want together, then **Create group**. A colored background appears behind them. Clicking it opens the name and color, and dragging it
   moves the whole group. A device can be in one group only.
+- **A frame** with a single line is made by the map when five or more end devices are behind the same device. Clicking the frame offers **Split** and
+  **Turn into a group**. A split frame is brought back with **Put in a frame** in the details of the device they are behind.
 - **Starting point** is the device the map starts from. The application picks it, and another one can be chosen. The layout is then arranged from scratch.
 - **The circular arrow button** (Arrange again) brings back the automatic layout. Groups stay.
 
@@ -73,7 +76,7 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 
 ### Devices the scan did not find
 
-**Add device** has two parts:
+The **+ Device** button opens a form with two parts:
 
 - **Not monitored:** a plain switch, internet, provider equipment and similar. Enter the name and type, and which device and port it is connected to. If the scan found
   other devices on that port, they move behind the new one by themselves.

@@ -3593,6 +3593,16 @@
       "fiber": "Fiber",
       "wifi": "Wireless"
     },
-    "moveFrom": "Move: remove the link to {{name}}"
+    "moveFrom": "Move: remove the link to {{name}}",
+    "groupMake": "Create group",
+    "pickHint": "Click the devices you want in the group",
+    "packTitle": "Frame",
+    "packText": "The map puts five or more end devices in a frame with a single line. This one has {{devices}} behind {{name}}.",
+    "packSplit": "Split",
+    "packGroup": "Turn into a group",
+    "packJoin": "Put in a frame",
+    "oneLine_one": "One line for {{count}} device",
+    "oneLine_other": "One line for {{count}} devices",
+    "packSplitThis": "Split the frame"
   }
 }

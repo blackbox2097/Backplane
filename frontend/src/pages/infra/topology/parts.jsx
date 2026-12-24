@@ -39,7 +39,7 @@ export const DeviceNode = memo(function DeviceNode({ data, selected }) {
 });
 
 export const PackNode = memo(function PackNode({ data }) {
-  return <div className={`topo-pack ${data.dim ? 'dim' : ''}`}><Handle type="target" position={Position.Top} /></div>;
+  return <div className={`topo-pack ${data.dim ? 'dim' : ''} ${data.bare ? 'bare' : ''} ${data.sel ? 'sel' : ''}`}><Handle type="target" position={Position.Top} /></div>;
 });
 
 export const GroupNode = memo(function GroupNode({ data, selected }) {
@@ -54,7 +54,7 @@ export const Wire = memo(function Wire({ data }) {
   const chip = ([x, y], text, title) => <span className={`topo-chip nodrag nopan ${data.cls}`} style={{ transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` }} title={`${title}: ${text}`}>{text}</span>;
   return (
     <>
-      <BaseEdge path={data.path} interactionWidth={data.hit ? 14 : 0} className={`wire ${data.cls}`} />
+      <BaseEdge path={data.path} interactionWidth={data.hit ? 10 : 0} className={`wire ${data.cls}`} />
       {data.fiber && <path d={data.path} className={`wire-core ${data.cls}`} />}
       {!far && (data.label || data.own) && (
         <EdgeLabelRenderer>

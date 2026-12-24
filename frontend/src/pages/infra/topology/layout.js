@@ -2,7 +2,7 @@
 // Raspored mape mreze, odozgo nadole. Bez React-a: ulaz su cvorovi i veze jedne mape, izlaz polozaji i linije.
 //
 // Svaka veza krece sa svog porta na donjoj ivici gornjeg uredjaja i zavrsava na gornjoj ivici donjeg: oznaka porta stoji
-// uz uredjaj kome pripada. Vodoravni delovi idu u svojim trakama (najdalja veza najvisa), pa se linije istog uredjaja ne ukrstaju.
+// uz uredjaj kome pripada (i kad korisnik rucno obrne raspored). Vodoravni delovi idu u svojim trakama (najdalja veza najvisa), pa se linije istog uredjaja ne ukrstaju.
 export const W = 156, H = 104;
 const GAP = 26, LANE = 9, PACK = 5, PAD = 14, ROW = 14;
 export const PACK_PAD = PAD;
@@ -55,23 +55,29 @@ export function visible(tree, closed) {
   return out;
 }
 
-// PACK ili vise krajnjih uredjaja iza istog uredjaja ide u zajednicki okvir sa jednom linijom
-function split(tree, closed, id) {
-  const all = closed.has(id) ? [] : tree.all[id].kids;
-  const leaf = all.filter(k => !tree.all[k].kids.length && !CORE.includes(tree.all[k].node.kind) && !tree.all[k].node.ext);
-  return leaf.length < PACK ? { kids: all, leaf: [] } : { kids: all.filter(k => !leaf.includes(k)), leaf };
+// PACK ili vise krajnjih uredjaja iza istog uredjaja ide u zajednicki okvir sa jednom linijom. Uredjaji iz korisnikove grupe nisu u opstem
+// okviru: imaju svoj (grupa mu je tada oblak), a okvir iz tree.split je korisnik razdvojio (PACK_SPLIT_V1).
+export function packable(tree, id) {
+  const by = {};
+  tree.all[id].kids.filter(k => !tree.all[k].kids.length && !CORE.includes(tree.all[k].node.kind) && !tree.all[k].node.ext)
+    .forEach(k => { const g = tree.groupOf?.[k], p = g ? `pack:${id}:${g}` : `pack:${id}`; (by[p] ||= { id: p, up: id, group: g || null, leaf: [] }).leaf.push(k); });
+  return Object.values(by).filter(p => p.leaf.length >= PACK);
 }
 
-export function packsOf(tree, closed) {
-  return visible(tree, closed).map(id => ({ id: `pack:${id}`, up: id, leaf: split(tree, closed, id).leaf })).filter(p => p.leaf.length);
+function split(tree, closed, id) {
+  if (closed.has(id)) return { kids: [], packs: [] };
+  const packs = packable(tree, id).filter(p => !tree.split?.has(p.id)), inside = new Set(packs.flatMap(p => p.leaf));
+  return { kids: tree.all[id].kids.filter(k => !inside.has(k)), packs };
 }
+
+export const packsOf = (tree, closed) => visible(tree, closed).flatMap(id => split(tree, closed, id).packs);
 
 const packLabel = (tree, leaf, count) => (leaf.every(k => tree.all[k].port) ? count(leaf.length) : null);
 
 function slotsOf(tree, closed, id, count) {
-  const { kids, leaf } = split(tree, closed, id);
+  const { kids, packs } = split(tree, closed, id);
   const s = kids.map(k => ({ to: k, label: tree.all[k].port }));
-  if (leaf.length) s.push({ to: `pack:${id}`, label: packLabel(tree, leaf, count), leaf });
+  packs.forEach(p => s.push({ to: p.id, label: packLabel(tree, p.leaf, count), leaf: p.leaf }));
   return s;
 }
 
@@ -142,38 +148,71 @@ export const boundsOf = (ids, pos, nw, pad, top = pad) => {
 };
 
 // ── linije ────────────────────────────────────────────────────────────────────
+// Veza izlazi na onoj strani na kojoj je drugi uredjaj (EDGE_SIDE_V1): b = ispod, t = iznad, l i r = u istoj visini, levo ili desno.
+const BACK = { b: 't', t: 'b', l: 'r', r: 'l' };
+const SIDE_Y = [34, 74, 94, 14];                       // mesta oznaka na bocnoj ivici, mimo dugmeta za skupljanje
+function sideOf(me, b) {
+  if (b.y - me.y - me.height >= 34) return 'b';
+  if (me.y - b.y - b.height >= 34) return 't';
+  if (b.x - me.x - me.width >= 24) return 'r';
+  if (me.x - b.x - b.width >= 24) return 'l';
+  return b.y + b.height / 2 < me.y + me.height / 2 ? 't' : 'b';
+}
+
 // -> [{ id, from, to, label, own, link, leaf, path, a: [x, y], z: [x, y] }]
 export function wires(tree, closed, pos, nw, count) {
-  const out = [], center = id => pos[id].x + (nw[id] || W) / 2;
+  const out = [], edge = {};
+  const anchor = (b, side) => (side === 'b' ? [b.x + b.width / 2, b.y + b.height] : side === 't' ? [b.x + b.width / 2, b.y] : [side === 'l' ? b.x : b.x + b.width, b.y + Math.min(SIDE_Y[0], b.height / 2)]);
   for (const id of visible(tree, closed)) {
-    const s = slotsOf(tree, closed, id, count).map(q => {
-      if (!q.leaf) return { ...q, x: center(q.to), y: pos[q.to].y };
-      const b = boundsOf(q.leaf, pos, nw, PAD);
-      return { ...q, x: b.x + b.width / 2, y: b.y };
-    }).sort((a, b) => a.x - b.x || (a.to < b.to ? -1 : 1));
-    if (!s.length) continue;
-    const mid = center(id), y0 = pos[id].y + H;
-    let px = mid - (s.reduce((a, q) => a + chipW(q.label) + 6, 0) - 6) / 2;
-    s.forEach(q => { q.px = px + chipW(q.label) / 2; px += chipW(q.label) + 6; if (Math.abs(q.x - q.px) < 7) q.px = q.x; });
-    s.filter(q => q.x < q.px).forEach((q, i) => { q.lane = i; });
-    s.filter(q => q.x > q.px).reverse().forEach((q, i) => { q.lane = i; });
-    for (const q of s) {
-      out.push({ id: `w:${q.to}`, from: id, to: q.to, leaf: q.leaf, label: q.label, own: q.leaf ? null : tree.all[q.to].own, link: q.leaf ? null : tree.all[q.to].link,
-        a: [q.px, y0], z: [q.x, q.y], path: route(q.px, y0, q.x, q.y, q.lane || 0) });
+    const me = { x: pos[id].x, y: pos[id].y, width: nw[id] || W, height: H };
+    for (const q of slotsOf(tree, closed, id, count)) {
+      const b = q.leaf ? boundsOf(q.leaf, pos, nw, PAD) : { x: pos[q.to].x, y: pos[q.to].y, width: nw[q.to] || W, height: H };
+      const side = sideOf(me, b), own = q.leaf ? null : tree.all[q.to].own;
+      const w = { id: `w:${q.to}`, from: id, to: q.to, leaf: q.leaf, label: q.label, own, link: q.leaf ? null : tree.all[q.to].link, side, a: anchor(me, side), z: anchor(b, BACK[side]) };
+      (edge[`${id}|${side}`] ||= []).push({ w, end: 'a', far: b, box: me, size: chipW(q.label) });
+      if (!q.leaf) (edge[`${q.to}|${BACK[side]}`] ||= []).push({ w, end: 'z', far: me, box: b, size: chipW(own) });
+      out.push(w);
     }
   }
+  // oznake na istoj ivici stoje jedna do druge, redom kojim su uredjaji na drugom kraju
+  for (const [k, list] of Object.entries(edge)) {
+    const flat = 'lr'.includes(k.slice(-1)), mid = o => (flat ? o.y + o.height / 2 : o.x + o.width / 2);
+    list.sort((p, q) => mid(p.far) - mid(q.far) || (p.w.id < q.w.id ? -1 : 1));
+    if (flat) { list.forEach((o, i) => { o.w[o.end][1] = o.box.y + SIDE_Y[i % 4]; }); continue; }
+    let x = mid(list[0].box) - (list.reduce((a, o) => a + o.size + 6, 0) - 6) / 2;
+    for (const o of list) { o.w[o.end][0] = x + o.size / 2; x += o.size + 6; }
+  }
+  const lanes = {};
+  for (const w of out) {
+    if ('lr'.includes(w.side)) continue;
+    if (Math.abs(w.z[0] - w.a[0]) < 7) w.a[0] = w.z[0];
+    else (lanes[`${w.from}|${w.side}|${w.z[0] < w.a[0]}`] ||= []).push(w);
+  }
+  for (const [k, list] of Object.entries(lanes)) {
+    list.sort((p, q) => p.a[0] - q.a[0]);
+    if (k.endsWith('false')) list.reverse();
+    list.forEach((w, i) => { w.lane = i; });
+  }
+  for (const w of out) w.path = 'lr'.includes(w.side) ? across(...w.a, ...w.z) : route(...w.a, ...w.z, w.lane || 0, w.side === 't' ? -1 : 1);
   return out;
 }
 
-export function route(x1, y1, x2, y2, lane = 0) {
-  const dx = x2 - x1, k = Math.sign(dx);
-  if (y2 - y1 >= 34) {
+function across(x1, y1, x2, y2) {
+  const dy = y2 - y1, k = Math.sign(dy), d = Math.sign(x2 - x1), m = (x1 + x2) / 2, r = Math.min(10, Math.abs(dy) / 2, Math.abs(x2 - x1) / 2);
+  if (Math.abs(dy) < 2) return `M${x1} ${y1}H${x2}`;
+  return `M${x1} ${y1}H${m - d * r}Q${m} ${y1} ${m} ${y1 + k * r}V${y2 - k * r}Q${m} ${y2} ${m + d * r} ${y2}H${x2}`;
+}
+
+// dir: 1 = drugi uredjaj je ispod, -1 = iznad
+export function route(x1, y1, x2, y2, lane = 0, dir = 1) {
+  const dx = x2 - x1, k = Math.sign(dx), len = (y2 - y1) * dir;
+  if (len >= 34) {
     if (Math.abs(dx) < 2) return `M${x1} ${y1}V${y2}`;
-    const y = Math.min(y1 + 28 + lane * LANE, y2 - 14), r = Math.min(10, Math.abs(dx) / 2, y - y1, y2 - y);
-    return `M${x1} ${y1}V${y - r}Q${x1} ${y} ${x1 + k * r} ${y}H${x2 - k * r}Q${x2} ${y} ${x2} ${y + r}V${y2}`;
+    const step = Math.min(28 + lane * LANE, len - 14), y = y1 + dir * step, r = Math.min(10, Math.abs(dx) / 2, step, len - step);
+    return `M${x1} ${y1}V${y - dir * r}Q${x1} ${y} ${x1 + k * r} ${y}H${x2 - k * r}Q${x2} ${y} ${x2} ${y + dir * r}V${y2}`;
   }
-  // donji uredjaj je pomeren u visinu gornjeg ili iznad njega
-  const s = Math.max(50, Math.min(160, Math.abs(y2 - y1) / 2 + 40));
+  // kartice se skoro dodiruju ili preklapaju
+  const s = Math.max(50, Math.min(160, Math.abs(y2 - y1) / 2 + 40)) * dir;
   return `M${x1} ${y1}C${x1} ${y1 + s} ${x2} ${y2 - s} ${x2} ${y2}`;
 }
 

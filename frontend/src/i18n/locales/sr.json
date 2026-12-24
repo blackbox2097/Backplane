@@ -3666,6 +3666,17 @@
       "fiber": "Optika",
       "wifi": "Bežično"
     },
-    "moveFrom": "Premesti: ukloni vezu sa uređajem {{name}}"
+    "moveFrom": "Premesti: ukloni vezu sa uređajem {{name}}",
+    "groupMake": "Napravi grupu",
+    "pickHint": "Klikni na uređaje koje želiš u grupi",
+    "packTitle": "Okvir",
+    "packText": "Mapa sama slaže pet ili više krajnjih uređaja u okvir sa jednom linijom. Ovde je {{devices}} iza uređaja {{name}}.",
+    "packSplit": "Razdvoj",
+    "packGroup": "Pretvori u grupu",
+    "packJoin": "Složi u okvir",
+    "oneLine_one": "Jedna linija za {{count}} uređaj",
+    "oneLine_few": "Jedna linija za {{count}} uređaja",
+    "oneLine_other": "Jedna linija za {{count}} uređaja",
+    "packSplitThis": "Razdvoj okvir"
   }
 }
