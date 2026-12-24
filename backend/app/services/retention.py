@@ -284,10 +284,10 @@ async def _rollup_network_device(device: dict) -> int:
         WHERE i.device_id = $1::uuid AND m.collected_at < $4
         GROUP BY 1, 2
         ON CONFLICT (interface_id, bucket_start, bucket_minutes) DO UPDATE SET
-            in_kbps_avg = (r.in_kbps_avg * r.sample_count + EXCLUDED.in_kbps_avg * EXCLUDED.sample_count)
-                          / (r.sample_count + EXCLUDED.sample_count),
-            out_kbps_avg = (r.out_kbps_avg * r.sample_count + EXCLUDED.out_kbps_avg * EXCLUDED.sample_count)
-                          / (r.sample_count + EXCLUDED.sample_count),
+            in_kbps_avg = COALESCE((r.in_kbps_avg * r.sample_count + EXCLUDED.in_kbps_avg * EXCLUDED.sample_count)
+                          / (r.sample_count + EXCLUDED.sample_count), EXCLUDED.in_kbps_avg, r.in_kbps_avg),
+            out_kbps_avg = COALESCE((r.out_kbps_avg * r.sample_count + EXCLUDED.out_kbps_avg * EXCLUDED.sample_count)
+                          / (r.sample_count + EXCLUDED.sample_count), EXCLUDED.out_kbps_avg, r.out_kbps_avg),
             in_kbps_min  = LEAST(r.in_kbps_min, EXCLUDED.in_kbps_min),
             in_kbps_max  = GREATEST(r.in_kbps_max, EXCLUDED.in_kbps_max),
             out_kbps_min = LEAST(r.out_kbps_min, EXCLUDED.out_kbps_min),

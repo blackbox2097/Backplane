@@ -52,6 +52,13 @@ necessarily mean copper. The exact speed and the device model are in the details
 
 A device that is down is **red**, and the devices behind it that cannot be reached because of it are **gray**. This shows where the cause is.
 
+## Traffic
+
+The dots moving along the lines are the real traffic, in both directions. The more traffic, the faster, denser and larger they are; they are **orange** when the link is loaded 70% or
+more. A link without dots has no measurable traffic, or its port is not measured. The value is an average since the last measurement, and ports are measured about every 5 minutes.
+
+Clicking a device shows the exact traffic to it (↓) and from it (↑). The **Traffic** button turns the animation off, and it is always off while editing.
+
 ## Moving around the map
 
 - The mouse wheel or the buttons in the corner change the zoom. Dragging an empty area moves the map.

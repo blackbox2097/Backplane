@@ -50,6 +50,13 @@ Tačna brzina i model uređaja su u podacima koji se otvore klikom.
 
 Uređaj koji ne radi je **crven**, a uređaji iza njega koji zbog toga nisu dostupni su **sivi**. Tako se vidi gde je uzrok.
 
+## Protok
+
+Tačke koje se kreću po linijama su stvarni saobraćaj, u oba smera. Što je protok veći, brže su, gušće i krupnije; **narandžaste** su kad je veza opterećena 70% ili više.
+Veza bez tačaka nema merljiv saobraćaj ili se na njenom portu ne meri. Vrednost je prosek od poslednjeg merenja, a portovi se mere na oko 5 minuta.
+
+Klik na uređaj pokazuje tačan protok ka njemu (↓) i od njega (↑). Dugme **Protok** isključuje animaciju, a u režimu Uredi je uvek isključena.
+
 ## Kretanje po mapi
 
 - Točkić miša ili dugmad u uglu menjaju uvećanje. Prevlačenje praznog dela pomera mapu.

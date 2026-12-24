@@ -304,14 +304,17 @@ async def _poll(device: dict) -> dict:
         }
         if prev and now > prev["ts"]:
             elapsed = now - prev["ts"]
-            in_kbps  = round(max(0, in_octets  - prev["in"])  / 1024 / elapsed, 2)
-            out_kbps = round(max(0, out_octets - prev["out"]) / 1024 / elapsed, 2)
+            # IFACE_NULL_V1: brojac se vratio unazad (restart uredjaja), pa se brzina ne zna
+            in_kbps  = round((in_octets  - prev["in"])  / 1024 / elapsed, 2) if in_octets  >= prev["in"]  else None
+            out_kbps = round((out_octets - prev["out"]) / 1024 / elapsed, 2) if out_octets >= prev["out"] else None
             d_in_err  = max(0, in_errors  - prev["in_err"])
             d_out_err = max(0, out_errors - prev["out_err"])
             d_in_disc  = max(0, in_discards  - prev["in_disc"])
             d_out_disc = max(0, out_discards - prev["out_disc"])
         else:
-            in_kbps = out_kbps = 0.0
+            # IFACE_NULL_V1: prvo merenje posle restarta aplikacije nema sa cim da se uporedi. Ranije je bila 0, pa je izgledalo kao da
+            # saobracaja nema (isto kao NET_NULL_V1 za servere)
+            in_kbps = out_kbps = None
             d_in_err = d_out_err = d_in_disc = d_out_disc = 0
 
         speed_bps = g("ifHighSpeed")

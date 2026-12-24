@@ -215,6 +215,8 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
   saobraćaj, i ostali idu iza njega; ako ne može da se odredi, dodaje se zajednički čvor. Potrebno je jer MAC adrese u tabelama ističu.
 - Algoritam mora da daje isti rezultat za iste podatke: prolazi se kroz sortirane liste, do stanja u kom se ništa više ne menja.
 - **Lokacija:** mapa po vrednosti `network_devices.location`. Server, NAS i UPS idu na mapu uređaja na koji su povezani. Veza ka drugoj lokaciji je izlaz.
+- **Protok** (`TOPOLOGY_FLOW_V1`): `ab` i `ba` na vezi su poslednje merenje porta (`network_device_interface_metrics`), a ako port nije poznat, ukupan protok servera. Vrednosti su u
+  KB/s, iako se kolone zovu kbps. `Flow.jsx` crta tačke na jednom platnu preko linija, a u režimu Uredi ne radi. Na svakoj liniji sa protokom je u svakom trenutku bar jedna tačka.
 - **Izmene uređaja** (`topo_nodes`, `TOPOLOGY_NODES_V1`): prebačen na drugu mapu (`location`, jače od lokacije uređaja), sakriven (`hidden`) i prepoznat (`same`: uređaj `x:` je
   zapravo ovaj iz nadzora). Prepoznavanje ulazi i u sledeće skeniranje, a dok ga nema, `recognize()` ga primenjuje pri čitanju.
 - **Promene** (`topo_maps.changes`) su razlika poslednja dva skeniranja iste lokacije. `topo_reads.sees` čuva na kom portu uređaj vidi koga, za popunjavanje porta u formi.

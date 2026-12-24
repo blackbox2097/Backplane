@@ -3618,7 +3618,8 @@
       "speed": "Brzina",
       "port": "Port",
       "behind": "Iza njega",
-      "media": "Medijum"
+      "media": "Medijum",
+      "flow": "Protok"
     },
     "warn": {
       "errors": "greške na portu",
@@ -3726,6 +3727,10 @@
     "mapTitle": "Naziv mape {{name}}",
     "mapUp": "Pomeri gore",
     "mapDown": "Pomeri dole",
-    "loseMoved": "sakriveni i prebačeni uređaji: {{n}}"
+    "loseMoved": "sakriveni i prebačeni uređaji: {{n}}",
+    "flow": "Protok",
+    "flowHint": "Tačke idu u smeru saobraćaja: brže i gušće znači veći protok, a narandžaste su kad je veza opterećena 70% ili više. Prosek od poslednjeg merenja, na oko 5 minuta.",
+    "flowDown": "Ka uređaju",
+    "flowUp": "Od uređaja"
   }
 }

@@ -9,6 +9,7 @@ from asyncpg import UniqueViolationError
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app.config import get_settings
 from app.database import execute, fetch, fetchrow, get_pool
 from app.services import topology as topo
 from app.services.audit import log_event
@@ -18,6 +19,32 @@ from app.services.topology_edit import apply, pair
 router = APIRouter(prefix="/api/tenants", tags=["topology"])
 KINDS = ("switch", "router", "ap", "internet", "server", "nas", "ups", "other")      # vrste za uredjaj koji korisnik doda
 COLORS = ("indigo", "sky", "teal", "amber", "rose", "gray")
+
+
+async def _flow(tid: str, links: list[dict], objects: dict):
+    """TOPOLOGY_FLOW_V1: poslednji izmeren protok veze, ab = od a ka b, ba = obrnuto, u KB/s (kolone se zovu kbps, ali su kilobajti).
+    Merenje bez vrednosti ili sa obe nule (prvo posle restarta) se preskace: port koji radi uvek ima bar malo saobracaja.
+    Meri se na portu mreznog uredjaja; server bez poznatog porta daje svoj ukupan. Hipervizor ne, jer zbraja i mostove i kartice masina."""
+    ends = {(ln[x][2:], ln["p" + x]) for ln in links for x in ("a", "b") if ln[x].startswith("n:") and ln["p" + x]}
+    port = {(f"n:{r['device_id']}", r["if_name"]): (float(r["in_kbps"] or 0), float(r["out_kbps"] or 0)) for r in await fetch(
+        """SELECT i.device_id, i.if_name, m.in_kbps, m.out_kbps
+             FROM unnest($2::uuid[], $3::text[]) AS e(device_id, if_name)
+             JOIN network_device_interfaces i ON i.device_id=e.device_id AND i.if_name=e.if_name
+             JOIN network_devices d ON d.id=i.device_id AND d.tenant_id=$1 AND d.status <> 'offline'
+             JOIN LATERAL (SELECT in_kbps, out_kbps FROM network_device_interface_metrics
+                            WHERE interface_id=i.id AND (in_kbps > 0 OR out_kbps > 0) AND collected_at > NOW() - make_interval(secs => $4) ORDER BY collected_at DESC LIMIT 1) m ON true""",
+        tid, [d for d, _ in ends], [p for _, p in ends], float(get_settings().snmp_iface_poll_interval_sec * 3))} if ends else {}
+    alone = {ln[x][2:] for ln in links for x in ("a", "b") if ln[x].startswith("v:") and objects[ln[x]]["kind"] == "server"}
+    srv = {f"v:{r['id']}": (float(r["net_rx_kbps"] or 0), float(r["net_tx_kbps"] or 0)) for r in await fetch(
+        """SELECT s.id, m.net_rx_kbps, m.net_tx_kbps FROM servers s
+             JOIN LATERAL (SELECT net_rx_kbps, net_tx_kbps FROM metrics WHERE server_id=s.id AND net_rx_kbps IS NOT NULL AND collected_at > NOW() - INTERVAL '15 minutes' ORDER BY collected_at DESC LIMIT 1) m ON true
+            WHERE s.tenant_id=$1 AND s.status <> 'offline' AND s.id = ANY($2::uuid[])""", tid, sorted(alone))} if alone else {}
+    for ln in links:
+        a, b = port.get((ln["a"], ln["pa"])), port.get((ln["b"], ln["pb"]))
+        a, b = (a, b) if a or b else (srv.get(ln["a"]), srv.get(ln["b"]))
+        if a or b:                                         # oba kraja mere isto; veci je onaj cije je merenje potpunije
+            ln["ab"] = max(a[1] if a else 0, b[0] if b else 0)
+            ln["ba"] = max(a[0] if a else 0, b[1] if b else 0)
 
 
 @router.get("/{tid}/topology")
@@ -57,6 +84,7 @@ async def get_map(tid: str, user=Depends(get_current_user)):
         ln["speed"] = ln.pop("speedSet", None) or (min(speeds) if speeds and not ln["wifi"] else None)
         ln["warning"] = next((e["warning"] for e in ends if e["warning"]), None)
 
+    await _flow(tid, links, objects)
     nodes = []
     for n, where in sorted(loc.items()):
         if n in objects:
