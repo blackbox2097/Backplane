@@ -1963,7 +1963,8 @@
         "link_delete": "Veza na mapi obrisana",
         "link_reset": "Veza na mapi vraćena",
         "device_create": "Uređaj dodat na mapu",
-        "device_delete": "Uređaj obrisan sa mape"
+        "device_delete": "Uređaj obrisan sa mape",
+        "rename": "Naziv uređaja promenjen sa mape"
       }
     }
   },
@@ -3677,6 +3678,22 @@
     "oneLine_one": "Jedna linija za {{count}} uređaj",
     "oneLine_few": "Jedna linija za {{count}} uređaja",
     "oneLine_other": "Jedna linija za {{count}} uređaja",
-    "packSplitThis": "Razdvoj okvir"
+    "packSplitThis": "Razdvoj okvir",
+    "neverScanned": "Ova lokacija još nije skenirana",
+    "scanHint": "Skenira samo lokaciju {{location}}",
+    "scanTitle": "Skeniraj: {{location}}",
+    "scanText": "Čitaju se samo mrežni uređaji na lokaciji {{location}}, a menja se samo njena mapa. Ručne izmene, raspored i grupe ostaju.",
+    "scanForce": "Prinudno: obriši ručne izmene ove mape",
+    "scanForceHint": "Mapa se pravi iz početka, samo od onoga što skeniranje nađe. Ostaju samo grupe.",
+    "scanLoses": "Ovo ne može da se poništi. Briše se:",
+    "loseLinks": "ručno izmenjene i obrisane veze: {{n}}",
+    "loseDevices": "ručno dodati uređaji: {{n}}",
+    "loseLayout": "raspored uređaja, početna tačka i razdvojeni okviri",
+    "loseRoot": "početna tačka i razdvojeni okviri",
+    "scanForceGo": "Obriši izmene i skeniraj",
+    "rename": "Promeni naziv",
+    "toGroup": "Dodaj u grupu...",
+    "groupNoName": "Grupa {{n}} (bez naziva)",
+    "members": "Dodaj ili ukloni uređaje"
   }
 }

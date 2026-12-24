@@ -4,20 +4,24 @@
 # Pravila (Ivan, 24.12.2026):
 #   - skenira se na dugme, samo uredjaji iz nadzora tog tenanta; radi i kroz VPN (nema ARP/mDNS skeniranja)
 #   - na mapi je oprema (mrezni uredjaji, serveri, NAS, UPS); racunari i telefoni su samo broj uz uredjaj
-#   - skeniranje ne dira nista sto je korisnik podesio (polozaj, grupe, pocetna tacka)
+#   - skenira se jedna lokacija (SCAN_LOCATION_V1). Procitano sa svakog uredjaja se cuva (topo_reads), pa se veze racunaju iz cele mreze,
+#     a menjaju samo na toj mapi. Uredjaji koji jos nisu citani citaju se uz nju, jer bez njih ne moze da se zakljuci ko je iza koga
+#   - skeniranje ne dira nista sto je korisnik podesio (polozaj, grupe, pocetna tacka, rucne veze i uredjaji). Izuzetak je prinudno
+#     skeniranje, samo za superadmina: brise rucne izmene te mape, osim grupa
 # Prepoznavanje suseda: MAC, pa sve IP adrese uredjaja, pa ime bez razmaka i crtica (KKB Cisco = KKBCisco), samo ako je jedinstveno.
 import asyncio
 import ipaddress
 import logging
 import re
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 
 from pysnmp.hlapi.v3arch.asyncio import ContextData, ObjectIdentity, ObjectType, UdpTransportTarget, bulk_walk_cmd, get_cmd
 
-from app.database import execute, fetch, fetchrow
+from app.database import execute, fetch, fetchrow, get_pool
 from app.services.bgtasks import create_bg_task
 from app.services.snmp import SNMPError, _build_auth, _get_engine
 from app.services.topology_build import Facts, build
+from app.services.topology_edit import apply, merge
 from app.services.ws_manager import ws_manager
 
 logger = logging.getLogger(__name__)
@@ -344,33 +348,83 @@ def _ext(seen: dict, n: dict, by: str, port: str | None, hub: bool | None, sure:
         e["by"][by] = port
 
 
+# ── sta je na kojoj mapi ───────────────────────────────────────────────────────
+async def objects_of(tid: str) -> dict[str, dict]:
+    """Oprema iz nadzora koja moze da bude na mapi, sa trenutnim stanjem."""
+    out = {}
+    for r in await fetch("""SELECT id, name, device_type AS kind, vendor, model, host(ip_address) AS ip, status, last_error, COALESCE(btrim(location), '') AS location
+                              FROM network_devices WHERE tenant_id=$1 AND active""", tid):
+        out[f"n:{r['id']}"] = dict(r)
+    for r in await fetch("SELECT id, name, os_type, os_name AS model, host(ip_address) AS ip, status, last_error FROM servers WHERE tenant_id=$1 AND active", tid):
+        out[f"v:{r['id']}"] = {**dict(r), "kind": "hyper" if r["os_type"] in ("proxmox", "esxi", "hyperv") else "server"}
+    for pre, kind, table in (("h", "nas", "nas_devices"), ("u", "ups", "ups_devices")):
+        for r in await fetch(f"SELECT id, name, model, host AS ip, status, last_error FROM {table} WHERE tenant_id=$1 AND active", tid):
+            out[f"{pre}:{r['id']}"] = {**dict(r), "kind": kind}
+    return out
+
+
+def place(objects: dict[str, dict], links: list[dict]) -> dict[str, str]:
+    """Cvor -> lokacija. Mrezni uredjaj ima svoju, a ostali idu na mapu najblizeg uredjaja koji je ima."""
+    near = defaultdict(set)
+    for ln in links:
+        near[ln["a"]].add(ln["b"])
+        near[ln["b"]].add(ln["a"])
+    loc = {n: o["location"] for n, o in sorted(objects.items()) if o.get("location")}
+    queue = deque(sorted(loc))
+    while queue:
+        n = queue.popleft()
+        for m in sorted(near[n]):
+            if m not in loc:
+                loc[m] = loc[n]
+                queue.append(m)
+    for n in near:                       # cela celina bez lokacije
+        loc.setdefault(n, "")
+    for n, o in objects.items():
+        if n.startswith("n:"):
+            loc.setdefault(n, "")
+    return loc
+
+
+async def sources(tid: str, scan) -> tuple[dict, dict, dict, list[dict]]:
+    """-> (oprema iz nadzora, poslednje skeniranje, rucno dodati uredjaji, rucne veze). Veze ka uredjajima kojih vise nema se izostavljaju."""
+    graph = (scan and scan["graph"]) or {"links": [], "ext": {}, "shared": {}, "clients": {}}
+    objects = await objects_of(tid)
+    added = {f"m:{r['id']}": dict(r) for r in await fetch("SELECT id, location, name, kind, ip FROM topo_devices WHERE tenant_id=$1", tid)}
+    names = {r["node"]: r["name"] for r in await fetch("SELECT node, name FROM topo_names WHERE tenant_id=$1", tid)}
+    graph = {**graph, "ext": {n: {**v, "name": names.get(n, v["name"])} for n, v in graph["ext"].items()}}
+    known = lambda n: n in objects or n in graph["ext"] or n in graph["shared"] or n in added
+    ok = lambda ln: known(ln["a"]) and known(ln["b"])
+    rows = [dict(r) for r in await fetch("SELECT * FROM topo_links WHERE tenant_id=$1 ORDER BY a, b", tid)]
+    return objects, {**graph, "links": [ln for ln in graph["links"] if ok(ln)]}, added, [r for r in rows if ok(r)]
+
+
 # ── skeniranje ────────────────────────────────────────────────────────────────
 def running(tid: str) -> bool:
     return tid in _running
 
 
-async def start_scan(tid: str, username: str | None) -> bool:
+async def start_scan(tid: str, username: str | None, location: str, force: bool = False) -> bool:
     if tid in _running:
         return False
     _running.add(tid)
     progress[tid] = (0, 0)
     await execute("""INSERT INTO topo_scans (tenant_id, running, started_at, started_by) VALUES ($1, true, NOW(), $2)
                      ON CONFLICT (tenant_id) DO UPDATE SET running=true, started_at=NOW(), started_by=$2, error=NULL""", tid, username)
-    create_bg_task(_scan(tid, username))
+    create_bg_task(_scan(tid, username, location, force))
     return True
 
 
-async def _scan(tid: str, username: str | None):
+async def _scan(tid: str, username: str | None, location: str, force: bool):
     from app.services.audit import log_event
     err = None
     try:
-        graph, total, failed = await _collect(tid)
-        if total and len(failed) == total:
-            err = "Nijedan mrezni uredjaj nije odgovorio na SNMP"       # stara mapa ostaje
+        new, targets, failed = await _collect(tid, location)
+        details = {"location": location, "force": force, "devices": len(targets), "failed": len(failed)}
+        if len(failed) == len(targets):
+            err = "Nijedan mrezni uredjaj nije odgovorio na SNMP"       # stara mapa ostaje, i rucne izmene
         else:
-            await execute("UPDATE topo_scans SET graph=$2::jsonb, devices=$3, failed=$4::jsonb, finished_at=NOW() WHERE tenant_id=$1", tid, graph, total, failed)
-        await log_event("topology.scan", username=username, tenant_id=tid, resource_type="topology", success=err is None, error_message=err,
-                        details={"devices": total, "failed": len(failed), "links": len(graph["links"])})
+            details |= await _store(tid, username, location, force, new, targets, failed)
+        await log_event("topology.scan", username=username, tenant_id=tid, resource_type="topology", success=err is None, error_message=err, details=details)
     except Exception:
         logger.exception(f"Mapa mreze: skeniranje nije uspelo za {tid}")
         err = "Skeniranje nije uspelo"
@@ -381,7 +435,66 @@ async def _scan(tid: str, username: str | None):
         await ws_manager.broadcast("topology", {"tenantId": tid, "running": False}, tenant_id=tid)
 
 
-async def _collect(tid: str) -> tuple[dict, int, list[dict]]:
+async def _store(tid: str, username, location: str, force: bool, new: dict, targets: dict[str, str], failed: list[dict]) -> dict:
+    """Upisuje novo stanje jedne mape. Veze ostalih mapa ostaju kakve su bile."""
+    scan = await fetchrow("SELECT * FROM topo_scans WHERE tenant_id=$1", tid)
+    objects, old, added, rows = await sources(tid, scan)
+    before = place({**objects, **added}, apply(old["links"], rows)) | {n: o["location"] for n, o in added.items()}
+    here = {n for n, x in before.items() if x == location}
+    drop_links, drop_dev = [], []
+    if force:
+        drop_dev = [n for n in added if n in here]
+        drop_links = [r for r in rows if r["a"] in here or r["b"] in here]
+        rows = [r for r in rows if r not in drop_links]
+        added = {n: o for n, o in added.items() if n not in drop_dev}
+    known = objects.keys() | new["ext"].keys() | new["shared"].keys() | added.keys()
+    after = place({**objects, **added}, apply(new["links"], [r for r in rows if r["a"] in known and r["b"] in known]))
+    old = {**old, "ext": (scan["graph"] or {}).get("ext", {})}                  # bez naziva koje je korisnik upisao
+    graph = merge(old, new, here | {n for n, x in after.items() if x == location} | targets.keys())
+    names = set(targets.values())
+    kept = [f for f in (scan["failed"] or []) if f["name"] not in names and any(o["name"] == f["name"] for o in objects.values())]
+    async with (await get_pool()).acquire() as con, con.transaction():
+        # mape skenirane pre nego sto se pamtilo po lokaciji
+        await con.executemany("INSERT INTO topo_maps (tenant_id, location, scanned_at) VALUES ($1,$2,$3) ON CONFLICT (tenant_id, location) DO UPDATE SET scanned_at=COALESCE(topo_maps.scanned_at, $3)",
+                              [(tid, x, scan["finished_at"]) for x in sorted(set(before.values())) if scan["finished_at"]])
+        await con.execute("INSERT INTO topo_maps (tenant_id, location, scanned_at) VALUES ($1,$2,NOW()) ON CONFLICT (tenant_id, location) DO UPDATE SET scanned_at=NOW()", tid, location)
+        await con.execute("UPDATE topo_scans SET graph=$2::jsonb, devices=$3, failed=$4::jsonb, finished_at=NOW() WHERE tenant_id=$1",
+                          tid, graph, len(targets), sorted(kept + failed, key=lambda f: f["name"]))
+        if force:
+            await con.executemany("DELETE FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3", [(tid, r["a"], r["b"]) for r in drop_links])
+            await con.execute("DELETE FROM topo_devices WHERE tenant_id=$1 AND 'm:' || id = ANY($2)", tid, drop_dev)
+            await con.execute("UPDATE topo_groups SET nodes = ARRAY(SELECT n FROM unnest(nodes) n WHERE NOT n = ANY($2::text[])) WHERE tenant_id=$1 AND nodes && $2::text[]", tid, drop_dev)
+            await con.execute("DELETE FROM topo_groups WHERE tenant_id=$1 AND cardinality(nodes) < 2", tid)
+            await con.execute("DELETE FROM topo_positions WHERE tenant_id=$1 AND location=$2", tid, location)
+            await con.execute("UPDATE topo_maps SET root=NULL, split='{}' WHERE tenant_id=$1 AND location=$2", tid, location)
+    return {"links": sum(ln["a"] in after and after[ln["a"]] == location or after.get(ln["b"]) == location for ln in graph["links"]),
+            **({"removedLinks": len(drop_links), "removedDevices": len(drop_dev)} if force else {})}
+
+
+# procitano sa uredjaja <-> JSON (skupovi postaju liste)
+def pack_read(r: dict) -> dict:
+    out = {k: sorted(v) if isinstance(v, set) else v for k, v in r.items()}
+    out["fdb"] = {k: sorted(v) for k, v in r["fdb"].items()}
+    out["lldp"] = [{**n, "caps": sorted(n["caps"])} if "caps" in n else n for n in r["lldp"]]
+    return out
+
+
+def unpack_read(r: dict) -> dict:
+    out = {k: set(v) if k in ("macs", "ips", "fiberIf", "fiberName", "apIf") else v for k, v in r.items()}
+    out["fdb"] = defaultdict(set, {k: set(v) for k, v in r["fdb"].items()})
+    out["lldp"] = [{**n, "caps": set(n["caps"])} if "caps" in n else n for n in r["lldp"]]
+    return out
+
+
+async def targets_of(tid: str, location: str) -> set[str]:
+    """Mrezni uredjaji koji su na ovoj mapi."""
+    objects, graph, added, rows = await sources(tid, await fetchrow("SELECT graph FROM topo_scans WHERE tenant_id=$1", tid))
+    return {n for n, x in place({**objects, **added}, apply(graph["links"], rows)).items() if x == location and n.startswith("n:")}
+
+
+async def _collect(tid: str, location: str) -> tuple[dict, dict[str, str], list[dict]]:
+    """-> (graf cele mreze, {id: naziv} skeniranih uredjaja, oni koji nisu odgovorili)"""
+    on_map = await targets_of(tid, location)
     devices = [{**dict(r), "id": f"n:{r['id']}"} for r in await fetch(
         "SELECT * , host(ip_address) AS ip FROM network_devices WHERE tenant_id=$1 AND active ORDER BY id", tid)]
     for d in devices:
@@ -401,24 +514,35 @@ async def _collect(tid: str) -> tuple[dict, int, list[dict]]:
     vm = {f"v:{r['linked_server_id']}": f"v:{r['hypervisor_id']}" for r in await fetch(
         "SELECT linked_server_id, hypervisor_id FROM virtual_machines WHERE tenant_id=$1 AND linked_server_id IS NOT NULL", tid)}
 
-    data, failed, done, sem = {}, [], 0, asyncio.Semaphore(PARALLEL)
-    progress[tid] = (0, len(devices))
+    reads = {f"n:{r['device_id']}": r["data"] for r in await fetch("SELECT t.device_id, t.data FROM topo_reads t JOIN network_devices d ON d.id=t.device_id WHERE d.tenant_id=$1", tid)}
+    targets = {d["id"]: d["name"] for d in devices if d["id"] in on_map}
+    todo = [d for d in devices if d["id"] in targets or d["id"] not in reads]
+    failed, done, sem = [], 0, asyncio.Semaphore(PARALLEL)
+    progress[tid] = (0, len(todo))
 
     async def job(d):
         nonlocal done
         async with sem:
+            bad = None
             try:
-                data[d["id"]] = await asyncio.wait_for(read_device(d), DEVICE_SEC)
+                got = pack_read(await asyncio.wait_for(read_device(d), DEVICE_SEC))
             except (SNMPError, asyncio.TimeoutError):
-                failed.append({"name": d["name"], "error": "Uredjaj ne odgovara na SNMP"})
+                bad = "Uredjaj ne odgovara na SNMP"
             except Exception:
                 logger.exception(f"Mapa mreze: citanje nije uspelo za {d['name']}")
-                failed.append({"name": d["name"], "error": "Citanje nije uspelo"})
+                bad = "Citanje nije uspelo"
+            if bad is None:
+                reads[d["id"]] = got
+                await execute("INSERT INTO topo_reads (device_id, data) VALUES ($1, $2::jsonb) ON CONFLICT (device_id) DO UPDATE SET data=$2::jsonb, read_at=NOW()", d["id"][2:], got)
+            elif d["id"] in targets:
+                failed.append({"name": d["name"], "error": bad})           # vazi ono sto je procitano ranije
+            else:
+                await execute("INSERT INTO topo_reads (device_id, data) VALUES ($1, NULL) ON CONFLICT (device_id) DO NOTHING", d["id"][2:])     # ne pokusava se ponovo uz tudju mapu
             done += 1
-            progress[tid] = (done, len(devices))
-    await asyncio.gather(*(job(d) for d in devices))
-    failed.sort(key=lambda x: x["name"])
-    return interpret(devices, ifaces, others, data, vm), len(devices), failed
+            progress[tid] = (done, len(todo))
+    await asyncio.gather(*(job(d) for d in todo))
+    data = {k: unpack_read(v) for k, v in reads.items() if v}
+    return interpret(devices, ifaces, others, data, vm), targets, failed
 
 
 async def recover():

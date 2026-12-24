@@ -1,6 +1,6 @@
 // src/pages/infra/topology/EditForms.jsx -- TOPOLOGY_EDIT_V1 (24.12.2026): forme za rucne izmene mape (veza, uredjaj, spisak izmena)
 import React, { useEffect, useId, useState } from 'react';
-import { Link2, RotateCcw, Trash2 } from 'lucide-react';
+import { AlertTriangle, Check, Link2, Pencil, RotateCcw, ScanSearch, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
 import { Alert, Modal, ModalFooter, Select, SlideGroup, Spinner } from '../../../components/ui';
@@ -138,6 +138,49 @@ export function DeviceForm({ tid, location, form, targets, free, onDone, onClose
         </ModalFooter>
         <button type="submit" className="hidden" />
       </form>
+    </Modal>
+  );
+}
+
+// Naziv uredjaja u panelu, menja se na mestu
+export function NameEdit({ name, onSave }) {
+  const { t } = useTranslation();
+  const [v, setV] = useState(null), [busy, setBusy] = useState(false);
+  if (v === null) return (
+    <button type="button" className="group flex items-start gap-1.5 text-left font-semibold leading-tight hover:text-brand-300" title={t('topology.rename')} onClick={() => setV(name)}>
+      <span className="min-w-0 break-words">{name}</span><Pencil size={13} className="mt-0.5 flex-shrink-0 text-gray-500 group-hover:text-brand-300" /></button>
+  );
+  const save = async () => {
+    if (!v.trim() || v.trim() === name) { setV(null); return; }
+    setBusy(true); if (await onSave(v.trim())) setV(null); setBusy(false);
+  };
+  return (
+    <div className="flex gap-1.5">
+      <input autoFocus className="input !py-1 !px-2 flex-1 min-w-0" maxLength={100} value={v} aria-label={t('topology.rename')} onChange={e => setV(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') save(); if (e.key === 'Escape') { e.stopPropagation(); setV(null); } }} />
+      <button type="button" className="btn-primary !p-1.5" disabled={busy} aria-label={t('common.save')} title={t('common.save')} onClick={save}>{busy ? <Spinner size={14} /> : <Check size={14} />}</button>
+      <button type="button" className="btn-secondary !p-1.5" aria-label={t('common.cancel')} title={t('common.cancel')} onClick={() => setV(null)}><X size={14} /></button>
+    </div>
+  );
+}
+
+// Potvrda pre svakog skeniranja. Prinudno (samo superadmin) brise rucne izmene mape
+export function ScanDialog({ location, own, layout, superadmin, onScan, onClose }) {
+  const { t } = useTranslation();
+  const [force, setForce] = useState(false);
+  return (
+    <Modal open onClose={onClose} title={t('topology.scanTitle', { location })}>
+      <div className="space-y-4 text-sm">
+        <p className="text-gray-300">{t('topology.scanText', { location })}</p>
+        {superadmin && <label className="flex items-start gap-2 text-gray-300 cursor-pointer"><input type="checkbox" className="mt-0.5" checked={force} onChange={e => setForce(e.target.checked)} />
+          <span>{t('topology.scanForce')}<span className="block text-xs text-gray-500 mt-0.5">{t('topology.scanForceHint')}</span></span></label>}
+        {force && <div className="flex gap-2 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-red-200"><AlertTriangle size={16} className="flex-shrink-0 mt-0.5" />
+          <div><p>{t('topology.scanLoses')}</p><ul className="list-disc pl-4 mt-1 space-y-0.5">
+            <li>{t('topology.loseLinks', { n: own.links })}</li><li>{t('topology.loseDevices', { n: own.devices })}</li><li>{t(layout ? 'topology.loseLayout' : 'topology.loseRoot')}</li></ul></div></div>}
+        <ModalFooter>
+          <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="button" className={force ? 'btn-danger' : 'btn-primary'} onClick={() => onScan(force)}><ScanSearch size={16} /> {t(force ? 'topology.scanForceGo' : 'topology.scan')}</button>
+        </ModalFooter>
+      </div>
     </Modal>
   );
 }

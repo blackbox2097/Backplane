@@ -5,8 +5,14 @@ map; scanning and changes need the “Managing network devices” permission.
 
 ## Scanning
 
-**Scan** asks all monitored network devices what they see on their ports. Devices are only read, nothing is changed on them.
-The map is then built by itself. Scan again when something changes in the network; it does not run on its own.
+**Scan** works only for the location that is open and always asks for confirmation. The network devices at that location are asked what they see on their ports. They
+are only read, nothing is changed on them. The map is then built by itself, and the maps of other locations stay as they were. Scan again when something changes in
+the network; it does not run on its own.
+
+The first scan takes longer, because the devices at other locations are read once too. Without them it is not possible to tell what is behind what.
+
+A normal scan keeps everything that was set by hand. In the confirmation a superadmin can choose **Force**: this deletes the manually changed links, manually added
+devices, the layout and the starting point of that map, and the map is built from scratch. Only groups stay. This cannot be undone.
 
 If a device did not respond, or it is not known where it is connected, a yellow warning is shown above the map. Clicking it opens the list.
 
@@ -58,8 +64,12 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
   selects a device and everything behind it.
 - **Ports follow the layout:** when you drag a device above the one it is connected to, the link and the port labels move to the other edge. When they are at the same height, they move to the side.
 - **Magnet** lines a device up with the others while you move it. The button turns it off, and it does not work while Alt is held.
-- **Group:** click **Group**, then the devices you want together, then **Create group**. A colored background appears behind them. Clicking it or the name opens the name and color, and dragging it
+- **Group:** click **Group**, then the devices you want together, then **Create group**. A colored background appears behind them. The name is entered in the panel and confirmed with **Save**. Clicking the background or the name opens that panel, and dragging it
   moves the whole group. A device can be in one group only.
+- **One line for the whole group:** when a group holds end devices behind the same device, the line goes to the edge of the group if there are five or more of them, or
+  if their port is not known (e.g. virtual machines). The group panel can switch to separate lines and back.
+- **A device into an existing group:** select it, then **Add to group** in its panel. For several at once: **Add or remove devices** in the group panel.
+- **Device name:** click the name in the device panel. It changes everywhere in the application, not only on the map. For unmonitored devices it applies only to the map.
 - **A frame** with a single line is made by the map when five or more end devices are behind the same device. Clicking the frame offers **Split** and
   **Turn into a group**. A split frame is brought back with **Put in a frame** in the details of the device they are behind.
 - **Starting point** is the device the map starts from. The application picks it, and another one can be chosen. The layout is then arranged from scratch.

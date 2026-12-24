@@ -5,8 +5,14 @@ izmene potrebna je dozvola „Upravljanje mrežnim uređajima“.
 
 ## Skeniranje
 
-**Skeniraj** pita sve mrežne uređaje iz nadzora koga vide na svojim portovima. Uređaji se samo čitaju, ništa se na njima ne menja.
-Posle toga se mapa napravi sama. Skeniranje ponovi kad se u mreži nešto promeni; ono se ne pokreće samo.
+**Skeniraj** radi samo za lokaciju koja je otvorena i uvek traži potvrdu. Mrežni uređaji na toj lokaciji se pitaju koga vide na svojim portovima. Oni se samo
+čitaju, ništa se na njima ne menja. Posle toga se mapa napravi sama, a mape ostalih lokacija ostaju kakve su bile. Skeniranje ponovi kad se u mreži nešto
+promeni; ono se ne pokreće samo.
+
+Prvo skeniranje traje duže, jer se jednom pročitaju i uređaji na ostalim lokacijama. Bez njih ne može da se odredi ko je iza koga.
+
+Obično skeniranje čuva sve što je ručno podešeno. Superadmin u potvrdi može da izabere **Prinudno**: tada se na toj mapi brišu ručno izmenjene veze, ručno dodati
+uređaji, raspored i početna tačka, pa se mapa pravi iz početka. Ostaju samo grupe. To ne može da se poništi.
 
 Ako neki uređaj nije odgovorio ili nije nađeno gde je povezan, iznad mape stoji žuto upozorenje. Klik na njega otvara spisak.
 
@@ -56,8 +62,12 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
   uređaj i sve iza njega.
 - **Portovi prate raspored:** kad uređaj prevučeš iznad onog na koji je povezan, veza i oznake portova pređu na drugu ivicu. Kad su u istoj visini, prelaze na bočnu.
 - **Magnet** poravnava uređaj sa ostalima dok ga pomeraš. Isključuje se dugmetom, a dok držiš Alt ne radi ni kad je uključen.
-- **Grupa:** klikni **Grupiši**, zatim na uređaje koje želiš zajedno, pa **Napravi grupu**. Iza njih se pojavi obojena pozadina. Klik na nju ili na naziv otvara naziv i boju, a kad se ona
+- **Grupa:** klikni **Grupiši**, zatim na uređaje koje želiš zajedno, pa **Napravi grupu**. Iza njih se pojavi obojena pozadina. Naziv se upisuje u panelu i potvrđuje dugmetom **Sačuvaj**. Klik na pozadinu ili na naziv otvara taj panel, a kad se ona
   prevuče, pomera se cela grupa. Uređaj može da bude samo u jednoj grupi.
+- **Jedna linija za celu grupu:** kad su u grupi krajnji uređaji iza istog uređaja, linija ide do ivice grupe ako ih je pet ili više, ili ako im se port ne zna
+  (npr. virtuelne mašine). U panelu grupe može da se prebaci na pojedinačne linije i obrnuto.
+- **Uređaj u postojeću grupu:** izaberi ga, pa **Dodaj u grupu** u njegovom panelu. Više njih odjednom: **Dodaj ili ukloni uređaje** u panelu grupe.
+- **Naziv uređaja:** klikni na naziv u panelu uređaja. Menja se svuda u aplikaciji, ne samo na mapi. Za uređaje van nadzora važi samo na mapi.
 - **Okvir** sa jednom linijom mapa pravi sama kad je iza istog uređaja pet ili više krajnjih uređaja. Klik na okvir nudi **Razdvoj** i **Pretvori u grupu**.
   Razdvojen okvir se vraća dugmetom **Složi u okvir** u podacima uređaja iza kog su.
 - **Početna tačka** je uređaj od kog mapa kreće. Aplikacija ga bira sama, a može da se izabere i drugi. Tada se raspored slaže iz početka.

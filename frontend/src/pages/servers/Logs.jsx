@@ -146,7 +146,7 @@ function detailsSummary(log) {
     return <div className="truncate" title={txt || ''}>{d.name}{d.from ? ` (${st(d.from)} → ${st(d.to)})` : ''}{txt ? ` — ${txt}` : ''}</div>;
   }
   if (log.action.startsWith('topology.')) {   // TOPOLOGY_V1
-    if (log.action === 'topology.scan' && d.devices != null) return <div className="truncate">{t('topology.logScan', { devices: d.devices, links: d.links, failed: d.failed })}</div>;
+    if (log.action === 'topology.scan' && d.devices != null) return <div className="truncate">{d.location ? `${d.location}: ` : ''}{t('topology.logScan', { devices: d.devices, links: d.links, failed: d.failed })}</div>;
     return <div className="truncate">{d.name || '—'}</div>;
   }
   if (log.action.startsWith('server.pool_') && d.name) {   // SYSINFO_RAID_V1

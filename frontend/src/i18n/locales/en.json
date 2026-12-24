@@ -1927,7 +1927,8 @@
         "link_delete": "Map link deleted",
         "link_reset": "Map link reverted",
         "device_create": "Device added to the map",
-        "device_delete": "Device deleted from the map"
+        "device_delete": "Device deleted from the map",
+        "rename": "Device renamed from the map"
       }
     }
   },
@@ -3603,6 +3604,22 @@
     "packJoin": "Put in a frame",
     "oneLine_one": "One line for {{count}} device",
     "oneLine_other": "One line for {{count}} devices",
-    "packSplitThis": "Split the frame"
+    "packSplitThis": "Split the frame",
+    "neverScanned": "This location has not been scanned yet",
+    "scanHint": "Scans only the {{location}} location",
+    "scanTitle": "Scan: {{location}}",
+    "scanText": "Only the network devices at {{location}} are read, and only its map changes. Manual changes, the layout and groups stay.",
+    "scanForce": "Force: delete the manual changes of this map",
+    "scanForceHint": "The map is built from scratch, only from what the scan finds. Only groups stay.",
+    "scanLoses": "This cannot be undone. It deletes:",
+    "loseLinks": "manually changed and deleted links: {{n}}",
+    "loseDevices": "manually added devices: {{n}}",
+    "loseLayout": "the device layout, the starting point and split frames",
+    "loseRoot": "the starting point and split frames",
+    "scanForceGo": "Delete changes and scan",
+    "rename": "Change name",
+    "toGroup": "Add to group...",
+    "groupNoName": "Group {{n}} (no name)",
+    "members": "Add or remove devices"
   }
 }

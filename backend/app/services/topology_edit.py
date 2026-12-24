@@ -88,3 +88,14 @@ def apply(scanned: list[dict], rows: list[dict]) -> list[dict]:
         if len(mine) < 2 and mine[0] not in manual:
             del links[mine[0]]
     return [links[k] for k in sorted(links)]
+
+
+def merge(old: dict, new: dict, region: set[str]) -> dict:
+    """Graf posle skeniranja jedne mape: veze koje dodiruju region su iz novog, ostale iz starog."""
+    touch = lambda ln: ln["a"] in region or ln["b"] in region
+    kept, fresh = [ln for ln in old["links"] if not touch(ln)], [ln for ln in new["links"] if touch(ln)]
+    ends = lambda links: {n for ln in links for n in (ln["a"], ln["b"])}
+    a, b = ends(kept), ends(fresh)
+    pick = lambda k: {n: v for n, v in old[k].items() if n in a} | {n: v for n, v in new[k].items() if n in b}
+    return {"links": sorted(kept + fresh, key=lambda v: (v["a"], v["b"])), "shared": pick("shared"), "ext": pick("ext"),
+            "clients": {n: v for n, v in old["clients"].items() if n not in region} | {n: v for n, v in new["clients"].items() if n in region}}

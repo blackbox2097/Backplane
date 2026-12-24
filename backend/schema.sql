@@ -2146,3 +2146,20 @@ CREATE TABLE IF NOT EXISTS topo_links (
 GRANT SELECT, INSERT, UPDATE, DELETE ON topo_devices, topo_links TO backplane;
 -- automatski okviri (vise krajnjih uredjaja iza istog) koje je korisnik razdvojio: pack:<uredjaj>[:<grupa>]
 ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS split TEXT[] NOT NULL DEFAULT '{}';
+
+-- ── SCAN_LOCATION_V1 (24.12.2026): skeniranje jedne lokacije ──
+ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS scanned_at TIMESTAMPTZ;
+-- poslednje procitano sa svakog uredjaja (susedi, MAC tabele). NULL = nije odgovorio dok je skenirana druga lokacija
+CREATE TABLE IF NOT EXISTS topo_reads (
+    device_id     UUID        PRIMARY KEY REFERENCES network_devices(id) ON DELETE CASCADE,
+    data          JSONB,
+    read_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+-- naziv koji je korisnik dao uredjaju van nadzora (x:); uredjaji iz nadzora se menjaju u svojoj tabeli
+CREATE TABLE IF NOT EXISTS topo_names (
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    node          TEXT        NOT NULL,
+    name          TEXT        NOT NULL,
+    PRIMARY KEY (tenant_id, node)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON topo_reads, topo_names TO backplane;
