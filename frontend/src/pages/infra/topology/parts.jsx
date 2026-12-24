@@ -1,0 +1,90 @@
+// src/pages/infra/topology/parts.jsx -- TOPOLOGY_V1 (24.12.2026): kartica uredjaja, okviri, linije i zoom
+import React, { memo } from 'react';
+import { BaseEdge, EdgeLabelRenderer, Handle, Position, useReactFlow, useStore } from '@xyflow/react';
+import { BatteryCharging, ChevronRight, ChevronUp, HardDrive, HelpCircle, Layers, LogOut, Maximize, Minus, Network, Plus, Router, Server, Share2, Users, Wifi } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+
+export const KIND = {
+  router: [Router, '#818cf8'], switch: [Network, '#38bdf8'], ap: [Wifi, '#34d399'], server: [Server, '#c084fc'], hyper: [Layers, '#e879f9'],
+  nas: [HardDrive, '#fb923c'], ups: [BatteryCharging, '#a3e635'], shared: [Share2, '#facc15'], exit: [LogOut, '#94a3b8'], other: [HelpCircle, '#9ca3af'],
+};
+export const kindOf = n => (KIND[n.kind] ? n.kind : 'other');
+export const GROUP_COLORS = { indigo: '#818cf8', sky: '#38bdf8', teal: '#2dd4bf', amber: '#fbbf24', rose: '#fb7185', gray: '#94a3b8' };
+const useFar = () => useStore(s => s.transform[2] < 0.5);
+export const FIT = { padding: { top: '30px', right: '40px', bottom: '64px', left: '64px' }, maxZoom: 1.05 };
+
+export const DeviceNode = memo(function DeviceNode({ data, selected }) {
+  const { n, name, sub, port, state, folded, hidden, onFold, width, height } = data;
+  const { t } = useTranslation();
+  const far = useFar();
+  const [Icon, color] = KIND[kindOf(n)];
+  const ext = n.ext || n.kind === 'shared' || n.kind === 'exit';
+  return (
+    <div className={`topo-node ${ext ? 'ext' : ''} ${selected ? 'sel' : ''} ${far ? 'far' : ''} ${state || ''} ${data.flags || ''}`} style={{ '--c': color, width, height }} title={n.name || name}>
+      <Handle type="target" position={Position.Top} />
+      <span className="topo-ico"><Icon size={far ? 28 : 20} strokeWidth={1.8} /></span>
+      <b>{name}</b>
+      {!far && (port || sub) && <small>{port ? <em>{t('topology.portShort', { port })}</em> : sub}</small>}
+      {!ext && <i className={`topo-dot ${n.status || ''}`} />}
+      {n.clients > 0 && !far && <span className="topo-clients" title={t('topology.clientsHint', { count: n.clients })}><Users size={10} />{n.clients}</span>}
+      {(folded || hidden > 0) && (
+        <button type="button" className="topo-fold nodrag" title={t(folded ? 'topology.unfold' : 'topology.fold')} aria-label={t(folded ? 'topology.unfold' : 'topology.fold')} onClick={e => { e.stopPropagation(); onFold(n.id); }}>
+          {folded ? <>{hidden}<ChevronRight size={11} /></> : <ChevronUp size={11} />}
+        </button>
+      )}
+      <Handle type="source" position={Position.Bottom} />
+    </div>
+  );
+});
+
+export const PackNode = memo(function PackNode({ data }) {
+  return <div className={`topo-pack ${data.dim ? 'dim' : ''}`}><Handle type="target" position={Position.Top} /></div>;
+});
+
+export const GroupNode = memo(function GroupNode({ data, selected }) {
+  const far = useFar();
+  return <div className={`topo-group ${selected ? 'sel' : ''} ${far ? 'far' : ''}`} style={{ '--g': GROUP_COLORS[data.color] || GROUP_COLORS.indigo }}>{data.name && <span>{data.name}</span>}</div>;
+});
+
+// path i mesta oznaka racuna layout.js iz polozaja kartica
+export const Wire = memo(function Wire({ data }) {
+  const far = useFar();
+  const { t } = useTranslation();
+  const chip = ([x, y], text, title) => <span className={`topo-chip nodrag nopan ${data.cls}`} style={{ transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` }} title={`${title}: ${text}`}>{text}</span>;
+  return (
+    <>
+      <BaseEdge path={data.path} interactionWidth={0} className={`wire ${data.cls}`} />
+      {data.fiber && <path d={data.path} className={`wire-core ${data.cls}`} />}
+      {!far && (data.label || data.own) && (
+        <EdgeLabelRenderer>
+          {data.label && chip(data.a, data.label, t('topology.portOf', { name: data.fromName }))}
+          {data.own && chip(data.z, data.own, t('topology.portOf', { name: data.toName }))}
+        </EdgeLabelRenderer>
+      )}
+    </>
+  );
+});
+
+export function Zoom() {
+  const { zoomIn, zoomOut, zoomTo, fitView } = useReactFlow();
+  const { t } = useTranslation();
+  const z = useStore(s => s.transform[2]);
+  const btn = 'w-10 h-8 grid place-items-center rounded-lg text-gray-300 hover:bg-gray-800';
+  return (
+    <div className="topo-panel absolute left-3 bottom-3 z-10 flex flex-col p-1">
+      <button type="button" className={btn} title={t('topology.zoomIn')} aria-label={t('topology.zoomIn')} onClick={() => zoomIn({ duration: 200 })}><Plus size={16} /></button>
+      <button type="button" className={`${btn} text-[11px] text-gray-500 tabular-nums`} title={t('topology.zoom100')} onClick={() => zoomTo(1, { duration: 250 })}>{Math.round(z * 100)}%</button>
+      <button type="button" className={btn} title={t('topology.zoomOut')} aria-label={t('topology.zoomOut')} onClick={() => zoomOut({ duration: 200 })}><Minus size={16} /></button>
+      <button type="button" className={btn} title={t('topology.fit')} aria-label={t('topology.fit')} onClick={() => fitView({ ...FIT, duration: 350 })}><Maximize size={15} /></button>
+    </div>
+  );
+}
+
+export function Guides({ lines }) {
+  const [tx, ty, z] = useStore(s => s.transform);
+  if (!lines) return null;
+  return <>
+    {lines.v.map(x => <i key={`v${x}`} className="topo-guide" style={{ left: x * z + tx, top: 0, bottom: 0, width: 1 }} />)}
+    {lines.h.map(y => <i key={`h${y}`} className="topo-guide" style={{ top: y * z + ty, left: 0, right: 0, height: 1 }} />)}
+  </>;
+}

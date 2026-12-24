@@ -37,6 +37,7 @@ import Inventory from './pages/inventory/Inventory';   // INVENTORY_V1
 import DeviceModels from './pages/rack/DeviceModels';
 import Sites from './pages/infra/Sites';
 import Site from './pages/infra/Site';
+const TopologyMap = React.lazy(() => import('./pages/infra/topology/TopologyMap'));   // TOPOLOGY_V1
 import RoomView from './pages/infra/RoomView';
 import StatusOverview from './pages/dashboard/StatusOverview';
 import Patching from './pages/patching/Patching';
@@ -51,7 +52,7 @@ function ProtectedRoute({ children, superadminOnly }) {
 function Page({ component: C, superadminOnly }) {
   return (
     <ProtectedRoute superadminOnly={superadminOnly}>
-      <Layout><C /></Layout>
+      <Layout><React.Suspense fallback={null}><C /></React.Suspense></Layout>
     </ProtectedRoute>
   );
 }
@@ -108,6 +109,7 @@ export default function App() {
       <Route path="/patching" element={<Page component={Patching} />} />
       <Route path="/device-models" element={<Page component={DeviceModels} superadminOnly />} />
       <Route path="/admin/device-models" element={<Navigate to="/device-models" replace />} />
+      <Route path="/topology" element={<Page component={TopologyMap} />} />
       <Route path="/infra" element={<Page component={Sites} />} />
       <Route path="/infra/sites/:siteId" element={<Page component={Site} />} />
       <Route path="/infra/rooms/:roomId" element={<Page component={RoomView} />} />

@@ -85,4 +85,15 @@ export const HELP = {
       'Osobe su samo spisak i nisu nalozi aplikacije. Dupla ili pogrešno napisana imena se spajaju u **Spiskovima**.',
     ],
   },
+  topology: {   // TOPOLOGY_V1
+    title: 'Kako radi mapa mreže?',
+    items: [
+      '**Skeniraj** pita mrežne uređaje iz nadzora (samo čitanje) koga vide na svojim portovima i od toga pravi mapu. Raspored i grupe koje si napravio ostaju.',
+      'Svaka **lokacija** mrežnih uređaja ima svoju mapu. Serveri, NAS i UPS su na mapi uređaja na koji su povezani.',
+      'Boja linije je brzina (siva do 10G, **plava** 10G i brže), a **dupla linija** je optika. **Isprekidana** je pretpostavljena veza (iz MAC tabela), a **tačkasta** bežična. Oznaka na ivici kartice je port tog uređaja.',
+      'Isprekidan žuti okvir je uređaj koji nije u nadzoru, a neki sused ga je prijavio. Svič koji se nikome ne predstavlja ne može da se vidi.',
+      'Broj u uglu kartice su računari, telefoni i ostalo što nije u nadzoru, a povezano je na taj uređaj.',
+      'Klik na uređaj ističe put do početne tačke. Kad uređaj padne, crven je on, a sivi su uređaji iza njega.',
+    ],
+  },
 };

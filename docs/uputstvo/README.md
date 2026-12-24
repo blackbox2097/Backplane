@@ -22,6 +22,7 @@ korenu projekta. Uputstvo na engleskom je u `docs/uputstvo/en/`.
 14. [ITventar](14-itventar.md) — inventar za klijente: povezivanje servera, klijenti, inventar povezanog tenanta
 15. [Sajtovi i servisi](15-servisi.md) — sajtovi, portovi i DNS zapisi, SSL sertifikati, dostupnost
 16. [Domeni](16-domeni.md) — istek registracije, mejl zapisi, promene DNS-a
+17. [Mapa mreže](17-mapa-mreze.md) — skeniranje, mapa po lokaciji, pomeranje i grupisanje uređaja
 
 ## Ko šta vidi
 

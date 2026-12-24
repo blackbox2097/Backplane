@@ -27,6 +27,7 @@ const CATEGORIES = [
   { label: 'ups',       prefix: 'ups.'           },
   { label: 'nas',       prefix: 'nas.'           },
   { label: 'services',  prefix: 'service.'       },   // SERVICES_V1
+  { label: 'topology',  prefix: 'topology.'      },   // TOPOLOGY_V1
   { label: 'domains',   prefix: 'domain.'        },   // DOMAINS_V1
   { label: 'inventory', prefix: 'inventory.'     },
   { label: 'patching',  prefix: 'patch.'         },
@@ -143,6 +144,10 @@ function detailsSummary(log) {
   if (log.action.startsWith('domain.') && d.name) {   // DOMAINS_V1
     const txt = d.changes ? d.changes.map(c => msgT(`${c.what}: ${c.old} -> ${c.new}`)).join(' | ') : msgT(d.reason);
     return <div className="truncate" title={txt || ''}>{d.name}{d.from ? ` (${st(d.from)} → ${st(d.to)})` : ''}{txt ? ` — ${txt}` : ''}</div>;
+  }
+  if (log.action.startsWith('topology.')) {   // TOPOLOGY_V1
+    if (log.action === 'topology.scan' && d.devices != null) return <div className="truncate">{t('topology.logScan', { devices: d.devices, links: d.links, failed: d.failed })}</div>;
+    return <div className="truncate">{d.name || '—'}</div>;
   }
   if (log.action.startsWith('server.pool_') && d.name) {   // SYSINFO_RAID_V1
     return <div className="truncate">{t('logs.d.server', { count: 1 })}: {d.name} — {msgT(d.reason)}</div>;

@@ -85,4 +85,15 @@ export const HELP_EN = {
       'People are only a list and are not application accounts. Merge duplicate or misspelled names in the **Lists**.',
     ],
   },
+  topology: {   // TOPOLOGY_V1
+    title: 'How does the network map work?',
+    items: [
+      '**Scan** asks the monitored network devices (read-only) what they see on their ports and builds the map from that. The layout and groups you made stay.',
+      'Every **location** of network devices has its own map. Servers, NAS and UPS devices are on the map of the device they are connected to.',
+      'The line color is the speed (gray below 10G, **blue** for 10G and faster), and a **double line** is fiber. A **dashed** line is an assumed link (from MAC tables), and a **dotted** one is wireless. The label on the edge of a card is the port of that device.',
+      'A dashed yellow frame is a device that is not monitored, but a neighbor reported it. A switch that announces itself to no one cannot be seen.',
+      'The number in the corner of a card is the computers, phones and other unmonitored devices connected to it.',
+      'Clicking a device highlights the path to the starting point. When a device goes down it is red, and the devices behind it are gray.',
+    ],
+  },
 };

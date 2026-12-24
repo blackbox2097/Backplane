@@ -22,6 +22,7 @@ project root. The Serbian version of this manual is in `docs/uputstvo/`.
 14. [ITventar](14-itventar.md) — inventory for clients: connecting the server, clients, inventory of a linked tenant
 15. [Sites and services](15-services.md) — sites, ports and DNS records, SSL certificates, availability
 16. [Domains](16-domains.md) — registration expiry, mail records, DNS changes
+17. [Network map](17-network-map.md) — scanning, a map per location, moving and grouping devices
 
 ## Who sees what
 

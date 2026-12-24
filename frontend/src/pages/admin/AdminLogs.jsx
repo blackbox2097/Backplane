@@ -14,6 +14,7 @@ const CATEGORIES = [
   { label: 'ups',       prefix: 'ups.'           },
   { label: 'nas',       prefix: 'nas.'           },
   { label: 'services',  prefix: 'service.'       },   // SERVICES_V1
+  { label: 'topology',  prefix: 'topology.'      },   // TOPOLOGY_V1
   { label: 'domains',   prefix: 'domain.'        },   // DOMAINS_V1
   { label: 'inventory', prefix: 'inventory.'     },
   { label: 'itventar',  prefix: 'itventar.'      },

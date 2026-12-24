@@ -89,7 +89,8 @@
     "calendar": "Kalendar",
     "services": "Servisi",
     "webServices": "Sajtovi i servisi",
-    "domains": "Domeni"
+    "domains": "Domeni",
+    "topology": "Mapa mreže"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1662,7 +1663,8 @@
       "itventar": "ITventar",
       "calendar": "Kalendar",
       "services": "Servisi",
-      "domains": "Domeni"
+      "domains": "Domeni",
+      "topology": "Mapa mreže"
     },
     "scriptStatus": {
       "cancelled": "Skripta otkazana",
@@ -1952,6 +1954,11 @@
         "status_offline": "Domen je istekao ili ne postoji",
         "recovery": "Domen ponovo u redu",
         "changed": "Promenjeni zapisi domena"
+      },
+      "topology": {
+        "scan": "Mapa mreže skenirana",
+        "group_create": "Grupa na mapi napravljena",
+        "group_delete": "Grupa na mapi obrisana"
       }
     }
   },
@@ -3492,6 +3499,127 @@
       "expiresHint": "Registar ga ne objavljuje, pa se ovde upisuje ručno.",
       "nameRequired": "Domen je obavezan",
       "saveError": "Čuvanje nije uspelo"
+    }
+  },
+  "topology": {
+    "title": "Mapa mreže",
+    "location": "Lokacija",
+    "noLocation": "Bez lokacije",
+    "search": "Pronađi uređaj...",
+    "scan": "Skeniraj",
+    "scanning": "Skeniranje {{n}}",
+    "scanned": "Skenirano {{date}}",
+    "edit": "Uredi",
+    "done": "Gotovo",
+    "magnet": "Magnet",
+    "magnetHint": "Pri pomeranju se uređaj poravnava sa ostalima. Dok držiš Alt, ne radi.",
+    "undo": "Poništi",
+    "undoHint": "Vraća poslednje pomeranje (Ctrl+Z)",
+    "relayout": "Složi ponovo",
+    "relayoutMsg": "Raspored ove mape se slaže automatski, a ručno pomereni uređaji gube svoje mesto. Grupe ostaju. Može da se poništi dok ne završiš uređivanje.",
+    "editHint": "Prevuci uređaj da ga pomeriš. Shift + prevlačenje bira više uređaja, Ctrl + klik dodaje još jedan. Izmene se čuvaju odmah.",
+    "emptyTitle": "Nema mrežnih uređaja",
+    "emptySubtitle": "Mapa se pravi od mrežnih uređaja iz nadzora. Dodaj ih na stranici Mrežni uređaji.",
+    "loadError": "Greška pri učitavanju mape",
+    "saveError": "Izmena nije sačuvana",
+    "ports_one": "{{count}} port",
+    "ports_few": "{{count}} porta",
+    "ports_other": "{{count}} portova",
+    "portShort": "port {{port}}",
+    "portOf": "Port na uređaju {{name}}",
+    "clients_one": "{{count}} uređaj",
+    "clients_few": "{{count}} uređaja",
+    "clients_other": "{{count}} uređaja",
+    "clientsHint_one": "{{count}} uređaj koji nije u nadzoru",
+    "clientsHint_few": "{{count}} uređaja koji nisu u nadzoru",
+    "clientsHint_other": "{{count}} uređaja koji nisu u nadzoru",
+    "devices_one": "{{count}} uređaj",
+    "devices_few": "{{count}} uređaja",
+    "devices_other": "{{count}} uređaja",
+    "picked_one": "Izabran {{count}} uređaj",
+    "picked_few": "Izabrana {{count}} uređaja",
+    "picked_other": "Izabrano {{count}} uređaja",
+    "failed_one": "{{count}} uređaj nije odgovorio",
+    "failed_few": "{{count}} uređaja nisu odgovorila",
+    "failed_other": "{{count}} uređaja nije odgovorilo",
+    "failedHint": "Njihove veze se vide samo sa druge strane, ako ih je video neki sused.",
+    "unplaced_one": "{{count}} uređaj nije na mapi",
+    "unplaced_few": "{{count}} uređaja nisu na mapi",
+    "unplaced_other": "{{count}} uređaja nije na mapi",
+    "unplacedHint": "Nijedan mrežni uređaj nije video njihovu MAC adresu, pa se ne zna na koji su port povezani.",
+    "issuesTitle": "Šta skeniranje nije našlo",
+    "fold": "Skupi uređaje iza",
+    "unfold": "Prikaži uređaje iza",
+    "zoomIn": "Uvećaj",
+    "zoomOut": "Umanji",
+    "zoom100": "Vrati na 100%",
+    "fit": "Prikaži sve",
+    "unmonitored": "Van nadzora",
+    "hiddenSwitch": "Svič van nadzora?",
+    "sharedPort": "Zajednički port",
+    "sharedPortHint": "Više uređaja",
+    "hiddenSwitchText": "Ovi uređaji se međusobno vide, ali ništa u nadzoru nije između njih. Najčešće je to svič koji nije u nadzoru.",
+    "sharedPortText": "Iza istog porta je više uređaja. Najčešće je to hipervizor ili svič koji nije u nadzoru.",
+    "openList": "Otvori u listi",
+    "goTo": "Idi na mapu {{name}}",
+    "pickBranch": "Izaberi granu",
+    "rootSet": "Početna tačka",
+    "rootAuto": "Automatska početna tačka",
+    "group": "Grupiši",
+    "ungroup": "Rasturi grupu",
+    "leaveGroup": "Izdvoj iz grupe",
+    "groupTitle": "Grupa",
+    "groupName": "Naziv",
+    "groupNamePh": "npr. Server soba",
+    "groupColor": "Boja",
+    "logScan": "uređaja {{devices}}, veza {{links}}, bez odgovora {{failed}}",
+    "kind": {
+      "router": "Ruter",
+      "switch": "Switch",
+      "ap": "Access point",
+      "server": "Server",
+      "hyper": "Hipervizor",
+      "nas": "NAS",
+      "ups": "UPS",
+      "shared": "Deljena veza",
+      "exit": "Druga lokacija",
+      "other": "Uređaj"
+    },
+    "legend": {
+      "g1": "1G",
+      "g10": "10G i brže",
+      "fiber": "optika",
+      "wifi": "bežično",
+      "mac": "pretpostavljeno"
+    },
+    "proof": {
+      "lldp": "Potvrđena (LLDP)",
+      "mac": "Pretpostavljena (MAC tabela)",
+      "wifi": "Bežična",
+      "vm": "Virtuelna mašina"
+    },
+    "d": {
+      "model": "Model",
+      "ip": "IP adresa",
+      "up": "Povezan na",
+      "own": "Svojim portom",
+      "link": "Veza",
+      "speed": "Brzina",
+      "port": "Port",
+      "behind": "Iza njega",
+      "media": "Medijum"
+    },
+    "warn": {
+      "errors": "greške na portu",
+      "discards": "odbačeni paketi"
+    },
+    "color": {
+      "indigo": "Ljubičasta",
+      "sky": "Plava",
+      "teal": "Tirkizna",
+      "amber": "Žuta",
+      "rose": "Crvena",
+      "gray": "Siva"
     }
   }
 }

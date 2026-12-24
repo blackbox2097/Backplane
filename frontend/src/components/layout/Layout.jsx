@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';   // MENU_DISMISS_V1
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   AtSign, CalendarDays, Server, Activity, Terminal, BookOpen, Users,
-  ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages, Globe, MonitorCheck
+  ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages, Globe, MonitorCheck, Waypoints,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -45,6 +45,7 @@ const nav = [
   { to: '/alerts', icon: Bell,     label: 'nav.alerts' },
   { to: '/logs',   icon: FileText, label: 'nav.logs' },
   { id: 'Infrastruktura', label: 'nav.infrastructure', icon: Building2, items: [
+    { to: '/topology', icon: Waypoints, label: 'nav.topology' },   // TOPOLOGY_V1
     { to: '/infra', icon: Warehouse, label: 'nav.sites' },
     { to: '/inventory', icon: ClipboardList, label: 'nav.inventory' },   // INVENTORY_V1
     { to: '/device-models', icon: Boxes, label: 'nav.deviceModels', superadminOnly: true },

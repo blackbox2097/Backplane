@@ -162,6 +162,12 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Neispravan naziv domena": (None, "Invalid domain name"),
     "Domen je vec u listi": ("Domen je već u listi", "The domain is already in the list"),
     "Neispravna mejl adresa": (None, "Invalid email address"),
+    # TOPOLOGY_V1
+    "Skeniranje je vec u toku": ("Skeniranje je već u toku", "A scan is already running"),
+    "Nema mreznih uredjaja za skeniranje": ("Nema mrežnih uređaja za skeniranje", "There are no network devices to scan"),
+    "Uredjaj nije na ovoj mapi": ("Uređaj nije na ovoj mapi", "The device is not on this map"),
+    "Grupa nije pronadjena": ("Grupa nije pronađena", "Group not found"),
+    "Grupa mora imati bar dva uredjaja": ("Grupa mora imati bar dva uređaja", "A group needs at least two devices"),
     "Neispravan DKIM selektor": (None, "Invalid DKIM selector"),
     "Domen se koristi u Sajtovima i servisima. Umesto brisanja iskljuci pracenje.":
         ("Domen se koristi u Sajtovima i servisima. Umesto brisanja isključi praćenje.", "The domain is used in Sites and services. Turn off monitoring instead of deleting it."),

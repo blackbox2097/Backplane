@@ -64,6 +64,8 @@ async def lifespan(app: FastAPI):
     start_services()
     from app.services.domains import start as start_domains   # DOMAINS_V1
     start_domains()
+    from app.services.topology import recover as recover_topology   # TOPOLOGY_V1
+    await recover_topology()
     from app.services.notify import start as start_notify_digest
     start_notify_digest()
     from app.services.itventar_backup import start as start_itventar_backup   # ITVENTAR_BACKUP_V1
@@ -174,6 +176,8 @@ from app.routers import services as services_router   # SERVICES_V1
 app.include_router(services_router.router)
 from app.routers import domains as domains_router   # DOMAINS_V1
 app.include_router(domains_router.router)
+from app.routers import topology as topology_router   # TOPOLOGY_V1
+app.include_router(topology_router.router)
 from app.routers import inventory as inventory_router   # INVENTORY_V1
 app.include_router(inventory_router.router)
 from app.routers import scan as scan_router   # SCAN_V1

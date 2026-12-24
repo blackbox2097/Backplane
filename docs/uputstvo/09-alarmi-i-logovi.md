@@ -55,7 +55,7 @@ Stranica **Logovi** prikazuje sve što se desilo u tenantu: akcije korisnika (pr
 pokretanja, brisanja) i događaje sistema (promene statusa, alarmi, zakazana izvršavanja,
 patching).
 
-- **Filteri po kategoriji:** Sve, Serveri, Mrežni uređaji, UPS, NAS, Servisi, Patching, Skripte, Zakazivanje,
+- **Filteri po kategoriji:** Sve, Serveri, Mrežni uređaji, Mapa mreže, UPS, NAS, Servisi, Patching, Skripte, Zakazivanje,
   Prijave, Terminal, SSH ključevi, Tenant/Korisnici.
 - **Pretraga** (korisnik, ID, tekst), **Status** (uspešno / neuspešno), **Od datuma** i **Do
   datuma**.

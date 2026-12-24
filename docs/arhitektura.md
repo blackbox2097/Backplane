@@ -74,6 +74,7 @@ FastAPI + asyncpg. Kod je podeljen na:
 |---|---|
 | Nadzor servera | `monitor.py` (poller, VM/kontejner sync), `conn_dispatch.py` (izbor SSH/WinRM/API), `ssh.py`, `winrm.py`, `proxmox.py`, `esxi.py` |
 | Mrežni uređaji | `snmp.py` (poller, interfejsi, upozorenja po portu) |
+| Mapa mreže | `topology.py` (SNMP čitanje, skeniranje, stanje) + `topology_build.py` (veze iz pročitanih tabela, bez baze i mreže) |
 | UPS | `ups_poller.py` (opšta logika) + adapteri `nut.py`, `viewpower.py`, `ups_snmp.py` |
 | Sajtovi i servisi | `service_poller.py` (stanje, istorija, internet servera) + `service_check.py` (jedna provera, bez baze) |
 | Domeni | `domains.py` (lista, stanje, promene, obaveštenja) + `domain_check.py` (WHOIS/RDAP i DNS, bez baze) |
@@ -195,6 +196,23 @@ Pojedinosti:
 - `lookupMib=False` — koriste se sirovi OID-ovi, bez MIB obrade na glavnoj niti.
 - Provera dostupnosti ide na `poll_interval_sec`, a skupi walk interfejsa ređe
   (`snmp_iface_poll_interval_sec`, 300 s).
+
+### Mapa mreže
+
+`TOPOLOGY_V1`. Skeniranje (`POST …/topology/scan`) se pokreće samo dugmetom, jedno po tenantu, i samo čita: MAC tabele, LLDP susede, ARP i MAC adrese
+interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega ne upisuje, nego se dodaje pri svakom čitanju mape.
+
+- **Oznake uređaja:** `n:` mrežni uređaj, `v:` server, `h:` NAS, `u:` UPS (iza je `id`), `x:` uređaj van nadzora, `s:` deljena veza.
+- **Direktna veza** između A i B postoji ako nijedan treći uređaj ne vidi A i B na različitim portovima. LLDP je dokaz samo kad je na portu tačno jedan
+  poznat sused, jer MikroTik ume da prijavi celu L2 mrežu.
+- **Više uređaja na istom segmentu:** ako su bežični, veza ide zvezdasto od pristupne tačke; ako nisu, dodaje se čvor „svič van nadzora“.
+- **Optika** (`link.fiber`): `ifMauType`, a na MikroTik-u talasna dužina iz `mtxrOpticalTable`. Tipovi koji ne kažu šta je u modulu (1000BASE-X, 10GBASE-R)
+  ne računaju se. Brzina veze je manja od brzina dva porta, iz redovnog nadzora.
+- Algoritam mora da daje isti rezultat za iste podatke: prolazi se kroz sortirane liste, do stanja u kom se ništa više ne menja.
+- **Lokacija:** mapa po vrednosti `network_devices.location`. Server, NAS i UPS idu na mapu uređaja na koji su povezani. Veza ka drugoj lokaciji je izlaz.
+- **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.
+- **Frontend** (`pages/infra/topology/`): `layout.js` računa raspored, linije i magnet; React Flow (`@xyflow/react` v12) samo crta i prevlači.
+  Verzija 13 traži zustand 5, pa se ostaje na 12.
 
 ### UPS
 
@@ -422,7 +440,7 @@ kao `snmp.py`).
   izlazu (`exec_output_chunk` dopisuje).
 - `ws_manager.broadcast(event, data, tenant_id)` šalje događaj samo korisnicima koji imaju pristup
   tom tenantu (superadmin dobija sve).
-- Događaji: `metrics`, `network_status`, `ups_status`, `nas_status`, `service_status`, `domain_status`, `inventory` (samo `tenantId`; stranica ponovo učitava listu), `exec_created`, `exec_server_start`,
+- Događaji: `metrics`, `network_status`, `ups_status`, `nas_status`, `service_status`, `domain_status`, `topology` (skeniranje završeno), `inventory` (samo `tenantId`; stranica ponovo učitava listu), `exec_created`, `exec_server_start`,
   `exec_output_chunk`, `exec_server_done`, `exec_finished`, `patch_run`, `patch_output`.
 - `/ws/terminal/{tenant}/{server}` — interaktivni SSH terminal (Paramiko shell ↔ WebSocket).
 - Keepalive: uvicorn šalje ping na 20 s, a Nginx `/ws` ima `proxy_read_timeout 3600s`.
@@ -521,6 +539,7 @@ Grupe tabela:
 | Korisnici i pristup | `tenants`, `users`, `operator_tenants`, `user_sessions`, `ldap_configs` |
 | Serveri (`/monitoring/{id}/history?minutes=` = raw + rollup za period, svedeno na ~300 tačaka u SQL-u; stari `?limit=` = poslednjih N merenja) | `servers`, `ssh_keys`, `metrics`, `metrics_rollup`, `virtual_machines`, `docker_stack_monitoring`, `server_nics`, `server_sysinfo` |
 | Mrežni uređaji | `network_devices`, `network_device_interfaces`, `network_device_interface_metrics`, `…_rollup` |
+| Mapa mreže | `topo_scans` (poslednje skeniranje), `topo_maps` (početna tačka), `topo_positions`, `topo_groups` |
 | UPS | `ups_devices`, `ups_metrics`, `ups_metrics_rollup` |
 | Sajtovi i servisi | `service_checks`, `service_metrics`, `service_metrics_rollup` |
 | Domeni | `domains` (promene su u `audit_log`) |

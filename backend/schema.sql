@@ -2077,3 +2077,44 @@ DO $$ BEGIN
     END IF;
 END $$;
 GRANT SELECT, INSERT, UPDATE, DELETE ON domains TO backplane;
+
+-- ── TOPOLOGY_V1 (24.12.2026): mapa mreze ──
+-- topo_scans.graph = rezultat poslednjeg skeniranja (services/topology.py): uredjaji van nadzora, veze i broj klijenata.
+-- Zamenjuje ga svako uspesno skeniranje; rucne izmene su u ostalim tabelama i skeniranje ih ne dira.
+CREATE TABLE IF NOT EXISTS topo_scans (
+    tenant_id     UUID        PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    running       BOOLEAN     NOT NULL DEFAULT FALSE,
+    started_at    TIMESTAMPTZ,
+    started_by    TEXT,
+    finished_at   TIMESTAMPTZ,                               -- poslednje uspesno
+    error         TEXT,
+    devices       INTEGER     NOT NULL DEFAULT 0,
+    failed        JSONB       NOT NULL DEFAULT '[]',         -- [{name, error}] uredjaji koji nisu odgovorili
+    graph         JSONB
+);
+-- jedna mapa po lokaciji (network_devices.location; '' = bez lokacije)
+CREATE TABLE IF NOT EXISTS topo_maps (
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    location      TEXT        NOT NULL,
+    root          TEXT,                                      -- pocetna tacka; NULL = automatski
+    PRIMARY KEY (tenant_id, location)
+);
+-- polozaj uredjaja. node: n:<uuid> mrezni uredjaj, v: server, h: NAS, u: UPS, x:<kljuc> van nadzora, s:<kljuc> deljeni segment
+CREATE TABLE IF NOT EXISTS topo_positions (
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    location      TEXT        NOT NULL,
+    node          TEXT        NOT NULL,
+    x             REAL        NOT NULL,
+    y             REAL        NOT NULL,
+    PRIMARY KEY (tenant_id, location, node)
+);
+CREATE TABLE IF NOT EXISTS topo_groups (
+    id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    location      TEXT        NOT NULL,
+    name          TEXT        NOT NULL DEFAULT '',
+    color         TEXT        NOT NULL DEFAULT 'indigo',
+    nodes         TEXT[]      NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_topo_groups_map ON topo_groups (tenant_id, location);
+GRANT SELECT, INSERT, UPDATE, DELETE ON topo_scans, topo_maps, topo_positions, topo_groups TO backplane;

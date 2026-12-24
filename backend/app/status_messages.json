@@ -664,6 +664,26 @@
   "Registar ovog nastavka ne objavljuje podatke": [
    null,
    "The registry for this extension does not publish data"
+  ],
+  "Nijedan mrezni uredjaj nije odgovorio na SNMP": [
+   "Nijedan mrežni uređaj nije odgovorio na SNMP",
+   "No network device responded to SNMP"
+  ],
+  "Skeniranje nije uspelo": [
+   null,
+   "The scan failed"
+  ],
+  "Skeniranje je prekinuto restartom aplikacije": [
+   null,
+   "The scan was interrupted by an application restart"
+  ],
+  "Uredjaj ne odgovara na SNMP": [
+   "Uređaj ne odgovara na SNMP",
+   "The device does not respond to SNMP"
+  ],
+  "Citanje nije uspelo": [
+   "Čitanje nije uspelo",
+   "Reading failed"
   ]
  },
  "words": {

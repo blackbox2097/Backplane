@@ -55,7 +55,7 @@ own email settings (chapter 7), but use the same recipients and the same main sw
 The **Logs** page shows everything that happened in the tenant: user actions (sign-ins, changes,
 runs, deletions) and system events (status changes, alerts, scheduled executions, patching).
 
-- **Category filters:** All, Servers, Network devices, UPS, NAS, Services, Patching, Scripts, Scheduling,
+- **Category filters:** All, Servers, Network devices, Network map, UPS, NAS, Services, Patching, Scripts, Scheduling,
   Sign-ins, Terminal, SSH keys, Tenant/Users.
 - **Search** (user, ID, text), **Status** (successful / failed), **From date** and **To date**.
 - Clicking a row opens the details: who, from which IP address, on what and with what result (e.g. a

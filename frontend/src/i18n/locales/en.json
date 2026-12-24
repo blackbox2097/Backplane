@@ -89,7 +89,8 @@
     "calendar": "Calendar",
     "services": "Services",
     "webServices": "Sites and services",
-    "domains": "Domains"
+    "domains": "Domains",
+    "topology": "Network map"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1627,7 +1628,8 @@
       "itventar": "ITventar",
       "calendar": "Calendar",
       "services": "Services",
-      "domains": "Domains"
+      "domains": "Domains",
+      "topology": "Network map"
     },
     "scriptStatus": {
       "cancelled": "Script cancelled",
@@ -1916,6 +1918,11 @@
         "status_offline": "Domain has expired or does not exist",
         "recovery": "Domain OK again",
         "changed": "Domain records changed"
+      },
+      "topology": {
+        "scan": "Network map scanned",
+        "group_create": "Map group created",
+        "group_delete": "Map group deleted"
       }
     }
   },
@@ -3426,6 +3433,120 @@
       "expiresHint": "The registry does not publish it, so it is entered here by hand.",
       "nameRequired": "The domain is required",
       "saveError": "Saving failed"
+    }
+  },
+  "topology": {
+    "title": "Network map",
+    "location": "Location",
+    "noLocation": "No location",
+    "search": "Find a device...",
+    "scan": "Scan",
+    "scanning": "Scanning {{n}}",
+    "scanned": "Scanned {{date}}",
+    "edit": "Edit",
+    "done": "Done",
+    "magnet": "Magnet",
+    "magnetHint": "While being moved, a device lines up with the others. Holding Alt turns this off.",
+    "undo": "Undo",
+    "undoHint": "Takes back the last move (Ctrl+Z)",
+    "relayout": "Arrange again",
+    "relayoutMsg": "This map is arranged automatically and devices moved by hand lose their place. Groups stay. It can be undone until you finish editing.",
+    "editHint": "Drag a device to move it. Shift + drag selects several devices, Ctrl + click adds one more. Changes are saved right away.",
+    "emptyTitle": "No network devices",
+    "emptySubtitle": "The map is built from monitored network devices. Add them on the Network devices page.",
+    "loadError": "Error loading the map",
+    "saveError": "The change was not saved",
+    "ports_one": "{{count}} port",
+    "ports_other": "{{count}} ports",
+    "portShort": "port {{port}}",
+    "portOf": "Port on {{name}}",
+    "clients_one": "{{count}} device",
+    "clients_other": "{{count}} devices",
+    "clientsHint_one": "{{count}} device that is not monitored",
+    "clientsHint_other": "{{count}} devices that are not monitored",
+    "devices_one": "{{count}} device",
+    "devices_other": "{{count}} devices",
+    "picked_one": "{{count}} device selected",
+    "picked_other": "{{count}} devices selected",
+    "failed_one": "{{count}} device did not respond",
+    "failed_other": "{{count}} devices did not respond",
+    "failedHint": "Their links are visible only from the other side, if a neighbor saw them.",
+    "unplaced_one": "{{count}} device is not on the map",
+    "unplaced_other": "{{count}} devices are not on the map",
+    "unplacedHint": "No network device has seen their MAC address, so the port they are connected to is not known.",
+    "issuesTitle": "What the scan did not find",
+    "fold": "Collapse the devices behind",
+    "unfold": "Show the devices behind",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoom100": "Back to 100%",
+    "fit": "Show all",
+    "unmonitored": "Not monitored",
+    "hiddenSwitch": "Unmonitored switch?",
+    "sharedPort": "Shared port",
+    "sharedPortHint": "Several devices",
+    "hiddenSwitchText": "These devices see each other, but nothing monitored is between them. Most often it is a switch that is not monitored.",
+    "sharedPortText": "Several devices are behind the same port. Most often it is a hypervisor or a switch that is not monitored.",
+    "openList": "Open in the list",
+    "goTo": "Go to the {{name}} map",
+    "pickBranch": "Select branch",
+    "rootSet": "Starting point",
+    "rootAuto": "Automatic starting point",
+    "group": "Group",
+    "ungroup": "Ungroup",
+    "leaveGroup": "Remove from group",
+    "groupTitle": "Group",
+    "groupName": "Name",
+    "groupNamePh": "e.g. Server room",
+    "groupColor": "Color",
+    "logScan": "devices {{devices}}, links {{links}}, no response {{failed}}",
+    "kind": {
+      "router": "Router",
+      "switch": "Switch",
+      "ap": "Access point",
+      "server": "Server",
+      "hyper": "Hypervisor",
+      "nas": "NAS",
+      "ups": "UPS",
+      "shared": "Shared link",
+      "exit": "Another location",
+      "other": "Device"
+    },
+    "legend": {
+      "g1": "1G",
+      "g10": "10G and faster",
+      "fiber": "fiber",
+      "wifi": "wireless",
+      "mac": "assumed"
+    },
+    "proof": {
+      "lldp": "Confirmed (LLDP)",
+      "mac": "Assumed (MAC table)",
+      "wifi": "Wireless",
+      "vm": "Virtual machine"
+    },
+    "d": {
+      "model": "Model",
+      "ip": "IP address",
+      "up": "Connected to",
+      "own": "With its port",
+      "link": "Link",
+      "speed": "Speed",
+      "port": "Port",
+      "behind": "Behind it",
+      "media": "Medium"
+    },
+    "warn": {
+      "errors": "errors on the port",
+      "discards": "discarded packets"
+    },
+    "color": {
+      "indigo": "Purple",
+      "sky": "Blue",
+      "teal": "Teal",
+      "amber": "Yellow",
+      "rose": "Red",
+      "gray": "Gray"
     }
   }
 }
