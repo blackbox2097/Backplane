@@ -150,25 +150,46 @@ def build(f: Facts) -> dict:
             p = next((port(n, y) for y in s if y != n and port(n, y)), None)
             links[(n, sid)] = {"a": n, "b": sid, "pa": p, "pb": None, "proof": "mac", "wifi": (n, p) in f.radio}
 
-    # vise krajnjih uredjaja na istom portu: iza hipervizora ako je tacno jedan, inace zajednicki cvor
-    leaf = lambda n: n in nodes and n not in bridge and n not in ext and sum(n in k for k in links) == 1
-    by_port = defaultdict(list)
-    for (a, b), ln in links.items():
-        for up, down, p in ((a, b, ln["pa"]), (b, a, ln["pb"])):
-            if p and up in bridge and (up, p) not in f.radio and leaf(down):
-                by_port[(up, p)].append(down)
-    for (up, p), down in sorted(by_port.items()):
-        if len(down) < 2:
-            continue
-        hosts = [n for n in down if f.nodes[n].get("kind") == "hyper"] or [n for n in down if frozenset((up, n)) in proven]
-        host = hosts[0] if len(hosts) == 1 else f"s:{up}:{p}"
-        if len(hosts) != 1:
+    # Jedan port = jedan kabl. Kad na istom zicanom portu ostane vise suseda, jedan je prvi, a ostali su iza njega. Desava se kad prvi
+    # ume da prosledi saobracaj, ali u trenutku skeniranja nije imao adresu drugog u svojoj tabeli.
+    def first(up, p, near_) -> str | None:
+        tests = (lambda n: n in shared, lambda n: frozenset((up, n)) in proven, lambda n: n in hub,
+                 lambda n: n in bridge and (f.nodes[n].get("kind") in ("router", "switch") or any(q != sees[n].get(up) for q in sees[n].values())),
+                 lambda n: n in nodes and f.nodes[n].get("kind") == "hyper")
+        for ok in tests:
+            hit = [n for n in near_ if ok(n)]
+            if hit:
+                return hit[0] if len(hit) == 1 else None
+        return None
+
+    for _ in range(4 * len(links) + 1):
+        by_port = defaultdict(set)
+        for (a, b), ln in links.items():
+            if ln["wifi"]:
+                continue
+            for up, down, p in ((a, b, ln["pa"]), (b, a, ln["pb"])):
+                if p and up in bridge and (up, p) not in f.radio:
+                    by_port[(up, p)].add(down)
+        many = sorted(k for k, v in by_port.items() if len(v) > 1)
+        if not many:
+            break
+        up, p = many[0]
+        down = sorted(by_port[(up, p)])
+        host = first(up, p, down)
+        if host is None:
+            host = f"s:{up}:{p}"                      # ne zna se ko je prvi: verovatno svic van nadzora
             shared[host] = {"names": [], "port": True}
             links[(up, host)] = {"a": up, "b": host, "pa": p, "pb": None, "proof": "mac", "wifi": False}
         for n in down:
-            if n != host:
-                del links[(up, n) if (up, n) in links else (n, up)]
-                links[(host, n)] = {"a": host, "b": n, "pa": None, "pb": None, "proof": "mac", "wifi": False}
+            if n == host:
+                continue
+            old = links.pop((up, n), None) or links.pop((n, up))
+            own = old["pb"] if old["a"] == up else old["pa"]
+            if (host, n) in links or (n, host) in links:
+                continue
+            mine = port(host, n) if host in nodes and n in nodes else None
+            a, b, pa, pb = (n, host, own, mine) if host in shared or n < host else (host, n, mine, own)
+            links[(a, b)] = {"a": a, "b": b, "pa": pa, "pb": pb, "proof": "mac", "wifi": False}
 
     for v in sorted(vms):
         links[(f.vm[v], v)] = {"a": f.vm[v], "b": v, "pa": None, "pb": None, "proof": "vm", "wifi": False}

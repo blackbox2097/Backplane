@@ -29,6 +29,9 @@ Na mapi su mrežni uređaji, serveri, NAS i UPS. Računari, telefoni i ostalo su
 | Žuta linija | Upozorenje na portu: greške ili odbačeni paketi |
 | Isprekidan okvir | Uređaj van nadzora |
 
+**Port na uređaju ima samo jednu vezu.** Ako se na istom portu vidi više uređaja, mapa jedan stavlja na port, a ostale iza njega. Kad ne može da se odredi
+koji je prvi, svi idu iza kartice **Zajednički port**.
+
 **Optika** se crta samo kad bar jedan od dva uređaja javi da je u portu optički modul. Neki uređaji to ne javljaju, pa obična linija ne znači sigurno bakar.
 Tačna brzina i model uređaja su u podacima koji se otvore klikom.
 

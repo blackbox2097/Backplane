@@ -208,6 +208,8 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
 - **Više uređaja na istom segmentu:** ako su bežični, veza ide zvezdasto od pristupne tačke; ako nisu, dodaje se čvor „svič van nadzora“.
 - **Optika** (`link.fiber`): `ifMauType`, a na MikroTik-u talasna dužina iz `mtxrOpticalTable`. Tipovi koji ne kažu šta je u modulu (1000BASE-X, 10GBASE-R)
   ne računaju se. Brzina veze je manja od brzina dva porta, iz redovnog nadzora.
+- **Jedan žičani port = jedna veza.** Ako na portu ostane više suseda, prvi je (redom) onaj potvrđen LLDP-om, svič van nadzora, pa uređaj koji prosleđuje
+  saobraćaj, i ostali idu iza njega; ako ne može da se odredi, dodaje se zajednički čvor. Potrebno je jer MAC adrese u tabelama ističu.
 - Algoritam mora da daje isti rezultat za iste podatke: prolazi se kroz sortirane liste, do stanja u kom se ništa više ne menja.
 - **Lokacija:** mapa po vrednosti `network_devices.location`. Server, NAS i UPS idu na mapu uređaja na koji su povezani. Veza ka drugoj lokaciji je izlaz.
 - **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.

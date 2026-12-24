@@ -31,6 +31,9 @@ are connected to.
 | Yellow line | Warning on the port: errors or discarded packets |
 | Dashed frame | Unmonitored device |
 
+**A port has only one link.** If several devices are seen on the same port, the map puts one on the port and the others behind it. When it is not possible to
+tell which one is first, all of them go behind a **Shared port** card.
+
 **Fiber** is drawn only when at least one of the two devices reports an optical module in the port. Some devices do not report it, so a plain line does not
 necessarily mean copper. The exact speed and the device model are in the details that open on a click.
 
