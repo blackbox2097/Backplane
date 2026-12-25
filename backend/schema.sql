@@ -2189,3 +2189,8 @@ DO $$ BEGIN
         ALTER TABLE topo_links DROP CONSTRAINT topo_links_pkey, ADD CONSTRAINT topo_links_pkey PRIMARY KEY (tenant_id, a, b, n);
     END IF;
 END $$;
+
+-- ── TOPOLOGY_SITES_V1 (25.12.2026): veze izmedju lokacija ──
+-- medium jos moze da bude i dac ili vpn. away = veza ka uredjaju na drugoj mapi: ne odredjuje na kojoj je mapi koji uredjaj
+ALTER TABLE topo_links ADD COLUMN IF NOT EXISTS away BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE topo_nodes ADD COLUMN IF NOT EXISTS kind TEXT;               -- vrsta koju je korisnik dao uredjaju van nadzora (x:)

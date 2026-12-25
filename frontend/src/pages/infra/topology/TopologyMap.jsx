@@ -3,7 +3,7 @@
 // Mapa se menja samo u rezimu "Uredi" (da se pri pregledu nista ne pomeri slucajno). Raspored i linije: layout.js.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ReactFlow, ReactFlowProvider, Background, MiniMap, SelectionMode, useReactFlow, useStoreApi } from '@xyflow/react';
+import { ReactFlow, ReactFlowProvider, Background, MiniMap, SelectionMode, useReactFlow, useStore, useStoreApi } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Activity, AlertTriangle, Check, Cable, Equal, ExternalLink, EyeOff, Flag, GitBranch, Group, History, ListOrdered, Magnet, Network, Pencil, PencilRuler, Plus, RotateCcw, ScanSearch, Search, Trash2, Undo2, Ungroup, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -116,9 +116,11 @@ function Map() {
       const a = byId[l.a], b = byId[l.b];
       if (!a || !b || (a.location !== where && b.location !== where)) return;
       if (a.location === b.location) { links.push(l); return; }
-      // veza ka drugoj lokaciji: izlaz sa mape
-      const [here, there] = a.location === where ? [a, b] : [b, a], id = `e:${here.id}|${there.id}`;
-      if (!exits.some(e => e.id === id)) exits.push({ id, kind: 'exit', name: locName(there.location), target: there.id, toLocation: there.location, via: there.name });
+      // veza ka drugoj lokaciji: jedna kartica po lokaciji, sa uredjajima na koje veze idu (TOPOLOGY_SITES_V1)
+      const [here, there] = a.location === where ? [a, b] : [b, a], id = `e:${there.location}`;
+      let x = exits.find(e => e.id === id);
+      if (!x) exits.push(x = { id, kind: 'exit', name: locName(there.location), toLocation: there.location, there: [] });
+      if (!x.there.some(n => n.id === there.id)) x.there.push(there);
       links.push(here === a ? { ...l, b: id, pb: null, src: l } : { ...l, a: id, pa: null, src: l });
     });
     const nodes = [...own, ...exits];
@@ -132,7 +134,10 @@ function Map() {
 
   // raspored: izmene iz ovog uredjivanja (po mapi), a dok ih nema, ono sto je sacuvano. Van uredjivanja svako osvezavanje donosi sacuvano.
   const mapKey = `${tid}|${where}`;
-  const stored = useMemo(() => { const p = (data?.positions || []).filter(x => x.location === where); return p.length ? Object.fromEntries(p.map(x => [x.node, { x: x.x, y: x.y }])) : null; }, [data, where]);
+  const stored = useMemo(() => { const p = (data?.positions || []).filter(x => x.location === where); 
+    // ranije je svaka veza imala svoju karticu (e:<uredjaj>|<uredjaj>): prva od njih daje mesto zajednickoj
+    const old = id => { const d = id.startsWith('e:') && id.includes('|') && byId[id.split('|')[1]]; return d ? `e:${d.location}` : id; };
+    return p.length ? Object.fromEntries([...p].sort((a, b) => b.node.includes('|') - a.node.includes('|')).map(x => [old(x.node), { x: x.x, y: x.y }])) : null; }, [data, where, byId]);
   const manual = mapKey in mine ? mine[mapKey] : stored;
   const setManual = useCallback(next => setMine(m => ({ ...m, [mapKey]: next })), [mapKey]);
   useEffect(() => { if (data && !live.current.edit) setMine({}); }, [data]);
@@ -144,7 +149,7 @@ function Map() {
   const packs = useMemo(() => packsOf(tree, closed), [tree, closed]);
   const groups = useMemo(() => (data?.groups || []).filter(g => g.location === where && g.nodes.some(n => tree.all[n])), [data, where, tree]);
   const label = useCallback(n => (n.kind === 'shared' ? (n.names?.length ? n.names.join(' / ') : t(n.port ? 'topology.sharedPort' : 'topology.hiddenSwitch')) : name(n)), [name, t]);
-  const kindText = useCallback(n => (n.kind === 'exit' ? n.via : n.kind === 'shared' ? t(n.port ? 'topology.sharedPortHint' : 'topology.unmonitored') : n.kind === 'internet' ? null : n.ext ? t('topology.unmonitored') : null), [t]);   // model je samo u panelu
+  const kindText = useCallback(n => (n.kind === 'exit' ? (n.there.length > 2 ? t('topology.devices', { count: n.there.length }) : n.there.map(v => v.name || label(v)).join(', ')) : n.kind === 'shared' ? t(n.port ? 'topology.sharedPortHint' : 'topology.unmonitored') : n.kind === 'internet' ? null : n.ext ? t('topology.unmonitored')   : null), [t, label]);   // model je samo u panelu
 
   // ── stanje kartica (bez polozaja, da se pri prevlacenju ne crtaju ponovo) ──
   const one = sel.size === 1 ? [...sel][0] : null;
@@ -184,13 +189,13 @@ function Map() {
   }, [groups, packs, cards, pos, nw, sel, edit, chain, one, query, lines]);
 
   const edges = useMemo(() => {
-    const cls = (l, hot, dim, down) => [l.wifi ? 'wifi' : l.proof, l.speed >= 1e10 ? 'g10' : l.speed >= 1e9 && 'g1', l.fiber && 'fiber', l.warning && 'warn', hot && 'hot', dim && 'dim', down && 'down'].filter(Boolean).join(' ');
+    const cls = (l, hot, dim, down) => [l.wifi ? 'wifi' : l.vpn ? 'vpn' : l.proof, l.medium === 'dac' && 'dac', l.speed >= 1e10 ? 'g10' : l.speed >= 1e9 && 'g1', l.fiber && 'fiber', l.warning && 'warn', hot && 'hot', dim && 'dim', down && 'down'].filter(Boolean).join(' ');
     const nm = id => tree.all[id]?.node.name || '';
     return lines.map(v => {
       const ends = v.leaf || [v.to], hot = !v.loop && !!chain && ends.some(id => chain.has(id)) && chain.has(v.from);
       const dim = query.length > 1 || (!!chain && !hot && v.from !== one && !(v.loop && v.to === one)), down = !v.loop && ends.every(id => ['offline', 'lost'].includes(cards[id]?.state));
       const all = f => v.leaf.every(id => f(tree.all[id].link));
-      const l = v.link || { speed: all(k => k.speed >= 1e10) ? 1e10 : all(k => k.speed >= 1e9) ? 1e9 : null, fiber: all(k => k.fiber), wifi: all(k => k.wifi), warning: v.leaf.map(id => tree.all[id].link.warning).find(Boolean), proof: all(k => k.proof !== 'mac') ? 'lldp' : 'mac' };   // isprekidana samo ako je bar jedna pretpostavljena
+      const l = v.link || { speed: all(k => k.speed >= 1e10) ? 1e10 : all(k => k.speed >= 1e9) ? 1e9 : null, fiber: all(k => k.fiber), wifi: all(k => k.wifi), vpn: all(k => k.vpn), medium: all(k => k.medium === 'dac') ? 'dac' : null, warning: v.leaf.map(id => tree.all[id].link.warning).find(Boolean), proof: all(k => k.proof !== 'mac') ? 'lldp' : 'mac' };   // isprekidana samo ako je bar jedna pretpostavljena
       // protok u smeru linije (ka uredjaju ispod) i nazad; zajednicka linija je zbir
       const flows = v.leaf ? v.leaf.map(id => flowOf(tree.all[id].link, v.from)) : [flowOf(l, v.from)], some = flows.filter(Boolean);
       const flow = some.length ? { down: some.reduce((a, f) => a + f.down, 0), up: some.reduce((a, f) => a + f.up, 0) } : null;
@@ -355,6 +360,8 @@ function Map() {
       setTimeout(() => { const v = flow.getNode(n.id); if (v) flow.setCenter(v.position.x + (v.width || W) / 2, v.position.y + H / 2, { zoom: Math.max(1, flow.getZoom()), duration: 450 }); }, 120);
     }, other ? 420 + WAIT : 0);
   };
+  // jedna veza: prikaze se uredjaj na drugoj strani; vise njih: samo se otvori ta mapa
+  const openExit = v => { if (v.there.length === 1) show(v.there[0]); else { setQ(''); fade(true); setTimeout(() => setLoc(v.toLocation), calm() ? 0 : WAIT); } };
   const toggleEdit = () => { setPicking(null); setEdit(e => !e); setSel(new Set()); setHist([]); };
   const toggleFlow = () => setFlowOn(f => { try { localStorage.setItem(FLOW_KEY, f ? '0' : '1'); } catch {} return !f; });
   const toggleMagnet = () => setMagnet(m => { try { localStorage.setItem(SNAP_KEY, m ? '0' : '1'); } catch {} return !m; });
@@ -424,18 +431,18 @@ function Map() {
         <div ref={board} className="topo-board relative flex-1 min-h-0">
           <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} colorMode="dark" minZoom={0.1} maxZoom={2.2} onNodesChange={onNodesChange}
             onNodeDragStart={onDragStart} onNodeDragStop={onDragStop} onSelectionDragStart={(e, all) => onDragStart(e, all[0], all)} onSelectionDragStop={onDragStop}
-            onNodeDoubleClick={(_, n) => { const v = tree.all[n.id]?.node; if (v?.kind === 'exit') show(byId[v.target]); }}
+            onNodeDoubleClick={(_, n) => { const v = tree.all[n.id]?.node; if (v?.kind === 'exit') openExit(v); }}
             nodesDraggable={edit} nodesConnectable={edit} onConnectEnd={edit ? dropped : undefined} onNodeClick={clickNode} onPaneClick={() => { if (!picking) setSel(new Set()); }} onEdgeClick={edit && !picking ? (_, e) => { if (e.data.link) openLink(e.data.link); } : undefined} edgesFocusable={false} elementsSelectable selectionMode={SelectionMode.Partial} selectionKeyCode={edit ? 'Shift' : null} multiSelectionKeyCode={edit ? ['Control', 'Meta'] : null} deleteKeyCode={null} disableKeyboardA11y
             elevateNodesOnSelect={false} zoomOnDoubleClick={false}>
             <Background gap={26} size={edit ? 1.8 : 1.2} color={edit ? '#26355a' : '#172033'} />
             {flowOn && !edit && <Flow edges={edges} />}
-            {/* mala mapa staje cela na ekran, a umanjeni prikaz bi pokrio uredjaje */}
-            {Object.keys(cards).length > 14 && <MiniMap pannable zoomable position="bottom-right" nodeColor={n => (n.type !== 'device' ? 'transparent' : n.data.state === 'offline' ? '#ef4444' : KIND[kindOf(n.data.n)][1])} nodeStrokeWidth={0} nodeBorderRadius={16} maskColor="rgb(3 7 18 / .7)" className="!hidden md:!block" />}
+            {/* na mapi sa malo uredjaja umanjeni prikaz bi ih samo pokrio */}
+            {Object.keys(cards).length > 14 && <Overview area={boundsOf(Object.keys(cards), pos, nw, 0)} pannable zoomable position="bottom-right" nodeColor={n => (n.type !== 'device' ? 'transparent' : n.data.state === 'offline' ? '#ef4444' : KIND[kindOf(n.data.n)][1])} nodeStrokeWidth={0} nodeBorderRadius={16} maskColor="rgb(3 7 18 / .7)" />}
           </ReactFlow>
           <Guides lines={guides} />
           <Zoom />
           <div className="topo-panel hidden md:flex absolute left-[74px] bottom-3 z-10 flex-wrap max-w-[calc(100%-300px)] items-center gap-x-4 gap-y-1 px-3 py-2 text-xs text-gray-400 pointer-events-none">
-            {[['g1', '2px solid #8b9bb8'], ['g10', '3px solid #38bdf8'], ['fiber', '2px solid #facc15'], ['wifi', '2px dotted #2dd4bf'], ['mac', '2px dashed #8b9bb8']].map(([k, b]) => <span key={k} className="flex items-center gap-2 whitespace-nowrap"><i className="w-6" style={{ borderTop: b }} />{t(`topology.legend.${k}`)}</span>)}
+            {[['g1', '2px solid #8b9bb8'], ['g10', '3px solid #38bdf8'], ['dac', '2px solid #f472b6'], ['fiber', '2px solid #facc15'], ['wifi', '2px dotted #2dd4bf'], ['vpn', null], ['mac', '2px dashed #8b9bb8']].map(([k, b]) => <span key={k} className="flex items-center gap-2 whitespace-nowrap">{b ? <i className="w-6" style={{ borderTop: b }} /> : <svg width="26" height="4" aria-hidden="true"><path d="M0 2H26" stroke="#a78bfa" strokeWidth="2.4" strokeDasharray="12 5 2 5" /></svg>}{t(`topology.legend.${k}`)}</span>)}
             <span className="flex items-center gap-2"><i className="w-4 h-3 rounded border border-dashed border-yellow-600" />{t('topology.unmonitored')}</span>
           </div>
 
@@ -471,7 +478,7 @@ function Map() {
             <aside className="topo-panel absolute right-3 top-3 z-20 w-80 max-w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] md:max-h-[calc(100%-190px)] overflow-y-auto p-4 text-sm" aria-label={cur.node.name}>
               <div className="flex items-start gap-3">
                 <span className="topo-ico !w-10 !h-10" style={{ '--c': KIND[kindOf(cur.node)][1] }}>{React.createElement(KIND[kindOf(cur.node)][0], { size: 21, strokeWidth: 1.8 })}</span>
-                <div className="flex-1 min-w-0">{edit && canName(cur.node) ? <NameEdit key={one} name={cur.node.name} onSave={v => call(() => api.put(`/tenants/${tid}/topology/name`, { node: one, name: v }))} /> : <div className="font-semibold leading-tight break-words">{cur.node.name || label(cur.node)}</div>}<div className="text-xs text-gray-500 mt-0.5">{t(`topology.kind.${kindOf(cur.node)}`)}{cur.node.ext ? ` · ${t('topology.unmonitored')}` : ''}</div></div>
+                <div className="flex-1 min-w-0">{edit && canName(cur.node) ? <NameEdit key={one} name={cur.node.name} onSave={v => call(() => api.put(`/tenants/${tid}/topology/name`, { node: one, name: v }))} /> : <div className="font-semibold leading-tight break-words">{cur.node.name || label(cur.node)}</div>}<div className="text-xs text-gray-500 mt-0.5">{t(`topology.kind.${kindOf(cur.node)}`)}{cur.node.ext && cur.node.kind !== 'internet' ? ` · ${t('topology.unmonitored')}` : ''}</div></div>
                 <button type="button" className="text-gray-500 hover:text-gray-300" aria-label={t('common.close')} onClick={() => setSel(new Set())}><X size={16} /></button>
               </div>
               {cur.node.status && <div className="mt-3"><StatusBadge status={cur.node.status} />{cur.node.error && <div className="text-xs text-gray-400 mt-1.5 break-words">{msgT(cur.node.error)}</div>}</div>}
@@ -479,7 +486,7 @@ function Map() {
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 mt-3">
                 {[[t('topology.d.model'), [cur.node.vendor, cur.node.model].filter(Boolean).join(' ')], [t('topology.d.ip'), cur.node.ip],
                   cur.up && [t('topology.d.up'), <button type="button" className="text-left text-brand-400 hover:text-brand-300 break-words" onClick={() => show(tree.all[cur.up].node)}>{tree.all[cur.up].node.name || label(tree.all[cur.up].node)}{cur.port ? ` (${cur.port})` : ''}</button>],
-                  cur.own && [t('topology.d.own'), cur.own], cur.link && [t('topology.d.link'), t(`topology.proof.${cur.link.wifi ? 'wifi' : cur.link.proof}`)], cur.link?.speed && [t('topology.d.speed'), speedText(cur.link.speed)], cur.link && flowOf(cur.link, cur.up) && [t('topology.d.flow'), <FlowText flow={flowOf(cur.link, cur.up)} speed={cur.link.speed} />], cur.link?.fiber && [t('topology.d.media'), <span className="capitalize">{t('topology.legend.fiber')}</span>],
+                  cur.own && [t('topology.d.own'), cur.own], cur.link && [t('topology.d.link'), t(`topology.proof.${cur.link.wifi ? 'wifi' : cur.link.proof}`)], cur.link?.speed && [t('topology.d.speed'), speedText(cur.link.speed)], cur.link && flowOf(cur.link, cur.up) && [t('topology.d.flow'), <FlowText flow={flowOf(cur.link, cur.up)} speed={cur.link.speed} />], cur.link && (cur.link.medium || cur.link.fiber) && [t('topology.d.media'), t(`topology.medium.${cur.link.medium || 'fiber'}`)], cur.node.kind === 'exit' && [t('topology.d.there'), cur.node.there.map(v => v.name || label(v)).join(', ')],
                   cur.link?.warning && [t('topology.d.port'), <span className="text-orange-400">{t(`topology.warn.${cur.link.warning}`)}</span>], cur.node.clients > 0 && [t('topology.unmonitored'), t('topology.clients', { count: cur.node.clients })]]
                   .filter(r => r && r[1]).map(([k, v]) => <React.Fragment key={k}><dt className="text-gray-500">{k}</dt><dd className="text-gray-200 break-words min-w-0">{v}</dd></React.Fragment>)}
               </dl>
@@ -490,7 +497,7 @@ function Map() {
                 </div>))}
               <div className="flex flex-wrap gap-2 mt-3">
                 {LIST[cur.node.id[0]] && cur.node.id[1] === ':' && !edit && <Link className="btn-secondary !text-xs" to={`${LIST[cur.node.id[0]]}?focus=${cur.node.id.slice(2)}`}><ExternalLink size={14} /> {t('topology.openList')}</Link>}
-                {cur.node.kind === 'exit' && <button type="button" className="btn-secondary !text-xs" onClick={() => show(byId[cur.node.target])}><ExternalLink size={14} /> {t('topology.goTo', { name: cur.node.name })}</button>}
+                {cur.node.kind === 'exit' && <button type="button" className="btn-secondary !text-xs" onClick={() => openExit(cur.node)}><ExternalLink size={14} /> {t('topology.goTo', { name: cur.node.name })}</button>}
                 {edit && cur.node.kind !== 'exit' && <button type="button" className="btn-secondary !text-xs" onClick={() => addLink(one)}><Plus size={14} /> {t('topology.linkAdd')}</button>}
                 {edit && cur.link && <button type="button" className="btn-secondary !text-xs" onClick={() => openLink(cur.link, one)}><Cable size={14} /> {t('topology.linkEdit')}</button>}
                 {edit && cur.node.kind === 'shared' && <button type="button" className="btn-secondary !text-xs" onClick={() => setDevForm({ replace: one, name: cur.node.names?.length === 1 ? cur.node.names[0] : '' })}><Pencil size={14} /> {t('topology.nameIt')}</button>}
@@ -498,6 +505,8 @@ function Map() {
                 {edit && cur.node.manual && <button type="button" className="btn-danger !text-xs" onClick={() => setDropDev(cur.node)}><Trash2 size={14} /> {t('common.delete')}</button>}
                 {edit && packs.filter(p => !p.group && p.leaf.includes(one)).map(p => <button key={p.id} type="button" className="btn-secondary !text-xs" onClick={() => setSplit(p.id, true)}><Ungroup size={14} /> {t('topology.packSplitThis')}</button>)}
                 {edit && packable(tree, one).filter(p => !p.group && tree.split.has(p.id)).map(p => <button key={p.id} type="button" className="btn-secondary !text-xs" onClick={() => setSplit(p.id, false)}><Group size={14} /> {t('topology.packJoin')}</button>)}
+                {edit && cur.node.id.startsWith('x:') && <Select className="input !py-1.5 !text-xs !w-auto max-w-full" value={cur.node.kind} aria-label={t('topology.kindLabel')} title={t('topology.kindLabel')} onChange={e => setNode(one, { kind: e.target.value })}>
+                  {MANUAL_KINDS.map(k => <option key={k} value={k}>{t('topology.kindLabel')}: {t(`topology.kind.${k}`)}</option>)}</Select>}
                 {edit && cur.node.id.startsWith('x:') && <button type="button" className="btn-secondary !text-xs" onClick={() => setSameFor(cur.node)}><Equal size={14} /> {t('topology.same')}</button>}
                 {edit && canMove(cur.node) && maps.length > 1 && <Select className="input !py-1.5 !text-xs !w-auto max-w-full" value="" aria-label={t('topology.toMap')} onChange={e => { const m = maps[Number(e.target.value)]; if (e.target.value !== '' && m) setNode(one, { location: m.location }).then(ok => ok && setSel(new Set())); }}>
                   <option value="">{t('topology.toMap')}</option>{maps.map((m, i) => (m.location === where ? null : <option key={m.location} value={String(i)}>{locName(m.location)}</option>))}</Select>}
@@ -512,7 +521,7 @@ function Map() {
               {tree.extra[one] && <>
                 <h3 className="font-medium text-gray-300 mt-4 mb-1">{t('topology.d.also')}</h3>
                 <ul className="-mx-1.5">{tree.extra[one].map((e, i) => { const v = tree.all[e.to], [I, c] = KIND[kindOf(v.node)]; return (
-                  <li key={i}><button type="button" className="flex items-center gap-2 w-full text-left text-xs px-1.5 py-1.5 rounded-lg hover:bg-gray-800" title={edit ? t('topology.linkEdit') : undefined} onClick={() => (edit ? openLink(e.link, one) : show(v.node.kind === 'exit' ? byId[v.node.target] : v.node))}>
+                  <li key={i}><button type="button" className="flex items-center gap-2 w-full text-left text-xs px-1.5 py-1.5 rounded-lg hover:bg-gray-800" title={edit ? t('topology.linkEdit') : undefined} onClick={() => (edit ? openLink(e.link, one) : (v.node.kind === 'exit' ? openExit(v.node) : show(v.node)))}>
                     <span className="w-12 flex-shrink-0 truncate text-gray-500" title={e.own || ''}>{e.own || '—'}</span><I size={13} color={c} className="flex-shrink-0" /><span className="flex-1 min-w-0 truncate">{v.node.name || label(v.node)}{e.port ? ` (${e.port})` : ''}</span>
                     {edit ? <Pencil size={12} className="flex-shrink-0 text-gray-500" /> : v.node.status && <i className={`topo-dot !static flex-shrink-0 ${v.node.status}`} />}
                   </button></li>
@@ -521,7 +530,7 @@ function Map() {
               {cur.kids.length > 0 && <>
                 <h3 className="font-medium text-gray-300 mt-4 mb-1">{t('topology.d.behind')}</h3>
                 <ul className="-mx-1.5">{cur.kids.map(id => { const v = tree.all[id], [I, c] = KIND[kindOf(v.node)]; return (
-                  <li key={id}><button type="button" className="flex items-center gap-2 w-full text-left text-xs px-1.5 py-1.5 rounded-lg hover:bg-gray-800" onClick={() => show(v.node.kind === 'exit' ? byId[v.node.target] : v.node)}>
+                  <li key={id}><button type="button" className="flex items-center gap-2 w-full text-left text-xs px-1.5 py-1.5 rounded-lg hover:bg-gray-800" onClick={() => (v.node.kind === 'exit' ? openExit(v.node) : show(v.node))}>
                     <span className="w-12 flex-shrink-0 truncate text-gray-500" title={v.port || ''}>{v.port || '—'}</span><I size={13} color={c} className="flex-shrink-0" /><span className="flex-1 min-w-0 truncate">{v.node.name || label(v.node)}</span>
                     {v.node.status && <i className={`topo-dot !static flex-shrink-0 ${v.node.status}`} />}
                   </button></li>
@@ -581,6 +590,14 @@ function FlowText({ flow, speed }) {
   const { t } = useTranslation();
   const load = speed ? Math.round((Math.max(flow.down, flow.up) * 819200) / speed) : null;
   return <span title={t('topology.flowHint')}><span className="whitespace-nowrap" aria-label={t('topology.flowDown')}>↓ {formatNetSpeed(flow.down)}</span> <span className="whitespace-nowrap ml-1.5" aria-label={t('topology.flowUp')}>↑ {formatNetSpeed(flow.up)}</span>{load > 0 && <span className={`ml-1.5 ${load >= 70 ? 'text-orange-400' : 'text-gray-500'}`}>{load}%</span>}</span>;
+}
+
+// Umanjeni prikaz u uglu treba samo kad se ne vidi cela mapa. Procenat zoom-a to ne govori: velika mapa ni na 100% ne staje na ekran.
+const EDGE = 30;                       // toliko piksela sme da bude odseceno, da se ne pojavljuje na svaki mali pomeraj
+function Overview({ area, ...props }) {
+  const big = useStore(({ transform: [x, y, z], width, height }) => !!area && (area.x * z + x < -EDGE || area.y * z + y < -EDGE
+    || (area.x + area.width) * z + x > width + EDGE || (area.y + area.height) * z + y > height + EDGE));
+  return <MiniMap {...props} className={`!hidden md:!block ${big ? '' : 'off'}`} />;
 }
 
 // Dodavanje izabranih uredjaja u postojecu grupu

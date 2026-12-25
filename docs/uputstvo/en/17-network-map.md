@@ -26,7 +26,9 @@ are connected to.
 
 - **Every location has its own map**, by the Location field of the network device (chapter 3). Servers, NAS and UPS devices are on the map of the
   device they are connected to.
-- A link to another location is a card with its name. Double-clicking it opens that map.
+- **Another location** is one gray card with its name, and the device the link goes to is written below (only a number if there are more than two). The other side shows the same.
+  Double-clicking it opens that map.
+- **Internet** is a rounded light blue card. It is added with the **+ Device** button, type **Internet**.
 - **The label on the edge of a card** is the port of that device.
 
 | Mark | Meaning |
@@ -36,6 +38,8 @@ are connected to.
 | Dotted line | Wireless link |
 | Gray line | A link below 10 Gb/s; darker gray is below 1 Gb/s or an unknown speed |
 | Blue, thicker line | A link of 10 Gb/s or faster |
+| Pink line | DAC cable (entered by hand, because devices do not report it) |
+| Purple line, dash-dot | VPN |
 | Yellow line | Fiber; a thicker one is 10 Gb/s or faster |
 | Orange line, port label with an exclamation mark | Warning on the port: errors or discarded packets |
 | Dashed frame | Unmonitored device |
@@ -62,6 +66,7 @@ Clicking a device shows the exact traffic to it (↓) and from it (↑). The **T
 ## Moving around the map
 
 - The mouse wheel or the buttons in the corner change the zoom. Dragging an empty area moves the map.
+- On larger maps a small overview appears in the bottom right corner when the whole map does not fit on the screen.
 - **Search** looks by name and IP address, on all locations.
 - Clicking a device opens its details and highlights the path to the starting point. **Open in the list** leads to its page.
 - The arrow on the edge of a card collapses everything behind that device.
@@ -87,12 +92,14 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 
 ### Links
 
-- **Changing:** click a line. The device it leads to, the port, the medium (copper, fiber, wireless) and the speed can be changed. **Automatic** means that what the
+- **Changing:** click a line. The device it leads to, the port, the medium (copper, DAC, fiber, wireless, VPN) and the speed can be changed. **Automatic** means that what the
   devices report applies. Once an assumed link is saved, it becomes confirmed.
 - **New link:** hover over a device and drag the **+** to another device, or click **Add link** in the device details. A device can have any number of links, each on its own
   port, including several to the same device (e.g. two cables between two switches). Existing links stay.
 - **Moving:** drag the **+** as for a new link and turn on **Move** in the form, so the old link is removed. Editing the existing link does the same.
 - **Additional links** in the device details are all the links except the one on the path to the starting point. While editing, clicking a link opens it for changes.
+- **A link between locations** (e.g. L3VPN): in **Add link** choose a device from the other location and **VPN** as the medium. Both devices stay on their own maps. A VPN does not take
+  up the port, so the cable to the provider can stay on the same one. Traffic is shown only if the VPN has its own interface.
 - **The port** is filled in by itself when the scan knows on which port the two devices see each other.
 - **Deleting:** **Delete link** in the form. A deleted link does not come back after a new scan.
 - **Restoring:** the panel of a device whose link you deleted or changed says where the scan found it. **Restore the scanned link** brings that back.
@@ -104,9 +111,10 @@ In the panel of the selected device:
 
 - **Move to map...** moves it to another location, only on the map. The location on the device itself does not change, and the link to it becomes an exit to that location.
 - **Hide** removes it from the map. The same can be done in the warning above the map, for devices whose place was not found.
+- **Type** (only for an unmonitored device) changes the icon and the look, e.g. router or Internet.
 - **This is a monitored device:** for a device that neighbors report under another name. Once you choose which one it is, only the monitored device stays on the map, with all the links.
 
-All three are undone in **Manual changes**.
+Moving, hiding and recognizing are undone in **Manual changes**.
 
 **Map names and order** (the list button in the toolbar) changes the names of the tabs and their order.
 

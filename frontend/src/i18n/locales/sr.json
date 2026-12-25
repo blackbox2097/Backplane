@@ -1967,7 +1967,8 @@
         "rename": "Naziv uređaja promenjen sa mape",
         "hide": "Uređaj na mapi sakriven ili vraćen",
         "move": "Uređaj prebačen na drugu mapu",
-        "same": "Uređaj na mapi prepoznat"
+        "same": "Uređaj na mapi prepoznat",
+        "kind": "Vrsta uređaja na mapi promenjena"
       }
     }
   },
@@ -3600,7 +3601,9 @@
       "g10": "10G i brže",
       "fiber": "optika",
       "wifi": "bežično",
-      "mac": "pretpostavljeno"
+      "mac": "pretpostavljeno",
+      "dac": "DAC",
+      "vpn": "VPN"
     },
     "proof": {
       "lldp": "Potvrđena (LLDP)",
@@ -3620,7 +3623,8 @@
       "behind": "Iza njega",
       "media": "Medijum",
       "flow": "Protok",
-      "also": "Dodatne veze"
+      "also": "Dodatne veze",
+      "there": "Uređaji tamo"
     },
     "warn": {
       "errors": "greške na portu",
@@ -3670,7 +3674,9 @@
     "medium": {
       "copper": "Bakar",
       "fiber": "Optika",
-      "wifi": "Bežično"
+      "wifi": "Bežično",
+      "dac": "DAC",
+      "vpn": "VPN"
     },
     "moveFrom": "Premesti: ukloni postojeću vezu sa uređajem {{name}}",
     "groupMake": "Napravi grupu",
@@ -3733,6 +3739,7 @@
     "flowHint": "Tačke idu u smeru saobraćaja: brže i gušće znači veći protok, a narandžaste su kad je veza opterećena 70% ili više. Prosek od poslednjeg merenja, na oko 5 minuta.",
     "flowDown": "Ka uređaju",
     "flowUp": "Od uređaja",
-    "linkTwin": "Još jedna veza između ova dva uređaja, na primer drugi kabl. Upiši portove da bi se razlikovale."
+    "linkTwin": "Još jedna veza između ova dva uređaja, na primer drugi kabl. Upiši portove da bi se razlikovale.",
+    "linkVpn": "VPN ne zauzima port: na istom portu može da ostane i kabl ka provajderu. Protok se prikazuje samo ako VPN ima svoj interfejs."
   }
 }

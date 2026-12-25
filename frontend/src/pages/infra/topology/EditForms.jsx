@@ -6,6 +6,7 @@ import api from '../../../services/api';
 import { Alert, Empty, Modal, ModalFooter, Select, SlideGroup, Spinner } from '../../../components/ui';
 
 export const MANUAL_KINDS = ['switch', 'router', 'ap', 'internet', 'server', 'nas', 'ups', 'other'];
+const MEDIA = ['copper', 'dac', 'fiber', 'wifi', 'vpn'];
 const SPEEDS = [1e8, 1e9, 2.5e9, 5e9, 1e10, 2.5e10, 4e10, 1e11];
 const speedName = b => (b >= 1e9 ? `${+(b / 1e9).toFixed(1)}G` : `${Math.round(b / 1e6)}M`);
 
@@ -22,15 +23,15 @@ function useSend(onDone) {
 }
 
 // Naziv porta: predlog iz nadzora, ali moze i slobodan unos
-function PortInput({ tid, node, value, onChange, label }) {
+function PortInput({ tid, node, value, onChange, label, virtual = false }) {
   const id = useId(), { t } = useTranslation();
   const [ports, setPorts] = useState([]);
   useEffect(() => {
     let on = true;
     setPorts([]);
-    if (node?.startsWith('n:')) api.get(`/tenants/${tid}/topology/ports`, { params: { node } }).then(r => { if (on) setPorts(r.data); }).catch(() => {});
+    if (node?.startsWith('n:')) api.get(`/tenants/${tid}/topology/ports`, { params: { node, virtual } }).then(r => { if (on) setPorts(r.data); }).catch(() => {});
     return () => { on = false; };
-  }, [tid, node]);
+  }, [tid, node, virtual]);
   return (
     <div>
       <label className="label" htmlFor={id}>{label}</label>
@@ -77,18 +78,18 @@ export function LinkForm({ tid, form, targets, nameOf, onDone, onClose }) {
         <div className="grid sm:grid-cols-[1fr_9rem] gap-3">
           <div><label className="label">{t('topology.connectedTo')}</label>
             <Select className="input" value={f.up} onChange={e => setF(p => ({ ...p, up: e.target.value, port: e.target.value === form.up ? form.port || '' : '' }))}><option value="">{t('topology.pickDevice')}</option>{deviceOptions(targets, form.down)}</Select></div>
-          <PortInput tid={tid} node={f.up} value={f.port} onChange={set('port')} label={t('topology.d.port')} />
+          <PortInput tid={tid} node={f.up} value={f.port} onChange={set('port')} label={t('topology.d.port')} virtual={f.medium === 'vpn'} />
           <div className="min-w-0"><span className="label">{t('topology.device')}</span><div className="input bg-transparent truncate" title={nameOf(form.down)}>{nameOf(form.down)}</div></div>
-          <PortInput tid={tid} node={form.down} value={f.own} onChange={set('own')} label={t('topology.d.port')} />
+          <PortInput tid={tid} node={form.down} value={f.own} onChange={set('own')} label={t('topology.d.port')} virtual={f.medium === 'vpn'} />
         </div>
         <div className="grid sm:grid-cols-2 gap-3">
           <div><label className="label">{t('topology.d.media')}</label>
-            <Select className="input" value={f.medium} onChange={e => set('medium')(e.target.value)}><option value="">{t('topology.auto')}</option>{['copper', 'fiber', 'wifi'].map(m => <option key={m} value={m}>{t(`topology.medium.${m}`)}</option>)}</Select></div>
+            <Select className="input" value={f.medium} onChange={e => set('medium')(e.target.value)}><option value="">{t('topology.auto')}</option>{MEDIA.map(m => <option key={m} value={m}>{t(`topology.medium.${m}`)}</option>)}</Select></div>
           <div><label className="label">{t('topology.d.speed')}</label>
             <Select className="input" value={f.speed} onChange={e => set('speed')(e.target.value)} disabled={f.medium === 'wifi'}><option value="">{t('topology.auto')}</option>{SPEEDS.map(s => <option key={s} value={String(s)}>{speedName(s)}</option>)}</Select></div>
         </div>
         {form.move && <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer"><input type="checkbox" checked={f.move} onChange={e => set('move')(e.target.checked)} /> {t('topology.moveFrom', { name: form.moveName })}</label>}
-        <p className="text-xs text-gray-500">{t(twin && !f.move ? 'topology.linkTwin' : 'topology.linkHint')}</p>
+        <p className="text-xs text-gray-500">{t(f.medium === 'vpn' ? 'topology.linkVpn' : twin && !f.move ? 'topology.linkTwin' : 'topology.linkHint')}</p>
         <ModalFooter>
           {form.old && <div className="flex gap-2 mr-auto">
             <button type="button" className="btn-danger" disabled={busy} onClick={() => send(() => api.post(`${base}/delete`, { a: form.old[0], b: form.old[1], n: form.n || 0 }))}><Trash2 size={16} /> {t('topology.linkDelete')}</button>

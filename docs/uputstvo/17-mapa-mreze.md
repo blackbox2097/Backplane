@@ -24,7 +24,9 @@ Ako neki uređaj nije odgovorio ili nije nađeno gde je povezan, iznad mape stoj
 Na mapi su mrežni uređaji, serveri, NAS i UPS. Računari, telefoni i ostalo su samo **broj** u uglu uređaja na koji su povezani.
 
 - **Svaka lokacija ima svoju mapu**, po polju Lokacija na mrežnom uređaju (poglavlje 3). Serveri, NAS i UPS su na mapi uređaja na koji su povezani.
-- Veza ka drugoj lokaciji je kartica sa njenim imenom. Dvoklik na nju otvara tu mapu.
+- **Druga lokacija** je jedna siva kartica sa njenim imenom, a ispod piše uređaj na koji veza ide (ako ih je više od dva, samo broj). Isto se vidi i na drugoj strani. Dvoklik
+  otvara tu mapu.
+- **Internet** je zaobljena svetloplava kartica. Dodaje se dugmetom **+ Uređaj**, vrsta **Internet**.
 - **Oznaka na ivici kartice** je port tog uređaja.
 
 | Oznaka | Značenje |
@@ -34,6 +36,8 @@ Na mapi su mrežni uređaji, serveri, NAS i UPS. Računari, telefoni i ostalo su
 | Tačkasta linija | Bežična veza |
 | Siva linija | Veza sporija od 10 Gb/s; tamnija siva je ispod 1 Gb/s ili nepoznata brzina |
 | Plava, deblja linija | Veza od 10 Gb/s ili brža |
+| Roze linija | DAC kabl (upisuje se ručno, jer ga uređaji ne prijavljuju) |
+| Ljubičasta linija, crta-tačka | VPN |
 | Žuta linija | Optika; deblja je od 10 Gb/s ili brža |
 | Narandžasta linija, oznaka porta sa uzvičnikom | Upozorenje na portu: greške ili odbačeni paketi |
 | Isprekidan okvir | Uređaj van nadzora |
@@ -60,6 +64,7 @@ Klik na uređaj pokazuje tačan protok ka njemu (↓) i od njega (↑). Dugme **
 ## Kretanje po mapi
 
 - Točkić miša ili dugmad u uglu menjaju uvećanje. Prevlačenje praznog dela pomera mapu.
+- Na većim mapama se u donjem desnom uglu pojavi umanjeni prikaz kad cela mapa ne staje na ekran.
 - **Pretraga** traži po nazivu i IP adresi, na svim lokacijama.
 - Klik na uređaj otvara podatke i ističe put do početne tačke. **Otvori u listi** vodi na njegovu stranicu.
 - Strelica na ivici kartice skuplja sve što je iza tog uređaja.
@@ -85,12 +90,14 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 
 ### Veze
 
-- **Izmena:** klikni na liniju. Može da se promeni uređaj na koji vodi, port, medijum (bakar, optika, bežično) i brzina. **Automatski** znači da važi ono što
+- **Izmena:** klikni na liniju. Može da se promeni uređaj na koji vodi, port, medijum (bakar, DAC, optika, bežično, VPN) i brzina. **Automatski** znači da važi ono što
   javljaju uređaji. Kad se pretpostavljena veza sačuva, postaje potvrđena.
 - **Nova veza:** pređi mišem preko uređaja i prevuci **+** na drugi uređaj, ili klikni **Dodaj vezu** u podacima uređaja. Uređaj može da ima koliko god veza, svaku na
   svom portu, i više njih ka istom uređaju (npr. dva kabla između dva sviča). Postojeće veze ostaju.
 - **Premeštanje:** prevuci **+** kao za novu vezu i u formi uključi **Premesti**, pa se stara veza uklanja. Isto može i izmenom postojeće veze.
 - **Dodatne veze** u podacima uređaja su sve osim one na putu do početne tačke. U režimu Uredi klik na vezu otvara njenu izmenu.
+- **Veza između lokacija** (npr. L3VPN): u **Dodaj vezu** izaberi uređaj sa druge lokacije, a za medijum **VPN**. Oba uređaja ostaju na svojim mapama. VPN ne zauzima port, pa na
+  istom portu može da ostane i kabl ka provajderu. Protok se vidi samo ako VPN ima svoj interfejs.
 - **Port** se popuni sam kad skeniranje zna na kom portu se ta dva uređaja vide.
 - **Brisanje:** **Obriši vezu** u formi. Obrisana veza se ne vraća ni posle novog skeniranja.
 - **Vraćanje:** u panelu uređaja čiju si vezu obrisao ili promenio piše gde ga je skeniranje našlo. **Vrati skeniranu vezu** vraća to stanje.
@@ -102,9 +109,10 @@ U panelu izabranog uređaja:
 
 - **Prebaci na mapu...** ga premešta na drugu lokaciju, samo na mapi. Lokacija na samom uređaju se ne menja, a veza ka njemu postaje izlaz ka toj lokaciji.
 - **Sakrij** ga uklanja sa mape. Isto može i u upozorenju iznad mape, za uređaje kojima nije nađeno mesto.
+- **Vrsta** (samo uređaj van nadzora) menja ikonicu i izgled, npr. ruter ili Internet.
 - **To je uređaj iz nadzora:** za uređaj koji susedi prijavljuju pod drugim nazivom. Kad izabereš koji je, na mapi ostaje samo uređaj iz nadzora, sa svim vezama.
 
-Sve troje se poništava u **Ručne izmene**.
+Prebacivanje, sakrivanje i prepoznavanje se poništavaju u **Ručne izmene**.
 
 **Naziv i redosled mapa** (dugme sa spiskom u traci) menja nazive tabova i njihov raspored.
 

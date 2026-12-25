@@ -1,5 +1,6 @@
 /* TOPOLOGY_V1 (24.12.2026): mapa mreze. Boja vrste uredjaja je --c na kartici. */
 .topo .react-flow { background: radial-gradient(900px 600px at 30% 25%, #0d1530 0, rgb(3 7 18 / 0) 70%); --xy-background-color: transparent; }
+.topo-board .react-flow__minimap.off { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 200ms ease-out, visibility 0s 200ms; }
 /* TAB_FIRST_V1: stara mapa izbledi pre nego sto se nova nacrta (krace od WAIT u TopologyMap.jsx) */
 .topo-board .react-flow__renderer, .topo-board .react-flow__minimap, .topo-board canvas { transition: opacity 260ms ease-out; }
 .topo-board[data-out] .react-flow__renderer, .topo-board[data-out] .react-flow__minimap, .topo-board[data-out] canvas { opacity: 0; transition-duration: 180ms; }
@@ -20,6 +21,11 @@
 .topo-node.dim { opacity: .26; }
 .topo-node.hit { border-color: #facc15; box-shadow: 0 0 0 3px rgb(250 204 21 / .2); }
 .topo-node.ext { border-style: dashed; border-color: rgb(202 138 4 / .6); background: #0b1120; }
+/* internet i druga lokacija nisu uredjaji: internet je zaobljen i svetli, a lokacija je siva i bez isprekidanog okvira */
+.topo-node.net { border-radius: 46px; border-color: color-mix(in srgb, var(--c) 55%, #1f2937); background: radial-gradient(120% 130% at 50% 0, color-mix(in srgb, var(--c) 42%, #0f1a33) 0, #0f1a33 72%); box-shadow: 0 0 26px color-mix(in srgb, var(--c) 24%, transparent), inset 0 1px 0 rgb(255 255 255 / .1); }
+.topo-node.net .topo-ico { background: none; color: #dbeafe; }
+.topo-node.net b { font-size: 13px; }
+.topo-node.exit { border-style: solid; border-color: #475569; background: #111a2e; }
 .topo-node.warning { border-color: rgb(250 204 21 / .75); }
 .topo-node.offline { --c: #f87171 !important; border-color: #ef4444; box-shadow: 0 0 22px rgb(239 68 68 / .4); }
 .topo-node.lost { filter: grayscale(1); opacity: .55; box-shadow: none; }
@@ -70,6 +76,8 @@
 .topo .wire.mac { stroke-dasharray: 7 5; }
 .topo .react-flow__edge-path.wire.wifi { stroke: #2dd4bf; stroke-width: 2.2; stroke-dasharray: 1 7; stroke-linecap: round; }
 .topo .react-flow__edge-path.wire.fiber { stroke: #facc15; }
+.topo .react-flow__edge-path.wire.dac { stroke: #f472b6; }
+.topo .react-flow__edge-path.wire.vpn { stroke: #a78bfa; stroke-width: 2.4; stroke-dasharray: 12 5 2 5; }
 .topo .react-flow__edge-path.wire.warn { stroke: #fb923c; }
 .topo .react-flow__edge-path.wire.hot { stroke: #a5b4fc; stroke-width: 3.6; filter: drop-shadow(0 0 5px #818cf8); }
 .topo .wire.dim { opacity: .18; }
@@ -79,6 +87,8 @@
 .topo-chip.g10 { border-color: #0ea5e9; color: #bae6fd; }
 .topo-chip.wifi { border-color: #0f9488; color: #99f6e4; }
 .topo-chip.fiber { border-color: #ca8a04; color: #fef08a; }
+.topo-chip.dac { border-color: #db2777; color: #fbcfe8; }
+.topo-chip.vpn { border-color: #7c3aed; color: #ddd6fe; }
 .topo-chip.warn { border-color: #fb923c; background: #7c2d12; color: #ffedd5; }
 .topo-chip.dim { opacity: .15; }
 .topo-guide { position: absolute; background: #f472b6; pointer-events: none; z-index: 4; }

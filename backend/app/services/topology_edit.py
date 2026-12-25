@@ -5,6 +5,7 @@
 #   - jedan zican port = jedan kabl: ako je korisnik rekao sta je na portu, ono sto je skeniranje nalazilo na njemu ide iza tog uredjaja.
 #     Zato je dovoljno dodati svic na port 43, pa uredjaji koji su bili na 43 sami predju iza njega
 #   - server, NAS ili UPS koji je rucno vezan za opremu ostaje samo tu, osim kad je veza dodatna (extra): ona ne dira skenirane
+#   - VPN nije kabl: ne zauzima port, a kao ni druge veze ka drugoj mapi (away) ne odredjuje mesto uredjaja (TOPOLOGY_SITES_V1)
 #   - izmedju ista dva uredjaja moze da bude vise kablova (TOPOLOGY_MULTI_V1): n = 0 je glavni, ostali se samo dodaju uz njega
 #   - pretpostavljeni cvor (s:) na tom portu nestaje: rucno dodat uredjaj je njegovo pravo ime
 
@@ -36,7 +37,8 @@ def apply(scanned: list[dict], rows: list[dict]) -> list[dict]:
         old = links.get(k) or {}
         med = r["medium"]
         ln = {"a": r["a"], "b": r["b"], "pa": r["pa"], "pb": r["pb"], "proof": "manual", "speedSet": r["speed"],
-                     "medium": med, "wifi": med == "wifi" if med else bool(old.get("wifi")), "fiber": med == "fiber" if med else bool(old.get("fiber")), "n": r["n"]}
+                     "medium": med, "wifi": med == "wifi" if med else bool(old.get("wifi")), "fiber": med == "fiber" if med else bool(old.get("fiber")), "n": r["n"],
+              "vpn": med == "vpn", "away": r["away"] or med == "vpn"}
         if k in manual:
             more.append(ln)
         else:
@@ -44,13 +46,13 @@ def apply(scanned: list[dict], rows: list[dict]) -> list[dict]:
 
     holds = {}                                                    # (uredjaj, port) -> ko je rucno stavljen na njega
     for ln in [*manual.values(), *more]:
-        if not ln["wifi"]:
+        if not ln["wifi"] and not ln["vpn"]:
             for up, p, down, _q in _ends(ln):
                 if p:
                     holds.setdefault((up, p), down)
 
     # server, NAS i UPS imaju jedno mesto: kad ga korisnik odredi, skenirano otpada (oznaka pretpostavljenog cvora se menja od skeniranja do skeniranja)
-    place = {(r["a"], r["b"]) for r in rows if not r["hidden"] and not r["extra"]}
+    place = {(r["a"], r["b"]) for r in rows if not r["hidden"] and not r["extra"] and r["medium"] != "vpn"}
     fixed = {n for k in place for n, o in (k, k[::-1]) if n[0] in "vhu" and o[0] in "nmxs"}
     for k in [k for k in links if k not in manual and any(n in fixed and o[0] in "nxs" for n, o in (k, k[::-1]))]:
         del links[k]

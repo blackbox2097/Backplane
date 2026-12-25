@@ -378,19 +378,21 @@ async def objects_of(tid: str) -> dict[str, dict]:
 
 def place(objects: dict[str, dict], links: list[dict], over: dict[str, dict] | None = None) -> dict[str, str]:
     """Cvor -> lokacija. Mrezni uredjaj ima svoju, a ostali idu na mapu najblizeg uredjaja koji je ima. over: gde ih je korisnik prebacio."""
-    near = defaultdict(set)
+    near, far = defaultdict(set), defaultdict(set)      # far: veze ka drugoj mapi i VPN, vaze samo za ono sto nema nijednu drugu
     for ln in links:
-        near[ln["a"]].add(ln["b"])
-        near[ln["b"]].add(ln["a"])
-    loc = {n: o["location"] for n, o in sorted(objects.items()) if o.get("location")}
+        for a, b in ((ln["a"], ln["b"]), (ln["b"], ln["a"])):
+            (far if ln.get("away") else near)[a].add(b)
+            near[a]
+    loc = {n: o["location"] for n, o in sorted(objects.items()) if o.get("location") or n.startswith("m:")}
     loc |= {n: o["location"] for n, o in sorted((over or {}).items()) if o["location"] is not None and (n in objects or n in near)}
-    queue = deque(sorted(loc))
-    while queue:
-        n = queue.popleft()
-        for m in sorted(near[n]):
-            if m not in loc:
-                loc[m] = loc[n]
-                queue.append(m)
+    for ways in (near, far):
+        queue = deque(sorted(loc))
+        while queue:
+            n = queue.popleft()
+            for m in sorted(ways.get(n, ()) if ways is near else near.get(n, set()) | far.get(n, set())):
+                if m not in loc:
+                    loc[m] = loc[n]
+                    queue.append(m)
     for n in near:                       # cela celina bez lokacije
         loc.setdefault(n, "")
     for n, o in objects.items():
@@ -410,8 +412,8 @@ async def sources(tid: str, scan) -> tuple[dict, dict, dict, list[dict], dict]:
     added = {f"m:{r['id']}": dict(r) for r in await fetch("SELECT id, location, name, kind, ip FROM topo_devices WHERE tenant_id=$1", tid)}
     names = {r["node"]: r["name"] for r in await fetch("SELECT node, name FROM topo_names WHERE tenant_id=$1", tid)}
     graph = {**graph, "ext": {n: {**v, "name": names.get(n, v["name"])} for n, v in graph["ext"].items()}}
-    over = {r["node"]: {"location": r["location"], "hidden": r["hidden"], "same": r["same"] if r["same"] in objects else None, "name": names.get(r["node"])}
-            for r in await fetch("SELECT node, location, hidden, same FROM topo_nodes WHERE tenant_id=$1", tid)}
+    over = {r["node"]: {"location": r["location"], "hidden": r["hidden"], "same": r["same"] if r["same"] in objects else None, "name": names.get(r["node"]), "kind": r["kind"]}
+            for r in await fetch("SELECT node, location, hidden, same, kind FROM topo_nodes WHERE tenant_id=$1", tid)}
     graph = recognize(graph, {n: o["same"] for n, o in over.items() if o["same"]})
     known = lambda n: n in objects or n in graph["ext"] or n in graph["shared"] or n in added
     ok = lambda ln: known(ln["a"]) and known(ln["b"])
@@ -541,7 +543,7 @@ async def _store(tid: str, username, location: str, force: bool, new: dict, targ
             await con.execute("DELETE FROM topo_groups WHERE tenant_id=$1 AND cardinality(nodes) < 2", tid)
             await con.execute("DELETE FROM topo_positions WHERE tenant_id=$1 AND location=$2", tid, location)
             await con.execute("UPDATE topo_nodes SET location=NULL, hidden=false WHERE tenant_id=$1 AND node = ANY($2)", tid, drop_over)
-            await con.execute("DELETE FROM topo_nodes WHERE tenant_id=$1 AND location IS NULL AND NOT hidden AND same IS NULL", tid)
+            await con.execute("DELETE FROM topo_nodes WHERE tenant_id=$1 AND location IS NULL AND NOT hidden AND same IS NULL AND kind IS NULL", tid)
             await con.execute("UPDATE topo_maps SET root=NULL, split='{}' WHERE tenant_id=$1 AND location=$2", tid, location)
     return {"changes": len(diff), "links": sum(ln["a"] in after and after[ln["a"]] == location or after.get(ln["b"]) == location for ln in graph["links"]),
             **({"removedLinks": len(drop_links), "removedDevices": len(drop_dev)} if force else {})}

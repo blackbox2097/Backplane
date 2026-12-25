@@ -33,6 +33,7 @@ export function buildTree(nodes, links, root) {
     const queue = [r.id];
     while (queue.length) {
       const id = queue.shift();
+      if (by[id].kind === 'exit') continue;              // druga lokacija je kraj ove mape, i kad u nju ulazi vise linija
       const kids = near[id].filter(e => !all[e.to] && !e.link.n).sort((a, b) => (num(a.port) < num(b.port) ? -1 : num(a.port) > num(b.port) ? 1 : num(by[a.to].name) < num(by[b.to].name) ? -1 : 1));
       for (const e of kids) {
         if (all[e.to]) continue;

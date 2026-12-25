@@ -1,12 +1,12 @@
 // src/pages/infra/topology/parts.jsx -- TOPOLOGY_V1 (24.12.2026): kartica uredjaja, okviri, linije i zoom
 import React, { memo } from 'react';
 import { BaseEdge, EdgeLabelRenderer, Handle, Position, useReactFlow, useStore } from '@xyflow/react';
-import { BatteryCharging, ChevronRight, ChevronUp, Globe, HardDrive, HelpCircle, Layers, LogOut, Maximize, Minus, Network, Plus, Router, Server, Share2, Users, Wifi } from 'lucide-react';
+import { BatteryCharging, ChevronRight, ChevronUp, Globe, HardDrive, HelpCircle, Layers, MapPin, Maximize, Minus, Network, Plus, Router, Server, Share2, Users, Wifi } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export const KIND = {
   router: [Router, '#818cf8'], switch: [Network, '#38bdf8'], ap: [Wifi, '#34d399'], server: [Server, '#c084fc'], hyper: [Layers, '#e879f9'],
-  nas: [HardDrive, '#fb923c'], ups: [BatteryCharging, '#a3e635'], shared: [Share2, '#facc15'], exit: [LogOut, '#94a3b8'], internet: [Globe, '#60a5fa'], other: [HelpCircle, '#9ca3af'],
+  nas: [HardDrive, '#fb923c'], ups: [BatteryCharging, '#a3e635'], shared: [Share2, '#facc15'], exit: [MapPin, '#94a3b8'], internet: [Globe, '#60a5fa'], other: [HelpCircle, '#9ca3af'],
 };
 export const kindOf = n => (KIND[n.kind] ? n.kind : 'other');
 export const GROUP_COLORS = { indigo: '#818cf8', sky: '#38bdf8', teal: '#2dd4bf', amber: '#fbbf24', rose: '#fb7185', gray: '#94a3b8' };
@@ -18,11 +18,12 @@ export const DeviceNode = memo(function DeviceNode({ data, selected }) {
   const { t } = useTranslation();
   const far = useFar();
   const [Icon, color] = KIND[kindOf(n)];
-  const ext = (n.ext && n.kind !== 'internet') || n.kind === 'shared' || n.kind === 'exit';
+  const net = n.kind === 'internet';
+  const ext = (n.ext && !net) || n.kind === 'shared' || n.kind === 'exit';
   return (
-    <div className={`topo-node ${ext ? 'ext' : ''} ${selected ? 'sel' : ''} ${far ? 'far' : ''} ${state || ''} ${data.flags || ''}`} style={{ '--c': color, width, height }} title={n.name || name}>
+    <div className={`topo-node ${ext ? 'ext' : ''} ${net ? 'net' : ''} ${n.kind === 'exit' ? 'exit' : ''} ${selected ? 'sel' : ''} ${far ? 'far' : ''} ${state || ''} ${data.flags || ''}`} style={{ '--c': color, width, height }} title={n.name || name}>
       <Handle type="target" position={Position.Top} />
-      <span className="topo-ico"><Icon size={far ? 28 : 20} strokeWidth={1.8} /></span>
+      <span className="topo-ico"><Icon size={far ? 28 : net ? 26 : 20} strokeWidth={net ? 1.5 : 1.8} /></span>
       <b>{name}</b>
       {!far && (port || sub) && <small>{port ? <em>{t('topology.portShort', { port })}</em> : sub}</small>}
       {!ext && !n.ext && <i className={`topo-dot ${n.status || ''}`} />}

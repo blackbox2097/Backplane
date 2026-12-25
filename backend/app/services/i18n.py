@@ -168,6 +168,7 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Uredjaj nije na ovoj mapi": ("Uređaj nije na ovoj mapi", "The device is not on this map"),
     "Grupa nije pronadjena": ("Grupa nije pronađena", "Group not found"),
     "Izaberi dva razlicita uredjaja sa mape": ("Izaberi dva različita uređaja sa mape", "Choose two different devices from the map"),
+    "Vrsta se menja samo uredjaju van nadzora": ("Vrsta se menja samo uređaju van nadzora", "The type can be changed only for an unmonitored device"),
     "Izaberi uredjaj iz nadzora": ("Izaberi uređaj iz nadzora", "Choose a monitored device"),
     "Veza nije pronadjena": ("Veza nije pronađena", "Link not found"),
     "Grupa mora imati bar dva uredjaja": ("Grupa mora imati bar dva uređaja", "A group needs at least two devices"),

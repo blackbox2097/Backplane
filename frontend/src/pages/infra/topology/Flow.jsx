@@ -7,7 +7,7 @@ import { useStoreApi } from '@xyflow/react';
 const STEP = 5, HEAD = 11;              // razmak uzoraka na liniji; tacke pocinju iza oznake porta
 const MIN_KBS = 0.05;                   // i najmanji saobracaj se vidi, kao spora tacka
 const HOT = 0.7;                        // opterecenje od kog tacke postaju narandzaste
-const COLORS = { fiber: '#fff3a3', g10: '#c9ecff', wifi: '#a7fbe8', def: '#eef2ff', hot: '#fb923c' };
+const COLORS = { fiber: '#fff3a3', g10: '#c9ecff', wifi: '#a7fbe8', vpn: '#e4dcff', dac: '#fbd0e6', def: '#eef2ff', hot: '#fb923c' };
 
 const tracks = new Map();               // path -> { n, xy } ; ista linija se ne meri ponovo
 function track(d) {
@@ -54,7 +54,7 @@ export function Flow({ edges }) {
     if (!f || / down| dim/.test(` ${c}`)) return [];
     return [['down', 1], ['up', -1]].filter(([k]) => f[k] >= MIN_KBS).map(([k, dir]) => {
       const s = strength(f[k]), load = e.data.speed ? (f[k] * 8192) / e.data.speed : 0;
-      return { d: e.data.path, dir, s, id: e.id + k, color: load >= HOT ? COLORS.hot : COLORS[['fiber', 'wifi', 'g10'].find(x => ` ${c} `.includes(` ${x} `)) || 'def'] };
+      return { d: e.data.path, dir, s, id: e.id + k, color: load >= HOT ? COLORS.hot : COLORS[['fiber', 'wifi', 'vpn', 'dac', 'g10'].find(x => ` ${c} `.includes(` ${x} `)) || 'def'] };
     });
   });
   useEffect(() => {

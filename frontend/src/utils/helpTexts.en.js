@@ -90,7 +90,7 @@ export const HELP_EN = {
     items: [
       '**Scan** asks the network devices at the open location (read-only) what they see on their ports and builds its map from that. Manual changes stay.',
       'Every **location** of network devices has its own map. Servers, NAS and UPS devices are on the map of the device they are connected to.',
-      'The line color is the speed (gray below 10G, **blue** for 10G and faster), and **yellow** is fiber. A **dashed** line is an assumed link (from MAC tables), and a **dotted** one is wireless. The label on the edge of a card is the port of that device.',
+      'The line color is the speed (gray below 10G, **blue** for 10G and faster), **yellow** is fiber, **pink** is DAC and **purple** is VPN. A **dashed** line is an assumed link (from MAC tables), and a **dotted** one is wireless. The label on the edge of a card is the port of that device.',
       'A dashed yellow frame is a device that is not monitored, but a neighbor reported it. A switch that announces itself to no one cannot be seen.',
       'The number in the corner of a card is the computers, phones and other unmonitored devices connected to it.',
       'The dots on the lines are the **traffic** in its real direction: faster and denser means more traffic.',

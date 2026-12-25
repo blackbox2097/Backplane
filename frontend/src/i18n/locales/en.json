@@ -1931,7 +1931,8 @@
         "rename": "Device renamed from the map",
         "hide": "Map device hidden or restored",
         "move": "Device moved to another map",
-        "same": "Map device recognized"
+        "same": "Map device recognized",
+        "kind": "Type of a device on the map changed"
       }
     }
   },
@@ -3527,7 +3528,9 @@
       "g10": "10G and faster",
       "fiber": "fiber",
       "wifi": "wireless",
-      "mac": "assumed"
+      "mac": "assumed",
+      "dac": "DAC",
+      "vpn": "VPN"
     },
     "proof": {
       "lldp": "Confirmed (LLDP)",
@@ -3547,7 +3550,8 @@
       "behind": "Behind it",
       "media": "Medium",
       "flow": "Traffic",
-      "also": "Additional links"
+      "also": "Additional links",
+      "there": "Devices there"
     },
     "warn": {
       "errors": "errors on the port",
@@ -3597,7 +3601,9 @@
     "medium": {
       "copper": "Copper",
       "fiber": "Fiber",
-      "wifi": "Wireless"
+      "wifi": "Wireless",
+      "dac": "DAC",
+      "vpn": "VPN"
     },
     "moveFrom": "Move: remove the existing link to {{name}}",
     "groupMake": "Create group",
@@ -3659,6 +3665,7 @@
     "flowHint": "Dots move in the direction of the traffic: faster and denser means more traffic, and they are orange when the link is loaded 70% or more. An average since the last measurement, about every 5 minutes.",
     "flowDown": "To the device",
     "flowUp": "From the device",
-    "linkTwin": "One more link between these two devices, such as a second cable. Enter the ports to tell them apart."
+    "linkTwin": "One more link between these two devices, such as a second cable. Enter the ports to tell them apart.",
+    "linkVpn": "A VPN does not take up the port: the cable to the provider can stay on the same one. Traffic is shown only if the VPN has its own interface."
   }
 }

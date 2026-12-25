@@ -11,7 +11,7 @@ napraviti git tag `vX.Y.Z`.
 
 - **Mapa mreže** (nova stranica): skeniranje samo prepoznaje kako su mrežni uređaji, serveri, NAS i UPS povezani i crta mapu za svaku lokaciju, sa portovima,
   brzinom veze (1G, 10G), optikom, protokom (tačke koje se kreću u smeru saobraćaja) i stanjem iz nadzora. Skenira se jedna po jedna lokacija, uz potvrdu. Kad uređaj padne, vidi se šta je iza njega. U režimu **Uredi** uređaji se pomeraju (magnet za poravnavanje može da se isključi),
-  grupišu i bira se početna tačka, a veze se dodaju, menjaju i brišu. Mogu da se dodaju i uređaji koje skeniranje nije uhvatilo, npr. običan svič ili internet. Uređaj može da ima više veza, i više kablova ka istom uređaju, a linije same izbegavaju međusobno ukrštanje. Ručne izmene ostaju i posle novog skeniranja. <!-- TOPOLOGY_V1 -->
+  grupišu i bira se početna tačka, a veze se dodaju, menjaju i brišu. Mogu da se dodaju i uređaji koje skeniranje nije uhvatilo, npr. običan svič ili internet. Uređaj može da ima više veza, i više kablova ka istom uređaju, a linije same izbegavaju međusobno ukrštanje. Lokacije se povezuju međusobno (npr. L3VPN), a medijum može da bude i DAC ili VPN. Ručne izmene ostaju i posle novog skeniranja. <!-- TOPOLOGY_V1 -->
 - Protok na portovima mrežnih uređaja više ne pada na nulu posle restarta aplikacije ili uređaja: merenje koje nema sa čim da se uporedi ostaje prazno. <!-- IFACE_NULL_V1 -->
 - **Sajtovi i servisi se utišavaju tokom patchinga:** u formi servisa je novo polje **Radi na serverima**. Dok se neki od izabranih servera ažurira ili
   restartuje, mejl za taj servis ne stiže, a merenja ne ulaze u dostupnost. <!-- PATCH_MUTE_V2 -->
