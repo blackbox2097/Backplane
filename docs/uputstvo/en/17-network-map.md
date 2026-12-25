@@ -89,8 +89,10 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 
 - **Changing:** click a line. The device it leads to, the port, the medium (copper, fiber, wireless) and the speed can be changed. **Automatic** means that what the
   devices report applies. Once an assumed link is saved, it becomes confirmed.
-- **New link or moving:** hover over a device and drag the **+** to another device. If the first one already has a link, the form offers to remove it. **Edit link** in the
-  device details does the same.
+- **New link:** hover over a device and drag the **+** to another device, or click **Add link** in the device details. A device can have any number of links, each on its own
+  port, including several to the same device (e.g. two cables between two switches). Existing links stay.
+- **Moving:** drag the **+** as for a new link and turn on **Move** in the form, so the old link is removed. Editing the existing link does the same.
+- **Additional links** in the device details are all the links except the one on the path to the starting point. While editing, clicking a link opens it for changes.
 - **The port** is filled in by itself when the scan knows on which port the two devices see each other.
 - **Deleting:** **Delete link** in the form. A deleted link does not come back after a new scan.
 - **Restoring:** the panel of a device whose link you deleted or changed says where the scan found it. **Restore the scanned link** brings that back.

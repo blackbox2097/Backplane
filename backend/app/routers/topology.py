@@ -2,6 +2,7 @@
 # Mapa mreze: poslednje skeniranje spojeno sa trenutnim stanjem iz nadzora i onim sto je korisnik podesio.
 # Gledanje: svako ko vidi tenant; skeniranje i izmene: perm_network_manage.
 import math
+from collections import Counter
 from typing import Literal
 from uuid import UUID
 
@@ -34,7 +35,9 @@ async def _flow(tid: str, links: list[dict], objects: dict):
              JOIN LATERAL (SELECT in_kbps, out_kbps FROM network_device_interface_metrics
                             WHERE interface_id=i.id AND (in_kbps > 0 OR out_kbps > 0) AND collected_at > NOW() - make_interval(secs => $4) ORDER BY collected_at DESC LIMIT 1) m ON true""",
         tid, [d for d, _ in ends], [p for _, p in ends], float(get_settings().snmp_iface_poll_interval_sec * 3))} if ends else {}
-    alone = {ln[x][2:] for ln in links for x in ("a", "b") if ln[x].startswith("v:") and objects[ln[x]]["kind"] == "server"}
+    ways = Counter(ln[x] for ln in links for x in ("a", "b"))
+    # server sa vise veza: ne zna se koliko ide kroz koju
+    alone = {ln[x][2:] for ln in links for x in ("a", "b") if ln[x].startswith("v:") and objects[ln[x]]["kind"] == "server" and ways[ln[x]] == 1}
     srv = {f"v:{r['id']}": (float(r["net_rx_kbps"] or 0), float(r["net_tx_kbps"] or 0)) for r in await fetch(
         """SELECT s.id, m.net_rx_kbps, m.net_tx_kbps FROM servers s
              JOIN LATERAL (SELECT net_rx_kbps, net_tx_kbps FROM metrics WHERE server_id=s.id AND net_rx_kbps IS NOT NULL AND collected_at > NOW() - INTERVAL '15 minutes' ORDER BY collected_at DESC LIMIT 1) m ON true
@@ -109,7 +112,7 @@ async def get_map(tid: str, user=Depends(get_current_user)):
                  "error": scan["error"] if scan else None, "failed": scan["failed"] if scan else []},
         "maps": [{"location": x, **maps.get(x, blank)} for x in sorted({n["location"] for n in nodes}, key=order)],
         "nodes": nodes, "links": links,
-        "edits": [{k: r[k] for k in ("a", "b", "pa", "pb", "speed", "medium", "hidden")} for r in rows],
+        "edits": [{k: r[k] for k in ("a", "b", "n", "pa", "pb", "speed", "medium", "hidden")} for r in rows],
         "overrides": changed,
         # skenirana veza za svaki par koji je korisnik menjao, da moze da se vidi i vrati
         "scanned": [{k: ln[k] for k in ("a", "b", "pa", "pb")} for ln in apply(graph["links"], []) if any(r["a"] == ln["a"] and r["b"] == ln["b"] for r in rows)],
@@ -288,12 +291,14 @@ class LinkIn(BaseModel):
     pb: str | None = Field(None, max_length=100)
     speed: int | None = Field(None, ge=1_000_000, le=1_000_000_000_000)
     medium: Literal["fiber", "copper", "wifi"] | None = None
-    old: tuple[str, str] | None = None                    # veza koju ova zamenjuje (uredjaj prelazi na drugo mesto)
+    old: tuple[str, str] | None = None                    # veza koja se menja ili premesta; bez toga se dodaje nova
+    n: int = Field(0, ge=0, le=1000)                      # koji kabl izmedju ta dva uredjaja (old)
 
 
 class PairIn(BaseModel):
     a: str = Field(max_length=200)
     b: str = Field(max_length=200)
+    n: int | None = Field(0, ge=0, le=1000)               # null = svi kablovi izmedju njih (samo reset)
 
 
 class DeviceIn(BaseModel):
@@ -313,27 +318,41 @@ async def _now(tid: str) -> tuple[dict[str, str], dict, list[dict]]:
     return names, graph, rows
 
 
-async def _set_link(con, tid: str, a: str, b: str, pa, pb, speed=None, medium=None, hidden=False):
+async def _set_link(con, tid: str, a: str, b: str, pa, pb, speed=None, medium=None, hidden=False, n=0, extra=False):
     if a > b:
         a, b, pa, pb = b, a, pb, pa
-    await con.execute("""INSERT INTO topo_links (tenant_id, a, b, pa, pb, speed, medium, hidden) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
-                         ON CONFLICT (tenant_id, a, b) DO UPDATE SET pa=$4, pb=$5, speed=$6, medium=$7, hidden=$8""",
-                      tid, a, b, (pa or "").strip() or None, (pb or "").strip() or None, speed, medium, hidden)
+    await con.execute("""INSERT INTO topo_links (tenant_id, a, b, pa, pb, speed, medium, hidden, n, extra) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+                         ON CONFLICT (tenant_id, a, b, n) DO UPDATE SET pa=$4, pb=$5, speed=$6, medium=$7, hidden=$8, extra=$10""",
+                      tid, a, b, (pa or "").strip() or None, (pb or "").strip() or None, speed, medium, hidden, n, extra)
 
 
-async def _drop_link(con, tid: str, k: tuple[str, str], graph: dict, rows: list[dict]):
+async def _cut(con, tid: str, k: tuple[str, str], n: int) -> str:
+    """Uklanja jedan kabl. Glavni (n = 0) uvek postoji dok ima ijednog, pa ga po potrebi zamenjuje sledeci."""
+    done = await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3 AND n=$4", tid, *k, n)
+    if n == 0:
+        await con.execute("""UPDATE topo_links SET n=0 WHERE tenant_id=$1 AND a=$2 AND b=$3
+                              AND n=(SELECT min(n) FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3)""", tid, *k)
+    return done
+
+
+async def _drop_link(con, tid: str, k: tuple[str, str], n: int, graph: dict, rows: list[dict]):
     """Brise vezu. Ako bi je skeniranje vratilo, pamti se kao obrisana."""
-    await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3", tid, *k)
+    await _cut(con, tid, k, n)
+    if any((r["a"], r["b"]) == k and r["n"] == n and not r["extra"] for r in rows):
+        # veza koja je serveru odredila mesto: to preuzimaju ostale rucne, da se skenirano ne vrati samo od sebe
+        await con.execute("UPDATE topo_links SET extra=false WHERE tenant_id=$1 AND NOT hidden AND (a = ANY($2) OR b = ANY($2))", tid, [x for x in k if x[0] in "vhu"])
+    if any((r["a"], r["b"]) == k and r["n"] != n for r in rows):
+        return
     if any((ln["a"], ln["b"]) == k for ln in apply(graph["links"], [r for r in rows if (r["a"], r["b"]) != k])):
         await _set_link(con, tid, *k, None, None, hidden=True)
 
 
 def _port_free(rows: list[dict], names: dict, ends, skip: set):
     """Jedan zican port = jedan kabl, i kod rucnih veza."""
-    for dev, port, other in ends:
+    for dev, port in ends:
         port = (port or "").strip()
         for r in rows if port else ():
-            if r["hidden"] or r["medium"] == "wifi" or (r["a"], r["b"]) in skip or pair(dev, other) == (r["a"], r["b"]):
+            if r["hidden"] or r["medium"] == "wifi" or (r["a"], r["b"], r["n"]) in skip:
                 continue
             for n, p, m in ((r["a"], r["pa"], r["b"]), (r["b"], r["pb"], r["a"])):
                 if (n, p) == (dev, port):
@@ -347,12 +366,29 @@ async def save_link(tid: str, body: LinkIn, req: Request, user=Depends(get_curre
     if body.a == body.b or body.a not in names or body.b not in names:
         raise HTTPException(400, "Izaberi dva razlicita uredjaja sa mape")
     k, old = pair(body.a, body.b), pair(*body.old) if body.old else None
+    shown = apply(graph["links"], rows)
+    at = lambda ln: (ln["a"], ln["b"], ln.get("n", 0))
+    row = next((r for r in rows if old and at(r) == (*old, body.n) and not r["hidden"]), None)
+    if old and body.n and not row:
+        raise HTTPException(404, "Veza nije pronadjena")
+    here = [ln for ln in shown if at(ln)[:2] == k]
+    n, pin = body.n if old == k else 0, None
+    if old != k and here:                                  # jos jedan kabl izmedju istih uredjaja
+        n = max(at(ln)[2] for ln in here) + 1
+        if here[0]["proof"] != "manual":                   # glavni mora da bude upisan, inace bi ga skeniranje pomeralo ispod ovog
+            pin = {**here[0], "n": 0, "hidden": False, "medium": None, "speed": None, "extra": any(x[0] in "vhu" for x in k)}
+    # server, NAS ili UPS koji vec ima mesto dobija jos jednu vezu; ono sto je skeniranje naslo ostaje
+    stays = [ln for ln in shown if not old or at(ln) != (*old, body.n)]
+    extra = row["extra"] if row else any(e[0] in "vhu" and o[0] in "nmxs" and any(e in v[:2] and any(x[0] in "nmxs" for x in v[:2]) for v in map(at, stays))
+                                         for e, o in (k, k[::-1]))
     if body.medium != "wifi":
-        _port_free(rows, names, ((body.a, body.pa, body.b), (body.b, body.pb, body.a)), {old} if old else set())
+        _port_free(rows + ([pin] if pin else []), names, ((body.a, body.pa), (body.b, body.pb)), {(*old, body.n)} if old else set())
     async with (await get_pool()).acquire() as con, con.transaction():
-        await _set_link(con, tid, body.a, body.b, body.pa, body.pb, body.speed, body.medium)
-        if old and old != k and all(n in names for n in old):
-            await _drop_link(con, tid, old, graph, rows)
+        if pin:
+            await _set_link(con, tid, *k, pin["pa"], pin["pb"], extra=pin["extra"])
+        await _set_link(con, tid, body.a, body.b, body.pa, body.pb, body.speed, body.medium, n=n, extra=extra)
+        if old and old != k and all(x in names for x in old):
+            await _drop_link(con, tid, old, body.n, graph, rows)
     await _log("topology.link_set", tid, user, req, name=f"{names[body.a]} – {names[body.b]}", ports=[body.pa, body.pb])
     return {"ok": True}
 
@@ -364,7 +400,7 @@ async def delete_link(tid: str, body: PairIn, req: Request, user=Depends(get_cur
     if body.a not in names or body.b not in names or body.a == body.b:
         raise HTTPException(404, "Veza nije pronadjena")
     async with (await get_pool()).acquire() as con, con.transaction():
-        await _drop_link(con, tid, pair(body.a, body.b), graph, rows)
+        await _drop_link(con, tid, pair(body.a, body.b), body.n or 0, graph, rows)
     await _log("topology.link_delete", tid, user, req, name=f"{names[body.a]} – {names[body.b]}")
     return {"ok": True}
 
@@ -374,7 +410,10 @@ async def reset_link(tid: str, body: PairIn, req: Request, user=Depends(get_curr
     """Ponistava rucnu izmenu: vazi ono sto je naslo skeniranje."""
     await check_tenant_perm(tid, user, "perm_network_manage")
     names, _graph, _rows = await _now(tid)
-    if await execute("DELETE FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3", tid, *pair(body.a, body.b)) == "DELETE 0":
+    k = pair(body.a, body.b)
+    async with (await get_pool()).acquire() as con, con.transaction():
+        done = await _cut(con, tid, k, body.n) if body.n is not None else await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3", tid, *k)
+    if done == "DELETE 0":
         raise HTTPException(404, "Veza nije pronadjena")
     await _log("topology.link_reset", tid, user, req, name=f"{names.get(body.a, '?')} – {names.get(body.b, '?')}")
     return {"ok": True}
@@ -430,8 +469,8 @@ async def save_node(tid: str, body: NodeIn, req: Request, user=Depends(get_curre
             # kad ga i skeniranje prepozna, pod starim nazivom postoji jos samo na spisku izmena
             old = await con.fetchval("SELECT graph->'ext'->$2::text->>'name' FROM topo_scans WHERE tenant_id=$1", tid, body.node)
             await con.execute("INSERT INTO topo_names (tenant_id, node, name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", tid, body.node, old or body.node[2:])
-            await con.execute("""INSERT INTO topo_links (tenant_id, a, b, pa, pb, speed, medium, hidden)
-                SELECT tenant_id, LEAST(o, $3), GREATEST(o, $3), CASE WHEN o < $3 THEN po ELSE pn END, CASE WHEN o < $3 THEN pn ELSE po END, speed, medium, hidden
+            await con.execute("""INSERT INTO topo_links (tenant_id, a, b, pa, pb, speed, medium, hidden, n, extra)
+                SELECT tenant_id, LEAST(o, $3), GREATEST(o, $3), CASE WHEN o < $3 THEN po ELSE pn END, CASE WHEN o < $3 THEN pn ELSE po END, speed, medium, hidden, n, extra
                   FROM (SELECT *, CASE WHEN a=$2 THEN b ELSE a END AS o, CASE WHEN a=$2 THEN pb ELSE pa END AS po, CASE WHEN a=$2 THEN pa ELSE pb END AS pn
                           FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)) q WHERE o <> $3 ON CONFLICT DO NOTHING""", tid, body.node, body.same)
             await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)", tid, body.node)
@@ -477,7 +516,7 @@ async def create_device(tid: str, body: DeviceIn, req: Request, user=Depends(get
     elif body.to:
         if body.to not in names:
             raise HTTPException(400, "Izaberi dva razlicita uredjaja sa mape")
-        _port_free(rows, names, ((body.to, body.port, ""),), set())
+        _port_free(rows, names, ((body.to, body.port),), set())
         near = [(body.to, body.port)]
     async with (await get_pool()).acquire() as con, con.transaction():
         did = await con.fetchval("INSERT INTO topo_devices (tenant_id, location, name, kind, ip) VALUES ($1,$2,$3,$4,$5) RETURNING id", tid, body.location, name, kind, ip)

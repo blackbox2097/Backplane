@@ -3,6 +3,7 @@
 // Sve je pravougaono: put je niz tacaka [x, y] sa vodoravnim i uspravnim delovima.
 const NEAR = 8;                          // koliko linija najmanje mora da bude od tudje kartice
 const STUB = 14, TURN = 45, SHARE = 2.5, GROUP = 1.5; // prvi deo od porta, cena skretanja, pracenja tudje linije i prolaska kroz tudju grupu
+const CROSS = 100;                       // cena ukrstanja dve linije
 const REACH = [160, 700, Infinity];      // koliko daleko od veze se gledaju prepreke: prvo blizu (brzo), pa sire
 const DIR = { b: [0, 1], t: [0, -1], l: [-1, 0], r: [1, 0] };
 
@@ -62,13 +63,15 @@ function search(from, to, sideA, sideZ, boxes, used, shift, soft) {
     if (!free[k]) { const x2 = d ? xs[i] : xs[i + 1], y2 = d ? ys[j + 1] : ys[j]; free[k] = boxes.some(b => hitsBox(xs[i], ys[j], x2, y2, b, NEAR)) ? 2 : 1; }
     return free[k] === 1;
   };
+  // vec nacrtane linije: uspravne [x, od, do] i vodoravne [y, od, do]
+  const up = [], flat = [];
+  for (const [a, b, c, d] of used) { if (a === c) up.push([a, Math.min(b, d), Math.max(b, d)]); else if (b === d) flat.push([b, Math.min(a, c), Math.max(a, c)]); }
   const shared = (x1, y1, x2, y2) => {
-    let n = 0;
-    for (const u of used) {
-      if (x1 === x2) { if (u[0] === u[2] && Math.abs(u[0] - x1) < 5) n += Math.max(0, Math.min(Math.max(y1, y2), Math.max(u[1], u[3])) - Math.max(Math.min(y1, y2), Math.min(u[1], u[3]))); }
-      else if (u[1] === u[3] && Math.abs(u[1] - y1) < 5) n += Math.max(0, Math.min(Math.max(x1, x2), Math.max(u[0], u[2])) - Math.max(Math.min(x1, x2), Math.min(u[0], u[2])));
-    }
-    return n * SHARE;
+    const v = x1 === x2, at = v ? x1 : y1, from = v ? Math.min(y1, y2) : Math.min(x1, x2), to = v ? Math.max(y1, y2) : Math.max(x1, x2);
+    let c = 0;
+    for (const u of v ? up : flat) if (Math.abs(u[0] - at) < 5 && u[1] < to && u[2] > from) c += (Math.min(to, u[2]) - Math.max(from, u[1])) * SHARE;
+    for (const u of v ? flat : up) if (u[0] > from && u[0] <= to && at > u[1] && at < u[2]) c += CROSS;
+    return c;
   };
   const through = (x, y, len) => (soft.some(g => x > g.x && x < g.x + g.width && y > g.y && y < g.y + g.height) ? len * GROUP : 0);
   // red po ceni
@@ -96,7 +99,9 @@ function search(from, to, sideA, sideZ, boxes, used, shift, soft) {
       if ((n + 2) % 4 === d) continue;
       const a = i + D[n][0], b = j + D[n][1];
       if (a < 0 || b < 0 || a >= nx || b >= ny || !open(Math.min(i, a), Math.min(j, b), n % 2)) continue;
-      const cc = cost[k] + Math.abs(xs[a] - xs[i]) + Math.abs(ys[b] - ys[j]) + (n === d ? 0 : TURN) + shared(xs[i], ys[j], xs[a], ys[b]) + through((xs[i] + xs[a]) / 2, (ys[j] + ys[b]) / 2, Math.abs(xs[a] - xs[i]) + Math.abs(ys[b] - ys[j])), kk = key(a, b, n);
+      const least = cost[k] + Math.abs(xs[a] - xs[i]) + Math.abs(ys[b] - ys[j]) + (n === d ? 0 : TURN);
+      if (least >= cost[key(a, b, n)]) continue;
+      const cc = least + shared(xs[i], ys[j], xs[a], ys[b]) + through((xs[i] + xs[a]) / 2, (ys[j] + ys[b]) / 2, Math.abs(xs[a] - xs[i]) + Math.abs(ys[b] - ys[j])), kk = key(a, b, n);
       if (cc < cost[kk] - 0.01) { cost[kk] = cc; prev[kk] = k; push(cc + guess(a, b), kk); }
     }
   }
@@ -137,7 +142,7 @@ export function routeAll(list, boxes, groups = []) {
   const used = [], note = pts => { for (let i = 1; i < pts.length; i++) used.push([...pts[i - 1], ...pts[i]]); }, hard = [];
   for (const w of list) {
     const pts = simple(w, boxes);
-    if (pts) { w.path = rounded(pts); note(pts); } else hard.push(w);
+    if (pts) { w.pts = pts; w.path = rounded(pts); note(pts); } else hard.push(w);
   }
   hard.sort((p, q) => Math.abs(p.a[0] - p.z[0]) + Math.abs(p.a[1] - p.z[1]) - Math.abs(q.a[0] - q.z[0]) - Math.abs(q.a[1] - q.z[1]));
   hard.forEach((w, n) => {
@@ -148,7 +153,86 @@ export function routeAll(list, boxes, groups = []) {
       pts = search(w.a, w.z, w.side, w.back, near, used, (n % 4) * 5, soft) || (n % 4 ? search(w.a, w.z, w.side, w.back, near, used, 0, soft) : null);
       if (pts && near.length < boxes.length && !clear(pts, boxes, [w.from, w.to])) pts = null;      // put je izasao iz okoline koja je gledana
     }
+    w.pts = pts;
     if (pts) { w.path = rounded(pts); note(pts); } else w.path = w.curve;
   });
   return list;
+}
+
+// ── raspetljavanje (WIRE_UNTANGLE_V1, 25.12.2026) ─────────────────────────────
+// Koliko dva puta smetaju jedan drugom: ukrstanja i delovi koji se poklapaju
+const frame = p => (p.frame ||= [Math.min(...p.map(a => a[0])) - 9, Math.min(...p.map(a => a[1])) - 9, Math.max(...p.map(a => a[0])), Math.max(...p.map(a => a[1]))]);
+function clash(p, q) {
+  const f = frame(p), g = frame(q);
+  if (f[0] > g[2] || g[0] > f[2] || f[1] > g[3] || g[1] > f[3]) return 0;
+  let c = 0;
+  for (let i = 1; i < p.length; i++) {
+    const [ax, ay] = p[i - 1], [bx, by] = p[i], v = Math.abs(ax - bx) < 0.5, x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by);
+    for (let k = 1; k < q.length; k++) {
+      const [cx, cy] = q[k - 1], [dx, dy] = q[k], w = Math.abs(cx - dx) < 0.5, u0 = Math.min(cx, dx), u1 = Math.max(cx, dx), t0 = Math.min(cy, dy), t1 = Math.max(cy, dy);
+      if (v !== w) { if (x0 <= u1 && u0 <= x1 && y0 <= t1 && t0 <= y1) c += CROSS; continue; }
+      const near = v ? Math.abs(ax - cx) : Math.abs(ay - cy), both = v ? Math.min(y1, t1) - Math.max(y0, t0) : Math.min(x1, u1) - Math.max(x0, u0);
+      if (near < 8.5 && both > 0) c += near < 5 ? 20 + both * SHARE : Math.min(30, 4 + both / 4);      // preblizu, ali se jos razlikuju
+    }
+  }
+  return c;
+}
+const size = p => { let c = (p.length - 2) * TURN; for (let i = 1; i < p.length; i++) c += Math.abs(p[i][0] - p[i - 1][0]) + Math.abs(p[i][1] - p[i - 1][1]); return c; };
+
+// Linije koje se ukrstaju ili poklapaju traze drugu visinu preloma, zatim zamenu mesta oznaka na istoj ivici, pa tek onda zaobilazni put.
+// Sve sto se ne ukrsta ostaje kako jeste. seats: spiskovi oznaka po ivicama; seat i reach racunaju mesta i proste puteve (layout.js).
+// quick: dok se uredjaj prevlaci, bez zaobilaznih puteva; ostatak dodje na red kad se pusti.
+export function untangle(list, boxes, groups, seats, seat, reach, quick) {
+  const live = list.filter(w => w.pts);
+  let left = quick ? 15000 : 150000;                                                              // granica posla: prevlacenje mora da ostane glatko, a rezultat isti na svakom racunaru
+  const pain = (w, pts) => { let c = 0; left -= live.length; for (const o of live) if (o !== w) c += clash(pts, o.pts); return c; };
+  const best = (w, first) => {                                                    // najbolji prost put za trenutna mesta oznaka
+    let hit = first ? { c: size(first) + pain(w, first), pts: first } : null;
+    for (const t of [...w.tries, ...w.more]) {
+      const p = tidy(t);
+      if (hit && size(p) >= hit.c || !clear(p, boxes, [w.from, w.to])) continue;
+      const c = size(p) + pain(w, p);
+      if (!hit || c < hit.c - 1) hit = { c, pts: p };
+    }
+    return hit;
+  };
+  const at = new Map();
+  seats.forEach(s => s.forEach(o => { if (!at.has(o.w)) at.set(o.w, []); at.get(o.w).push(s); }));
+  // zamena mesta dve oznake: menjaju se svi putevi sa te ivice, i ostaje samo ako je ukupno bolje
+  const swap = (sets, a, b) => {
+    const moved = [...new Set(sets.flatMap(s => s.map(o => o.w)))].filter(w => w.pts), all = () => moved.reduce((t, w) => t + size(w.pts) + pain(w, w.pts), 0);
+    const was = moved.map(w => [w, w.pts, w.a, w.z, w.tries, w.more, w.curve]), before = all();
+    const turn = () => sets.forEach(s => { const i = s.findIndex(o => o.w === a), j = s.findIndex(o => o.w === b); [s[i], s[j]] = [s[j], s[i]]; });
+    moved.forEach(w => { w.a = [...w.a]; w.z = [...w.z]; });
+    turn(); sets.forEach(seat);
+    let ok = true;
+    for (const w of moved) { reach(w); const p = w.tries.map(tidy).find(q => clear(q, boxes, [w.from, w.to])); if (!p) { ok = false; break; } w.pts = p; }
+    if (ok) for (const w of moved) if (pain(w, w.pts)) w.pts = best(w, w.pts).pts;
+    if (ok && all() < before - 1) return true;
+    turn(); was.forEach(([w, pts, p, z, tries, more, curve]) => Object.assign(w, { pts, a: p, z, tries, more, curve }));
+    return false;
+  };
+  for (let round = 0; round < 4; round++) {
+    let better = false;
+    for (const w of live) {
+      const now = pain(w, w.pts);
+      if (!now) continue;
+      if (left < 0) { round = 4; break; }
+      const hit = best(w, w.pts);
+      if (hit.pts !== w.pts) { w.pts = hit.pts; better = true; }
+      for (const o of live) {
+        if (o === w || left < 0 || !clash(w.pts, o.pts)) continue;
+        const both = (at.get(w) || []).filter(s => (at.get(o) || []).includes(s));
+        for (const sets of both.length > 1 ? [[both[0]], [both[1]], both] : both.map(s => [s])) if (swap(sets, w, o)) { better = true; break; }
+      }
+      if (round && !quick && left > 0 && pain(w, w.pts) >= CROSS) {
+        left -= 1500;
+        const used = live.flatMap(o => (o === w ? [] : o.pts.slice(1).map((p, i) => [...o.pts[i], ...p])));
+        const near = boxes.filter(b => hitsBox(w.a[0], w.a[1], w.z[0], w.z[1], b, 160)), p = search(w.a, w.z, w.side, w.back, near, used, 0, foreign(w, groups));
+        if (p && clear(p, boxes, [w.from, w.to]) && size(p) + pain(w, p) < size(w.pts) + pain(w, w.pts) - 1) { w.pts = p; better = true; }
+      }
+    }
+    if (!better) break;
+  }
+  live.forEach(w => { w.path = rounded(w.pts); });
 }

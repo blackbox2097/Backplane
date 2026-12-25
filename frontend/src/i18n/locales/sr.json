@@ -3619,7 +3619,8 @@
       "port": "Port",
       "behind": "Iza njega",
       "media": "Medijum",
-      "flow": "Protok"
+      "flow": "Protok",
+      "also": "Dodatne veze"
     },
     "warn": {
       "errors": "greške na portu",
@@ -3671,7 +3672,7 @@
       "fiber": "Optika",
       "wifi": "Bežično"
     },
-    "moveFrom": "Premesti: ukloni vezu sa uređajem {{name}}",
+    "moveFrom": "Premesti: ukloni postojeću vezu sa uređajem {{name}}",
     "groupMake": "Napravi grupu",
     "pickHint": "Klikni na uređaje koje želiš u grupi",
     "packTitle": "Okvir",
@@ -3731,6 +3732,7 @@
     "flow": "Protok",
     "flowHint": "Tačke idu u smeru saobraćaja: brže i gušće znači veći protok, a narandžaste su kad je veza opterećena 70% ili više. Prosek od poslednjeg merenja, na oko 5 minuta.",
     "flowDown": "Ka uređaju",
-    "flowUp": "Od uređaja"
+    "flowUp": "Od uređaja",
+    "linkTwin": "Još jedna veza između ova dva uređaja, na primer drugi kabl. Upiši portove da bi se razlikovale."
   }
 }

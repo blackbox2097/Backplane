@@ -87,8 +87,10 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 
 - **Izmena:** klikni na liniju. Može da se promeni uređaj na koji vodi, port, medijum (bakar, optika, bežično) i brzina. **Automatski** znači da važi ono što
   javljaju uređaji. Kad se pretpostavljena veza sačuva, postaje potvrđena.
-- **Nova veza ili premeštanje:** pređi mišem preko uređaja i prevuci **+** na drugi uređaj. Ako prvi već ima vezu, forma nudi da se ona ukloni. Isto može i
-  dugmetom **Izmeni vezu** u podacima uređaja.
+- **Nova veza:** pređi mišem preko uređaja i prevuci **+** na drugi uređaj, ili klikni **Dodaj vezu** u podacima uređaja. Uređaj može da ima koliko god veza, svaku na
+  svom portu, i više njih ka istom uređaju (npr. dva kabla između dva sviča). Postojeće veze ostaju.
+- **Premeštanje:** prevuci **+** kao za novu vezu i u formi uključi **Premesti**, pa se stara veza uklanja. Isto može i izmenom postojeće veze.
+- **Dodatne veze** u podacima uređaja su sve osim one na putu do početne tačke. U režimu Uredi klik na vezu otvara njenu izmenu.
 - **Port** se popuni sam kad skeniranje zna na kom portu se ta dva uređaja vide.
 - **Brisanje:** **Obriši vezu** u formi. Obrisana veza se ne vraća ni posle novog skeniranja.
 - **Vraćanje:** u panelu uređaja čiju si vezu obrisao ili promenio piše gde ga je skeniranje našlo. **Vrati skeniranu vezu** vraća to stanje.

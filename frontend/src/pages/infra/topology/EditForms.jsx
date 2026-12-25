@@ -55,18 +55,20 @@ function deviceOptions(targets, skip) {
   return targets.map(([loc, list]) => { const l = list.filter(n => n.id !== skip); return l.length ? <optgroup key={loc} label={loc}>{l.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}</optgroup> : null; });
 }
 
-// form: { up, port, down, own, speed, medium, old, edited, move, moveName }; move = veza koju nova moze da zameni
+// form: { up, port, down, own, speed, medium, old, n, edited, move, moveN, moveName }; old = veza koja se menja (bez nje se dodaje nova),
+// n = koji kabl izmedju istih uredjaja, move = postojeca veza koju nova moze da zameni
 // up je gornji uredjaj i moze da se promeni, down je uredjaj cija je veza
 export function LinkForm({ tid, form, targets, nameOf, onDone, onClose }) {
   const { t } = useTranslation();
-  const [f, setF] = useState({ up: form.up || '', port: form.port || '', own: form.own || '', speed: form.speed ? String(form.speed) : '', medium: form.medium || '', move: !!form.move });
+  const [f, setF] = useState({ up: form.up || '', port: form.port || '', own: form.own || '', speed: form.speed ? String(form.speed) : '', medium: form.medium || '', move: false });
   const { busy, error, setError, send } = useSend(onDone);
   const set = k => v => setF(p => ({ ...p, [k]: v }));
   const base = `/tenants/${tid}/topology/links`;
-  usePorts(tid, f.up, form.down, p => setF(q => (q.up === f.up ? { ...q, port: q.port || p.a || '', own: q.own || p.b || '' } : q)));
+  const twin = !!f.up && !form.old && (form.linked || []).includes(f.up);          // jos jedan kabl: portove zna samo korisnik
+  usePorts(tid, twin ? '' : f.up, form.down, p => setF(q => (q.up === f.up ? { ...q, port: q.port || p.a || '', own: q.own || p.b || '' } : q)));
   const save = () => {
     if (!f.up) { setError(t('topology.pickTarget')); return; }
-    send(() => api.put(base, { a: f.up, b: form.down, pa: f.port.trim() || null, pb: f.own.trim() || null, speed: f.speed ? Number(f.speed) : null, medium: f.medium || null, old: form.old || (f.move ? form.move : null) }));
+    send(() => api.put(base, { a: f.up, b: form.down, pa: f.port.trim() || null, pb: f.own.trim() || null, speed: f.speed ? Number(f.speed) : null, medium: f.medium || null, old: form.old || (f.move ? form.move : null), n: (form.old ? form.n : f.move ? form.moveN : 0) || 0 }));
   };
   return (
     <Modal open onClose={onClose} title={t(form.old ? 'topology.linkEdit' : 'topology.linkAdd')}>
@@ -86,11 +88,11 @@ export function LinkForm({ tid, form, targets, nameOf, onDone, onClose }) {
             <Select className="input" value={f.speed} onChange={e => set('speed')(e.target.value)} disabled={f.medium === 'wifi'}><option value="">{t('topology.auto')}</option>{SPEEDS.map(s => <option key={s} value={String(s)}>{speedName(s)}</option>)}</Select></div>
         </div>
         {form.move && <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer"><input type="checkbox" checked={f.move} onChange={e => set('move')(e.target.checked)} /> {t('topology.moveFrom', { name: form.moveName })}</label>}
-        <p className="text-xs text-gray-500">{t('topology.linkHint')}</p>
+        <p className="text-xs text-gray-500">{t(twin && !f.move ? 'topology.linkTwin' : 'topology.linkHint')}</p>
         <ModalFooter>
           {form.old && <div className="flex gap-2 mr-auto">
-            <button type="button" className="btn-danger" disabled={busy} onClick={() => send(() => api.post(`${base}/delete`, { a: form.old[0], b: form.old[1] }))}><Trash2 size={16} /> {t('topology.linkDelete')}</button>
-            {form.edited && <button type="button" className="btn-secondary" disabled={busy} onClick={() => send(() => api.post(`${base}/reset`, { a: form.old[0], b: form.old[1] }))} title={t('topology.resetHint')}><RotateCcw size={16} /> {t('topology.reset')}</button>}
+            <button type="button" className="btn-danger" disabled={busy} onClick={() => send(() => api.post(`${base}/delete`, { a: form.old[0], b: form.old[1], n: form.n || 0 }))}><Trash2 size={16} /> {t('topology.linkDelete')}</button>
+            {form.edited && <button type="button" className="btn-secondary" disabled={busy} onClick={() => send(() => api.post(`${base}/reset`, { a: form.old[0], b: form.old[1], n: form.n || 0 }))} title={t('topology.resetHint')}><RotateCcw size={16} /> {t('topology.reset')}</button>}
           </div>}
           <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
           <button type="button" className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner size={14} />} {t('common.save')}</button>
@@ -204,7 +206,7 @@ export function EditsList({ tid, rows, over, locName, nameOf, onChanged, onClose
     setBusy(r); setError('');
     try {
       if (r.type) await api.put(`/tenants/${tid}/topology/node`, { node: r.node, ...{ hidden: { hidden: false }, moved: { location: null }, same: { same: null } }[r.type] });
-      else await api.post(`/tenants/${tid}/topology/links/reset`, { a: r.a, b: r.b });
+      else await api.post(`/tenants/${tid}/topology/links/reset`, { a: r.a, b: r.b, n: r.n });
       await onChanged(); } catch { setError(t('topology.saveError')); }
     setBusy(null);
   };
@@ -220,7 +222,7 @@ export function EditsList({ tid, rows, over, locName, nameOf, onChanged, onClose
             <div className="flex-1 min-w-0"><div className="break-words">{o.name}</div><div className="text-xs text-gray-500">{t(`topology.over.${o.type}`, { map: locName(o.location ?? ''), name: o.target })}</div></div>
             <button type="button" className="btn-secondary !text-xs flex-shrink-0" disabled={!!busy} onClick={() => back(o)}>{busy === o ? <Spinner size={13} /> : <RotateCcw size={14} />} {t('topology.reset')}</button>
           </li>); })}{rows.map(r => (
-          <li key={`${r.a}|${r.b}`} className="flex items-center gap-3 py-2">
+          <li key={`${r.a}|${r.b}|${r.n}`} className="flex items-center gap-3 py-2">
             {r.hidden ? <Trash2 size={14} className="text-red-400 flex-shrink-0" /> : <Link2 size={14} className="text-brand-400 flex-shrink-0" />}
             <div className="flex-1 min-w-0"><div className="break-words">{nameOf(r.a)}{r.pa ? ` (${r.pa})` : ''} – {nameOf(r.b)}{r.pb ? ` (${r.pb})` : ''}</div><div className="text-xs text-gray-500">{t(r.hidden ? 'topology.linkHidden' : 'topology.proof.manual')}</div></div>
             <button type="button" className="btn-secondary !text-xs flex-shrink-0" disabled={!!busy} onClick={() => back(r)}>{busy === r ? <Spinner size={13} /> : <RotateCcw size={14} />} {t('topology.reset')}</button>

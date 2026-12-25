@@ -415,7 +415,7 @@ async def sources(tid: str, scan) -> tuple[dict, dict, dict, list[dict], dict]:
     graph = recognize(graph, {n: o["same"] for n, o in over.items() if o["same"]})
     known = lambda n: n in objects or n in graph["ext"] or n in graph["shared"] or n in added
     ok = lambda ln: known(ln["a"]) and known(ln["b"])
-    rows = [dict(r) for r in await fetch("SELECT * FROM topo_links WHERE tenant_id=$1 ORDER BY a, b", tid)]
+    rows = [dict(r) for r in await fetch("SELECT * FROM topo_links WHERE tenant_id=$1 ORDER BY a, b, n", tid)]
     return objects, {**graph, "links": [ln for ln in graph["links"] if ok(ln)]}, added, [r for r in rows if ok(r)], over
 
 

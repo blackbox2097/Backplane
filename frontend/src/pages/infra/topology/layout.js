@@ -3,7 +3,7 @@
 //
 // Svaka veza krece sa svog porta na donjoj ivici gornjeg uredjaja i zavrsava na gornjoj ivici donjeg: oznaka porta stoji
 // uz uredjaj kome pripada (i kad korisnik rucno obrne raspored). Vodoravni delovi idu u svojim trakama (najdalja veza najvisa), pa se linije istog uredjaja ne ukrstaju.
-import { pickSides, routeAll } from './router';
+import { pickSides, routeAll, untangle } from './router';
 
 export const W = 156, H = 104;
 const GAP = 26, LANE = 9, PACK = 5, PAD = 14, ROW = 14;
@@ -33,7 +33,7 @@ export function buildTree(nodes, links, root) {
     const queue = [r.id];
     while (queue.length) {
       const id = queue.shift();
-      const kids = near[id].filter(e => !all[e.to]).sort((a, b) => (num(a.port) < num(b.port) ? -1 : num(a.port) > num(b.port) ? 1 : num(by[a.to].name) < num(by[b.to].name) ? -1 : 1));
+      const kids = near[id].filter(e => !all[e.to] && !e.link.n).sort((a, b) => (num(a.port) < num(b.port) ? -1 : num(a.port) > num(b.port) ? 1 : num(by[a.to].name) < num(by[b.to].name) ? -1 : 1));
       for (const e of kids) {
         if (all[e.to]) continue;
         all[e.to] = { node: by[e.to], up: id, link: e.link, port: e.port, own: e.own, kids: [] };
@@ -41,7 +41,10 @@ export function buildTree(nodes, links, root) {
       }
     }
   }
-  return { all, roots, loops: links.filter(l => by[l.a] && by[l.b] && !used.has(l)) };
+  // loops: veze van stabla (rezervni link, jos jedan kabl, server na dva svica); extra = ko ih ima (TOPOLOGY_MULTI_V1)
+  const loops = links.filter(l => by[l.a] && by[l.b] && !used.has(l)), extra = {};
+  loops.forEach(l => { (extra[l.a] ||= []).push({ to: l.b, link: l, own: l.pa, port: l.pb }); (extra[l.b] ||= []).push({ to: l.a, link: l, own: l.pb, port: l.pa }); });
+  return { all, roots, loops, extra };
 }
 
 export function below(tree, id) {
@@ -56,12 +59,12 @@ export function visible(tree, closed) {
   return out;
 }
 
-// PACK ili vise krajnjih uredjaja iza istog uredjaja ide u zajednicki okvir sa jednom linijom. Uredjaji iz korisnikove grupe imaju svoj: jedna
+// PACK ili vise krajnjih uredjaja iza istog uredjaja ide u zajednicki okvir sa jednom linijom, osim onih sa vise veza: njihove moraju da se vide. Uredjaji iz korisnikove grupe imaju svoj: jedna
 // linija ide do grupe kad ih je toliko, ili kad portovi nisu poznati (virtuelne masine), pa pojedinacne linije nista ne kazu (GROUP_LINE_V1).
 // tree.split je izbor korisnika: "<okvir>" = pojedinacne linije, "+<okvir>" = jedna linija.
 export function packable(tree, id) {
   const by = {};
-  tree.all[id].kids.filter(k => !tree.all[k].kids.length && !CORE.includes(tree.all[k].node.kind) && !tree.all[k].node.ext)
+  tree.all[id].kids.filter(k => !tree.all[k].kids.length && !tree.extra[k] && !CORE.includes(tree.all[k].node.kind) && !tree.all[k].node.ext)
     .forEach(k => { const g = tree.groupOf?.[k], p = g ? `pack:${id}:${g}` : `pack:${id}`; (by[p] ||= { id: p, up: id, group: g || null, leaf: [] }).leaf.push(k); });
   return Object.values(by).filter(p => p.leaf.length >= (p.group ? 2 : PACK)).map(p => {
     const g = tree.groupBox?.[p.group], auto = p.leaf.length >= PACK || p.leaf.every(k => !tree.all[k].port);
@@ -90,9 +93,13 @@ function slotsOf(tree, closed, id, count) {
   return s;
 }
 
-// sirina kartice: da stanu svi portovi na donjoj ivici
+// sirina kartice: da stanu svi portovi na donjoj ivici, a uz njih i portovi veza van stabla (mogu da izadju i gore, uz port ka gornjem uredjaju)
 export function widths(tree, closed, count) {
-  return Object.fromEntries(visible(tree, closed).map(id => [id, Math.max(W, slotsOf(tree, closed, id, count).reduce((a, s) => a + chipW(s.label) + 6, 0) + 20)]));
+  const sum = list => list.reduce((a, s) => a + chipW(s) + 6, 0) + 20;
+  return Object.fromEntries(visible(tree, closed).map(id => {
+    const more = (tree.extra[id] || []).map(e => e.own);
+    return [id, Math.max(W, sum([...slotsOf(tree, closed, id, count).map(s => s.label), ...more]), more.length ? sum([tree.all[id].own, ...more]) : 0)];
+  }));
 }
 
 // ── automatski raspored ───────────────────────────────────────────────────────
@@ -161,8 +168,9 @@ export const boundsOf = (ids, pos, nw, pad, top = pad) => {
 const BACK = { b: 't', t: 'b', l: 'r', r: 'l' };
 const SIDE_Y = [34, 74, 94, 14];                       // mesta oznaka na bocnoj ivici, mimo dugmeta za skupljanje
 // -> [strana na me, strana na b]. Kartice koje su skoro jedna uz drugu povezuju se ispod obe.
-function sideOf(me, b) {
-  const pick = b.y - me.y - me.height >= 34 ? 'b' : me.y - b.y - b.height >= 34 ? 't' : b.x - me.x - me.width >= 24 ? 'r' : me.x - b.x - b.width >= 24 ? 'l' : null;
+// room = koliko mesta izmedju njih treba oznakama portova
+function sideOf(me, b, room = 24) {
+  const pick = b.y - me.y - me.height >= 34 ? 'b' : me.y - b.y - b.height >= 34 ? 't' : b.x - me.x - me.width >= room ? 'r' : me.x - b.x - b.width >= room ? 'l' : null;
   if (pick) return [pick, BACK[pick]];
   if (Math.abs(b.x + b.width / 2 - me.x - me.width / 2) > (b.width + me.width) / 2 - 20) return ['b', 'b'];
   return b.y + b.height / 2 < me.y + me.height / 2 ? ['t', 'b'] : ['b', 't'];
@@ -170,48 +178,70 @@ function sideOf(me, b) {
 
 // Mesta oznaka i prosti putevi za izabrane strane. Oznake na istoj ivici stoje jedna do druge, redom kojim su uredjaji na drugom kraju.
 function layWires(out) {
-  const edge = {}, lanes = {}, flat = s => s === 'l' || s === 'r';
+  const edge = {}, lanes = {};
   const anchor = (b, s) => (flat(s) ? [s === 'l' ? b.x : b.x + b.width, b.y + Math.min(SIDE_Y[0], b.height / 2)] : [b.x + b.width / 2, s === 'b' ? b.y + b.height : b.y]);
   for (const w of out) {
     w.a = anchor(w.me, w.side); w.z = anchor(w.box, w.back); w.lane = 0;
     (edge[`${w.from}|${w.side}`] ||= []).push({ w, end: 'a', far: w.box, box: w.me, size: chipW(w.label) });
     if (!w.leaf) (edge[`${w.to}|${w.back}`] ||= []).push({ w, end: 'z', far: w.me, box: w.box, size: chipW(w.own) });
   }
+  const seats = [];
   for (const [k, list] of Object.entries(edge)) {
     const side = flat(k.slice(-1)), mid = o => (side ? o.y + o.height / 2 : o.x + o.width / 2);
     list.sort((p, q) => mid(p.far) - mid(q.far) || (p.w.id < q.w.id ? -1 : 1));
-    if (side) { list.forEach((o, i) => { o.w[o.end][1] = o.box.y + SIDE_Y[i % 4]; }); continue; }
-    let x = mid(list[0].box) - (list.reduce((a, o) => a + o.size + 6, 0) - 6) / 2;
-    for (const o of list) { o.w[o.end][0] = x + o.size / 2; x += o.size + 6; }
+    list.side = side; seat(list); seats.push(list);
   }
   for (const w of out) {
     if (flat(w.side) || flat(w.back)) continue;
-    if (w.side !== w.back && Math.abs(w.z[0] - w.a[0]) < 7) w.a[0] = w.z[0];
-    else (lanes[`${w.from}|${w.side}|${w.z[0] < w.a[0]}`] ||= []).push(w);
+    if (w.side === w.back || Math.abs(w.z[0] - w.a[0]) >= 7) (lanes[`${w.from}|${w.side}|${w.z[0] < w.a[0]}`] ||= []).push(w);
   }
   for (const [k, list] of Object.entries(lanes)) {
     list.sort((p, q) => p.a[0] - q.a[0]);
     if (k.endsWith('false')) list.reverse();
     list.forEach((w, i) => { w.lane = i; });
   }
-  for (const w of out) {
-    const [x1, y1] = w.a, [x2, y2] = w.z, dir = w.side === 't' ? -1 : 1, len = (y2 - y1) * dir;
-    // kad nema mesta ni za jedan pravougaon put (kartice se preklapaju)
-    const s = Math.max(50, Math.min(160, Math.abs(y2 - y1) / 2 + 40)) * dir;
-    w.curve = `M${x1} ${y1}C${x1} ${y1 + s} ${x2} ${y2 - s} ${x2} ${y2}`; w.tries = [];
-    if (flat(w.side) && w.back === BACK[w.side] && (w.side === 'r' ? x2 > x1 : x2 < x1)) { const at = m => [w.a, [m, y1], [m, y2], w.z], d = Math.sign(x2 - x1); w.tries = [at((x1 + x2) / 2), at(x1 + d * 16), at(x2 - d * 16)]; }
-    else if (flat(w.side) || flat(w.back)) continue;
-    else if (w.side === w.back) { if (w.side === 'b') { const y = Math.max(y1, y2) + 40 + w.lane * LANE; w.tries = [[w.a, [x1, y], [x2, y], w.z]]; } }
-    else if (len >= 34) {
-      // vodoravni deo ide u svojoj traci; ako tu nesto smeta, prvo se probaju druge visine
-      const at = v => [w.a, [x1, y1 + dir * v], [x2, y1 + dir * v], w.z];
-      w.tries = [at(Math.min(28 + w.lane * LANE, len - 14)), at(len - 26 - w.lane * 5), at(len / 2)].filter((_, k) => !k || len > 80);
-    } else if (len >= 10) w.tries = [[w.a, [x1, y1 + (dir * len) / 2], [x2, y1 + (dir * len) / 2], w.z]];
-  }
+  out.forEach(reach);
+  return seats;
 }
 
+const flat = s => s === 'l' || s === 'r';
+
+// Mesta oznaka na jednoj ivici, redom kojim su u spisku
+function seat(list) {
+  if (list.side) { list.forEach((o, i) => { o.w[o.end][1] = o.box.y + SIDE_Y[i % 4]; }); return; }
+  let x = list[0].box.x + list[0].box.width / 2 - (list.reduce((a, o) => a + o.size + 6, 0) - 6) / 2;
+  for (const o of list) { o.w[o.end][0] = x + o.size / 2; x += o.size + 6; }
+}
+
+// Prosti putevi za trenutna mesta oznaka: tries redom kojim su pozeljni, more = ostale visine, kad se linije ukrstaju
+function reach(w) {
+  if (!flat(w.side) && !flat(w.back) && w.side !== w.back && Math.abs(w.z[0] - w.a[0]) < 7) w.a[0] = w.z[0];
+  const [x1, y1] = w.a, [x2, y2] = w.z, dir = w.side === 't' ? -1 : 1, len = (y2 - y1) * dir;
+  // kad nema mesta ni za jedan pravougaon put (kartice se preklapaju)
+  const s = Math.max(50, Math.min(160, Math.abs(y2 - y1) / 2 + 40)) * dir, a = [x1, y1], z = [x2, y2];
+  const steps = (from, to, path) => { const r = []; for (let v = from; v <= to && r.length < 24; v += LANE) r.push(path(v)); return r; };
+  w.curve = `M${x1} ${y1}C${x1} ${y1 + s} ${x2} ${y2 - s} ${x2} ${y2}`; w.tries = []; w.more = [];
+  if (flat(w.side) && w.back === BACK[w.side] && (w.side === 'r' ? x2 > x1 : x2 < x1)) {
+    const at = m => [a, [m, y1], [m, y2], z], d = Math.sign(x2 - x1), gap = Math.abs(x2 - x1);
+    w.tries = [at((x1 + x2) / 2), at(x1 + d * 16), at(x2 - d * 16)]; w.more = steps(16, gap - 16, v => at(x1 + d * v));
+  } else if (flat(w.side) && w.side === w.back) {
+    const far = w.side === 'r' ? Math.max(x1, x2) : Math.min(x1, x2), d = w.side === 'r' ? 1 : -1;
+    w.tries = steps(26, 26 + 10 * LANE, v => [a, [far + d * v, y1], [far + d * v, y2], z]);
+  } else if (flat(w.side) || flat(w.back)) return;
+  else if (w.side === w.back) {
+    const y = w.side === 'b' ? Math.max(y1, y2) : Math.min(y1, y2), at = v => [a, [x1, y + dir * v], [x2, y + dir * v], z];
+    w.tries = [at(40 + w.lane * LANE)]; w.more = steps(22, 22 + 12 * LANE, at);
+  } else if (len >= 34) {
+    // vodoravni deo ide u svojoj traci; ako tu nesto smeta, prvo se probaju druge visine
+    const at = v => [a, [x1, y1 + dir * v], [x2, y1 + dir * v], z];
+    w.tries = [at(Math.min(28 + w.lane * LANE, len - 14)), at(len - 26 - w.lane * 5), at(len / 2)].filter((_, k) => !k || len > 80);
+    w.more = steps(19, len - 19, at);
+  } else if (len >= 10) w.tries = [[a, [x1, y1 + (dir * len) / 2], [x2, y1 + (dir * len) / 2], z]];
+}
+
+const known = new Map();
 // -> [{ id, from, to, label, own, link, leaf, path, a: [x, y], z: [x, y] }]
-export function wires(tree, closed, pos, nw, count, groups) {
+export function wires(tree, closed, pos, nw, count, groups, quick) {
   const out = [], box = id => ({ id, x: pos[id].x, y: pos[id].y, width: nw[id] || W, height: H });
   for (const id of visible(tree, closed)) {
     const me = box(id);
@@ -222,7 +252,7 @@ export function wires(tree, closed, pos, nw, count, groups) {
   }
   // druga veza izmedju uredjaja koji su vec u stablu (petlja, rezervni link)
   tree.loops.filter(l => pos[l.a] && pos[l.b]).forEach((l, i) => {
-    const [u, d, pu, pd] = pos[l.a].y <= pos[l.b].y ? [l.a, l.b, l.pa, l.pb] : [l.b, l.a, l.pb, l.pa], me = box(u), b = box(d), [side, back] = sideOf(me, b);
+    const [u, d, pu, pd] = pos[l.a].y <= pos[l.b].y ? [l.a, l.b, l.pa, l.pb] : [l.b, l.a, l.pb, l.pa], me = box(u), b = box(d), [side, back] = sideOf(me, b, Math.max(24, (chipW(pu) + chipW(pd)) / 2 + 8));
     out.push({ id: `l:${i}`, from: u, to: d, label: pu, own: pd, link: l, loop: true, me, box: b, side, back });
   });
   // okvir je jedna prepreka, pa linije ne prolaze izmedju uredjaja u njemu; razvucen preko tudjih kartica ne moze to da bude
@@ -233,9 +263,17 @@ export function wires(tree, closed, pos, nw, count, groups) {
     stops.push(b); w.leaf.forEach(k => inside.add(k));
   });
   const boxes = [...cards.filter(c => !inside.has(c.id)), ...stops];
-  layWires(out);
-  if (pickSides(out, boxes, groups, SIDE_Y[0])) layWires(out);
-  return routeAll(out, boxes, groups);
+  // isti raspored daje iste linije: povratak na tab i redovno osvezavanje ne racunaju ih ponovo (WIRE_CACHE_V1)
+  const r = v => Math.round(v * 10) / 10, rect = b => [b.id, r(b.x), r(b.y), r(b.width), r(b.height)].join();
+  const key = quick ? null : JSON.stringify([out.map(w => [w.id, w.from, w.to, w.label, w.own]), boxes.map(rect), out.map(w => w.leaf && rect(w.box)), groups.map(g => [rect(g), [...g.nodes]])]);
+  const had = key && known.get(key);
+  if (had) { out.forEach((w, i) => { [w.path, w.a, w.z] = had[i]; }); return out; }
+  let seats = layWires(out);
+  if (pickSides(out, boxes, groups, SIDE_Y[0])) seats = layWires(out);
+  routeAll(out, boxes, groups);
+  untangle(out, boxes, groups, seats, seat, reach, quick);
+  if (key) { known.set(key, out.map(w => [w.path, w.a, w.z])); if (known.size > 40) known.delete(known.keys().next().value); }
+  return out;
 }
 
 // Naziv grupe stoji na gornjoj ivici, na prvom mestu sleva kroz koje ne prolazi nijedna linija (GROUP_LABEL_V1).

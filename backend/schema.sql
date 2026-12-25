@@ -2178,3 +2178,14 @@ ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS sort INTEGER;
 ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS changes JSONB;            -- razlike izmedju poslednja dva skeniranja
 ALTER TABLE topo_reads ADD COLUMN IF NOT EXISTS sees JSONB;              -- {uredjaj: port} za sve sto ovaj uredjaj vidi
 GRANT SELECT, INSERT, UPDATE, DELETE ON topo_nodes TO backplane;
+
+-- ── TOPOLOGY_MULTI_V1 (25.12.2026): vise veza po uredjaju, i vise kablova izmedju ista dva ──
+-- n = redni broj kabla izmedju a i b (0 = glavni, on zamenjuje skeniranu vezu); n > 0 postoji samo uz n = 0
+ALTER TABLE topo_links ADD COLUMN IF NOT EXISTS n SMALLINT NOT NULL DEFAULT 0;
+-- dodatna veza servera, NAS-a ili UPS-a: ono sto je skeniranje naslo ostaje pored nje
+ALTER TABLE topo_links ADD COLUMN IF NOT EXISTS extra BOOLEAN NOT NULL DEFAULT FALSE;
+DO $$ BEGIN
+    IF (SELECT cardinality(conkey) FROM pg_constraint WHERE conrelid = 'topo_links'::regclass AND contype = 'p') = 3 THEN
+        ALTER TABLE topo_links DROP CONSTRAINT topo_links_pkey, ADD CONSTRAINT topo_links_pkey PRIMARY KEY (tenant_id, a, b, n);
+    END IF;
+END $$;

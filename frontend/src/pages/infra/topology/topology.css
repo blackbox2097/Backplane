@@ -1,5 +1,9 @@
 /* TOPOLOGY_V1 (24.12.2026): mapa mreze. Boja vrste uredjaja je --c na kartici. */
 .topo .react-flow { background: radial-gradient(900px 600px at 30% 25%, #0d1530 0, rgb(3 7 18 / 0) 70%); --xy-background-color: transparent; }
+/* TAB_FIRST_V1: stara mapa izbledi pre nego sto se nova nacrta (krace od WAIT u TopologyMap.jsx) */
+.topo-board .react-flow__renderer, .topo-board .react-flow__minimap, .topo-board canvas { transition: opacity 260ms ease-out; }
+.topo-board[data-out] .react-flow__renderer, .topo-board[data-out] .react-flow__minimap, .topo-board[data-out] canvas { opacity: 0; transition-duration: 180ms; }
+@media (prefers-reduced-motion: reduce) { .topo-board .react-flow__renderer, .topo-board .react-flow__minimap, .topo-board canvas { transition: none; } }
 .topo .react-flow__handle { opacity: 0; pointer-events: none; }
 .topo .react-flow__attribution { background: none; opacity: .4; }
 .topo .react-flow__minimap { border: 1px solid theme('colors.gray.800'); border-radius: 12px; overflow: hidden; background: #0b1220; }

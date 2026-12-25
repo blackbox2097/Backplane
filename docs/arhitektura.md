@@ -222,11 +222,14 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
 - **Promene** (`topo_maps.changes`) su razlika poslednja dva skeniranja iste lokacije. `topo_reads.sees` čuva na kom portu uređaj vidi koga, za popunjavanje porta u formi.
 - **Ručne veze** (`TOPOLOGY_EDIT_V1`): `apply()` ih primenjuje pri svakom čitanju mape. Red u `topo_links` zamenjuje skeniranu vezu, a `hidden` je sakriva. Kad je ručno rečeno
   šta je na portu, ono što je skeniranje našlo na njemu ide iza tog uređaja, a pretpostavljeni čvor nestaje.
+- **Više veza** (`TOPOLOGY_MULTI_V1`): ključ u `topo_links` je par i redni broj kabla `n`. `n = 0` je glavna veza i zamenjuje skeniranu, a ostale postoje samo uz nju (kad se
+  glavna obriše, sledeća dobija `n = 0`). Server, NAS i UPS imaju jedno mesto, pa ručna veza potiskuje skeniranu; `extra` znači da je veza dodata uz postojeću i da skenirana ostaje.
+  Stablo mape uzima jednu vezu po uređaju, a ostale su `tree.loops` i crtaju se zasebno; uređaj koji ih ima ne ulazi u okvir.
 - **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`, `topo_devices`, `topo_links`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.
 - **Okvir** (pack) pravi `layout.js` kad je iza istog uređaja pet ili više krajnjih; uređaji iz iste grupe imaju svoj. Razdvojeni su u `topo_maps.split`.
 - **Frontend** (`pages/infra/topology/`): `layout.js` računa raspored i magnet, a `router.js` vodi linije oko kartica (`WIRE_ROUTER_V1`: prvo prost put, a kad ga nešto
-  preseca, najkraći zaobilazni, uz izbor strane uređaja na kojoj ima najmanje skretanja); React Flow (`@xyflow/react` v12) samo crta i prevlači.
-  Verzija 13 traži zustand 5, pa se ostaje na 12.
+  preseca, najkraći zaobilazni, uz izbor strane uređaja na kojoj ima najmanje skretanja; `WIRE_UNTANGLE_V1`: linije koje se ukrštaju ili poklapaju menjaju visinu preloma, mesta portova na ivici, pa tek onda put; `WIRE_CACHE_V1`: isti raspored se ne računa ponovo); React Flow (`@xyflow/react` v12) samo crta i prevlači.
+  Verzija 13 traži zustand 5, pa se ostaje na 12. Pri promeni taba prvo klizi marker i stara mapa izbledi, pa se tek onda crta nova (`TAB_FIRST_V1`, kao u inventaru).
 
 ### UPS
 

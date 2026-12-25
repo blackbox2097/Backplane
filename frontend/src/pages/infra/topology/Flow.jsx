@@ -13,10 +13,30 @@ const tracks = new Map();               // path -> { n, xy } ; ista linija se ne
 function track(d) {
   let t = tracks.get(d);
   if (t) return t;
-  const el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  el.setAttribute('d', d);
-  const len = el.getTotalLength(), n = Math.max(2, Math.ceil(len / STEP) + 1), xy = new Float32Array(n * 2);
-  for (let i = 0; i < n; i++) { const p = el.getPointAtLength((len * i) / (n - 1)); xy[i * 2] = p.x; xy[i * 2 + 1] = p.y; }
+  // tacke iz samog zapisa puta: getPointAtLength je na velikoj mapi zaustavljao stranicu kad se promeni tab
+  const v = d.match(/[MVHQC]|-?[\d.]+(?:e-?\d+)?/g), pts = [], sum = [0];
+  let c = '', x = 0, y = 0;
+  const to = (a, b) => { if (pts.length) sum.push(sum[sum.length - 1] + Math.hypot(a - x, b - y)); pts.push([a, b]); x = a; y = b; };
+  for (let i = 0; i < v.length;) {
+    if (/[A-Z]/.test(v[i])) c = v[i++];
+    if (c === 'V') to(x, +v[i++]);
+    else if (c === 'H') to(+v[i++], y);
+    else if (c === 'M') { to(+v[i], +v[i + 1]); i += 2; }
+    else {
+      const q = c === 'Q' ? 4 : 6, p = [x, y, ...v.slice(i, i + q).map(Number)], parts = c === 'Q' ? 4 : 24; i += q;
+      for (let k = 1; k <= parts; k++) {
+        const m = k / parts, l = 1 - m, w = c === 'Q' ? [l * l, 2 * l * m, m * m] : [l ** 3, 3 * l * l * m, 3 * l * m * m, m ** 3];
+        to(w.reduce((a, f, h) => a + f * p[h * 2], 0), w.reduce((a, f, h) => a + f * p[h * 2 + 1], 0));
+      }
+    }
+  }
+  const len = sum[sum.length - 1], n = Math.max(2, Math.ceil(len / STEP) + 1), xy = new Float32Array(n * 2);
+  for (let i = 0, k = 1; i < n; i++) {
+    const s = (len * i) / (n - 1);
+    while (k < pts.length - 1 && sum[k] < s) k++;
+    const f = Math.min(1, (s - sum[k - 1]) / (sum[k] - sum[k - 1] || 1)), [a, b] = [pts[k - 1], pts[k]];
+    xy[i * 2] = a[0] + (b[0] - a[0]) * f; xy[i * 2 + 1] = a[1] + (b[1] - a[1]) * f;
+  }
   if (tracks.size > 1500) tracks.clear();
   t = { len, n, xy };
   tracks.set(d, t);
