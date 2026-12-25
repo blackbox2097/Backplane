@@ -81,10 +81,10 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
   prevuče, pomera se cela grupa. Uređaj može da bude samo u jednoj grupi.
 - **Jedna linija za celu grupu:** kad su u grupi krajnji uređaji iza istog uređaja, linija ide do ivice grupe ako ih je pet ili više, ili ako im se port ne zna
   (npr. virtuelne mašine). U panelu grupe može da se prebaci na pojedinačne linije i obrnuto.
-- **Uređaj u postojeću grupu:** izaberi ga, pa **Dodaj u grupu** u njegovom panelu. Više njih odjednom: **Dodaj ili ukloni uređaje** u panelu grupe.
+- **Uređaj u postojeću grupu:** izaberi ga, pa grupu u polju **Grupa** u njegovom panelu. Više njih odjednom: **Dodaj ili ukloni uređaje** u panelu grupe.
 - **Naziv uređaja:** klikni na naziv u panelu uređaja. Menja se svuda u aplikaciji, ne samo na mapi. Za uređaje van nadzora koji nisu u Mrežnim uređajima važi samo na mapi.
 - **Okvir** sa jednom linijom mapa pravi sama kad je iza istog uređaja pet ili više krajnjih uređaja. Klik na okvir nudi **Razdvoj** i **Pretvori u grupu**.
-  Razdvojen okvir se vraća dugmetom **Složi u okvir** u podacima uređaja iza kog su.
+  Razdvojen okvir se vraća sa **Složi u okvir**, u meniju sa tri tačke u panelu uređaja iza kog su.
 - **Početna tačka** je uređaj od kog mapa kreće. Aplikacija ga bira sama, a može da se izabere i drugi. Tada se raspored slaže iz početka.
 - **Dugme sa strelicom ukrug** (Složi ponovo) vraća automatski raspored. Grupe ostaju.
 
@@ -95,7 +95,6 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 - **Nova veza:** pređi mišem preko uređaja i prevuci **+** na drugi uređaj, ili klikni **Dodaj vezu** u podacima uređaja. Uređaj može da ima koliko god veza, svaku na
   svom portu, i više njih ka istom uređaju (npr. dva kabla između dva sviča). Postojeće veze ostaju.
 - **Premeštanje:** prevuci **+** kao za novu vezu i u formi uključi **Premesti**, pa se stara veza uklanja. Isto može i izmenom postojeće veze.
-- **Dodatne veze** u podacima uređaja su sve osim one na putu do početne tačke. U režimu Uredi klik na vezu otvara njenu izmenu.
 - **Veza između lokacija** (npr. L3VPN): u **Dodaj vezu** izaberi uređaj sa druge lokacije, a za medijum **VPN**. Oba uređaja ostaju na svojim mapama. VPN ne zauzima port, pa na
   istom portu može da ostane i kabl ka provajderu. Protok se vidi samo ako VPN ima svoj interfejs.
 - **Port** se popuni sam kad skeniranje zna na kom portu se ta dva uređaja vide.
@@ -105,12 +104,20 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 
 ### Uređaj na mapi
 
-U panelu izabranog uređaja:
+Klik na uređaj otvara njegov panel. U režimu Uredi:
 
-- **Prebaci na mapu...** ga premešta na drugu lokaciju, samo na mapi. Lokacija na samom uređaju se ne menja, a veza ka njemu postaje izlaz ka toj lokaciji.
-- **Sakrij** ga uklanja sa mape. Isto može i u upozorenju iznad mape, za uređaje kojima nije nađeno mesto.
-- **Vrsta** (samo uređaj van nadzora) menja ikonicu i izgled, npr. ruter ili Internet.
+- **Olovka** uz naziv menja naziv, a za uređaj van nadzora iz liste ili ručno dodat otvara formu sa nazivom, vrstom i IP adresom.
+- **Mapa** ga premešta na drugu lokaciju, samo na mapi. Lokacija na samom uređaju se ne menja, a veza ka njemu postaje izlaz ka toj lokaciji.
+- **Grupa** ga dodaje u postojeću grupu ili izdvaja iz nje (**Bez grupe**).
+- **Vrsta** (samo uređaj koji je našlo skeniranje, a nije u nadzoru) menja ikonicu i izgled, npr. ruter ili Internet.
+- **Veze:** sve veze uređaja osim onih ka uređajima iza njega. Olovka otvara izmenu, a **Dodaj vezu** pravi novu. Uređaji **Iza njega** su ispod, i svaki ima olovku za svoju vezu.
+
+Dugme sa tri tačke otvara ređe akcije:
+
+- **Početna tačka** i **Izaberi granu** (vidi iznad).
+- **Sakrij** uklanja uređaj sa mape. Isto može i u upozorenju iznad mape, za uređaje kojima nije nađeno mesto.
 - **To je uređaj iz nadzora:** za uređaj koji susedi prijavljuju pod drugim nazivom. Kad izabereš koji je, na mapi ostaje samo uređaj iz nadzora, sa svim vezama.
+- **Obriši** (uređaj van nadzora iz liste ili ručno dodat).
 
 Prebacivanje, sakrivanje i prepoznavanje se poništavaju u **Ručne izmene**.
 

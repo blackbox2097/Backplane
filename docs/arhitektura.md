@@ -238,6 +238,7 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
 - **Frontend** (`pages/infra/topology/`): `layout.js` računa raspored i magnet, a `router.js` vodi linije oko kartica (`WIRE_ROUTER_V1`: prvo prost put, a kad ga nešto
   preseca, najkraći zaobilazni, uz izbor strane uređaja na kojoj ima najmanje skretanja; `WIRE_UNTANGLE_V1`: linije koje se ukrštaju ili poklapaju menjaju visinu preloma, mesta portova na ivici, pa tek onda put; `WIRE_CACHE_V1`: isti raspored se ne računa ponovo); React Flow (`@xyflow/react` v12) samo crta i prevlači.
   Verzija 13 traži zustand 5, pa se ostaje na 12. Pri promeni taba prvo klizi marker i stara mapa izbledi, pa se tek onda crta nova (`TAB_FIRST_V1`, kao u inventaru).
+  Panel uređaja (`DevicePanel`, delovi u `PanelParts.jsx`, `MAP_PANEL_V1`): nova akcija ide u meni, a nov izbor u `fields`, da se dugmad ne gomilaju.
 
 ### UPS
 

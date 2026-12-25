@@ -3585,7 +3585,6 @@
     "rootAuto": "Automatska početna tačka",
     "group": "Grupiši",
     "ungroup": "Rasturi grupu",
-    "leaveGroup": "Izdvoj iz grupe",
     "groupTitle": "Grupa",
     "groupName": "Naziv",
     "groupNamePh": "npr. Server soba",
@@ -3623,15 +3622,10 @@
     "d": {
       "model": "Model",
       "ip": "IP adresa",
-      "up": "Povezan na",
-      "own": "Svojim portom",
-      "link": "Veza",
       "speed": "Brzina",
       "port": "Port",
       "behind": "Iza njega",
       "media": "Medijum",
-      "flow": "Protok",
-      "also": "Dodatne veze",
       "there": "Uređaji tamo"
     },
     "warn": {
@@ -3731,7 +3725,6 @@
     "sameDevice": "Uređaj iz nadzora",
     "hide": "Sakrij",
     "hideHint": "Ne prikazuje se na mapi ni u upozorenju. Vraća se iz ručnih izmena.",
-    "toMap": "Prebaci na mapu...",
     "over": {
       "hidden": "Sakriven",
       "moved": "Prebačen na mapu {{map}}",
@@ -3755,7 +3748,13 @@
     "toListText": "Uređaji van nadzora koje je našlo skeniranje na mapi {{location}}, a nema ih u Mrežnim uređajima.",
     "toListAll": "Izabrano {{n}} od {{total}}",
     "toListHint": "Upisuju se bez nadzora i sa ovom lokacijom. Na mapi zadržavaju mesto i veze, a sledeće skeniranje ih prepoznaje.",
-    "toListSave": "Upiši"
+    "toListSave": "Upiši",
+    "more": "Još akcija",
+    "map": "Mapa",
+    "noGroup": "Bez grupe",
+    "links": "Veze",
+    "linksNone": "Uređaj nije povezan.",
+    "linksBehind": "Početak mape: veze su ispod, uz uređaje iza njega."
   },
   "locations": {
     "title": "Lokacije",

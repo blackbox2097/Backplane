@@ -3512,7 +3512,6 @@
     "rootAuto": "Automatic starting point",
     "group": "Group",
     "ungroup": "Ungroup",
-    "leaveGroup": "Remove from group",
     "groupTitle": "Group",
     "groupName": "Name",
     "groupNamePh": "e.g. Server room",
@@ -3550,15 +3549,10 @@
     "d": {
       "model": "Model",
       "ip": "IP address",
-      "up": "Connected to",
-      "own": "With its port",
-      "link": "Link",
       "speed": "Speed",
       "port": "Port",
       "behind": "Behind it",
       "media": "Medium",
-      "flow": "Traffic",
-      "also": "Additional links",
       "there": "Devices there"
     },
     "warn": {
@@ -3657,7 +3651,6 @@
     "sameDevice": "Monitored device",
     "hide": "Hide",
     "hideHint": "Not shown on the map or in the warning. It can be brought back from the manual changes.",
-    "toMap": "Move to map...",
     "over": {
       "hidden": "Hidden",
       "moved": "Moved to the {{map}} map",
@@ -3681,7 +3674,13 @@
     "toListText": "Devices without monitoring that the scan found on the map {{location}} and that are not in Network devices.",
     "toListAll": "{{n}} of {{total}} selected",
     "toListHint": "They are added without monitoring and with this location. On the map they keep their place and links, and the next scan recognizes them.",
-    "toListSave": "Add"
+    "toListSave": "Add",
+    "more": "More actions",
+    "map": "Map",
+    "noGroup": "No group",
+    "links": "Links",
+    "linksNone": "The device is not connected.",
+    "linksBehind": "Start of the map: its links are below, next to the devices behind it."
   },
   "locations": {
     "title": "Locations",

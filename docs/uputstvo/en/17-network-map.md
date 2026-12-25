@@ -83,10 +83,10 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
   moves the whole group. A device can be in one group only.
 - **One line for the whole group:** when a group holds end devices behind the same device, the line goes to the edge of the group if there are five or more of them, or
   if their port is not known (e.g. virtual machines). The group panel can switch to separate lines and back.
-- **A device into an existing group:** select it, then **Add to group** in its panel. For several at once: **Add or remove devices** in the group panel.
+- **A device into an existing group:** select it, then choose the group in the **Group** field in its panel. For several at once: **Add or remove devices** in the group panel.
 - **Device name:** click the name in the device panel. It changes everywhere in the application, not only on the map. For unmonitored devices that are not in Network devices it applies only to the map.
 - **A frame** with a single line is made by the map when five or more end devices are behind the same device. Clicking the frame offers **Split** and
-  **Turn into a group**. A split frame is brought back with **Put in a frame** in the details of the device they are behind.
+  **Turn into a group**. A split frame is brought back with **Put in a frame**, in the three-dot menu in the panel of the device they are behind.
 - **Starting point** is the device the map starts from. The application picks it, and another one can be chosen. The layout is then arranged from scratch.
 - **The circular arrow button** (Arrange again) brings back the automatic layout. Groups stay.
 
@@ -97,7 +97,6 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 - **New link:** hover over a device and drag the **+** to another device, or click **Add link** in the device details. A device can have any number of links, each on its own
   port, including several to the same device (e.g. two cables between two switches). Existing links stay.
 - **Moving:** drag the **+** as for a new link and turn on **Move** in the form, so the old link is removed. Editing the existing link does the same.
-- **Additional links** in the device details are all the links except the one on the path to the starting point. While editing, clicking a link opens it for changes.
 - **A link between locations** (e.g. L3VPN): in **Add link** choose a device from the other location and **VPN** as the medium. Both devices stay on their own maps. A VPN does not take
   up the port, so the cable to the provider can stay on the same one. Traffic is shown only if the VPN has its own interface.
 - **The port** is filled in by itself when the scan knows on which port the two devices see each other.
@@ -107,12 +106,20 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 
 ### A device on the map
 
-In the panel of the selected device:
+Clicking a device opens its panel. While editing:
 
-- **Move to map...** moves it to another location, only on the map. The location on the device itself does not change, and the link to it becomes an exit to that location.
-- **Hide** removes it from the map. The same can be done in the warning above the map, for devices whose place was not found.
-- **Type** (only for an unmonitored device) changes the icon and the look, e.g. router or Internet.
+- **The pencil** next to the name changes the name, and for an unmonitored device from the list or added by hand it opens a form with the name, type and IP address.
+- **Map** moves it to another location, only on the map. The location on the device itself does not change, and the link to it becomes an exit to that location.
+- **Group** adds it to an existing group or takes it out (**No group**).
+- **Type** (only for a device that the scan found and that is not monitored) changes the icon and the look, e.g. router or Internet.
+- **Links:** all links of the device except those to the devices behind it. The pencil opens a link for changes, and **Add link** makes a new one. The devices **Behind it** are below, each with a pencil for its link.
+
+The button with three dots opens the less common actions:
+
+- **Starting point** and **Select branch** (see above).
+- **Hide** removes the device from the map. The same can be done in the warning above the map, for devices whose place was not found.
 - **This is a monitored device:** for a device that neighbors report under another name. Once you choose which one it is, only the monitored device stays on the map, with all the links.
+- **Delete** (an unmonitored device from the list or added by hand).
 
 Moving, hiding and recognizing are undone in **Manual changes**.
 

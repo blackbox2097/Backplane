@@ -9,6 +9,8 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Mapa mreže:** panel uređaja je pregledniji. Mapa, grupa i vrsta su polja, svaka veza ima svoju olovku, a ređe akcije i brisanje su u meniju sa tri tačke. <!-- MAP_PANEL_V1 -->
+
 ## [1.5.0] — 2026-12-25
 
 Mapa mreže, zajednička lista lokacija, mrežni uređaji bez nadzora, nadzor domena i utišavanje sajtova tokom patchinga.

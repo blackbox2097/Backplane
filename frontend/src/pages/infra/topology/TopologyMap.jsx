@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import { ReactFlow, ReactFlowProvider, Background, MiniMap, SelectionMode, useReactFlow, useStore, useStoreApi } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Activity, AlertTriangle, Check, Cable, Equal, ExternalLink, EyeOff, Flag, GitBranch, Group, History, ListPlus, Magnet, MapPin, Network, Pencil, PencilRuler, Plus, RotateCcw, ScanSearch, Search, Trash2, Undo2, Ungroup, X } from 'lucide-react';
+import { Activity, AlertTriangle, Check, Equal, ExternalLink, EyeOff, Flag, GitBranch, Group, History, ListPlus, Magnet, MapPin, Network, Pencil, PencilRuler, Plus, RotateCcw, ScanSearch, Search, Trash2, Undo2, Ungroup, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
 import ws from '../../../services/ws';
@@ -17,6 +17,7 @@ import { fmtDateTime } from '../../../utils/dates';
 import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, mergeLayout, packBox, packable, packsOf, snap, visible, widths, wires } from './layout';
 import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Wire, Zoom, kindOf } from './parts';
 import { ChangesList, DeviceForm, EditsList, LinkForm, ListForm, MANUAL_KINDS, NameEdit, SameForm, ScanDialog } from './EditForms';   // TOPOLOGY_EDIT_V1
+import { IconButton, LinkRow, Section, usePanelMenu } from './PanelParts';   // MAP_PANEL_V1
 import LocationsModal from '../../../components/LocationsModal';   // LOCATIONS_V1
 import { Flow } from './Flow';   // TOPOLOGY_FLOW_V1
 import './topology.css';
@@ -364,6 +365,7 @@ function Map() {
   };
   // jedna veza: prikaze se uredjaj na drugoj strani; vise njih: samo se otvori ta mapa
   const openExit = v => { if (v.there.length === 1) show(v.there[0]); else { setQ(''); fade(true); setTimeout(() => setLoc(v.toLocation), calm() ? 0 : WAIT); } };
+  const go = n => (n.kind === 'exit' ? openExit(n) : show(n));
   const toggleEdit = () => { setPicking(null); setEdit(e => !e); setSel(new Set()); setHist([]); };
   const toggleFlow = () => setFlowOn(f => { try { localStorage.setItem(FLOW_KEY, f ? '0' : '1'); } catch {} return !f; });
   const toggleMagnet = () => setMagnet(m => { try { localStorage.setItem(SNAP_KEY, m ? '0' : '1'); } catch {} return !m; });
@@ -463,7 +465,7 @@ function Map() {
           )}
           {pack && (
             <aside className="topo-panel absolute right-3 top-3 z-20 w-80 max-w-[calc(100%-1.5rem)] p-4 text-sm space-y-3" aria-label={t('topology.packTitle')}>
-              <div className="flex items-center justify-between"><h3 className="font-semibold">{t('topology.packTitle')}</h3><button type="button" className="text-gray-500 hover:text-gray-300" aria-label={t('common.close')} onClick={() => setSel(new Set())}><X size={16} /></button></div>
+              <div className="flex items-center -mt-1 -mr-1.5"><h3 className="font-semibold flex-1">{t('topology.packTitle')}</h3><IconButton icon={X} label={t('common.close')} onClick={() => setSel(new Set())} /></div>
               <p className="text-xs text-gray-400">{t('topology.packText', { devices: t('topology.devices', { count: pack.leaf.length }), name: nameOf(pack.up) })}</p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" className="btn-secondary !text-xs" onClick={() => setSplit(pack.id, true).then(() => setSel(new Set()))}><Ungroup size={14} /> {t('topology.packSplit')}</button>
@@ -482,71 +484,8 @@ function Map() {
           {group && <GroupPanel key={group.id} group={group} onMembers={() => startPicking(group)} lines={[...new Set(group.nodes.map(id => tree.all[id]?.up).filter(Boolean))].flatMap(up => packable(tree, up)).filter(p => p.group === group.id)}
             onLines={(id, single) => setSplit(id, !single)} onSave={ch => patchGroup(group, ch)} onDrop={() => dropGroup(group)} onClose={() => setSel(new Set())} />}
 
-          {cur && (
-            <aside className="topo-panel absolute right-3 top-3 z-20 w-80 max-w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] md:max-h-[calc(100%-190px)] overflow-y-auto p-4 text-sm" aria-label={cur.node.name}>
-              <div className="flex items-start gap-3">
-                <span className="topo-ico !w-10 !h-10" style={{ '--c': KIND[kindOf(cur.node)][1] }}>{React.createElement(KIND[kindOf(cur.node)][0], { size: 21, strokeWidth: 1.8 })}</span>
-                <div className="flex-1 min-w-0">{edit && canName(cur.node) ? <NameEdit key={one} name={cur.node.name} onSave={v => call(() => api.put(`/tenants/${tid}/topology/name`, { node: one, name: v }))} /> : <div className="font-semibold leading-tight break-words">{cur.node.name || label(cur.node)}</div>}<div className="text-xs text-gray-500 mt-0.5">{t(`topology.kind.${kindOf(cur.node)}`)}{cur.node.ext && cur.node.kind !== 'internet' ? ` · ${t('topology.unmonitored')}` : ''}</div></div>
-                <button type="button" className="text-gray-500 hover:text-gray-300" aria-label={t('common.close')} onClick={() => setSel(new Set())}><X size={16} /></button>
-              </div>
-              {cur.node.status && <div className="mt-3"><StatusBadge status={cur.node.status} />{cur.node.error && <div className="text-xs text-gray-400 mt-1.5 break-words">{msgT(cur.node.error)}</div>}</div>}
-              {cur.node.kind === 'shared' && <p className="mt-3 text-xs text-gray-400">{t(cur.node.port ? 'topology.sharedPortText' : 'topology.hiddenSwitchText')}</p>}
-              <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 mt-3">
-                {[[t('topology.d.model'), [cur.node.vendor, cur.node.model].filter(Boolean).join(' ')], [t('topology.d.ip'), cur.node.ip],
-                  cur.up && [t('topology.d.up'), <button type="button" className="text-left text-brand-400 hover:text-brand-300 break-words" onClick={() => show(tree.all[cur.up].node)}>{tree.all[cur.up].node.name || label(tree.all[cur.up].node)}{cur.port ? ` (${cur.port})` : ''}</button>],
-                  cur.own && [t('topology.d.own'), cur.own], cur.link && [t('topology.d.link'), t(`topology.proof.${cur.link.wifi ? 'wifi' : cur.link.proof}`)], cur.link?.speed && [t('topology.d.speed'), speedText(cur.link.speed)], cur.link && flowOf(cur.link, cur.up) && [t('topology.d.flow'), <FlowText flow={flowOf(cur.link, cur.up)} speed={cur.link.speed} />], cur.link && (cur.link.medium || cur.link.fiber) && [t('topology.d.media'), t(`topology.medium.${cur.link.medium || 'fiber'}`)], cur.node.kind === 'exit' && [t('topology.d.there'), cur.node.there.map(v => v.name || label(v)).join(', ')],
-                  cur.link?.warning && [t('topology.d.port'), <span className="text-orange-400">{t(`topology.warn.${cur.link.warning}`)}</span>], cur.node.clients > 0 && [t('topology.unmonitored'), t('topology.clients', { count: cur.node.clients })]]
-                  .filter(r => r && r[1]).map(([k, v]) => <React.Fragment key={k}><dt className="text-gray-500">{k}</dt><dd className="text-gray-200 break-words min-w-0">{v}</dd></React.Fragment>)}
-              </dl>
-              {edit && scannedOf(one).map(s => (
-                <div key={`${s.a}|${s.b}`} className="mt-3 rounded-lg border border-gray-700 bg-gray-900/60 p-2.5 text-xs text-gray-400">
-                  <p className="break-words">{t('topology.scanSees', { name: `${nameOf(s.up)}${s.port ? ` (${s.port})` : ''}` })}</p>
-                  <button type="button" className="btn-secondary !text-xs mt-2" onClick={() => restore(s)}><RotateCcw size={14} /> {t('topology.restore')}</button>
-                </div>))}
-              <div className="flex flex-wrap gap-2 mt-3">
-                {LIST[cur.node.id[0]] && cur.node.id[1] === ':' && !edit && <Link className="btn-secondary !text-xs" to={`${LIST[cur.node.id[0]]}?focus=${cur.node.id.slice(2)}`}><ExternalLink size={14} /> {t('topology.openList')}</Link>}
-                {cur.node.kind === 'exit' && <button type="button" className="btn-secondary !text-xs" onClick={() => openExit(cur.node)}><ExternalLink size={14} /> {t('topology.goTo', { name: cur.node.name })}</button>}
-                {edit && cur.node.kind !== 'exit' && <button type="button" className="btn-secondary !text-xs" onClick={() => addLink(one)}><Plus size={14} /> {t('topology.linkAdd')}</button>}
-                {edit && cur.link && <button type="button" className="btn-secondary !text-xs" onClick={() => openLink(cur.link, one)}><Cable size={14} /> {t('topology.linkEdit')}</button>}
-                {edit && cur.node.kind === 'shared' && <button type="button" className="btn-secondary !text-xs" onClick={() => setDevForm({ replace: one, name: cur.node.names?.length === 1 ? cur.node.names[0] : '' })}><Pencil size={14} /> {t('topology.nameIt')}</button>}
-                {edit && (cur.node.manual || cur.node.listed) && <button type="button" className="btn-secondary !text-xs" onClick={() => setDevForm({ listed: cur.node.listed, id: one, name: cur.node.name, kind: MANUAL_KINDS.includes(cur.node.kind) ? cur.node.kind : 'other', ip: cur.node.ip })}><Pencil size={14} /> {t('common.edit')}</button>}
-                {edit && (cur.node.manual || cur.node.listed) && <button type="button" className="btn-danger !text-xs" onClick={() => setDropDev(cur.node)}><Trash2 size={14} /> {t('common.delete')}</button>}
-                {edit && packs.filter(p => !p.group && p.leaf.includes(one)).map(p => <button key={p.id} type="button" className="btn-secondary !text-xs" onClick={() => setSplit(p.id, true)}><Ungroup size={14} /> {t('topology.packSplitThis')}</button>)}
-                {edit && packable(tree, one).filter(p => !p.group && tree.split.has(p.id)).map(p => <button key={p.id} type="button" className="btn-secondary !text-xs" onClick={() => setSplit(p.id, false)}><Group size={14} /> {t('topology.packJoin')}</button>)}
-                {canEdit && loose.some(n => n.id === one) && <button type="button" className="btn-secondary !text-xs" onClick={() => setToList([cur.node])}><ListPlus size={14} /> {t('topology.toList')}</button>}
-                {edit && cur.node.id.startsWith('x:') && <Select className="input !py-1.5 !text-xs !w-auto max-w-full" value={cur.node.kind} aria-label={t('topology.kindLabel')} title={t('topology.kindLabel')} onChange={e => setNode(one, { kind: e.target.value })}>
-                  {MANUAL_KINDS.map(k => <option key={k} value={k}>{t('topology.kindLabel')}: {t(`topology.kind.${k}`)}</option>)}</Select>}
-                {edit && cur.node.id.startsWith('x:') && <button type="button" className="btn-secondary !text-xs" onClick={() => setSameFor(cur.node)}><Equal size={14} /> {t('topology.same')}</button>}
-                {edit && canMove(cur.node) && maps.length > 1 && <Select className="input !py-1.5 !text-xs !w-auto max-w-full" value="" aria-label={t('topology.toMap')} onChange={e => { const m = maps[Number(e.target.value)]; if (e.target.value !== '' && m) setNode(one, { location: m.location }).then(ok => ok && setSel(new Set())); }}>
-                  <option value="">{t('topology.toMap')}</option>{maps.map((m, i) => (m.location === where ? null : <option key={m.location} value={String(i)}>{locName(m.location)}</option>))}</Select>}
-                {edit && canMove(cur.node) && !cur.node.manual && <button type="button" className="btn-secondary !text-xs" onClick={() => setNode(one, { hidden: true }).then(ok => ok && setSel(new Set()))}><EyeOff size={14} /> {t('topology.hide')}</button>}
-                {edit && cur.kids.length > 0 && <button type="button" className="btn-secondary !text-xs" onClick={() => setSel(new Set([one, ...below(tree, one).filter(id => pos[id])]))}><GitBranch size={14} /> {t('topology.pickBranch')}</button>}
-                {edit && cur.node.kind !== 'exit' && (maps.find(m => m.location === where)?.root === one
-                  ? <button type="button" className="btn-secondary !text-xs" onClick={() => setRoot(null)}><Flag size={14} /> {t('topology.rootAuto')}</button>
-                  : <button type="button" className="btn-secondary !text-xs" onClick={() => setRoot(one)}><Flag size={14} /> {t('topology.rootSet')}</button>)}
-                {edit && cur.node.kind !== 'exit' && groups.some(g => !g.nodes.includes(one)) && <GroupSelect groups={groups} skip={groups.filter(g => g.nodes.includes(one)).map(g => g.id)} onPick={g => joinGroup(g, [one])} />}
-                {edit && groups.filter(g => g.nodes.includes(one)).map(g => <button key={g.id} type="button" className="btn-secondary !text-xs" onClick={() => (g.nodes.length > 2 ? patchGroup(g, { nodes: g.nodes.filter(x => x !== one) }) : dropGroup(g))}><Ungroup size={14} /> {t('topology.leaveGroup')}</button>)}
-              </div>
-              {tree.extra[one] && <>
-                <h3 className="font-medium text-gray-300 mt-4 mb-1">{t('topology.d.also')}</h3>
-                <ul className="-mx-1.5">{tree.extra[one].map((e, i) => { const v = tree.all[e.to], [I, c] = KIND[kindOf(v.node)]; return (
-                  <li key={i}><button type="button" className="flex items-center gap-2 w-full text-left text-xs px-1.5 py-1.5 rounded-lg hover:bg-gray-800" title={edit ? t('topology.linkEdit') : undefined} onClick={() => (edit ? openLink(e.link, one) : (v.node.kind === 'exit' ? openExit(v.node) : show(v.node)))}>
-                    <span className="w-12 flex-shrink-0 truncate text-gray-500" title={e.own || ''}>{e.own || '—'}</span><I size={13} color={c} className="flex-shrink-0" /><span className="flex-1 min-w-0 truncate">{v.node.name || label(v.node)}{e.port ? ` (${e.port})` : ''}</span>
-                    {edit ? <Pencil size={12} className="flex-shrink-0 text-gray-500" /> : v.node.status && <i className={`topo-dot !static flex-shrink-0 ${v.node.status}`} />}
-                  </button></li>
-                ); })}</ul>
-              </>}
-              {cur.kids.length > 0 && <>
-                <h3 className="font-medium text-gray-300 mt-4 mb-1">{t('topology.d.behind')}</h3>
-                <ul className="-mx-1.5">{cur.kids.map(id => { const v = tree.all[id], [I, c] = KIND[kindOf(v.node)]; return (
-                  <li key={id}><button type="button" className="flex items-center gap-2 w-full text-left text-xs px-1.5 py-1.5 rounded-lg hover:bg-gray-800" onClick={() => (v.node.kind === 'exit' ? openExit(v.node) : show(v.node))}>
-                    <span className="w-12 flex-shrink-0 truncate text-gray-500" title={v.port || ''}>{v.port || '—'}</span><I size={13} color={c} className="flex-shrink-0" /><span className="flex-1 min-w-0 truncate">{v.node.name || label(v.node)}</span>
-                    {v.node.status && <i className={`topo-dot !static flex-shrink-0 ${v.node.status}`} />}
-                  </button></li>
-                ); })}</ul>
-              </>}
-            </aside>
-          )}
+          {cur && <DevicePanel key={one} v={{ cur, one, edit, tree, groups, packs, maps, where, tid, canEdit, loose, pos }} go={go} label={label} locName={locName} nameOf={nameOf} canName={canName} canMove={canMove}
+            act={{ call, addLink, openLink, setDevForm, setDropDev, setNode, setSel, setSplit, setRoot, setSameFor, setToList, patchGroup, restore, scannedOf }} />}
         </div>
       )}
 
@@ -577,15 +516,99 @@ function Map() {
   );
 }
 
+// MAP_PANEL_V1: podaci, pa veze, pa sta je iza uredjaja; redje akcije su u meniju. U rezimu Uredi isti raspored dobija polja i olovke.
+function DevicePanel({ v: { cur, one, edit, tree, groups, packs, maps, where, tid, canEdit, loose, pos }, act, go, label, locName, nameOf, canName, canMove }) {
+  const { t } = useTranslation();
+  const n = cur.node, exit = n.kind === 'exit', own = n.manual || n.listed, [I0, tint] = KIND[kindOf(n)], close = () => act.setSel(new Set());
+  const group = groups.find(g => g.nodes.includes(one)), isRoot = maps.find(m => m.location === where)?.root === one;
+  const branch = edit && cur.kids.length > 0 ? below(tree, one).filter(id => pos[id]) : [];
+  const setGroup = id => {
+    const g = groups.find(x => x.id === id);
+    if (g) act.patchGroup(g, { nodes: [...new Set([...g.nodes, one])] });
+    else if (group.nodes.length > 2) act.patchGroup(group, { nodes: group.nodes.filter(x => x !== one) });
+    else act.call(() => api.delete(`/tenants/${tid}/topology/groups/${group.id}`));       // grupa od jednog uredjaja ne postoji
+  };
+  const [menuButton, menu] = usePanelMenu(!edit ? [] : [
+    !exit && (isRoot ? [Flag, t('topology.rootAuto'), () => act.setRoot(null)] : [Flag, t('topology.rootSet'), () => act.setRoot(one)]),
+    branch.length > 0 && [GitBranch, t('topology.pickBranch'), () => act.setSel(new Set([one, ...branch]))],
+    ...packs.filter(p => !p.group && p.leaf.includes(one)).map(p => [Ungroup, t('topology.packSplitThis'), () => act.setSplit(p.id, true)]),
+    ...packable(tree, one).filter(p => !p.group && tree.split.has(p.id)).map(p => [Group, t('topology.packJoin'), () => act.setSplit(p.id, false)]),
+    n.id.startsWith('x:') && [Equal, t('topology.same'), () => act.setSameFor(n)],
+    canMove(n) && !n.manual && [EyeOff, t('topology.hide'), () => act.setNode(one, { hidden: true }).then(ok => ok && close())],
+    own && [Trash2, t('common.delete'), () => act.setDropDev(n), true],
+  ]);
+  const fields = edit ? [
+    n.id.startsWith('x:') && [t('topology.kindLabel'), n.kind, MANUAL_KINDS.map(k => [k, t(`topology.kind.${k}`)]), k => act.setNode(one, { kind: k })],
+    canMove(n) && maps.length > 1 && [t('topology.map'), String(maps.findIndex(m => m.location === where)), maps.map((m, i) => [String(i), locName(m.location)]), i => { if (maps[+i].location !== where) act.setNode(one, { location: maps[+i].location }).then(ok => ok && close()); }],
+    !exit && groups.length > 0 && [t('topology.groupTitle'), group?.id || '', [['', t('topology.noGroup')], ...groups.map((g, i) => [g.id, g.name || t('topology.groupNoName', { n: i + 1 })])], id => { if (id !== (group?.id || '')) setGroup(id); }],
+  ].filter(Boolean) : [];
+  const facts = [[t('topology.d.model'), [n.vendor, n.model].filter(Boolean).join(' ')], [t('topology.d.ip'), n.ip], !edit && group?.name && [t('topology.groupTitle'), group.name],
+    exit && [t('topology.d.there'), n.there.map(x => x.name || label(x)).join(', ')], n.clients > 0 && [t('topology.unmonitored'), t('topology.clients', { count: n.clients })]].filter(r => r && r[1]);
+  const links = [cur.link && cur.up && { to: cur.up, port: cur.port, own: cur.own, link: cur.link }, ...(tree.extra[one] || [])].filter(Boolean);
+  const actions = [
+    LIST[n.id[0]] && n.id[1] === ':' && !edit && <Link key="l" className="btn-secondary !text-xs" to={`${LIST[n.id[0]]}?focus=${n.id.slice(2)}`}><ExternalLink size={14} /> {t('topology.openList')}</Link>,
+    exit && <button key="e" type="button" className="btn-secondary !text-xs" onClick={() => go(n)}><ExternalLink size={14} /> {t('topology.goTo', { name: n.name })}</button>,
+    edit && n.kind === 'shared' && <button key="s" type="button" className="btn-secondary !text-xs" onClick={() => act.setDevForm({ replace: one, name: n.names?.length === 1 ? n.names[0] : '' })}><Pencil size={14} /> {t('topology.nameIt')}</button>,
+    canEdit && loose.some(x => x.id === one) && <button key="t" type="button" className="btn-secondary !text-xs" onClick={() => act.setToList([n])}><ListPlus size={14} /> {t('topology.toList')}</button>,
+  ].filter(Boolean);
+  return (
+    <aside className="topo-panel absolute right-3 top-3 z-20 w-80 max-w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] md:max-h-[calc(100%-190px)] overflow-y-auto p-4 text-sm" aria-label={n.name}>
+      <div className="flex items-start gap-3">
+        <span className="topo-ico !w-10 !h-10" style={{ '--c': tint }}>{React.createElement(I0, { size: 21, strokeWidth: 1.8 })}</span>
+        <div className="flex-1 min-w-0">{edit && !own && canName(n) ? <NameEdit name={n.name} onSave={x => act.call(() => api.put(`/tenants/${tid}/topology/name`, { node: one, name: x }))} /> : <div className="font-semibold leading-tight break-words">{n.name || label(n)}</div>}
+          <div className="text-xs text-gray-500 mt-0.5">{t(`topology.kind.${kindOf(n)}`)}{n.ext && n.kind !== 'internet' ? ` · ${t('topology.unmonitored')}` : ''}</div></div>
+        <div className="flex -mt-1 -mr-1.5">
+          {edit && own && <IconButton icon={Pencil} label={t('topology.deviceEdit')} onClick={() => act.setDevForm({ listed: n.listed, id: one, name: n.name, kind: MANUAL_KINDS.includes(n.kind) ? n.kind : 'other', ip: n.ip })} />}
+          {menuButton}<IconButton icon={X} label={t('common.close')} onClick={close} />
+        </div>
+      </div>
+      {menu}
+      {n.status && <div className="mt-3"><StatusBadge status={n.status} />{n.error && <div className="text-xs text-gray-400 mt-1.5 break-words">{msgT(n.error)}</div>}</div>}
+      {n.kind === 'shared' && <p className="mt-3 text-xs text-gray-400">{t(n.port ? 'topology.sharedPortText' : 'topology.hiddenSwitchText')}</p>}
+      {facts.length + fields.length > 0 && <Section>
+        <dl className="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-x-3 gap-y-1.5 items-center">
+          {facts.map(([k, x]) => <React.Fragment key={k}><dt className="text-gray-500 self-start">{k}</dt><dd className="text-gray-200 break-words min-w-0">{x}</dd></React.Fragment>)}
+          {fields.map(([k, value, options, set]) => <React.Fragment key={k}><dt className="text-gray-500">{k}</dt><dd className="min-w-0"><Select className="input !py-1 !px-2.5 !text-sm" value={value} aria-label={k} onChange={e => set(e.target.value)}>
+            {options.map(([id, text]) => <option key={id} value={id}>{text}</option>)}</Select></dd></React.Fragment>)}
+        </dl></Section>}
+      {actions.length > 0 && <div className="flex flex-wrap gap-2 mt-3">{actions}</div>}
+      {(links.length > 0 || (edit && !exit)) && <Section title={t('topology.links')} action={edit && !exit && <button type="button" className="inline-flex items-center gap-1 text-xs text-brand-400 hover:text-brand-300" onClick={() => act.addLink(one)}><Plus size={13} /> {t('topology.linkAdd')}</button>}>
+        <ul>{links.map((l, i) => { const x = tree.all[l.to], [I, c] = KIND[kindOf(x.node)], k = l.link, f = flowOf(k, l.to), proof = k.wifi ? 'wifi' : k.proof; return (
+          <LinkRow key={i} icon={I} color={c} name={x.node.name || label(x.node)} port={l.port} onShow={() => go(x.node)} onEdit={edit ? () => act.openLink(k, one) : undefined}
+            facts={[l.own && `${t('topology.d.port')} ${l.own}`, k.speed && speedText(k.speed), (k.medium || k.fiber) && k.medium !== 'wifi' && t(`topology.medium.${k.medium || 'fiber'}`), t(`topology.proof.${proof}`)]}
+            flow={f && <FlowText flow={f} speed={k.speed} />} warning={k.warning && t(`topology.warn.${k.warning}`)} />); })}</ul>
+        {!links.length && <p className="text-xs text-gray-500">{t(cur.kids.length ? 'topology.linksBehind' : 'topology.linksNone')}</p>}
+        {edit && act.scannedOf(one).map(s => (
+          <div key={`${s.a}|${s.b}`} className="mt-2 rounded-lg border border-gray-700 bg-gray-900/60 p-2.5 text-xs text-gray-400">
+            <p className="break-words">{t('topology.scanSees', { name: `${nameOf(s.up)}${s.port ? ` (${s.port})` : ''}` })}</p>
+            <button type="button" className="btn-secondary !text-xs mt-2" onClick={() => act.restore(s)}><RotateCcw size={14} /> {t('topology.restore')}</button>
+          </div>))}
+      </Section>}
+      {cur.kids.length > 0 && <Section title={`${t('topology.d.behind')} (${cur.kids.length})`}>
+        <ul className="-mx-1.5">{cur.kids.map(id => { const x = tree.all[id], [I, c] = KIND[kindOf(x.node)]; return (
+          <li key={id} className="flex items-center"><button type="button" className="flex items-center gap-2 flex-1 min-w-0 text-left text-xs px-1.5 py-1.5 rounded-lg hover:bg-gray-800" onClick={() => go(x.node)}>
+            <span className="w-12 flex-shrink-0 truncate text-gray-500" title={x.port || ''}>{x.port || '—'}</span><I size={13} color={c} className="flex-shrink-0" /><span className="flex-1 min-w-0 truncate">{x.node.name || label(x.node)}</span>
+            {x.node.status && <i className={`topo-dot !static flex-shrink-0 ${x.node.status}`} />}
+          </button>{edit && x.link && <IconButton icon={Pencil} label={t('topology.linkEdit')} onClick={() => act.openLink(x.link, id)} />}</li>
+        ); })}</ul>
+      </Section>}
+    </aside>
+  );
+}
+
 function GroupPanel({ group, onMembers, lines, onLines, onSave, onDrop, onClose }) {
   const { t } = useTranslation();
   const [name, setName] = useState(group.name);
   const input = useRef(null);
   useEffect(() => { if (!group.name) input.current?.focus(); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [menuButton, menu] = usePanelMenu([[Trash2, t('topology.ungroup'), onDrop, true]]);
   const keep = () => { if (name.trim() !== group.name) onSave({ name: name.trim() }); };
   return (
     <aside className="topo-panel absolute right-3 top-3 z-20 w-80 max-w-[calc(100%-1.5rem)] p-4 text-sm space-y-4" aria-label={t('topology.groupTitle')}>
-      <div className="flex items-center justify-between"><h3 className="font-semibold">{t('topology.groupTitle')}</h3><button type="button" className="text-gray-500 hover:text-gray-300" aria-label={t('common.close')} onClick={() => { keep(); onClose(); }}><X size={16} /></button></div>
+      <div>
+        <div className="flex items-center gap-1 -mt-1 -mr-1.5"><h3 className="font-semibold flex-1">{t('topology.groupTitle')}</h3>{menuButton}<IconButton icon={X} label={t('common.close')} onClick={() => { keep(); onClose(); }} /></div>
+        {menu}
+      </div>
       <div><label className="label" htmlFor="topo-group-name">{t('topology.groupName')}</label>
         <div className="flex gap-2"><input id="topo-group-name" ref={input} className="input flex-1 min-w-0" maxLength={80} value={name} onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') keep(); }} placeholder={t('topology.groupNamePh')} />
           <button type="button" className="btn-primary flex-shrink-0" onClick={keep} disabled={name.trim() === group.name}><Check size={16} /> {t('common.save')}</button></div></div>
@@ -593,8 +616,7 @@ function GroupPanel({ group, onMembers, lines, onLines, onSave, onDrop, onClose 
         <div className="flex gap-2">{Object.entries(GROUP_COLORS).map(([k, c]) => <button key={k} type="button" aria-label={t(`topology.color.${k}`)} title={t(`topology.color.${k}`)} aria-pressed={group.color === k} onClick={() => onSave({ color: k, name: name.trim() })}
           className="w-7 h-7 rounded-full grid place-items-center" style={{ background: c, boxShadow: group.color === k ? `0 0 0 2px #111827, 0 0 0 4px ${c}` : 'none' }}>{group.color === k && <Check size={14} color="#030712" />}</button>)}</div></div>
       {lines.map(p => <label key={p.id} className="flex items-center gap-2 text-gray-300 cursor-pointer"><input type="checkbox" checked={p.one} onChange={e => onLines(p.id, e.target.checked)} /> {t('topology.oneLine', { count: p.leaf.length })}</label>)}
-      <div className="flex flex-wrap items-center gap-2"><button type="button" className="btn-secondary !text-xs whitespace-nowrap" onClick={onMembers}><Pencil size={14} /> {t('topology.members')} ({group.nodes.length})</button>
-        <button type="button" className="btn-danger !text-xs whitespace-nowrap" onClick={onDrop}><Trash2 size={14} /> {t('topology.ungroup')}</button></div>
+      <button type="button" className="btn-secondary !text-xs whitespace-nowrap" onClick={onMembers}><Pencil size={14} /> {t('topology.members')} ({group.nodes.length})</button>
     </aside>
   );
 }
