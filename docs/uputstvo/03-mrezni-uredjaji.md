@@ -59,6 +59,7 @@ Klik na uređaj otvara njegove detalje:
 Pretraga, filter po statusu i izvoz u CSV su gore desno.
 
 Uređaj bez nadzora ima status **Van nadzora**, a filter po statusu može da prikaže samo takve.
+Uređaji koje je našlo skeniranje mape upisuju se u listu dugmetom **Upiši u Mrežne uređaje** na mapi mreže (poglavlje 17).
 
 ## Lokacije
 

@@ -148,8 +148,9 @@ operator sees it with a lock and can only turn it on or off.
   through the API. Privileges are checked before the first VM is shut down.
 - **Power outage:** it is more reliable for hypervisors to watch the UPS themselves (e.g. NUT) and shut
   themselves down, because that works even when Backplane does not. Do not also create a shutdown rule
-  for such a hypervisor. Shutdown and restart of Proxmox, ESXi and Hyper-V hosts from a rule have not yet
-  been verified on real hardware — try it first on a host that does not matter.
+  for such a hypervisor. Restarting an ESXi host from a rule has been verified on real hardware.
+  Restarting Proxmox and Hyper-V hosts and shutting down hypervisors have not — try it first on a host
+  that does not matter.
 - **Hyper-V:** the host itself handles the VMs by their “Automatic Stop Action” (Save or Shut down).
   If a running VM is set to “Turn off”, the step is not run.
 - **Backplane cannot restart or shut down the server it runs on, nor the hypervisor that hosts

@@ -1939,7 +1939,8 @@
         "hide": "Map device hidden or restored",
         "move": "Device moved to another map",
         "same": "Map device recognized",
-        "kind": "Type of a device on the map changed"
+        "kind": "Type of a device on the map changed",
+        "list_add": "Devices from the map added to Network devices"
       }
     }
   },
@@ -3675,7 +3676,12 @@
     "listedDeleteMsg": "{{name}} is deleted both from the map and from Network devices. Devices behind it return to where the scan found them.",
     "scanNone": "There are no monitored devices to scan at this location",
     "mapEmpty": "{{name}}: the map is empty",
-    "mapEmptyHint": "Add a device here, or enter it in Network devices with this location."
+    "mapEmptyHint": "Add a device here, or enter it in Network devices with this location.",
+    "toList": "Add to Network devices",
+    "toListText": "Devices without monitoring that the scan found on the map {{location}} and that are not in Network devices.",
+    "toListAll": "{{n}} of {{total}} selected",
+    "toListHint": "They are added without monitoring and with this location. On the map they keep their place and links, and the next scan recognizes them.",
+    "toListSave": "Add"
   },
   "locations": {
     "title": "Locations",

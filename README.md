@@ -4,7 +4,7 @@ Interna web aplikacija za nadzor i upravljanje serverima, mrežnom opremom, UPS 
 uređajima u intranetu ili preko VPN-a. Namenjena je za 50–200 servera raspoređenih po tenantima (klijentima),
 sa dozvolama po operateru i tenantu.
 
-Verzija: **1.4.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
+Verzija: **1.5.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 
 ## Mogućnosti
 
@@ -23,7 +23,8 @@ Verzija: **1.4.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 
 **Mrežni uređaji, UPS i NAS**
 - SNMP (v2c/v3): dostupnost, interfejsi (stanje, brzina, MAC, greške i discardi) i upozorenja
-  po portu.
+  po portu. Uređaj može da bude i bez nadzora, samo za popis i mapu.
+- Mapa mreže po lokaciji: skeniranje prepoznaje veze, a uređaji, veze i raspored se dopunjuju ručno; brzina, optika, protok i VPN između lokacija.
 - UPS preko NUT-a, ViewPower-a i SNMP-a: stanje, baterija, opterećenje, kratki prekidi napajanja; hitni
   mejlovi za rad na bateriji.
 - NAS: TrueNAS (REST API), Synology i QNAP (SNMP): pool-ovi, diskovi, temperature, istorija i hitan
@@ -31,6 +32,7 @@ Verzija: **1.4.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 
 **Sajtovi i servisi**
 - Sajt (odgovor, HTTP kod, očekivani tekst, istek SSL sertifikata), port i DNS zapis, sa vremenom odziva, dostupnošću i istorijom.
+- Domeni: istek registracije, DNS serveri i mejl zapisi (MX, SPF, DKIM, DMARC), sa obaveštenjem o promenama.
 
 **Operacije**
 - Biblioteka skripti, paralelno izvršavanje sa živim izlazom, otkazivanje (ubija proces na

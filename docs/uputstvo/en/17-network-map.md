@@ -84,7 +84,7 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 - **One line for the whole group:** when a group holds end devices behind the same device, the line goes to the edge of the group if there are five or more of them, or
   if their port is not known (e.g. virtual machines). The group panel can switch to separate lines and back.
 - **A device into an existing group:** select it, then **Add to group** in its panel. For several at once: **Add or remove devices** in the group panel.
-- **Device name:** click the name in the device panel. It changes everywhere in the application, not only on the map. For unmonitored devices it applies only to the map.
+- **Device name:** click the name in the device panel. It changes everywhere in the application, not only on the map. For unmonitored devices that are not in Network devices it applies only to the map.
 - **A frame** with a single line is made by the map when five or more end devices are behind the same device. Clicking the frame offers **Split** and
   **Turn into a group**. A split frame is brought back with **Put in a frame** in the details of the device they are behind.
 - **Starting point** is the device the map starts from. The application picks it, and another one can be chosen. The layout is then arranged from scratch.
@@ -117,6 +117,13 @@ In the panel of the selected device:
 Moving, hiding and recognizing are undone in **Manual changes**.
 
 **Locations** (the place mark button next to the tabs): adding, renaming, ordering and deleting, the same as in Network devices (chapter 3). A new location gets an empty tab right away.
+
+### Adding to Network devices
+
+The scan also finds devices that are not monitored, such as switches and access points reported by their neighbors. They are on the map, but not in the list. **Add to Network devices**, above
+the map, opens a list of such devices on the open map: choose which ones to add and correct the name and type if needed. For a single device the same button is in its panel.
+
+Added devices are not monitored and get the location of this map. On the map they keep their place, group and links, and the next scan recognizes them. From then on the name changes everywhere.
 
 ### Devices the scan did not find
 

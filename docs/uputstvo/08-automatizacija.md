@@ -143,9 +143,9 @@ ga vidi sa katancem i može samo da ga uključi ili isključi.
   dovoljan). ESXi VM mora imati pokrenut VMware Tools, a besplatna ESXi licenca ne dozvoljava
   upravljanje preko API-ja. Prava se proveravaju pre gašenja prvog VM-a.
 - **Nestanak struje:** za hipervizore je pouzdanije da sami prate UPS (npr. NUT) i sami se gase, jer to
-  radi i kad Backplane ne radi. Takvom hipervizoru ne pravi i pravilo za gašenje. Gašenje i
-  restart Proxmox, ESXi i Hyper-V hostova iz pravila još nisu provereni na pravoj opremi — prvo
-  isprobaj na hostu koji nije bitan.
+  radi i kad Backplane ne radi. Takvom hipervizoru ne pravi i pravilo za gašenje. Restart
+  ESXi hosta iz pravila je proveren na pravoj opremi. Restart Proxmox i Hyper-V hostova i gašenje
+  hipervizora još nisu — prvo isprobaj na hostu koji nije bitan.
 - **Hyper-V:** VM-ove sprema sam host po njihovom „Automatic Stop Action“ (Save ili Shut down). Ako
   je neki uključen VM podešen na „Turn off“, korak se ne izvršava.
 - **Backplane ne može da restartuje ni ugasi server na kome radi, ni hipervizor na kome je

@@ -1975,7 +1975,8 @@
         "hide": "Uređaj na mapi sakriven ili vraćen",
         "move": "Uređaj prebačen na drugu mapu",
         "same": "Uređaj na mapi prepoznat",
-        "kind": "Vrsta uređaja na mapi promenjena"
+        "kind": "Vrsta uređaja na mapi promenjena",
+        "list_add": "Uređaji sa mape upisani u Mrežne uređaje"
       }
     }
   },
@@ -3749,7 +3750,12 @@
     "listedDeleteMsg": "{{name}} se briše i sa mape i iz Mrežnih uređaja. Uređaji iza njega se vraćaju tamo gde ih je našlo skeniranje.",
     "scanNone": "Na ovoj lokaciji nema uređaja iz nadzora za skeniranje",
     "mapEmpty": "{{name}}: mapa je prazna",
-    "mapEmptyHint": "Dodaj uređaj ovde ili ga upiši u Mrežne uređaje sa ovom lokacijom."
+    "mapEmptyHint": "Dodaj uređaj ovde ili ga upiši u Mrežne uređaje sa ovom lokacijom.",
+    "toList": "Upiši u Mrežne uređaje",
+    "toListText": "Uređaji van nadzora koje je našlo skeniranje na mapi {{location}}, a nema ih u Mrežnim uređajima.",
+    "toListAll": "Izabrano {{n}} od {{total}}",
+    "toListHint": "Upisuju se bez nadzora i sa ovom lokacijom. Na mapi zadržavaju mesto i veze, a sledeće skeniranje ih prepoznaje.",
+    "toListSave": "Upiši"
   },
   "locations": {
     "title": "Lokacije",

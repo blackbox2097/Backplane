@@ -8,7 +8,7 @@ project root. The Serbian version of this manual is in `docs/uputstvo/`.
 
 1. [First steps](01-first-steps.md) — login, tenants, Dashboard, statuses, language
 2. [Servers](02-servers.md) — adding, monitoring, terminal, processes, thresholds, web interface, SSH keys
-3. [Network devices](03-network-devices.md) — SNMP, per-port warnings, device web interface
+3. [Network devices](03-network-devices.md) — SNMP, devices without monitoring, locations, per-port warnings, device web interface
 4. [UPS](04-ups.md) — NUT and ViewPower, statuses, urgent notifications
 5. [Scripts and execution](05-scripts-and-execution.md) — script library, running, cancelling
 6. [Patching](06-patching.md) — check, apply, restart, approval
@@ -22,7 +22,7 @@ project root. The Serbian version of this manual is in `docs/uputstvo/`.
 14. [ITventar](14-itventar.md) — inventory for clients: connecting the server, clients, inventory of a linked tenant
 15. [Sites and services](15-services.md) — sites, ports and DNS records, SSL certificates, availability
 16. [Domains](16-domains.md) — registration expiry, mail records, DNS changes
-17. [Network map](17-network-map.md) — scanning, a map per location, moving and grouping devices
+17. [Network map](17-network-map.md) — scanning, a map per location, manual links and devices, links between locations
 
 ## Who sees what
 

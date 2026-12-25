@@ -60,6 +60,7 @@ Clicking a device opens its details:
 Search, the status filter and CSV export are at the top right.
 
 A device that is not monitored has the status **Not monitored**, and the status filter can show only those.
+Devices found by the map scan are added to the list with **Add to Network devices** on the network map (chapter 17).
 
 ## Locations
 

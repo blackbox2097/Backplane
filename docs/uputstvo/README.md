@@ -8,7 +8,7 @@ korenu projekta. Uputstvo na engleskom je u `docs/uputstvo/en/`.
 
 1. [Prvi koraci](01-prvi-koraci.md) — prijava, jezik, tenanti, Dashboard, statusi
 2. [Serveri](02-serveri.md) — dodavanje, nadzor, terminal, procesi, pragovi, web interfejs, SSH ključevi
-3. [Mrežni uređaji](03-mrezni-uredjaji.md) — SNMP, upozorenja po portu, web interfejs uređaja
+3. [Mrežni uređaji](03-mrezni-uredjaji.md) — SNMP, uređaji bez nadzora, lokacije, upozorenja po portu, web interfejs uređaja
 4. [UPS](04-ups.md) — NUT i ViewPower, statusi, hitna obaveštenja
 5. [Skripte i izvršavanje](05-skripte-i-izvrsavanje.md) — biblioteka skripti, pokretanje, otkazivanje
 6. [Patching](06-patching.md) — provera, primena, restart, odobrenje
@@ -22,7 +22,7 @@ korenu projekta. Uputstvo na engleskom je u `docs/uputstvo/en/`.
 14. [ITventar](14-itventar.md) — inventar za klijente: povezivanje servera, klijenti, inventar povezanog tenanta
 15. [Sajtovi i servisi](15-servisi.md) — sajtovi, portovi i DNS zapisi, SSL sertifikati, dostupnost
 16. [Domeni](16-domeni.md) — istek registracije, mejl zapisi, promene DNS-a
-17. [Mapa mreže](17-mapa-mreze.md) — skeniranje, mapa po lokaciji, pomeranje i grupisanje uređaja
+17. [Mapa mreže](17-mapa-mreze.md) — skeniranje, mapa po lokaciji, ručne veze i uređaji, veze između lokacija
 
 ## Ko šta vidi
 

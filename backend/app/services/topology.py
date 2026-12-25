@@ -204,7 +204,8 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
     data: id -> read_device(); same: naziv ili MAC pod kojim se uredjaj javlja susedima -> id (korisnik ga je prepoznao).
     -> graf za topo_scans.graph i "sees" (ko koga vidi na kom portu)"""
     same = same or {}
-    nodes = {d["id"]: {"kind": d["device_type"]} for d in devices} | {o["id"]: {"kind": o["kind"]} for o in others}
+    nodes = {d["id"]: {"kind": d["device_type"]} for d in devices} | {o["id"]: {"kind": o["kind"], **o.get("as", {})} for o in others}
+    passive = {o["id"] for o in others if o.get("as")}
     mac_of, ip_of, name_of = defaultdict(set), defaultdict(set), defaultdict(set)
 
     def ifname(did, idx) -> str:
@@ -299,12 +300,12 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
                 continue
             infra = caps & {CAP_REPEATER, CAP_BRIDGE, CAP_AP, CAP_ROUTER} and CAP_PHONE not in caps
             if p:
-                on_port[p].add(o or ("ext" if infra else "end"))
+                on_port[p].add("ext" if o in passive else o or ("ext" if infra else "end"))
             if o:
                 if p:
                     sees[i].setdefault(o, p)
             elif infra:
-                _ext(ext_seen, n, i, p, bool(caps & {CAP_BRIDGE, CAP_REPEATER}) and CAP_AP not in caps, True)
+                _ext(ext_seen, n, i, p, bool(caps & {CAP_BRIDGE, CAP_REPEATER}) and CAP_AP not in caps, True, CAP_AP in caps)
         for p, who_ in on_port.items():
             real = who_ - {"end"}
             if len(real) == 1 and "ext" not in real:
@@ -326,7 +327,7 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
         x = "x:" + key
         text = f"{e['name']} {e['platform']}".upper()
         hub = e["hub"] if e["hub"] is not None else bool(re.search(r"SWITCH|\bSW\b|SW[-_]|[-_]SW|CSS\d|CRS\d|SWOS", text))
-        ext[x] = {"name": e["name"] or key, "ip": e["ip"], "hub": hub}
+        ext[x] = {"name": e["name"] or key, "ip": e["ip"], "hub": hub, "ap": e["ap"]}
         nodes[x] = {"kind": "switch" if hub else "ext", "ext": True, "hub": hub}
         for dev, p in e["by"].items():
             if p:
@@ -346,16 +347,17 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
             "ext": {k: v for k, v in ext.items() if k in placed}}
 
 
-def _ext(seen: dict, n: dict, by: str, port: str | None, hub: bool | None, sure: bool):
+def _ext(seen: dict, n: dict, by: str, port: str | None, hub: bool | None, sure: bool, ap: bool = False):
     name = (n.get("name") or "").strip()[:100]
     m = as_mac(n.get("chassis"))
     key = norm(name) if name.lower() not in NO_NAME else (m or "")
     if not key:
         return
-    e = seen.setdefault(key, {"name": name if name.lower() not in NO_NAME else (m or name), "ip": None, "platform": "", "hub": None, "sure": False, "by": {}})
+    e = seen.setdefault(key, {"name": name if name.lower() not in NO_NAME else (m or name), "ip": None, "platform": "", "hub": None, "ap": False, "sure": False, "by": {}})
     e["ip"] = e["ip"] or (n.get("ip") if _usable_ip(n.get("ip")) else None)
     e["platform"] = e["platform"] or (n.get("platform") or "")
     e["hub"] = hub if hub is not None else e["hub"]
+    e["ap"] = e["ap"] or ap
     e["sure"] = e["sure"] or (sure and bool(port))
     if port or by not in e["by"]:
         e["by"][by] = port
@@ -590,7 +592,8 @@ async def _collect(tid: str, location: str) -> tuple[dict, dict[str, str], list[
         others += [{"id": f"{pre}:{r['id']}", "kind": kind, "name": r["name"], "ips": {re.sub(r"^https?://|[:/].*$", "", r["host"] or "")}, "macs": set()}
                    for r in await fetch(f"SELECT id, name, host FROM {table} WHERE tenant_id=$1 AND active ORDER BY id", tid)]
     # uredjaji bez nadzora: susedi ih mogu prijaviti po nazivu ili adresi
-    others += [{"id": f"n:{r['id']}", "kind": r["device_type"], "name": r["name"], "ips": {r["ip"]} if r["ip"] else set(), "macs": set()}
+    others += [{"id": f"n:{r['id']}", "kind": r["device_type"], "name": r["name"], "ips": {r["ip"]} if r["ip"] else set(), "macs": set(),
+                "as": {"ext": True, "hub": r["device_type"] == "switch"}}         # za crtanje isto sto i uredjaj koji je samo skeniranje naslo
                for r in await fetch("SELECT id, name, device_type, host(ip_address) AS ip FROM network_devices WHERE tenant_id=$1 AND active AND NOT monitored ORDER BY id", tid)]
     vm = {f"v:{r['linked_server_id']}": f"v:{r['hypervisor_id']}" for r in await fetch(
         "SELECT linked_server_id, hypervisor_id FROM virtual_machines WHERE tenant_id=$1 AND linked_server_id IS NOT NULL", tid)}

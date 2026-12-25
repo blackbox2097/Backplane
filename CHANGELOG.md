@@ -9,11 +9,24 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+## [1.5.0] — 2026-12-25
+
+Mapa mreže, zajednička lista lokacija, mrežni uređaji bez nadzora, nadzor domena i utišavanje sajtova tokom patchinga.
+Nadogradnja sa 1.4.0: `git pull`, pa `sudo bash install.sh` (baza se dopunjuje sama). Ruteri, svičevi i AP-ovi koji su dodati samo na mapi prelaze u
+Mrežne uređaje, bez nadzora. Uz ovo izdanje ide ITventar 0.20.2: posle nadogradnje ažuriraj klijente u Admin → ITventar.
+
 - **Mapa mreže** (nova stranica): skeniranje samo prepoznaje kako su mrežni uređaji, serveri, NAS i UPS povezani i crta mapu za svaku lokaciju, sa portovima,
-  brzinom veze (1G, 10G), optikom, protokom (tačke koje se kreću u smeru saobraćaja) i stanjem iz nadzora. Skenira se jedna po jedna lokacija, uz potvrdu. Kad uređaj padne, vidi se šta je iza njega. U režimu **Uredi** uređaji se pomeraju (magnet za poravnavanje može da se isključi),
-  grupišu i bira se početna tačka, a veze se dodaju, menjaju i brišu. Mogu da se dodaju i uređaji koje skeniranje nije uhvatilo, npr. običan svič ili internet. Uređaj može da ima više veza, i više kablova ka istom uređaju, a linije same izbegavaju međusobno ukrštanje. Lokacije se povezuju međusobno (npr. L3VPN), a medijum može da bude i DAC ili VPN. Ručne izmene ostaju i posle novog skeniranja. <!-- TOPOLOGY_V1 -->
-- **Lokacije:** lista lokacija se uređuje dugmetom **Lokacije** u Mrežnim uređajima i na mapi. Mrežni uređaj može da bude **bez nadzora**: samo u listi i na mapi, bez IP adrese i
-  mejlova. <!-- LOCATIONS_V1 -->
+  brzinom veze, optikom, protokom (tačke koje se kreću u smeru saobraćaja) i stanjem iz nadzora. Skenira se jedna po jedna lokacija, uz potvrdu. Kad uređaj
+  padne, vidi se šta je iza njega. <!-- TOPOLOGY_V1 -->
+- **Uređivanje mape:** uređaji se pomeraju i grupišu, a veze se dodaju, menjaju i brišu. Uređaj može da ima više veza, i više kablova ka istom uređaju, a linije same
+  izbegavaju međusobno ukrštanje. Dodaju se i uređaji koje skeniranje nije uhvatilo, npr. običan svič ili internet. Ručne izmene ostaju i posle novog
+  skeniranja. <!-- TOPOLOGY_EDIT_V1, TOPOLOGY_MULTI_V1 -->
+- **Veze između lokacija** (npr. L3VPN): druga lokacija je jedna kartica, a uređaji ostaju na svojim mapama. Medijum veze može da bude i DAC ili VPN. <!-- TOPOLOGY_SITES_V1 -->
+- **Lokacije:** zajednička lista se uređuje dugmetom **Lokacije** u Mrežnim uređajima, na mapi i u listi tenanata. Promena naziva važi svuda, a prazna lokacija ima svoju
+  karticu i svoj tab na mapi. Lokacije i rackovi i dalje imaju svoju listu. <!-- LOCATIONS_V1 -->
+- **Mrežni uređaj bez nadzora:** samo u listi i na mapi, bez provera, mejlova i obavezne IP adrese. <!-- LOCATIONS_V1 -->
+- **Upiši u Mrežne uređaje** (mapa mreže): uređaji van nadzora koje je našlo skeniranje upisuju se u listu odjednom ili pojedinačno, a na mapi zadržavaju mesto i veze. <!-- TOPOLOGY_LIST_V1 -->
+- **Isti naziv mrežnog uređaja** može da postoji na različitim lokacijama. Tada u mejlovima, Logovima i na Dashboard-u uz naziv piše i lokacija. <!-- DEVICE_NAME_V2 -->
 - Protok na portovima mrežnih uređaja više ne pada na nulu posle restarta aplikacije ili uređaja: merenje koje nema sa čim da se uporedi ostaje prazno. <!-- IFACE_NULL_V1 -->
 - **Sajtovi i servisi se utišavaju tokom patchinga:** u formi servisa je novo polje **Radi na serverima**. Dok se neki od izabranih servera ažurira ili
   restartuje, mejl za taj servis ne stiže, a merenja ne ulaze u dostupnost. <!-- PATCH_MUTE_V2 -->

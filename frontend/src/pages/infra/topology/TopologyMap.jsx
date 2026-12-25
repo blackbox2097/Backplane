@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
 import { ReactFlow, ReactFlowProvider, Background, MiniMap, SelectionMode, useReactFlow, useStore, useStoreApi } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Activity, AlertTriangle, Check, Cable, Equal, ExternalLink, EyeOff, Flag, GitBranch, Group, History, Magnet, MapPin, Network, Pencil, PencilRuler, Plus, RotateCcw, ScanSearch, Search, Trash2, Undo2, Ungroup, X } from 'lucide-react';
+import { Activity, AlertTriangle, Check, Cable, Equal, ExternalLink, EyeOff, Flag, GitBranch, Group, History, ListPlus, Magnet, MapPin, Network, Pencil, PencilRuler, Plus, RotateCcw, ScanSearch, Search, Trash2, Undo2, Ungroup, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
 import ws from '../../../services/ws';
@@ -16,7 +16,7 @@ import msgT from '../../../utils/msgText';
 import { fmtDateTime } from '../../../utils/dates';
 import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, mergeLayout, packBox, packable, packsOf, snap, visible, widths, wires } from './layout';
 import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Wire, Zoom, kindOf } from './parts';
-import { ChangesList, DeviceForm, EditsList, LinkForm, MANUAL_KINDS, NameEdit, SameForm, ScanDialog } from './EditForms';   // TOPOLOGY_EDIT_V1
+import { ChangesList, DeviceForm, EditsList, LinkForm, ListForm, MANUAL_KINDS, NameEdit, SameForm, ScanDialog } from './EditForms';   // TOPOLOGY_EDIT_V1
 import LocationsModal from '../../../components/LocationsModal';   // LOCATIONS_V1
 import { Flow } from './Flow';   // TOPOLOGY_FLOW_V1
 import './topology.css';
@@ -72,6 +72,7 @@ function Map() {
   const [mine, setMine] = useState({}), [hist, setHist] = useState([]), [drag, setDrag] = useState(null), [guides, setGuides] = useState(null);
   const [q, setQ] = useState(''), [info, setInfo] = useState(false), [ask, setAsk] = useState(false), [scanAsk, setScanAsk] = useState(false);
   const [diff, setDiff] = useState(false), [mapsForm, setMapsForm] = useState(false), [sameFor, setSameFor] = useState(null);
+  const [toList, setToList] = useState(null);      // uredjaji za upis u Mrezne uredjaje
   const [linkForm, setLinkForm] = useState(null), [devForm, setDevForm] = useState(null), [listing, setListing] = useState(false), [dropDev, setDropDev] = useState(null);
   const [picking, setPicking] = useState(null);   // biranje clanova grupe klikom: { group: id | null }
   const live = useRef({}), asked = useRef(0), dragRef = useRef(null), board = useRef(null), alt = useRef(false), queue = useRef(Promise.resolve());
@@ -332,7 +333,7 @@ function Map() {
     const other = src && (src.a === down ? src.b : src.a);
     setLinkForm({ up, down, linked: linkedTo(down), move: src ? [src.a, src.b] : null, moveN: src?.n || 0, moveName: src && nameOf(other) });
   };
-  const saved = async r => { setLinkForm(null); setDevForm(null); setSameFor(null); await load(); if (r?.id) setSel(new Set([r.id])); };
+  const saved = async r => { setLinkForm(null); setDevForm(null); setSameFor(null); setToList(null); await load(); if (r?.id) setSel(new Set([r.id])); };
   const removeDevice = n => { setDropDev(null); call(() => api.delete(`/tenants/${tid}/topology/devices/${n.id.slice(2)}`)).then(() => setSel(new Set())); };
   // ── grupe i okviri ──
   const clickNode = (_, n) => {
@@ -375,6 +376,8 @@ function Map() {
   const canMove = n => n.id[1] === ':' && 'nvhuxm'.includes(n.id[0]);
   const canName = n => n.id[1] === ':' && { n: canEdit, m: canEdit, x: canEdit, v: hasPerm('perm_servers_manage'), h: hasPerm('perm_nas_manage'), u: hasPerm('perm_ups_manage') }[n.id[0]];
   const joinGroup = (gid, ids) => { const g = groups.find(x => x.id === gid); if (g) patchGroup(g, { nodes: [...new Set([...g.nodes, ...ids])] }).then(ok => ok && setSel(new Set([`g:${g.id}`]))); };
+  // skeniranje ih je naslo, a nisu u Mreznim uredjajima; server, NAS, UPS i internet tamo ni ne idu
+  const loose = (data?.nodes || []).filter(n => n.location === where && n.id.startsWith('x:') && !['internet', 'server', 'nas', 'ups'].includes(n.kind)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
   const issues = (sc?.failed.length || 0) + (data?.unplaced.length || 0);
 
   return (
@@ -421,6 +424,7 @@ function Map() {
           {issues > 0 && <button type="button" className="inline-flex items-center gap-1 text-yellow-400 hover:text-yellow-300" onClick={() => setInfo(true)}><AlertTriangle size={12} />
             {[sc.failed.length && t('topology.failed', { count: sc.failed.length }), data.unplaced.length && t('topology.unplaced', { count: data.unplaced.length })].filter(Boolean).join(' · ')}</button>}
           {news.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setDiff(true)}><ScanSearch size={12} /> {t('topology.changes')} ({news.length})</button>}
+          {canEdit && loose.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setToList(loose)}><ListPlus size={12} /> {t('topology.toList')} ({loose.length})</button>}
           {edit && edits.length + over.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setListing(true)}><History size={12} /> {t('topology.edits')} ({edits.length + over.length})</button>}
           {edit ? <span className="text-gray-400">{t('topology.editHint')}</span> : <HelpBox topic="topology" />}
         </div>
@@ -509,6 +513,7 @@ function Map() {
                 {edit && (cur.node.manual || cur.node.listed) && <button type="button" className="btn-danger !text-xs" onClick={() => setDropDev(cur.node)}><Trash2 size={14} /> {t('common.delete')}</button>}
                 {edit && packs.filter(p => !p.group && p.leaf.includes(one)).map(p => <button key={p.id} type="button" className="btn-secondary !text-xs" onClick={() => setSplit(p.id, true)}><Ungroup size={14} /> {t('topology.packSplitThis')}</button>)}
                 {edit && packable(tree, one).filter(p => !p.group && tree.split.has(p.id)).map(p => <button key={p.id} type="button" className="btn-secondary !text-xs" onClick={() => setSplit(p.id, false)}><Group size={14} /> {t('topology.packJoin')}</button>)}
+                {canEdit && loose.some(n => n.id === one) && <button type="button" className="btn-secondary !text-xs" onClick={() => setToList([cur.node])}><ListPlus size={14} /> {t('topology.toList')}</button>}
                 {edit && cur.node.id.startsWith('x:') && <Select className="input !py-1.5 !text-xs !w-auto max-w-full" value={cur.node.kind} aria-label={t('topology.kindLabel')} title={t('topology.kindLabel')} onChange={e => setNode(one, { kind: e.target.value })}>
                   {MANUAL_KINDS.map(k => <option key={k} value={k}>{t('topology.kindLabel')}: {t(`topology.kind.${k}`)}</option>)}</Select>}
                 {edit && cur.node.id.startsWith('x:') && <button type="button" className="btn-secondary !text-xs" onClick={() => setSameFor(cur.node)}><Equal size={14} /> {t('topology.same')}</button>}
@@ -561,6 +566,7 @@ function Map() {
         setMapsForm(false); setMine({}); setHist([]); await load();
         if (added) setLoc(added.name); else if (renamed[where]) setLoc(renamed[where]);
       }} onClose={() => setMapsForm(false)} />}
+      {toList && <ListForm tid={tid} nodes={toList} location={locName(where)} onDone={saved} onClose={() => setToList(null)} />}
       {sameFor && <SameForm tid={tid} node={sameFor} devices={monitored} onDone={saved} onClose={() => setSameFor(null)} />}
       {listing && <EditsList tid={tid} over={over} locName={locName} rows={edits} nameOf={nameOf} onChanged={load} onClose={() => setListing(false)} />}
       {scanAsk && <ScanDialog location={locName(where)} own={own} layout={!!manual} superadmin={user?.role === 'superadmin'} onScan={scan} onClose={() => setScanAsk(false)} />}

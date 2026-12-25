@@ -82,7 +82,7 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 - **Jedna linija za celu grupu:** kad su u grupi krajnji uređaji iza istog uređaja, linija ide do ivice grupe ako ih je pet ili više, ili ako im se port ne zna
   (npr. virtuelne mašine). U panelu grupe može da se prebaci na pojedinačne linije i obrnuto.
 - **Uređaj u postojeću grupu:** izaberi ga, pa **Dodaj u grupu** u njegovom panelu. Više njih odjednom: **Dodaj ili ukloni uređaje** u panelu grupe.
-- **Naziv uređaja:** klikni na naziv u panelu uređaja. Menja se svuda u aplikaciji, ne samo na mapi. Za uređaje van nadzora važi samo na mapi.
+- **Naziv uređaja:** klikni na naziv u panelu uređaja. Menja se svuda u aplikaciji, ne samo na mapi. Za uređaje van nadzora koji nisu u Mrežnim uređajima važi samo na mapi.
 - **Okvir** sa jednom linijom mapa pravi sama kad je iza istog uređaja pet ili više krajnjih uređaja. Klik na okvir nudi **Razdvoj** i **Pretvori u grupu**.
   Razdvojen okvir se vraća dugmetom **Složi u okvir** u podacima uređaja iza kog su.
 - **Početna tačka** je uređaj od kog mapa kreće. Aplikacija ga bira sama, a može da se izabere i drugi. Tada se raspored slaže iz početka.
@@ -115,6 +115,13 @@ U panelu izabranog uređaja:
 Prebacivanje, sakrivanje i prepoznavanje se poništavaju u **Ručne izmene**.
 
 **Lokacije** (dugme sa oznakom mesta pored tabova): dodavanje, naziv, redosled i brisanje, isto kao u Mrežnim uređajima (poglavlje 3). Nova lokacija odmah dobija prazan tab.
+
+### Upis u Mrežne uređaje
+
+Skeniranje nalazi i uređaje koji nisu u nadzoru, npr. svičeve i access pointe koje prijavljuju susedi. Oni su na mapi, ali ne i u listi. **Upiši u Mrežne uređaje**, iznad
+mape, otvara spisak takvih uređaja sa otvorene mape: izaberi koje upisuješ i po potrebi ispravi naziv i vrstu. Za jedan uređaj isto dugme je i u njegovom panelu.
+
+Upisani uređaji su bez nadzora i imaju lokaciju ove mape. Na mapi zadržavaju mesto, grupu i veze, a sledeće skeniranje ih prepoznaje. Naziv se od tada menja svuda.
 
 ### Uređaji koje skeniranje nije uhvatilo
 

@@ -103,7 +103,7 @@ async def get_map(tid: str, user=Depends(get_current_user)):
         elif n in added:
             nodes.append({"id": n, "name": added[n]["name"], "kind": added[n]["kind"], "ip": added[n]["ip"], "ext": True, "manual": True, "location": where})
         elif n in ext:
-            nodes.append({"id": n, "name": ext[n]["name"], "kind": over.get(n, {}).get("kind") or ("switch" if ext[n]["hub"] else "other"), "ip": ext[n]["ip"], "ext": True, "location": where})
+            nodes.append({"id": n, "name": ext[n]["name"], "kind": over.get(n, {}).get("kind") or ("ap" if ext[n].get("ap") else "switch" if ext[n]["hub"] else "other"), "ip": ext[n]["ip"], "ext": True, "location": where})
         else:
             nodes.append({"id": n, "name": "", "kind": "shared", "names": shared[n]["names"], "port": shared[n].get("port", False), "location": where})
     # pre SCAN_LOCATION_V1 se skenirala cela mreza odjednom
@@ -454,6 +454,17 @@ class NodeIn(BaseModel):
     kind: str | None = Field(None, max_length=20)         # samo za uredjaj van nadzora; null = kako ga je prepoznalo skeniranje
 
 
+async def _same(con, tid: str, node: str, dev: str):
+    """Skenirani uredjaj van nadzora (x:) je zapravo dev: rucne veze prelaze na njega, a stari naziv ostaje na spisku izmena."""
+    old = await con.fetchval("SELECT graph->'ext'->$2::text->>'name' FROM topo_scans WHERE tenant_id=$1", tid, node)
+    await con.execute("INSERT INTO topo_names (tenant_id, node, name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", tid, node, old or node[2:])
+    await con.execute("""INSERT INTO topo_links (tenant_id, a, b, pa, pb, speed, medium, hidden, n, extra, away)
+        SELECT tenant_id, LEAST(o, $3), GREATEST(o, $3), CASE WHEN o < $3 THEN po ELSE pn END, CASE WHEN o < $3 THEN pn ELSE po END, speed, medium, hidden, n, extra, away
+          FROM (SELECT *, CASE WHEN a=$2 THEN b ELSE a END AS o, CASE WHEN a=$2 THEN pb ELSE pa END AS po, CASE WHEN a=$2 THEN pa ELSE pb END AS pn
+                  FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)) q WHERE o <> $3 ON CONFLICT DO NOTHING""", tid, node, dev)
+    await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)", tid, node)
+
+
 @router.put("/{tid}/topology/node")
 async def save_node(tid: str, body: NodeIn, req: Request, user=Depends(get_current_user)):
     """Prebacivanje na drugu mapu, sakrivanje i "ovo je taj uredjaj". Menja samo poslata polja."""
@@ -478,14 +489,7 @@ async def save_node(tid: str, body: NodeIn, req: Request, user=Depends(get_curre
         if "location" in body.model_fields_set or body.hidden:              # polozaj i grupa vaze samo na mapi na kojoj su napravljeni
             await _claim(con, tid, None, [body.node])
         if body.same:
-            # kad ga i skeniranje prepozna, pod starim nazivom postoji jos samo na spisku izmena
-            old = await con.fetchval("SELECT graph->'ext'->$2::text->>'name' FROM topo_scans WHERE tenant_id=$1", tid, body.node)
-            await con.execute("INSERT INTO topo_names (tenant_id, node, name) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING", tid, body.node, old or body.node[2:])
-            await con.execute("""INSERT INTO topo_links (tenant_id, a, b, pa, pb, speed, medium, hidden, n, extra, away)
-                SELECT tenant_id, LEAST(o, $3), GREATEST(o, $3), CASE WHEN o < $3 THEN po ELSE pn END, CASE WHEN o < $3 THEN pn ELSE po END, speed, medium, hidden, n, extra, away
-                  FROM (SELECT *, CASE WHEN a=$2 THEN b ELSE a END AS o, CASE WHEN a=$2 THEN pb ELSE pa END AS po, CASE WHEN a=$2 THEN pa ELSE pb END AS pn
-                          FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)) q WHERE o <> $3 ON CONFLICT DO NOTHING""", tid, body.node, body.same)
-            await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)", tid, body.node)
+            await _same(con, tid, body.node, body.same)
             await _claim(con, tid, None, [body.node])
     name = objects.get(body.node, {}).get("name") or body.node[2:]
     action = "kind" if "kind" in sent else "same" if "same" in sent else "hide" if "hidden" in sent else "move"
@@ -545,10 +549,57 @@ async def _name_free(tid: str, name: str, location: str, skip: UUID | None = Non
         raise HTTPException(409, "Uredjaj sa tim imenom vec postoji na ovoj lokaciji")
 
 
+class ListRow(BaseModel):
+    node: str = Field(max_length=200)
+    name: str = Field(max_length=100)
+    kind: str = "other"
+
+
+class ListIn(BaseModel):
+    devices: list[ListRow] = Field(min_length=1, max_length=500)
+
+
+@router.post("/{tid}/topology/list")
+async def add_to_list(tid: str, body: ListIn, req: Request, user=Depends(get_current_user)):
+    """TOPOLOGY_LIST_V1: uredjaji van nadzora koje je naslo skeniranje (x:) upisuju se u Mrezne uredjaje, bez nadzora. Na mapi ostaju gde su bili,
+    a sledece skeniranje ih prepoznaje preko topo_nodes.same."""
+    await check_tenant_perm(tid, user, "perm_network_manage")
+    _names, graph, _rows, where = await _now(tid, True)
+    rows = {r.node: r for r in body.devices}
+    out = []
+    async with (await get_pool()).acquire() as con, con.transaction():
+        for n, r in rows.items():
+            name, loc = r.name.strip(), where.get(n, "").strip()
+            if n not in graph["ext"]:
+                raise HTTPException(404, "Uredjaj nije pronadjen")
+            if not name:
+                raise HTTPException(400, "Naziv je obavezan")
+            ip = graph["ext"][n].get("ip")
+            try:
+                async with con.transaction():
+                    did = await con.fetchval("""INSERT INTO network_devices (tenant_id, name, ip_address, device_type, location, monitored)
+                                                VALUES ($1,$2,$3::text::inet,$4,NULLIF($5, ''),false) RETURNING id""", tid, name, ip, r.kind if r.kind in LISTED else "other", loc)
+            except UniqueViolationError:
+                raise HTTPException(409, f"{name}: uredjaj sa tim imenom vec postoji na ovoj lokaciji")
+            dev = f"n:{did}"
+            if loc:
+                await con.execute("INSERT INTO network_locations (tenant_id, name) VALUES ($1,$2) ON CONFLICT DO NOTHING", tid, loc)
+            await _same(con, tid, n, dev)
+            await con.execute("""INSERT INTO topo_nodes (tenant_id, node, same) VALUES ($1,$2,$3)
+                                 ON CONFLICT (tenant_id, node) DO UPDATE SET same=$3, location=NULL, hidden=false""", tid, n, dev)
+            await _rename_node(con, tid, n, dev)
+            out.append(dev)
+    await _log("topology.list_add", tid, user, req, name=", ".join(r.name.strip() for r in rows.values())[:500], devices=len(out))
+    return {"ids": out}
+
+
 async def _rename_node(con, tid: str, old: str, new: str):
     await con.execute("UPDATE topo_positions SET node=$3 WHERE tenant_id=$1 AND node=$2", tid, old, new)
     await con.execute("UPDATE topo_groups SET nodes=array_replace(nodes, $2, $3) WHERE tenant_id=$1 AND $2 = ANY(nodes)", tid, old, new)
     await con.execute("UPDATE topo_maps SET root=$3 WHERE tenant_id=$1 AND root=$2", tid, old, new)
+    # okviri: pack:<uredjaj>[:<grupa>]
+    await con.execute("""UPDATE topo_maps SET split=ARRAY(SELECT CASE WHEN starts_with(ltrim(s, '+') || ':', 'pack:' || $2::text || ':') THEN replace(s, 'pack:' || $2::text, 'pack:' || $3::text) ELSE s END
+                                                         FROM unnest(split) s) WHERE tenant_id=$1 AND cardinality(split) > 0""", tid, old, new)
 
 
 @router.put("/{tid}/topology/devices/{did}")

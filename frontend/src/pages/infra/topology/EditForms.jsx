@@ -259,6 +259,42 @@ export function ChangesList({ rows, canShow, onShow, onClose }) {
   );
 }
 
+// Uredjaji van nadzora koje je naslo skeniranje: upis u Mrezne uredjaje (TOPOLOGY_LIST_V1)
+const looksAp = n => /^(u|w|i)?ap[-_ ]?\d|[-_ ]ap[-_ ]?\d*$|access point/i.test(n);
+export function ListForm({ tid, nodes, location, onDone, onClose }) {
+  const { t } = useTranslation();
+  const [rows, setRows] = useState(() => nodes.map(n => ({ node: n.id, on: true, name: n.name, ip: n.ip, kind: ['router', 'switch', 'ap'].includes(n.kind) ? n.kind : looksAp(n.name) ? 'ap' : 'other' })));
+  const { busy, error, setError, send } = useSend(onDone);
+  const set = (i, ch) => setRows(p => p.map((r, k) => (k === i ? { ...r, ...ch } : r)));
+  const on = rows.filter(r => r.on), all = on.length === rows.length;
+  const save = () => {
+    if (!on.length) return;
+    if (on.some(r => !r.name.trim())) { setError(t('topology.nameNeeded')); return; }
+    send(() => api.post(`/tenants/${tid}/topology/list`, { devices: on.map(({ node, name, kind }) => ({ node, name, kind })) }).then(r => ({ data: { id: r.data.ids.length === 1 ? r.data.ids[0] : null } })));
+  };
+  return (
+    <Modal open onClose={onClose} title={t('topology.toList')}>
+      <form className="space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
+        {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+        <p className="text-sm text-gray-300">{t('topology.toListText', { location })}</p>
+        {rows.length > 1 && <label className="flex items-center gap-2 text-sm text-gray-400 cursor-pointer w-max"><input type="checkbox" checked={all} onChange={() => setRows(p => p.map(r => ({ ...r, on: !all })))} /> {t('topology.toListAll', { n: on.length, total: rows.length })}</label>}
+        <ul className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">{rows.map((r, i) => (
+          <li key={r.node} className={`flex items-center gap-3 ${r.on ? '' : 'opacity-50'}`}>
+            {rows.length > 1 && <input type="checkbox" checked={r.on} aria-label={r.name} onChange={e => set(i, { on: e.target.checked })} />}
+            <input className="input flex-1 min-w-0" maxLength={100} value={r.name} disabled={!r.on} title={r.ip || undefined} aria-label={t('topology.groupName')} onChange={e => set(i, { name: e.target.value })} />
+            <div className="w-36 flex-shrink-0"><Select className="input" value={r.kind} disabled={!r.on} aria-label={t('topology.kindLabel')} onChange={e => set(i, { kind: e.target.value })}>{['switch', 'router', 'ap', 'other'].map(k => <option key={k} value={k}>{t(`topology.kind.${k}`)}</option>)}</Select></div>
+          </li>))}</ul>
+        <p className="text-xs text-gray-500">{t('topology.toListHint')}</p>
+        <ModalFooter>
+          <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="button" className="btn-primary" disabled={busy || !on.length} onClick={save}>{busy && <Spinner size={14} />} {t('topology.toListSave')}{rows.length > 1 && ` (${on.length})`}</button>
+        </ModalFooter>
+        <button type="submit" className="hidden" />
+      </form>
+    </Modal>
+  );
+}
+
 // Uredjaj van nadzora je zapravo ovaj iz nadzora
 export function SameForm({ tid, node, devices, onDone, onClose }) {
   const { t } = useTranslation();

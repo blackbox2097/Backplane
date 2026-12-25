@@ -355,6 +355,7 @@ WORDS: dict[str, tuple[str | None, str]] = {
 # {0}, {1}... su grupe iz regexa; {w0} je grupa 0 prevedena preko WORDS
 _P = [
     # TOPOLOGY_EDIT_V1
+    (r"^(.+): uredjaj sa tim imenom vec postoji na ovoj lokaciji$", r"{0}: uređaj sa tim imenom već postoji na ovoj lokaciji", r"{0}: a device with that name already exists at this location"),
     (r"^Lokacija (.+) nije prazna, prvo premesti ili obrisi njene uredjaje$", r"Lokacija {0} nije prazna, prvo premesti ili obriši njene uređaje", r"Location {0} is not empty, move or delete its devices first"),
     (r"^Na portu (.+?) je vec rucna veza sa uredjajem (.+)$", r"Na portu {0} je već ručna veza sa uređajem {1}", r"Port {0} already has a manual link to {1}"),
     (r"Na ITventar serveru jednom instaliraj (.*) rucno \(docker/install\.sh\); posle toga verzije stizu odavde", "Na ITventar serveru jednom instaliraj {0} ručno (docker/install.sh); posle toga verzije stižu odavde", "Install {0} manually once on the ITventar server (docker/install.sh); after that, versions arrive from here"),
