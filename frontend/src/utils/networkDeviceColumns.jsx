@@ -48,8 +48,8 @@ export function getNetworkDeviceColumns({
     { key: 'status', label: t('network.col.status'), sortKey: 'status', render: d => (
       <div>
         <div className="flex items-center gap-1.5">
-          <StatusBadge status={d.status} />
-          {d.email_alerts === false && (
+          <StatusBadge status={d.status} label={d.monitored === false ? t('network.unmonitored') : undefined} />
+          {d.monitored !== false && d.email_alerts === false && (
             <span title={t('network.emailOff')}><MailX size={13} className="text-gray-500" /></span>
           )}
         </div>
@@ -72,17 +72,17 @@ export function getNetworkDeviceColumns({
     { key: 'uptime', label: 'Uptime', sortValue: d => d.sys_uptime_ticks, render: d => (
       <span className="text-xs text-gray-500">{formatUptimeFull(d.sys_uptime_ticks != null ? d.sys_uptime_ticks / 100 : null)}</span>
     )},
-    { key: 'interface_count', label: t('network.col.interfaces'), sortValue: d => d.interface_count, render: d => d.interface_count },
-    { key: 'poll_interval_sec', label: t('network.col.interval'), sortValue: d => d.poll_interval_sec, render: d => `${d.poll_interval_sec}s` },
+    { key: 'interface_count', label: t('network.col.interfaces'), sortValue: d => d.interface_count, render: d => (d.monitored === false && !d.interface_count ? '—' : d.interface_count) },
+    { key: 'poll_interval_sec', label: t('network.col.interval'), sortValue: d => d.poll_interval_sec, render: d => (d.monitored === false ? '—' : `${d.poll_interval_sec}s`) },
     ...(handleTest || canManage ? [{
       key: 'actions', label: '', sortable: false, render: d => (
         <div className="flex gap-1 justify-end" onClick={e => e.stopPropagation()}>
-          {handleTest && (
+          {handleTest && d.monitored !== false && (
             <button className="icon-btn" title={t('network.test')} disabled={testing === d.id} onClick={() => handleTest(d)}>
               {testing === d.id ? <Spinner size={14} /> : <Plug size={14} />}
             </button>
           )}
-          {handleWeb && (
+          {handleWeb && d.monitored !== false && (
             <button className="icon-btn" title={t('network.web')} disabled={webOpening === d.id} onClick={() => handleWeb(d)}>
               {webOpening === d.id ? <Spinner size={14} /> : <Globe size={14} />}
             </button>

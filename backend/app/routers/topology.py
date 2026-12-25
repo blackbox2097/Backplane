@@ -1,6 +1,7 @@
 # app/routers/topology.py -- TOPOLOGY_V1 (24.12.2026)
 # Mapa mreze: poslednje skeniranje spojeno sa trenutnim stanjem iz nadzora i onim sto je korisnik podesio.
 # Gledanje: svako ko vidi tenant; skeniranje i izmene: perm_network_manage.
+import ipaddress
 import math
 from collections import Counter
 from typing import Literal
@@ -12,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.config import get_settings
 from app.database import execute, fetch, fetchrow, get_pool
+from app.services import locations
 from app.services import topology as topo
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user
@@ -95,7 +97,9 @@ async def get_map(tid: str, user=Depends(get_current_user)):
         if n in objects:
             o = objects[n]
             nodes.append({"id": n, "name": o["name"], "kind": o["kind"], "vendor": o.get("vendor"), "model": o.get("model"), "ip": o["ip"], "status": o["status"],
-                          "error": o["last_error"] if o["status"] != "online" else None, "clients": graph["clients"].get(n, 0), "location": where})
+                          # listed: u Mreznim uredjajima je, ali bez nadzora (LOCATIONS_V1)
+                          **({} if o.get("monitored", True) else {"ext": True, "listed": True}),
+                          "error": o["last_error"] if o["status"] not in ("online", None) else None, "clients": graph["clients"].get(n, 0), "location": where})
         elif n in added:
             nodes.append({"id": n, "name": added[n]["name"], "kind": added[n]["kind"], "ip": added[n]["ip"], "ext": True, "manual": True, "location": where})
         elif n in ext:
@@ -105,14 +109,15 @@ async def get_map(tid: str, user=Depends(get_current_user)):
     # pre SCAN_LOCATION_V1 se skenirala cela mreza odjednom
     done_at = scan["finished_at"] if scan and not await fetchrow("SELECT 1 FROM topo_maps WHERE tenant_id=$1 AND scanned_at IS NOT NULL LIMIT 1", tid) else None
     maps = {r["location"]: {"root": r["root"], "split": r["split"], "scannedAt": r["scanned_at"] or done_at,
-                            "title": r["title"], "sort": r["sort"], "changes": r["changes"] or []} for r in await fetch("SELECT location, root, split, scanned_at, title, sort, changes FROM topo_maps WHERE tenant_id=$1", tid)}
-    blank = {"root": None, "split": [], "scannedAt": done_at, "title": None, "sort": None, "changes": []}
-    order = lambda v: (maps.get(v, blank)["sort"] is None, maps.get(v, blank)["sort"] or 0, v == "", v.lower())
+                            "title": r["title"], "changes": r["changes"] or []} for r in await fetch("SELECT location, root, split, scanned_at, title, changes FROM topo_maps WHERE tenant_id=$1", tid)}
+    blank = {"root": None, "split": [], "scannedAt": done_at, "title": None, "changes": []}
+    listed = await locations.names(tid)                    # i prazna lokacija ima svoju mapu
+    order = lambda v: (v == "", listed.index(v) if v in listed else len(listed), v.lower())
     done, total = topo.progress.get(tid, (0, 0))
     return {
         "scan": {"running": topo.running(tid), "done": done, "total": total, "finishedAt": scan["finished_at"] if scan else None, "startedBy": scan["started_by"] if scan else None,
                  "error": scan["error"] if scan else None, "failed": scan["failed"] if scan else []},
-        "maps": [{"location": x, **maps.get(x, blank)} for x in sorted({n["location"] for n in nodes}, key=order)],
+        "maps": [{"location": x, **maps.get(x, blank)} for x in sorted({n["location"] for n in nodes} | set(listed), key=order)],
         "nodes": nodes, "links": links,
         "edits": [{k: r[k] for k in ("a", "b", "n", "pa", "pb", "speed", "medium", "hidden")} for r in rows],
         "overrides": changed,
@@ -488,22 +493,6 @@ async def save_node(tid: str, body: NodeIn, req: Request, user=Depends(get_curre
     return {"ok": True}
 
 
-class MapIn(BaseModel):
-    location: str = Field("", max_length=200)
-    title: str | None = Field(None, max_length=80)
-
-
-@router.put("/{tid}/topology/maps")
-async def save_maps(tid: str, body: list[MapIn], user=Depends(get_current_user)):
-    """Nazivi i redosled mapa, onako kako su poslate."""
-    await check_tenant_perm(tid, user, "perm_network_manage")
-    async with (await get_pool()).acquire() as con, con.transaction():
-        await con.executemany("""INSERT INTO topo_maps (tenant_id, location, title, sort) VALUES ($1, $2, $3, $4)
-                                 ON CONFLICT (tenant_id, location) DO UPDATE SET title=$3, sort=$4""",
-                              [(tid, m.location, (m.title or "").strip() or None, i) for i, m in enumerate(body[:500])])
-    return {"ok": True}
-
-
 def _device(b: DeviceIn) -> tuple[str, str, str | None]:
     if not b.name.strip():
         raise HTTPException(400, "Naziv je obavezan")
@@ -525,6 +514,9 @@ async def create_device(tid: str, body: DeviceIn, req: Request, user=Depends(get
             raise HTTPException(400, "Izaberi dva razlicita uredjaja sa mape")
         _port_free(rows, names, ((body.to, body.port),), set())
         near = [(body.to, body.port)]
+    if kind in LISTED:
+        await _name_free(tid, name)
+        _ip(ip)
     async with (await get_pool()).acquire() as con, con.transaction():
         did = await con.fetchval("INSERT INTO topo_devices (tenant_id, location, name, kind, ip) VALUES ($1,$2,$3,$4,$5) RETURNING id", tid, body.location, name, kind, ip)
         for n, p in near:
@@ -532,8 +524,25 @@ async def create_device(tid: str, body: DeviceIn, req: Request, user=Depends(get
         if body.replace:                                   # novi uredjaj staje tacno na mesto pretpostavljenog
             await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)", tid, body.replace)
             await _rename_node(con, tid, body.replace, f"m:{did}")
+        listed = kind in LISTED and await con.fetchval("SELECT topo_to_list($1)", did)
     await _log("topology.device_create", tid, user, req, name=name)
-    return {"id": f"m:{did}"}
+    return {"id": f"{'n' if listed else 'm'}:{did}"}
+
+
+# ruter, svic i AP dodati na mapi upisuju se i u Mrezne uredjaje, bez nadzora (LOCATIONS_V1)
+LISTED = ("router", "switch", "ap")
+
+
+def _ip(ip: str | None):
+    try:
+        ip and ipaddress.ip_interface(ip)
+    except ValueError:
+        raise HTTPException(400, "IP adresa nije ispravna")
+
+
+async def _name_free(tid: str, name: str, skip: UUID | None = None):
+    if await fetchrow("SELECT 1 FROM network_devices WHERE tenant_id=$1 AND name=$2 AND active AND id IS DISTINCT FROM $3", tid, name, skip):
+        raise HTTPException(409, "Uredjaj sa tim imenom vec postoji")
 
 
 async def _rename_node(con, tid: str, old: str, new: str):
@@ -545,18 +554,30 @@ async def _rename_node(con, tid: str, old: str, new: str):
 @router.put("/{tid}/topology/devices/{did}")
 async def update_device(tid: str, did: UUID, body: DeviceIn, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_network_manage")
-    if await execute("UPDATE topo_devices SET name=$3, kind=$4, ip=$5 WHERE id=$1 AND tenant_id=$2", did, tid, *_device(body)) == "UPDATE 0":
-        raise HTTPException(404, "Uredjaj nije pronadjen")
-    return {"ok": True}
+    name, kind, ip = _device(body)
+    if await fetchrow("SELECT 1 FROM network_devices WHERE id=$1 AND tenant_id=$2 AND NOT monitored", did, tid):
+        await _name_free(tid, name, did)
+        _ip(ip)
+        await execute("UPDATE network_devices SET name=$3, device_type=$4, ip_address=$5::text::inet WHERE id=$1 AND tenant_id=$2", did, tid, name, kind if kind in LISTED else "other", ip)
+        return {"id": f"n:{did}"}
+    if kind in LISTED:
+        await _name_free(tid, name)
+        _ip(ip)
+    async with (await get_pool()).acquire() as con, con.transaction():
+        if await con.execute("UPDATE topo_devices SET name=$3, kind=$4, ip=$5 WHERE id=$1 AND tenant_id=$2", did, tid, name, kind, ip) == "UPDATE 0":
+            raise HTTPException(404, "Uredjaj nije pronadjen")
+        listed = kind in LISTED and await con.fetchval("SELECT topo_to_list($1)", did)
+    return {"id": f"{'n' if listed else 'm'}:{did}"}
 
 
 @router.delete("/{tid}/topology/devices/{did}")
 async def delete_device(tid: str, did: UUID, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_network_manage")
-    n = f"m:{did}"
+    listed = await fetchrow("SELECT 1 FROM network_devices WHERE id=$1 AND tenant_id=$2 AND NOT monitored", did, tid)
+    n = f"{'n' if listed else 'm'}:{did}"
     _names, graph, rows = await _now(tid)
     async with (await get_pool()).acquire() as con, con.transaction():
-        name = await con.fetchval("DELETE FROM topo_devices WHERE id=$1 AND tenant_id=$2 RETURNING name", did, tid)
+        name = await con.fetchval(f"DELETE FROM {'network_devices' if listed else 'topo_devices'} WHERE id=$1 AND tenant_id=$2 RETURNING name", did, tid)
         if name is None:
             raise HTTPException(404, "Uredjaj nije pronadjen")
         await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)", tid, n)
@@ -565,6 +586,7 @@ async def delete_device(tid: str, did: UUID, req: Request, user=Depends(get_curr
         rest = [r for r in rows if n not in (r["a"], r["b"])]
         alone = near - {m for ln in apply(graph["links"], rest) for m in (ln["a"], ln["b"])}
         await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND hidden AND (a = ANY($2) OR b = ANY($2))", tid, sorted(alone))
+        await con.execute("DELETE FROM topo_nodes WHERE tenant_id=$1 AND node=$2", tid, n)
         await con.execute("DELETE FROM topo_positions WHERE tenant_id=$1 AND node=$2", tid, n)
         await con.execute("UPDATE topo_maps SET root=NULL WHERE tenant_id=$1 AND root=$2", tid, n)
         await _claim(con, tid, None, [n])

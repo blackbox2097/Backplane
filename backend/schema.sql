@@ -2194,3 +2194,54 @@ END $$;
 -- medium jos moze da bude i dac ili vpn. away = veza ka uredjaju na drugoj mapi: ne odredjuje na kojoj je mapi koji uredjaj
 ALTER TABLE topo_links ADD COLUMN IF NOT EXISTS away BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE topo_nodes ADD COLUMN IF NOT EXISTS kind TEXT;               -- vrsta koju je korisnik dao uredjaju van nadzora (x:)
+
+-- ── LOCATIONS_V1 (25.12.2026): spisak lokacija i uredjaji bez nadzora ──
+-- naziv je isti tekst kao network_devices.location (i ups/nas); promena naziva se upisuje svuda (services/locations.py)
+CREATE TABLE IF NOT EXISTS network_locations (
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    name          TEXT        NOT NULL,
+    sort          INTEGER,                                   -- NULL = posle slozenih, po abecedi
+    PRIMARY KEY (tenant_id, name)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON network_locations TO backplane;
+-- monitored = false: uredjaj je samo u popisu i na mapi, ne proverava se i ne ulazi u statistiku; status mu je uvek 'unknown'
+ALTER TABLE network_devices ADD COLUMN IF NOT EXISTS monitored BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE network_devices ALTER COLUMN ip_address DROP NOT NULL;
+
+-- Uredjaj dodat na mapi (topo_devices, m:<id>) prelazi u network_devices bez nadzora (n:<id>, isti id), sa vezama, mestom i grupom.
+-- false = u listi vec postoji uredjaj sa tim nazivom, nista nije menjano.
+CREATE OR REPLACE FUNCTION topo_to_list(dev UUID) RETURNS BOOLEAN LANGUAGE plpgsql AS $$
+DECLARE d topo_devices; ip INET; note TEXT; was TEXT := 'm:' || dev; now_id TEXT := 'n:' || dev;
+BEGIN
+    SELECT * INTO d FROM topo_devices WHERE id = dev;
+    IF NOT FOUND OR EXISTS (SELECT 1 FROM network_devices x WHERE x.tenant_id = d.tenant_id AND x.name = d.name AND x.active) THEN RETURN false; END IF;
+    BEGIN ip := NULLIF(btrim(d.ip), '')::inet; EXCEPTION WHEN OTHERS THEN note := d.ip; END;
+    INSERT INTO network_devices (id, tenant_id, name, description, ip_address, device_type, location, monitored)
+        VALUES (dev, d.tenant_id, d.name, note, ip, CASE WHEN d.kind IN ('router', 'switch', 'ap') THEN d.kind ELSE 'other' END, NULLIF(btrim(d.location), ''), false);
+    IF btrim(d.location) <> '' THEN INSERT INTO network_locations (tenant_id, name) VALUES (d.tenant_id, btrim(d.location)) ON CONFLICT DO NOTHING; END IF;
+    INSERT INTO topo_links (tenant_id, a, b, pa, pb, speed, medium, hidden, n, extra, away)
+        SELECT q.tenant_id, LEAST(x COLLATE "C", now_id COLLATE "C"), GREATEST(x COLLATE "C", now_id COLLATE "C"), CASE WHEN x COLLATE "C" < now_id COLLATE "C" THEN px ELSE pn END,
+               CASE WHEN x COLLATE "C" < now_id COLLATE "C" THEN pn ELSE px END, speed, medium, hidden, q.n, extra, away
+          FROM (SELECT l.*, CASE WHEN l.a = was THEN l.b ELSE l.a END AS x, CASE WHEN l.a = was THEN l.pb ELSE l.pa END AS px, CASE WHEN l.a = was THEN l.pa ELSE l.pb END AS pn
+                  FROM topo_links l WHERE l.tenant_id = d.tenant_id AND was IN (l.a, l.b)) q;
+    DELETE FROM topo_links l WHERE l.tenant_id = d.tenant_id AND was IN (l.a, l.b);
+    UPDATE topo_positions SET node = now_id WHERE tenant_id = d.tenant_id AND node = was;
+    UPDATE topo_groups SET nodes = array_replace(nodes, was, now_id) WHERE tenant_id = d.tenant_id AND was = ANY(nodes);
+    UPDATE topo_maps SET root = now_id WHERE tenant_id = d.tenant_id AND root = was;
+    UPDATE topo_maps SET split = ARRAY(SELECT replace(s, was, now_id) FROM unnest(split) s) WHERE tenant_id = d.tenant_id AND array_to_string(split, '|') LIKE '%' || was || '%';
+    UPDATE topo_nodes SET node = now_id WHERE tenant_id = d.tenant_id AND node = was;
+    DELETE FROM topo_devices WHERE id = dev;
+    RETURN true;
+END $$;
+
+INSERT INTO network_locations (tenant_id, name, sort)
+    SELECT q.tenant_id, q.name, min(m.sort) FROM (
+        SELECT tenant_id, btrim(location) AS name FROM network_devices WHERE active
+        UNION SELECT tenant_id, location FROM topo_devices UNION SELECT tenant_id, location FROM topo_nodes) q
+    LEFT JOIN topo_maps m ON m.tenant_id = q.tenant_id AND m.location = q.name
+    WHERE q.name <> '' GROUP BY 1, 2 ON CONFLICT DO NOTHING;
+
+-- ruteri, svicevi i AP-ovi koji su do sada postojali samo na mapi
+DO $$ DECLARE r RECORD; BEGIN
+    FOR r IN SELECT id FROM topo_devices WHERE kind IN ('router', 'switch', 'ap') LOOP PERFORM topo_to_list(r.id); END LOOP;
+END $$;

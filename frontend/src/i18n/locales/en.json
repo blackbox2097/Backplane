@@ -539,8 +539,14 @@
       "hideAdvanced": "Hide advanced retention settings",
       "rollupDays": "Rollup retention (days)",
       "required": "Name and IP address are required",
-      "saveError": "Error while saving"
-    }
+      "saveError": "Error while saving",
+      "unmonitored": "Not monitored",
+      "unmonitoredHint": "The device is only in the list and on the network map. It is not checked and sends no emails, and the IP address is optional.",
+      "nameRequired": "The name is required",
+      "locationNew": "+ New location…"
+    },
+    "unmonitored": "Not monitored",
+    "unmonitoredText": "The device is not monitored, so there is no interface data."
   },
   "ups": {
     "title": "UPS",
@@ -1738,7 +1744,8 @@
         "status_warning": "Warning started",
         "status_offline": "Network device unavailable",
         "status_online": "Network device online",
-        "recovery": "Network device recovered"
+        "recovery": "Network device recovered",
+        "locations": "Locations changed"
       },
       "patch": {
         "check": "Update check",
@@ -3655,9 +3662,6 @@
       "moved": "Moved to the {{map}} map",
       "same": "Recognized as {{name}}. After reverting, scan the location again."
     },
-    "mapsEdit": "Map names and order",
-    "mapsHint": "An empty field means the location name is used. The location on the devices themselves does not change.",
-    "mapTitle": "Name of the {{name}} map",
     "mapUp": "Move up",
     "mapDown": "Move down",
     "loseMoved": "hidden and moved devices: {{n}}",
@@ -3666,6 +3670,24 @@
     "flowDown": "To the device",
     "flowUp": "From the device",
     "linkTwin": "One more link between these two devices, such as a second cable. Enter the ports to tell them apart.",
-    "linkVpn": "A VPN does not take up the port: the cable to the provider can stay on the same one. Traffic is shown only if the VPN has its own interface."
+    "linkVpn": "A VPN does not take up the port: the cable to the provider can stay on the same one. Traffic is shown only if the VPN has its own interface.",
+    "listedHint": "A router, switch or access point is also added to Network devices, as a device that is not monitored.",
+    "listedDeleteMsg": "{{name}} is deleted both from the map and from Network devices. Devices behind it return to where the scan found them.",
+    "scanNone": "There are no monitored devices to scan at this location",
+    "mapEmpty": "{{name}}: the map is empty",
+    "mapEmptyHint": "Add a device here, or enter it in Network devices with this location."
+  },
+  "locations": {
+    "title": "Locations",
+    "add": "Add location",
+    "name": "Location name",
+    "namePh": "e.g. Warehouse",
+    "hint": "A new name applies to all devices and to the network map. The order is the same in the list and on the map. Only an empty location can be deleted.",
+    "onMap": "The tab on the map is called {{name}}",
+    "notEmpty": "The location is not empty. Move or delete its devices first.",
+    "noDevices": "There are no devices at this location.",
+    "loadError": "Locations were not loaded",
+    "saveError": "Locations were not saved",
+    "titleOf": "Locations — {{name}}"
   }
 }

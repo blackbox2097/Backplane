@@ -13,6 +13,8 @@ Admin → **Tenanti → Novi tenant**:
 Lista prikazuje broj servera i operatera po tenantu. Obrisan tenant postaje neaktivan i više se ne
 prikazuje; njegovi podaci ostaju u bazi.
 
+Dugme sa oznakom mesta u redu tenanta otvara njegove **Lokacije** (poglavlje 3), pa mogu da se upišu i pre prvog uređaja.
+
 Podešavanja mejlova tenanta (primaoci, prekidači) su na stranici **Alarmi** kada je taj tenant
 izabran (poglavlje 9).
 

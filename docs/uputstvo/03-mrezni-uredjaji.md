@@ -20,7 +20,9 @@ Mrežni uređaji → **Dodaj uređaj**.
 - **Naziv**, **IP adresa**, Opis.
 - **Tip uređaja:** Router, Switch, Access Point, Ostalo.
 - **Proizvođač**, **Model** (opciono) — za pregled; model se koristi i u rack modulu.
-- **Lokacija** (opciono) — uređaji u listi su grupisani po lokaciji.
+- **Lokacija** (opciono) — bira se iz liste, a **+ Nova lokacija…** dodaje novu. Uređaji u listi su grupisani po lokaciji.
+- **Bez nadzora** — uređaj je samo u listi i na mapi mreže, npr. na lokaciji do koje nema pristupa. Ne proverava se, ne šalje mejlove i ne ulazi u Dashboard, a IP adresa
+  nije obavezna. Kad se prekidač isključi, nadzor počinje odmah, a veze na mapi ostaju.
 
 **Web interfejs**
 - Šema: **Automatski** (prvo HTTPS, pa HTTP), HTTPS ili HTTP.
@@ -55,6 +57,18 @@ Klik na uređaj otvara njegove detalje:
   odbačenim paketima (discards)
 
 Pretraga, filter po statusu i izvoz u CSV su gore desno.
+
+Uređaj bez nadzora ima status **Van nadzora**, a filter po statusu može da prikaže samo takve.
+
+## Lokacije
+
+Dugme **Lokacije** (isto i na mapi mreže i u listi tenanata) otvara listu lokacija tenanta:
+- **Dodaj lokaciju** — nova lokacija odmah ima svoju karticu u listi i svoj tab na mapi, i dok je prazna.
+- **Promena naziva** važi svuda: na uređajima, UPS-ovima i NAS-ovima sa tom lokacijom i na mapi. Raspored mape ostaje.
+- **Strelice** menjaju redosled u listi i na mapi.
+- **Brisanje** je moguće samo kad na lokaciji nema uređaja.
+
+Stranica **Lokacije i rackovi** ima svoju, odvojenu listu.
 
 ## Upozorenja po portu
 

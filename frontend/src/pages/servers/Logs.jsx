@@ -190,6 +190,7 @@ function detailsSummary(log) {
   if (['networkdevice.web_open', 'nas.web_open'].includes(log.action) && d.name) {
     return <div className="truncate">{t('logs.d.device')}: {d.name}{d.target ? ` (${d.target})` : ''}</div>;
   }
+  if (log.action === 'networkdevice.locations' && d.name) return <div className="truncate" title={d.name}>{d.name}</div>;
   if (['networkdevice.create', 'networkdevice.update', 'networkdevice.delete'].includes(log.action) && d.name) {
     return <div className="truncate">{t('logs.d.device')}: {d.name}</div>;
   }
@@ -387,6 +388,7 @@ function detailsExpanded(log) {
       </div>
     );
   }
+  if (log.action === 'networkdevice.locations' && d.name) return <div className="truncate" title={d.name}>{d.name}</div>;
   if (['networkdevice.create', 'networkdevice.update', 'networkdevice.delete'].includes(log.action) && d.name) {
     return (
       <div className="text-xs text-gray-400 bg-gray-900 rounded-lg p-3 space-y-1">

@@ -1,6 +1,6 @@
 // src/pages/infra/topology/EditForms.jsx -- TOPOLOGY_EDIT_V1 (24.12.2026): forme za rucne izmene mape (veza, uredjaj, spisak izmena)
 import React, { useEffect, useId, useState } from 'react';
-import { AlertTriangle, ArrowDown, ArrowLeftRight, ArrowUp, Check, Equal, EyeOff, Link2, Minus, Pencil, Plus, RotateCcw, ScanSearch, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Check, Equal, EyeOff, Link2, Minus, Pencil, Plus, RotateCcw, ScanSearch, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
 import { Alert, Empty, Modal, ModalFooter, Select, SlideGroup, Spinner } from '../../../components/ui';
@@ -135,7 +135,7 @@ export function DeviceForm({ tid, location, form, targets, free, onDone, onClose
           <p className="text-xs text-gray-500 mt-1.5">{t('topology.freeHint')}</p></div> : <p className="text-sm text-gray-400">{t('topology.freeNone')}</p>) : <>
           <div className="grid sm:grid-cols-[1fr_11rem] gap-3">
             <div><label className="label" htmlFor="topo-dev-name">{t('topology.groupName')}</label><input id="topo-dev-name" autoFocus className="input" maxLength={100} value={f.name} onChange={e => set('name')(e.target.value)} placeholder={t('topology.deviceNamePh')} /></div>
-            <div><label className="label">{t('topology.kindLabel')}</label><Select className="input" value={f.kind} onChange={e => set('kind')(e.target.value)}>{MANUAL_KINDS.map(k => <option key={k} value={k}>{t(`topology.kind.${k}`)}</option>)}</Select></div>
+            <div><label className="label">{t('topology.kindLabel')}</label><Select className="input" value={f.kind} onChange={e => set('kind')(e.target.value)}>{(form.listed ? ['router', 'switch', 'ap', 'other'] : MANUAL_KINDS).map(k => <option key={k} value={k}>{t(`topology.kind.${k}`)}</option>)}</Select></div>
           </div>
           <div><label className="label" htmlFor="topo-dev-ip">{t('topology.d.ip')}</label><input id="topo-dev-ip" className="input" maxLength={100} value={f.ip} onChange={e => set('ip')(e.target.value)} placeholder={t('common.optional')} /></div>
         </>}
@@ -145,6 +145,7 @@ export function DeviceForm({ tid, location, form, targets, free, onDone, onClose
             <PortInput tid={tid} node={f.to} value={f.port} onChange={set('port')} label={t('topology.d.port')} />
           </div>
           {!own && <p className="text-xs text-gray-500">{t('topology.takeoverHint')}</p>}
+          {!own && ['router', 'switch', 'ap'].includes(f.kind) && <p className="text-xs text-gray-500">{t('topology.listedHint')}</p>}
         </>}
         {form.replace && <p className="text-xs text-gray-500">{t('topology.replaceHint')}</p>}
         <ModalFooter>
@@ -272,32 +273,6 @@ export function SameForm({ tid, node, devices, onDone, onClose }) {
         <ModalFooter>
           <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
           <button type="button" className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner size={14} />} {t('common.save')}</button>
-        </ModalFooter>
-      </div>
-    </Modal>
-  );
-}
-
-// Nazivi i redosled tabova. Lokacija na uredjajima se ne menja
-export function MapsForm({ tid, maps, onDone, onClose }) {
-  const { t } = useTranslation();
-  const [rows, setRows] = useState(() => maps.map(m => ({ location: m.location, title: m.title || '' })));
-  const { busy, error, setError, send } = useSend(onDone);
-  const move = (i, d) => setRows(p => { const n = [...p]; [n[i], n[i + d]] = [n[i + d], n[i]]; return n; });
-  return (
-    <Modal open onClose={onClose} title={t('topology.mapsEdit')}>
-      <div className="space-y-4">
-        {error && <Alert type="error" message={error} onClose={() => setError('')} />}
-        <p className="text-xs text-gray-500">{t('topology.mapsHint')}</p>
-        <ul className="space-y-2">{rows.map((m, i) => (
-          <li key={m.location} className="flex items-center gap-2">
-            <input className="input flex-1 min-w-0" maxLength={80} value={m.title} placeholder={m.location || t('topology.noLocation')} aria-label={t('topology.mapTitle', { name: m.location || t('topology.noLocation') })} onChange={e => setRows(p => p.map((x, k) => (k === i ? { ...x, title: e.target.value } : x)))} />
-            <button type="button" className="btn-secondary !p-2" disabled={!i} aria-label={t('topology.mapUp')} title={t('topology.mapUp')} onClick={() => move(i, -1)}><ArrowUp size={14} /></button>
-            <button type="button" className="btn-secondary !p-2" disabled={i === rows.length - 1} aria-label={t('topology.mapDown')} title={t('topology.mapDown')} onClick={() => move(i, 1)}><ArrowDown size={14} /></button>
-          </li>))}</ul>
-        <ModalFooter>
-          <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
-          <button type="button" className="btn-primary" disabled={busy} onClick={() => send(() => api.put(`/tenants/${tid}/topology/maps`, rows.map(m => ({ location: m.location, title: m.title.trim() || null }))))}>{busy && <Spinner size={14} />} {t('common.save')}</button>
         </ModalFooter>
       </div>
     </Modal>

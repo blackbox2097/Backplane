@@ -365,7 +365,7 @@ def _ext(seen: dict, n: dict, by: str, port: str | None, hub: bool | None, sure:
 async def objects_of(tid: str) -> dict[str, dict]:
     """Oprema iz nadzora koja moze da bude na mapi, sa trenutnim stanjem."""
     out = {}
-    for r in await fetch("""SELECT id, name, device_type AS kind, vendor, model, host(ip_address) AS ip, status, last_error, COALESCE(btrim(location), '') AS location
+    for r in await fetch("""SELECT id, name, device_type AS kind, vendor, model, host(ip_address) AS ip, CASE WHEN monitored THEN status END AS status, last_error, COALESCE(btrim(location), '') AS location, monitored
                               FROM network_devices WHERE tenant_id=$1 AND active""", tid):
         out[f"n:{r['id']}"] = dict(r)
     for r in await fetch("SELECT id, name, os_type, os_name AS model, host(ip_address) AS ip, status, last_error FROM servers WHERE tenant_id=$1 AND active", tid):
@@ -567,14 +567,14 @@ def unpack_read(r: dict) -> dict:
 async def targets_of(tid: str, location: str) -> set[str]:
     """Mrezni uredjaji koji su na ovoj mapi."""
     objects, graph, added, rows, over = await sources(tid, await fetchrow("SELECT graph FROM topo_scans WHERE tenant_id=$1", tid))
-    return {n for n, x in place({**objects, **added}, apply(graph["links"], rows), over).items() if x == location and n.startswith("n:")}
+    return {n for n, x in place({**objects, **added}, apply(graph["links"], rows), over).items() if x == location and n.startswith("n:") and objects[n]["monitored"]}
 
 
 async def _collect(tid: str, location: str) -> tuple[dict, dict[str, str], list[dict]]:
     """-> (graf cele mreze, {id: naziv} skeniranih uredjaja, oni koji nisu odgovorili)"""
     on_map = await targets_of(tid, location)
     devices = [{**dict(r), "id": f"n:{r['id']}"} for r in await fetch(
-        "SELECT * , host(ip_address) AS ip FROM network_devices WHERE tenant_id=$1 AND active ORDER BY id", tid)]
+        "SELECT * , host(ip_address) AS ip FROM network_devices WHERE tenant_id=$1 AND active AND monitored ORDER BY id", tid)]
     for d in devices:
         d["ip_address"] = d["ip"]
     ifaces: dict[str, dict[str, dict]] = defaultdict(dict)
@@ -589,6 +589,9 @@ async def _collect(tid: str, location: str) -> tuple[dict, dict[str, str], list[
     for pre, kind, table in (("h", "nas", "nas_devices"), ("u", "ups", "ups_devices")):
         others += [{"id": f"{pre}:{r['id']}", "kind": kind, "name": r["name"], "ips": {re.sub(r"^https?://|[:/].*$", "", r["host"] or "")}, "macs": set()}
                    for r in await fetch(f"SELECT id, name, host FROM {table} WHERE tenant_id=$1 AND active ORDER BY id", tid)]
+    # uredjaji bez nadzora: susedi ih mogu prijaviti po nazivu ili adresi
+    others += [{"id": f"n:{r['id']}", "kind": r["device_type"], "name": r["name"], "ips": {r["ip"]} if r["ip"] else set(), "macs": set()}
+               for r in await fetch("SELECT id, name, device_type, host(ip_address) AS ip FROM network_devices WHERE tenant_id=$1 AND active AND NOT monitored ORDER BY id", tid)]
     vm = {f"v:{r['linked_server_id']}": f"v:{r['hypervisor_id']}" for r in await fetch(
         "SELECT linked_server_id, hypervisor_id FROM virtual_machines WHERE tenant_id=$1 AND linked_server_id IS NOT NULL", tid)}
 

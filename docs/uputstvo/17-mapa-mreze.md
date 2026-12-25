@@ -114,7 +114,7 @@ U panelu izabranog uređaja:
 
 Prebacivanje, sakrivanje i prepoznavanje se poništavaju u **Ručne izmene**.
 
-**Naziv i redosled mapa** (dugme sa spiskom u traci) menja nazive tabova i njihov raspored.
+**Lokacije** (dugme sa oznakom mesta pored tabova): dodavanje, naziv, redosled i brisanje, isto kao u Mrežnim uređajima (poglavlje 3). Nova lokacija odmah dobija prazan tab.
 
 ### Uređaji koje skeniranje nije uhvatilo
 
@@ -122,6 +122,7 @@ Dugme **+ Uređaj** otvara formu sa dva dela:
 
 - **Van nadzora:** običan svič, internet, oprema provajdera i slično. Upiši naziv i vrstu, i na koji je uređaj i port povezan. Ako je skeniranje na tom portu našlo
   druge uređaje, oni sami prelaze iza novog.
+  Ruter, switch i access point se upisuju i u **Mrežne uređaje**, sa statusom Van nadzora. Važi i obrnuto: uređaj koji je tamo upisan bez nadzora već je na mapi svoje lokacije.
 - **Iz nadzora:** serveri, NAS i UPS uređaji koje aplikacija prati, a skeniranje im nije našlo mesto.
 
 Kad skeniranje pretpostavi svič, izaberi njegovu karticu i klikni **Upiši uređaj**: pravi uređaj staje na to mesto, sa svim vezama. Ručno dodat uređaj nema

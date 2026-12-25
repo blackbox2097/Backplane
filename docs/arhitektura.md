@@ -222,6 +222,9 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
 - **Promene** (`topo_maps.changes`) su razlika poslednja dva skeniranja iste lokacije. `topo_reads.sees` čuva na kom portu uređaj vidi koga, za popunjavanje porta u formi.
 - **Ručne veze** (`TOPOLOGY_EDIT_V1`): `apply()` ih primenjuje pri svakom čitanju mape. Red u `topo_links` zamenjuje skeniranu vezu, a `hidden` je sakriva. Kad je ručno rečeno
   šta je na portu, ono što je skeniranje našlo na njemu ide iza tog uređaja, a pretpostavljeni čvor nestaje.
+- **Lokacije** (`LOCATIONS_V1`, `services/locations.py`): `network_locations` je spisak i redosled, a na uređajima je i dalje tekst, pa promena naziva ide kroz sve tabele koje ga imaju.
+  `network_devices.monitored = false` je uređaj samo za popis i mapu: poller, Dashboard i skeniranje ga preskaču, status je `unknown`. Ruter, svič i AP dodati na mapi prelaze u
+  `network_devices` SQL funkcijom `topo_to_list()` (isti `id`, `m:` postaje `n:`).
 - **Veze između lokacija** (`TOPOLOGY_SITES_V1`): `topo_links.away` znači da je veza napravljena ka uređaju na drugoj mapi. Takve veze i VPN (`medium = 'vpn'`) `place()` koristi tek za
   ono što nema nijednu drugu, pa ne sele uređaj. VPN ne zauzima port. Na mapi je jedan čvor `e:<lokacija>` za sve veze ka njoj; stablo se kroz njega ne nastavlja.
 - **Više veza** (`TOPOLOGY_MULTI_V1`): ključ u `topo_links` je par i redni broj kabla `n`. `n = 0` je glavna veza i zamenjuje skeniranu, a ostale postoje samo uz nju (kad se
@@ -557,7 +560,7 @@ Grupe tabela:
 |---|---|
 | Korisnici i pristup | `tenants`, `users`, `operator_tenants`, `user_sessions`, `ldap_configs` |
 | Serveri (`/monitoring/{id}/history?minutes=` = raw + rollup za period, svedeno na ~300 tačaka u SQL-u; stari `?limit=` = poslednjih N merenja) | `servers`, `ssh_keys`, `metrics`, `metrics_rollup`, `virtual_machines`, `docker_stack_monitoring`, `server_nics`, `server_sysinfo` |
-| Mrežni uređaji | `network_devices`, `network_device_interfaces`, `network_device_interface_metrics`, `…_rollup` |
+| Mrežni uređaji | `network_devices`, `network_locations`, `network_device_interfaces`, `network_device_interface_metrics`, `…_rollup` |
 | Mapa mreže | `topo_scans` (poslednje skeniranje), `topo_maps` (početna tačka), `topo_positions`, `topo_groups`, `topo_devices` (ručno dodati uređaji), `topo_links` (ručne i obrisane veze), `topo_reads` (pročitano sa uređaja), `topo_names` (nazivi uređaja van nadzora), `topo_nodes` (prebačeni, sakriveni i prepoznati uređaji) |
 | UPS | `ups_devices`, `ups_metrics`, `ups_metrics_rollup` |
 | Sajtovi i servisi | `service_checks`, `service_metrics`, `service_metrics_rollup` |

@@ -186,10 +186,10 @@ async def dashboard_schedules(user=Depends(get_current_user)):
 async def network_stats(user=Depends(get_current_user)):
     tids = await _accessible_tenant_ids(user)
     if tids is None:
-        rows = await fetch("SELECT status, device_type FROM network_devices WHERE active=true")
+        rows = await fetch("SELECT status, device_type FROM network_devices WHERE active=true AND monitored")
     else:
         rows = await fetch(
-            "SELECT status, device_type FROM network_devices WHERE active=true AND tenant_id = ANY($1::uuid[])", tids)
+            "SELECT status, device_type FROM network_devices WHERE active=true AND monitored AND tenant_id = ANY($1::uuid[])", tids)
     online = warning = offline = 0
     for r in rows:
         if r["status"] == "online": online += 1

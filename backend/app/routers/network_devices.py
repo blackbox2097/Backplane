@@ -1,12 +1,14 @@
 # app/routers/network_devices.py
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, field_validator
+import ipaddress
 from app.database import fetch, fetchrow, execute
 from app.services.auth import get_current_user, check_tenant_perm
 from app.services.crypto import encrypt
 from app.services.audit import log_event
 from app.services.bgtasks import create_bg_task
 from app.config import get_settings
+from asyncpg import UniqueViolationError
 
 router = APIRouter(prefix="/api/tenants", tags=["network-devices"])
 
@@ -17,7 +19,8 @@ def _ip(req: Request) -> str | None: return req.client.host if req.client else N
 
 class NetworkDeviceIn(BaseModel):
     name: str
-    ipAddress: str
+    ipAddress: str | None = None
+    monitored: bool = True     # LOCATIONS_V1: false = samo u popisu i na mapi, IP nije obavezan
     description: str | None = None
     deviceType: str = "other"
     vendor: str | None = None
@@ -75,6 +78,23 @@ class NetworkDeviceUp(NetworkDeviceIn):
     pass
 
 
+def _clean(body: NetworkDeviceIn):
+    body.name, body.location = body.name.strip(), (body.location or "").strip() or None
+    body.ipAddress = (body.ipAddress or "").strip() or None
+    if not body.name or (body.monitored and not body.ipAddress):
+        raise HTTPException(400, "Naziv i IP adresa su obavezni" if body.monitored else "Naziv je obavezan")
+    if body.ipAddress:
+        try:
+            ipaddress.ip_interface(body.ipAddress)
+        except ValueError:
+            raise HTTPException(400, "IP adresa nije ispravna")
+
+
+async def _keep_location(tid: str, name: str | None):
+    if name:
+        await execute("INSERT INTO network_locations (tenant_id, name) VALUES ($1, $2) ON CONFLICT DO NOTHING", tid, name)
+
+
 @router.get("/{tid}/network-devices")
 async def list_network_devices(tid: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)
@@ -82,7 +102,7 @@ async def list_network_devices(tid: str, user=Depends(get_current_user)):
         """SELECT id, name, description, ip_address, device_type, vendor, model, location,
                   snmp_port, snmp_version, poll_interval_sec, status, sys_descr,
                   sys_uptime_ticks, last_seen_at, last_error, active, created_at,
-                  email_alerts, warning_kind, web_scheme, web_port,
+                  email_alerts, warning_kind, web_scheme, web_port, monitored,
                   (SELECT COUNT(*) FROM network_device_interfaces WHERE device_id=network_devices.id) AS interface_count
            FROM network_devices WHERE tenant_id=$1 AND active=true ORDER BY name""",
         tid)
@@ -92,6 +112,7 @@ async def list_network_devices(tid: str, user=Depends(get_current_user)):
 @router.post("/{tid}/network-devices", status_code=201)
 async def create_network_device(tid: str, req: Request, body: NetworkDeviceIn, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_network_manage")
+    _clean(body)
     try:
         row = await fetchrow(
             """INSERT INTO network_devices
@@ -99,8 +120,8 @@ async def create_network_device(tid: str, req: Request, body: NetworkDeviceIn, u
                   snmp_port, snmp_version, community_enc, v3_username, v3_security_level,
                   v3_auth_protocol, v3_auth_password_enc, v3_priv_protocol, v3_priv_password_enc,
                   poll_interval_sec, raw_retention_hours, rollup_bucket_minutes,
-                  rollup_retention_days, created_by, email_alerts, web_scheme, web_port)
-               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)
+                  rollup_retention_days, created_by, email_alerts, web_scheme, web_port, monitored)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)
                RETURNING id, name, ip_address, device_type, snmp_version, status, created_at""",
             tid, body.name, _n(body.description), body.ipAddress, body.deviceType, _n(body.vendor), _n(body.model), _n(body.location),
             body.snmpPort, body.snmpVersion,
@@ -110,12 +131,14 @@ async def create_network_device(tid: str, req: Request, body: NetworkDeviceIn, u
             _n(body.v3PrivProtocol),
             encrypt(body.v3PrivPassword) if body.v3PrivPassword else None,
             body.pollIntervalSec, body.rawRetentionHours, body.rollupBucketMinutes,
-            body.rollupRetentionDays, user["id"], body.emailAlerts, body.webScheme, body.webPort)
+            body.rollupRetentionDays, user["id"], body.emailAlerts, body.webScheme, body.webPort, body.monitored)
+        await _keep_location(tid, body.location)
         await log_event("networkdevice.create", user_id=user["id"], username=user.get("username"),
                         tenant_id=tid, ip_address=_ip(req), resource_type="network_device",
                         resource_id=str(row["id"]), details={"name": body.name})
-        from app.services.snmp import poll_snmp_single
-        create_bg_task(poll_snmp_single(str(row["id"])))   # prva provera odmah
+        if body.monitored:
+            from app.services.snmp import poll_snmp_single
+            create_bg_task(poll_snmp_single(str(row["id"])))   # prva provera odmah
         return dict(row)
     except Exception as e:
         if "unique" in str(e).lower():
@@ -126,7 +149,9 @@ async def create_network_device(tid: str, req: Request, body: NetworkDeviceIn, u
 @router.put("/{tid}/network-devices/{did}")
 async def update_network_device(tid: str, did: str, req: Request, body: NetworkDeviceUp, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_network_manage")
-    row = await fetchrow(
+    _clean(body)
+    try:
+        row = await fetchrow(
         """UPDATE network_devices SET
              name=$1, description=$2, ip_address=$3, device_type=$4, vendor=$5, model=$6, location=$7,
              snmp_port=$8, snmp_version=$9,
@@ -136,7 +161,9 @@ async def update_network_device(tid: str, did: str, req: Request, body: NetworkD
              v3_priv_protocol=$15,
              v3_priv_password_enc = COALESCE($16, v3_priv_password_enc),
              poll_interval_sec=$17, raw_retention_hours=$18, rollup_bucket_minutes=$19,
-             rollup_retention_days=$20, email_alerts=$23, web_scheme=$24, web_port=$25
+             rollup_retention_days=$20, email_alerts=$23, web_scheme=$24, web_port=$25, monitored=$26,
+             status=CASE WHEN $26 AND monitored THEN status ELSE 'unknown' END,
+             last_error=CASE WHEN $26 AND monitored THEN last_error END, warning_kind=CASE WHEN $26 AND monitored THEN warning_kind END
            WHERE id=$21 AND tenant_id=$22
            RETURNING id, name, ip_address, device_type, snmp_version, status""",
         body.name, _n(body.description), body.ipAddress, body.deviceType, _n(body.vendor), _n(body.model), _n(body.location),
@@ -147,7 +174,9 @@ async def update_network_device(tid: str, did: str, req: Request, body: NetworkD
         _n(body.v3PrivProtocol),
         encrypt(body.v3PrivPassword) if body.v3PrivPassword else None,
         body.pollIntervalSec, body.rawRetentionHours, body.rollupBucketMinutes,
-        body.rollupRetentionDays, did, tid, body.emailAlerts, body.webScheme, body.webPort)
+        body.rollupRetentionDays, did, tid, body.emailAlerts, body.webScheme, body.webPort, body.monitored)
+    except UniqueViolationError:
+        raise HTTPException(409, "Uredjaj sa tim imenom vec postoji")
     if not row:
         raise HTTPException(404, "Uredjaj nije pronadjen")
     await log_event("networkdevice.update", user_id=user["id"], username=user.get("username"),
@@ -155,7 +184,11 @@ async def update_network_device(tid: str, did: str, req: Request, body: NetworkD
                     resource_id=did, details={"name": body.name})
     from app.services import snmp
     snmp.order.invalidate(did)                       # POLL_ORDER_V1: provera u toku ima stare podatke
-    create_bg_task(snmp.poll_snmp_single(did))
+    await _keep_location(tid, body.location)
+    if body.monitored:
+        create_bg_task(snmp.poll_snmp_single(did))
+    else:
+        await execute("UPDATE network_device_interfaces SET warning=NULL WHERE device_id=$1 AND warning IS NOT NULL", did)
     return dict(row)
 
 
@@ -184,7 +217,7 @@ async def open_web(tid: str, did: str, req: Request, user=Depends(get_current_us
         raise HTTPException(503, "Web proxy nije podesen na serveru (WEBPROXY_SECRET)")
     dev = await fetchrow(
         """SELECT id, name, host(ip_address) AS ip, web_scheme, web_port
-           FROM network_devices WHERE id=$1 AND tenant_id=$2 AND active=true""", did, tid)
+           FROM network_devices WHERE id=$1 AND tenant_id=$2 AND active=true AND ip_address IS NOT NULL""", did, tid)
     if not dev:
         raise HTTPException(404, "Uredjaj nije pronadjen")
     client_ip = req.headers.get("x-real-ip") or _ip(req)
@@ -211,7 +244,7 @@ async def open_web(tid: str, did: str, req: Request, user=Depends(get_current_us
 async def test_network_device(tid: str, did: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)
     row = await fetchrow(
-        "SELECT id FROM network_devices WHERE id=$1 AND tenant_id=$2 AND active=true", did, tid)
+        "SELECT id FROM network_devices WHERE id=$1 AND tenant_id=$2 AND active=true AND monitored", did, tid)
     if not row:
         raise HTTPException(404, "Uredjaj nije pronadjen")
     from app.services.snmp import poll_snmp_single

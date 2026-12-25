@@ -1,7 +1,7 @@
 // src/pages/network/NetworkDevices.jsx
 import React, { useState, useEffect, memo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Router, ArrowDown, ArrowUp, Search, Download, Columns3 } from 'lucide-react';
+import { Plus, Router, ArrowDown, ArrowUp, Search, Download, Columns3, MapPin } from 'lucide-react';
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useLiveList from '../../utils/useLiveList';   // LIVE_LIST_V1
@@ -11,6 +11,7 @@ import {
   Alert, Spinner, Empty, formatNetSpeed, exportToXlsx, Select, useClosing, useColumnWidths, ColumnResizer, ExpandPanel, COL_SPACER, withSpacer, useRowFocus } from '../../components/ui';
 import { getNetworkDeviceColumns, DEVICE_TYPES, deviceTypeLabel } from '../../utils/networkDeviceColumns';
 import { useTranslation } from 'react-i18next';   // I18N_V1
+import LocationsModal from '../../components/LocationsModal';   // LOCATIONS_V1
 import { openWebProxy } from '../../utils/openWebProxy';
 
 function F({ label, children }) {
@@ -29,9 +30,11 @@ const DeviceForm = memo(function DeviceForm({ deviceRef, tenantId, locations, on
     v3PrivProtocol: 'AES', v3PrivPassword: '',
     pollIntervalSec: 60, rawRetentionHours: 72, rollupBucketMinutes: 60, rollupRetentionDays: 90,
     emailAlerts: true, // NW_WARN_V1
+    monitored: true, // LOCATIONS_V1
     webScheme: '', webPort: '', // WEBPROXY_V1: '' = automatski
+    ...(device && !isEdit ? device : {}),        // dodavanje sa vec izabranom lokacijom
     ...(isEdit ? {
-      name: device.name, description: device.description || '', ipAddress: device.ip_address,
+      name: device.name, description: device.description || '', ipAddress: device.ip_address || '', monitored: device.monitored !== false,
       deviceType: device.device_type, vendor: device.vendor || '', model: device.model || '', location: device.location || '',
       snmpPort: device.snmp_port, snmpVersion: device.snmp_version,
       pollIntervalSec: device.poll_interval_sec,
@@ -41,12 +44,13 @@ const DeviceForm = memo(function DeviceForm({ deviceRef, tenantId, locations, on
   }));
   const [saving, setSaving] = useState(false);
   const [error,  setError]  = useState('');
+  const [newLoc, setNewLoc] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   const handleSave = async () => {
-    if (!form.name || !form.ipAddress) { setError(t('network.form.required')); return; }
+    if (!form.name.trim() || (form.monitored && !form.ipAddress.trim())) { setError(t(form.monitored ? 'network.form.required' : 'network.form.nameRequired')); return; }
     setSaving(true); setError('');
     try {
       const payload = {
@@ -75,7 +79,7 @@ const DeviceForm = memo(function DeviceForm({ deviceRef, tenantId, locations, on
       <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <F label={t('network.form.name')}><input className="input" value={form.name} onChange={e => set('name', e.target.value)} /></F>
-        <F label={t('network.form.ip')}><input className="input" value={form.ipAddress} onChange={e => set('ipAddress', e.target.value)} /></F>
+        <F label={t('network.form.ip')}><input className="input" placeholder={form.monitored ? '' : t('common.optional')} value={form.ipAddress} onChange={e => set('ipAddress', e.target.value)} /></F>
       </div>
       <F label={t('network.form.description')}><input className="input" value={form.description} onChange={e => set('description', e.target.value)} /></F>
       <div className="grid grid-cols-2 gap-3">
@@ -89,15 +93,16 @@ const DeviceForm = memo(function DeviceForm({ deviceRef, tenantId, locations, on
       <div className="grid grid-cols-2 gap-3">
         <F label={t('network.form.model')}><input className="input" value={form.model} onChange={e => set('model', e.target.value)} placeholder="RB4011, Catalyst 2960..." /></F>
         <F label={t('network.form.location')}>
-          <input className="input" list="location-suggestions" value={form.location}
-            onChange={e => set('location', e.target.value)} placeholder={t('network.form.locationPh')} />
-          <datalist id="location-suggestions">
-            {locations.map(loc => <option key={loc} value={loc} />)}
-          </datalist>
+          {newLoc ? <input className="input" autoFocus maxLength={80} value={form.location} onChange={e => set('location', e.target.value)} placeholder={t('network.form.locationPh')} />
+            : <Select className="input" value={form.location} onChange={e => { if (e.target.value === '\u0001') { set('location', ''); setNewLoc(true); } else set('location', e.target.value); }}>
+              <option value="">{t('network.noLocation')}</option>
+              {[...new Set([...locations, form.location])].filter(Boolean).map(l => <option key={l} value={l}>{l}</option>)}
+              <option value={'\u0001'}>{t('network.form.locationNew')}</option>
+            </Select>}
         </F>
       </div>
       {/* WEBPROXY_V1: web interfejs kroz Backplane */}
-      <div className="grid grid-cols-2 gap-3">
+      {form.monitored && <div className="grid grid-cols-2 gap-3">
         <F label={t('network.form.web')}>
           <Select className="input" value={form.webScheme} onChange={e => set('webScheme', e.target.value)}>
             <option value="">{t('network.form.webAuto')}</option>
@@ -110,10 +115,18 @@ const DeviceForm = memo(function DeviceForm({ deviceRef, tenantId, locations, on
             onChange={e => set('webPort', e.target.value)}
             placeholder={form.webScheme === 'http' ? '80' : form.webScheme === 'https' ? '443' : '443 / 80'} />
         </F>
-      </div>
+      </div>}
 
       </div>
       <div className="space-y-4">
+      <div>
+        <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+          <input type="checkbox" checked={!form.monitored} onChange={e => set('monitored', !e.target.checked)} />
+          {t('network.form.unmonitored')}
+        </label>
+        <p className="text-xs text-gray-500 mt-1 ml-6">{t('network.form.unmonitoredHint')}</p>
+      </div>
+      {form.monitored && <>
       <div className="border border-gray-800 rounded-lg p-3 space-y-3">
         <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('network.form.snmp')}</p>
         <div className="grid grid-cols-2 gap-3">
@@ -203,6 +216,7 @@ const DeviceForm = memo(function DeviceForm({ deviceRef, tenantId, locations, on
             onChange={e => set('rollupRetentionDays', parseInt(e.target.value) || 90)} /></F>
         </div>
       )}
+      </>}
 
       </div>
       </div>
@@ -286,10 +300,11 @@ const NET_COL_WIDTHS = {
 };
 
 // EXPAND_V3: detalji otvorenog reda -- memo, da ga ne crta ponovo svaka promena liste
-const DeviceDetails = memo(function DeviceDetails({ sysDescr, loading, ifaces }) {
+const DeviceDetails = memo(function DeviceDetails({ sysDescr, loading, ifaces, monitored, description }) {
   const { t } = useTranslation();   // I18N_V1
   return (
     <>
+      {!monitored && description && <div className="text-xs text-gray-400 mb-2 break-words whitespace-pre-line">{description}</div>}
       {sysDescr && (
         <div className="text-xs text-gray-500 mb-2 break-words whitespace-pre-line">
           <span className="text-gray-600">sysDescr: </span>{sysDescr}
@@ -298,7 +313,7 @@ const DeviceDetails = memo(function DeviceDetails({ sysDescr, loading, ifaces })
       {loading ? (
         <div className="py-3"><Spinner size={14} /></div>
       ) : !ifaces?.length ? (
-        <div className="text-xs text-gray-500 py-2">{t('network.noInterfaces')}</div>
+        <div className="text-xs text-gray-500 py-2">{t(monitored ? 'network.noInterfaces' : 'network.unmonitoredText')}</div>
       ) : (
         <div className="rounded-lg border border-gray-800 divide-y divide-gray-800/30 overflow-hidden">
           {ifaces.map(i => <InterfaceRow key={i.id} iface={i} />)}
@@ -371,9 +386,17 @@ export default function NetworkDevices() {
     if (d && !expanded.has(id)) toggleExpand(d);
   });
 
-  const openAdd = () => { editDeviceRef.current = null; setEditName(null); setModalOpen(true); };
+  const openAdd = (location) => { editDeviceRef.current = typeof location === 'string' ? { location } : null; setEditName(null); setModalOpen(true); };
   const openEdit = (d) => { editDeviceRef.current = d; setEditName(d.name); setModalOpen(true); };
-  const handleSaved = () => { setModalOpen(false); fetchDevices(); };
+  const handleSaved = () => { setModalOpen(false); fetchDevices(); loadLocations(); };
+
+  // LOCATIONS_V1: spisak lokacija daje i redosled grupa; prazna lokacija ima svoju karticu
+  const [locations, setLocations] = useState([]), [locForm, setLocForm] = useState(false);
+  const locTenant = React.useRef(tenantId); locTenant.current = tenantId;
+  const loadLocations = React.useCallback(() => {
+    if (tenantId) api.get(`/tenants/${tenantId}/locations`).then(({ data }) => { if (locTenant.current === tenantId) setLocations(data.map(l => l.name)); }).catch(() => {});
+  }, [tenantId]);
+  useEffect(() => { setLocations([]); loadLocations(); }, [loadLocations]);
 
   const handleDelete = async () => {
     if (!delConfirm) return;
@@ -422,9 +445,9 @@ export default function NetworkDevices() {
   };
 
   const knownLocations = React.useMemo(() => {
-    const set = new Set(devices.map(d => d.location).filter(Boolean));
-    return [...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-  }, [devices]);
+    const set = new Set(devices.map(d => d.location).filter(l => l && !locations.includes(l)));
+    return [...locations, ...[...set].sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }))];
+  }, [devices, locations]);
 
   const q = searchQuery.trim().toLowerCase();
   const statusFilter = searchParams.get('status') || '';
@@ -432,7 +455,7 @@ export default function NetworkDevices() {
     return devices
       .filter(d => !q || [d.name, d.ip_address, d.vendor, d.model, d.location, d.description]
         .filter(Boolean).some(v => String(v).toLowerCase().includes(q)))
-      .filter(d => !statusFilter || d.status === statusFilter);
+      .filter(d => !statusFilter || (statusFilter === 'none' ? d.monitored === false : d.monitored !== false && d.status === statusFilter));
   }, [devices, q, statusFilter]);
 
   // Grupisi uredjaje po lokaciji (bez lokacije ide u posebnu grupu na kraju),
@@ -443,12 +466,12 @@ export default function NetworkDevices() {
       const key = d.location || '__none__';
       (groups[key] ||= []).push(d);
     }
-    const locKeys = Object.keys(groups).filter(k => k !== '__none__').sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
-    const ordered = locKeys.map(k => [k, groups[k]]);
+    const all = !q && !statusFilter;
+    const ordered = knownLocations.filter(k => groups[k] || all).map(k => [k, groups[k] || []]);
     if (groups.__none__) ordered.push([t('network.noLocation'), groups.__none__]);
     for (const [, list] of ordered) list.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
     return ordered;
-  }, [filteredDevices, t]);
+  }, [filteredDevices, knownLocations, q, statusFilter, t]);
 
   const handleExport = async () => {
     const cols = [
@@ -458,7 +481,7 @@ export default function NetworkDevices() {
       { label: t('network.col.vendorExport'), get: d => d.vendor },
       { label: t('network.col.model'), get: d => d.model },
       { label: t('network.col.location'), get: d => d.location },
-      { label: t('network.col.status'), get: d => d.status },
+      { label: t('network.col.status'), get: d => (d.monitored === false ? t('network.unmonitored') : d.status) },
       { label: t('network.col.interfaceCount'), get: d => d.interface_count },
       { label: t('network.col.intervalExport'), get: d => d.poll_interval_sec },
     ];
@@ -493,6 +516,7 @@ export default function NetworkDevices() {
             <option value="online">{t('status.online')}</option>
             <option value="warning">{t('status.warning')}</option>
             <option value="offline">{t('status.offline')}</option>
+            <option value="none">{t('network.unmonitored')}</option>
           </Select>
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
@@ -510,6 +534,11 @@ export default function NetworkDevices() {
             </button>
           )}
           {canManage && (
+            <button className="btn btn-secondary flex-shrink-0 whitespace-nowrap" onClick={() => setLocForm(true)}>
+              <MapPin size={16} /> {t('locations.title')}
+            </button>
+          )}
+          {canManage && (
             <button className="btn btn-primary flex-shrink-0 whitespace-nowrap" onClick={openAdd}>
               <Plus size={16} /> {t('network.add')}
             </button>
@@ -518,11 +547,11 @@ export default function NetworkDevices() {
       </div>
 
       {webError && <Alert type="error" message={webError} onClose={() => setWebError('')} />}
-      {devices.length === 0 ? (
+      {devices.length === 0 && !knownLocations.length ? (
         <Empty icon={Router} title={t('network.emptyTitle')}
           subtitle={t('network.emptySubtitle')}
           action={canManage && <button className="btn btn-primary" onClick={openAdd}><Plus size={16} /> {t('network.add')}</button>} />
-      ) : filteredDevices.length === 0 ? (
+      ) : filteredDevices.length === 0 && (q || statusFilter) ? (
         <Empty icon={Search} title={t('common.noResults')} subtitle={q ? t('servers.noMatchSearch', { q: searchQuery }) : t('network.noMatchFilter')} />
       ) : (
         <div className="space-y-5" ref={colw.rootRef}>   {/* NET_GROUPS_V1: svaka lokacija u svojoj kartici, kao Serveri */}
@@ -537,6 +566,8 @@ export default function NetworkDevices() {
                   {off > 0 && <span className="chip chip-red">{t('network.offlineChip', { count: off })}</span>}
                   {warn > 0 && <span className="chip chip-yellow">{t('network.warnChip', { count: warn })}</span>}
                 </div>
+                {!list.length ? <div className="card py-3 flex flex-wrap items-center gap-3 text-sm text-gray-500">{t('locations.noDevices')}
+                  {canManage && <button className="btn btn-secondary !text-xs" onClick={() => openAdd(locName)}><Plus size={14} /> {t('network.add')}</button>}</div> :
                 <div className="card p-0 overflow-hidden"><div className="overflow-x-auto">
                   <table className="w-full text-sm table-fixed" style={{ minWidth: colw.tableMinWidth }}>
                     <colgroup>{columns.map(col => <col key={col.key} style={colw.width(col.key) ? { width: colw.width(col.key) } : undefined} />)}</colgroup>
@@ -572,7 +603,7 @@ export default function NetworkDevices() {
                         <td></td>
                         <td colSpan={columns.length - 1} className="px-3">
                          <ExpandPanel closing={closing.has(d.id)} className="py-2">   {/* EXPAND_V3 */}
-                           <DeviceDetails sysDescr={d.sys_descr} loading={ifaceLoading === d.id} ifaces={ifaceCache[d.id]} />
+                           <DeviceDetails sysDescr={d.sys_descr} loading={ifaceLoading === d.id} ifaces={ifaceCache[d.id]} monitored={d.monitored !== false} description={d.description} />
                          </ExpandPanel>
                         </td>
                       </tr>
@@ -582,7 +613,7 @@ export default function NetworkDevices() {
                   })}
                     </tbody>
                   </table>
-                </div></div>
+                </div></div>}
               </div>
             );
           })}
@@ -593,6 +624,7 @@ export default function NetworkDevices() {
         <DeviceForm deviceRef={editDeviceRef} tenantId={tenantId} locations={knownLocations} onSave={handleSaved} onClose={() => setModalOpen(false)} />
       </Modal>
 
+      {locForm && <LocationsModal tid={tenantId} onClose={() => setLocForm(false)} onDone={list => { setLocForm(false); setLocations(list.map(l => l.name)); fetchDevices(); }} />}
       <ConfirmDialog open={!!delConfirm} title={t('network.deleteTitle')}
         message={t('network.deleteMsg', { name: delConfirm?.name })}
         onConfirm={handleDelete} onCancel={() => setDelConfirm(null)} danger />

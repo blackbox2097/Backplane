@@ -13,6 +13,8 @@ Admin → **Tenants → New tenant**:
 The list shows the number of servers and operators per tenant. A deleted tenant becomes inactive and
 is no longer shown; its data stays in the database.
 
+The place mark button in the tenant's row opens its **Locations** (chapter 3), so they can be entered before the first device.
+
 The tenant's email settings (recipients, switches) are on the **Alerts** page when that tenant is
 selected (chapter 9).
 

@@ -20,7 +20,9 @@ Network devices → **Add device**.
 - **Name**, **IP address**, Description.
 - **Device type:** Router, Switch, Access Point, Other.
 - **Vendor**, **Model** (optional) — for the overview; the model is also used in the rack module.
-- **Location** (optional) — devices in the list are grouped by location.
+- **Location** (optional) — chosen from the list, and **+ New location…** adds a new one. Devices in the list are grouped by location.
+- **Not monitored** — the device is only in the list and on the network map, e.g. at a location without access. It is not checked, sends no emails and is not counted on the
+  Dashboard, and the IP address is optional. When the switch is turned off, monitoring starts right away and the links on the map stay.
 
 **Web interface**
 - Scheme: **Automatic** (HTTPS first, then HTTP), HTTPS or HTTP.
@@ -56,6 +58,18 @@ Clicking a device opens its details:
   and discarded packets (discards)
 
 Search, the status filter and CSV export are at the top right.
+
+A device that is not monitored has the status **Not monitored**, and the status filter can show only those.
+
+## Locations
+
+The **Locations** button (also on the network map and in the tenant list) opens the list of the tenant's locations:
+- **Add location** — a new location has its own card in the list and its own tab on the map right away, even while empty.
+- **A new name** applies everywhere: to devices, UPS and NAS devices with that location and to the map. The map layout stays.
+- **Arrows** change the order in the list and on the map.
+- **Deleting** is possible only when there are no devices at the location.
+
+The **Sites and racks** page has its own, separate list.
 
 ## Per-port warnings
 

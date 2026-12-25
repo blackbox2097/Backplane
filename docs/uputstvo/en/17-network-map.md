@@ -116,7 +116,7 @@ In the panel of the selected device:
 
 Moving, hiding and recognizing are undone in **Manual changes**.
 
-**Map names and order** (the list button in the toolbar) changes the names of the tabs and their order.
+**Locations** (the place mark button next to the tabs): adding, renaming, ordering and deleting, the same as in Network devices (chapter 3). A new location gets an empty tab right away.
 
 ### Devices the scan did not find
 
@@ -124,6 +124,7 @@ The **+ Device** button opens a form with two parts:
 
 - **Not monitored:** a plain switch, internet, provider equipment and similar. Enter the name and type, and which device and port it is connected to. If the scan found
   other devices on that port, they move behind the new one by themselves.
+  A router, switch or access point is also added to **Network devices**, with the status Not monitored. It works the other way too: a device entered there without monitoring is already on the map of its location.
 - **Monitored:** servers, NAS and UPS devices that are monitored, but the scan did not find their place.
 
 When the scan assumes a switch, select its card and click **Enter the device**: the real device takes that place, with all the links. A device added by hand has no

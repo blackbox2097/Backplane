@@ -178,6 +178,8 @@ from app.routers import domains as domains_router   # DOMAINS_V1
 app.include_router(domains_router.router)
 from app.routers import topology as topology_router   # TOPOLOGY_V1
 app.include_router(topology_router.router)
+from app.routers import locations as locations_router   # LOCATIONS_V1
+app.include_router(locations_router.router)
 from app.routers import inventory as inventory_router   # INVENTORY_V1
 app.include_router(inventory_router.router)
 from app.routers import scan as scan_router   # SCAN_V1

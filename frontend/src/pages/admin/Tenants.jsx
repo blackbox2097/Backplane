@@ -1,9 +1,10 @@
 // src/pages/admin/Tenants.jsx
 import React, { useState, useEffect } from 'react';
-import { Plus, Edit, Trash2, Shield } from 'lucide-react';
+import { Plus, Edit, MapPin, Trash2, Shield } from 'lucide-react';
 import api from '../../services/api';
 import { refreshTenants } from '../../utils/tenants';   // TENANT_GATE_V1
 import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, Table } from '../../components/ui';
+import LocationsModal from '../../components/LocationsModal';   // LOCATIONS_V1
 import { useTranslation } from 'react-i18next';   // I18N_V1
 
 export function TenantForm({ tenant, onSave, onClose }) {
@@ -75,6 +76,7 @@ export default function Tenants() {
   const [loading,    setLoading]    = useState(true);
   const [modal,      setModal]      = useState(null);
   const [delConfirm, setDelConfirm] = useState(null);
+  const [locFor,     setLocFor]     = useState(null);
 
   const fetch = async () => {
     const { data } = await api.get('/admin/tenants');
@@ -134,6 +136,9 @@ export default function Tenants() {
                   <button className="btn-ghost py-1 px-2" onClick={() => setModal(tn)} title={t('admin.edit')}>
                     <Edit size={13} />
                   </button>
+                  <button className="btn-ghost py-1 px-2" onClick={() => setLocFor(tn)} title={t('locations.title')} aria-label={t('locations.titleOf', { name: tn.name })}>
+                    <MapPin size={13} />
+                  </button>
                   <button className="btn-ghost py-1 px-2 text-red-500 hover:text-red-400" onClick={() => setDelConfirm(tn)} title={t('admin.delete')}>
                     <Trash2 size={13} />
                   </button>
@@ -155,6 +160,8 @@ export default function Tenants() {
           />
         )}
       </Modal>
+
+      {locFor && <LocationsModal tid={locFor.id} tenant={locFor.name} onDone={() => setLocFor(null)} onClose={() => setLocFor(null)} />}
 
       <ConfirmDialog
         open={!!delConfirm}

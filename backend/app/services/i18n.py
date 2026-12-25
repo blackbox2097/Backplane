@@ -134,6 +134,9 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Nijedan server nije dostupan": (None, "No server is reachable"),
     # -- mrezni uredjaji / UPS / NAS / web proxy
     "Uredjaj nije pronadjen": ("Uređaj nije pronađen", "Device not found"),
+    "Naziv i IP adresa su obavezni": (None, "Name and IP address are required"),
+    "IP adresa nije ispravna": (None, "The IP address is not valid"),
+    "Naziv lokacije je obavezan": (None, "The location name is required"),
     "Uredjaj sa tim imenom vec postoji": ("Uređaj sa tim imenom već postoji", "A device with that name already exists"),
     "webScheme mora biti http ili https": (None, "webScheme must be http or https"),
     "Web port mora biti 1-65535": (None, "The web port must be 1-65535"),
@@ -351,6 +354,7 @@ WORDS: dict[str, tuple[str | None, str]] = {
 # {0}, {1}... su grupe iz regexa; {w0} je grupa 0 prevedena preko WORDS
 _P = [
     # TOPOLOGY_EDIT_V1
+    (r"^Lokacija (.+) nije prazna, prvo premesti ili obrisi njene uredjaje$", r"Lokacija {0} nije prazna, prvo premesti ili obriši njene uređaje", r"Location {0} is not empty, move or delete its devices first"),
     (r"^Na portu (.+?) je vec rucna veza sa uredjajem (.+)$", r"Na portu {0} je već ručna veza sa uređajem {1}", r"Port {0} already has a manual link to {1}"),
     (r"Na ITventar serveru jednom instaliraj (.*) rucno \(docker/install\.sh\); posle toga verzije stizu odavde", "Na ITventar serveru jednom instaliraj {0} ručno (docker/install.sh); posle toga verzije stižu odavde", "Install {0} manually once on the ITventar server (docker/install.sh); after that, versions arrive from here"),
     (rf"Backup nije sacuvan u {APP_NAME}-u: (.+)", f"Backup nije sačuvan u {APP_NAME}-u: {{0}}", f"The backup was not saved in {APP_NAME}: {{0}}"),

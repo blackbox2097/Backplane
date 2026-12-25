@@ -423,7 +423,7 @@ async def _eval_iface_warnings(did) -> tuple[str | None, str | None]:
 async def _claim(device: dict) -> bool:
     """POLL_ORDER_V1: False = noviji rezultat je vec upisan ili je uredjaj menjan. Status i razlog se citaju tek
     sada, jer ih je druga provera mogla promeniti od pocetka ove."""
-    row = await fetchrow("SELECT status, warning_kind, last_error FROM network_devices WHERE id=$1 AND active=true", device["id"])
+    row = await fetchrow("SELECT status, warning_kind, last_error FROM network_devices WHERE id=$1 AND active=true AND monitored", device["id"])
     if not row or not order.claim(device["id"], device["_ticket"]):
         logger.info(f"SNMP {device.get('name')}: rezultat starije provere odbacen")
         return False
@@ -688,7 +688,7 @@ async def poll_snmp_all():
     cfg = get_settings()
     ticket = order.ticket()
     try:
-        rows = await fetch("SELECT * FROM network_devices WHERE active=true ORDER BY tenant_id, id")
+        rows = await fetch("SELECT * FROM network_devices WHERE active=true AND monitored ORDER BY tenant_id, id")
     except Exception as e:
         logger.error(f"SNMP: greska dohvatanja uredjaja: {e}")
         return
@@ -718,7 +718,7 @@ async def poll_snmp_all():
 
 async def poll_snmp_single(device_id: str):
     ticket = order.ticket()
-    row = await fetchrow("SELECT * FROM network_devices WHERE id=$1 AND active=true", device_id)
+    row = await fetchrow("SELECT * FROM network_devices WHERE id=$1 AND active=true AND monitored", device_id)
     if not row:
         raise ValueError("Uredjaj nije pronadjen")
     await _poll_guarded({**dict(row), "_ticket": ticket, "_manual": True})

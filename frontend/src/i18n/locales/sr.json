@@ -553,8 +553,14 @@
       "hideAdvanced": "Sakrij napredna retention podešavanja",
       "rollupDays": "Rollup retention (dana)",
       "required": "Naziv i IP adresa su obavezni",
-      "saveError": "Greška pri čuvanju"
-    }
+      "saveError": "Greška pri čuvanju",
+      "unmonitored": "Bez nadzora",
+      "unmonitoredHint": "Uređaj je samo u listi i na mapi mreže. Ne proverava se i ne šalje mejlove, a IP adresa nije obavezna.",
+      "nameRequired": "Naziv je obavezan",
+      "locationNew": "+ Nova lokacija…"
+    },
+    "unmonitored": "Van nadzora",
+    "unmonitoredText": "Uređaj je van nadzora, pa nema podataka o interfejsima."
   },
   "ups": {
     "title": "UPS",
@@ -1774,7 +1780,8 @@
         "status_warning": "Upozorenje počelo",
         "status_offline": "Mrežni uređaj nedostupan",
         "status_online": "Mrežni uređaj online",
-        "recovery": "Mrežni uređaj se oporavio"
+        "recovery": "Mrežni uređaj se oporavio",
+        "locations": "Lokacije izmenjene"
       },
       "patch": {
         "check": "Provera ažuriranja",
@@ -3729,9 +3736,6 @@
       "moved": "Prebačen na mapu {{map}}",
       "same": "Prepoznat kao {{name}}. Posle vraćanja ponovo skeniraj lokaciju."
     },
-    "mapsEdit": "Naziv i redosled mapa",
-    "mapsHint": "Prazno polje znači da se koristi naziv lokacije. Lokacija na samim uređajima se ne menja.",
-    "mapTitle": "Naziv mape {{name}}",
     "mapUp": "Pomeri gore",
     "mapDown": "Pomeri dole",
     "loseMoved": "sakriveni i prebačeni uređaji: {{n}}",
@@ -3740,6 +3744,24 @@
     "flowDown": "Ka uređaju",
     "flowUp": "Od uređaja",
     "linkTwin": "Još jedna veza između ova dva uređaja, na primer drugi kabl. Upiši portove da bi se razlikovale.",
-    "linkVpn": "VPN ne zauzima port: na istom portu može da ostane i kabl ka provajderu. Protok se prikazuje samo ako VPN ima svoj interfejs."
+    "linkVpn": "VPN ne zauzima port: na istom portu može da ostane i kabl ka provajderu. Protok se prikazuje samo ako VPN ima svoj interfejs.",
+    "listedHint": "Ruter, switch i access point se upisuju i u Mrežne uređaje, kao uređaji van nadzora.",
+    "listedDeleteMsg": "{{name}} se briše i sa mape i iz Mrežnih uređaja. Uređaji iza njega se vraćaju tamo gde ih je našlo skeniranje.",
+    "scanNone": "Na ovoj lokaciji nema uređaja iz nadzora za skeniranje",
+    "mapEmpty": "{{name}}: mapa je prazna",
+    "mapEmptyHint": "Dodaj uređaj ovde ili ga upiši u Mrežne uređaje sa ovom lokacijom."
+  },
+  "locations": {
+    "title": "Lokacije",
+    "add": "Dodaj lokaciju",
+    "name": "Naziv lokacije",
+    "namePh": "npr. Magacin",
+    "hint": "Promena naziva važi za sve uređaje i mapu mreže. Redosled je isti u listi i na mapi. Briše se samo prazna lokacija.",
+    "onMap": "Tab na mapi se zove {{name}}",
+    "notEmpty": "Lokacija nije prazna. Prvo premesti ili obriši njene uređaje.",
+    "noDevices": "Na ovoj lokaciji nema uređaja.",
+    "loadError": "Lokacije nisu učitane",
+    "saveError": "Lokacije nisu sačuvane",
+    "titleOf": "Lokacije — {{name}}"
   }
 }

@@ -682,7 +682,7 @@ async def link_candidates(tid: str, user=Depends(get_current_user)):
 
     def net_row(r):
         m = dm.match_model(r["sys_descr"], r["sys_object_id"])
-        return {"id": str(r["id"]), "name": r["name"], "ip": str(r["ip_address"]), "status": r["status"],
+        return {"id": str(r["id"]), "name": r["name"], "ip": str(r["ip_address"]) if r["ip_address"] else None, "status": r["status"],
                 "vendor": r["vendor"], "model": r["model"], "suggestedModel": m.id if m else None,
                 "linkedTo": used.get(str(r["id"]))}
     return {

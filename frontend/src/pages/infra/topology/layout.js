@@ -23,7 +23,7 @@ export function buildTree(nodes, links, root) {
     near[l.b].push({ to: l.a, link: l, port: l.pb, own: l.pa });
   });
   // pocetna tacka: izabrana, pa ruter sa najvise veza, pa svic, pa bilo sta sa najvise veza
-  const rank = n => [n.id === root ? 1 : 0, n.kind === 'internet' ? 1 : 0, n.kind === 'router' && near[n.id].length > 1 && !n.ext ? 1 : 0, /core|gateway/i.test(n.name) ? 1 : 0, near[n.id].length, n.kind === 'router' ? 1 : 0];
+  const rank = n => [n.id === root ? 1 : 0, n.kind === 'internet' ? 1 : 0, n.kind === 'router' && near[n.id].length > 1 && (!n.ext || n.listed) ? 1 : 0, /core|gateway/i.test(n.name) ? 1 : 0, near[n.id].length, n.kind === 'router' ? 1 : 0];
   const cmp = (a, b) => { const x = rank(a), y = rank(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return a.id < b.id ? -1 : 1; };
   const all = {}, roots = [], used = new Set();
   for (const r of nodes.filter(n => n.kind !== 'exit').sort(cmp)) {
