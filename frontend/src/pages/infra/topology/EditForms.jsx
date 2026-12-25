@@ -79,7 +79,7 @@ export function LinkForm({ tid, form, targets, nameOf, onDone, onClose }) {
         {error && <Alert type="error" message={error} onClose={() => setError('')} />}
         <div className="grid sm:grid-cols-[1fr_9rem] gap-3">
           <div><label className="label">{t('topology.connectedTo')}</label>
-            <Select className="input" value={f.up} onChange={e => setF(p => ({ ...p, up: e.target.value, port: e.target.value === form.up ? form.port || '' : '' }))}><option value="">{t('topology.pickDevice')}</option>{deviceOptions(targets, form.down)}</Select></div>
+            <Select search className="input" value={f.up} onChange={e => setF(p => ({ ...p, up: e.target.value, port: e.target.value === form.up ? form.port || '' : '' }))}><option value="">{t('topology.pickDevice')}</option>{deviceOptions(targets, form.down)}</Select></div>
           <PortInput tid={tid} node={f.up} value={f.port} onChange={set('port')} label={t('topology.d.port')} virtual={f.medium === 'vpn'} />
           <div className="min-w-0"><span className="label">{t('topology.device')}</span><div className="input bg-transparent truncate" title={nameOf(form.down)}>{nameOf(form.down)}</div></div>
           <PortInput tid={tid} node={form.down} value={f.own} onChange={set('own')} label={t('topology.d.port')} virtual={f.medium === 'vpn'} />
@@ -133,7 +133,7 @@ export function DeviceForm({ tid, location, form, targets, free, onDone, onClose
           items={[['new', t('topology.unmonitored')], ['own', <>{t('topology.monitored')} <span className="text-xs opacity-60">{free.length}</span></>]]}
           item="px-3 py-1.5 whitespace-nowrap" on="text-gray-100" off="text-gray-500 hover:text-gray-300" marker="bg-gray-800" />}
         {own ? (free.length ? <div><label className="label">{t('topology.device')}</label>
-          <Select className="input" value={f.pick} onChange={e => set('pick')(e.target.value)}><option value="">{t('topology.pickDevice')}</option>{free.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}</Select>
+          <Select search className="input" value={f.pick} onChange={e => set('pick')(e.target.value)}><option value="">{t('topology.pickDevice')}</option>{free.map(n => <option key={n.id} value={n.id}>{n.name}</option>)}</Select>
           <p className="text-xs text-gray-500 mt-1.5">{t('topology.freeHint')}</p></div> : <p className="text-sm text-gray-400">{t('topology.freeNone')}</p>) : <>
           <div className="grid sm:grid-cols-[1fr_11rem] gap-3">
             <div><label className="label" htmlFor="topo-dev-name">{t('topology.groupName')}</label><input id="topo-dev-name" autoFocus className="input" maxLength={100} value={f.name} onChange={e => set('name')(e.target.value)} placeholder={t('topology.deviceNamePh')} /></div>
@@ -143,7 +143,7 @@ export function DeviceForm({ tid, location, form, targets, free, onDone, onClose
         </>}
         {fresh && !(own && !free.length) && <>
           <div className="grid sm:grid-cols-[1fr_9rem] gap-3">
-            <div><label className="label">{t('topology.connectedTo')}</label><Select className="input" value={f.to} onChange={e => setF(p => ({ ...p, to: e.target.value, port: '' }))}><option value="">{own ? t('topology.pickDevice') : t('topology.notConnected')}</option>{deviceOptions(targets)}</Select></div>
+            <div><label className="label">{t('topology.connectedTo')}</label><Select search className="input" value={f.to} onChange={e => setF(p => ({ ...p, to: e.target.value, port: '' }))}><option value="">{own ? t('topology.pickDevice') : t('topology.notConnected')}</option>{deviceOptions(targets)}</Select></div>
             <PortInput tid={tid} node={f.to} value={f.port} onChange={set('port')} label={t('topology.d.port')} />
           </div>
           {!own && <p className="text-xs text-gray-500">{t('topology.takeoverHint')}</p>}
@@ -307,7 +307,7 @@ export function SameForm({ tid, node, devices, onDone, onClose }) {
         {error && <Alert type="error" message={error} onClose={() => setError('')} />}
         <p className="text-sm text-gray-300">{t('topology.sameText', { name: node.name })}</p>
         <div><label className="label">{t('topology.sameDevice')}</label>
-          <Select className="input" value={pick} onChange={e => setPick(e.target.value)}><option value="">{t('topology.pickDevice')}</option>{devices.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></div>
+          <Select search className="input" value={pick} onChange={e => setPick(e.target.value)}><option value="">{t('topology.pickDevice')}</option>{devices.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></div>
         <ModalFooter>
           <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
           <button type="button" className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner size={14} />} {t('common.save')}</button>

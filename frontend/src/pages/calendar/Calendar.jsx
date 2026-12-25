@@ -76,7 +76,7 @@ export default function Calendar() {
     on ? 'border-gray-600 bg-gray-800 text-gray-100' : 'border-gray-800 text-gray-500 hover:text-gray-300');
 
   return (
-    <div className="space-y-4">
+    <div className="min-h-full flex flex-col space-y-4">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-lg font-semibold text-gray-100 flex items-center gap-2"><CalendarDays size={18} /> {t('calendar.title')}</h1>

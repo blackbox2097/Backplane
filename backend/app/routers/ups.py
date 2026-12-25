@@ -9,6 +9,7 @@ from app.services.auth import get_current_user, check_tenant_perm
 from app.services.crypto import encrypt
 from app.services.audit import log_event
 from app.services.bgtasks import create_bg_task
+from app.services import topology_history
 
 router = APIRouter(prefix="/api/tenants", tags=["ups"])
 
@@ -293,6 +294,7 @@ async def delete_ups(tid: str, uid: str, req: Request, user=Depends(get_current_
         uid, tid)
     if not row:
         raise HTTPException(404, "UPS nije pronadjen")
+    create_bg_task(topology_history.sync(tid, user.get("username")))   # TOPOLOGY_HISTORY_V1
     await log_event("ups.delete", user_id=user["id"], username=user.get("username"),
                     tenant_id=tid, ip_address=_ip(req), resource_type="ups",
                     resource_id=uid, details={"name": row["name"]})

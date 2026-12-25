@@ -8,14 +8,15 @@ from app.services.auth import get_current_user, check_tenant_perm
 from app.services.crypto import encrypt
 from app.services.audit import log_event
 from app.services.bgtasks import create_bg_task
+from app.services import topology_history
 
 router = APIRouter(prefix="/api/tenants", tags=["nas"])
 
-SOURCES = ("truenas", "synology", "qnap")   # NAS_SYNO_V1, NAS_QNAP_V1
+SOURCES = ("truenas", "synology", "qnap", "wd")   # NAS_SYNO_V1, NAS_QNAP_V1, NAS_WD_V1
 
 
 # NASWEB_V1: portovi na kojima se web trazi redom kad nisu upisani; TrueNAS koristi semu i port API-ja
-WEB_PORTS = {"synology": (("https", 5001), ("http", 5000)), "qnap": (("https", 443), ("http", 8080))}
+WEB_PORTS = {"synology": (("https", 5001), ("http", 5000)), "qnap": (("https", 443), ("http", 8080)), "wd": (("https", 443), ("http", 80))}
 
 
 def _n(v): return None if v == "" else v
@@ -212,6 +213,9 @@ async def test_nas_connection(tid: str, body: NasTestIn, user=Depends(get_curren
         elif body.source == "qnap":   # NAS_QNAP_V1
             from app.services.qnap import fetch as qnap_fetch
             r = await qnap_fetch(nas)
+        elif body.source == "wd":
+            from app.services.wd import fetch as wd_fetch
+            r = await wd_fetch(nas)
         else:
             from app.services.truenas import fetch as tn_fetch
             r = await tn_fetch(nas, api_key=key)
@@ -318,6 +322,7 @@ async def delete_nas(tid: str, nid: str, req: Request, user=Depends(get_current_
         raise HTTPException(404, "NAS nije pronadjen")
     from app.services.webproxy import close_for_resource  # NASWEB_V1
     await close_for_resource(nid)
+    create_bg_task(topology_history.sync(tid, user.get("username")))   # TOPOLOGY_HISTORY_V1
     await log_event("nas.delete", user_id=user["id"], username=user.get("username"),
                     tenant_id=tid, ip_address=_ip(req), resource_type="nas",
                     resource_id=nid, details={"name": row["name"]})

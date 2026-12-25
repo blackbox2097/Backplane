@@ -38,6 +38,7 @@ async def rename(con, tid: str, pairs: list[tuple[str, str]]):
             await con.execute(f"UPDATE {t} SET location=$3 WHERE tenant_id=$1 AND btrim(location)=$2", tid, old, new)
         for t in MAP:
             await con.execute(f"UPDATE {t} SET location=$3 WHERE tenant_id=$1 AND location=$2", tid, old, new)
+        await con.execute("UPDATE topo_link_history SET al=CASE WHEN al=$2 THEN $3 ELSE al END, bl=CASE WHEN bl=$2 THEN $3 ELSE bl END WHERE tenant_id=$1 AND $2 IN (al, bl)", tid, old, new)
         await con.execute("UPDATE topo_positions SET node='e:' || $3 WHERE tenant_id=$1 AND node='e:' || $2", tid, old, new)
         await con.execute("UPDATE network_locations SET name=$3 WHERE tenant_id=$1 AND name=$2", tid, old, new)
     tmp = [(old, f"\x01{i}", new) for i, (old, new) in enumerate(pairs)]

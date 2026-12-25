@@ -411,7 +411,17 @@ async def run_retention():
         logger.info(f"Retention: agregirano {net_buckets} interface bucket-a preko {len(devices)} mreznih uredjaja")
 
 
+async def _topology_history():
+    from app.services import topology_history
+    try:
+        await topology_history.tidy()
+    except Exception as e:
+        logger.error(f"Retention: greska za istoriju veza na mapi: {e}")
+
+
 def start():
     cfg = get_settings()
+    # TOPOLOGY_HISTORY_V1: prvi put ubrzo posle pokretanja, da postojece veze budu zapamcene pre prve izmene
+    scheduler.add_job(_topology_history, "interval", seconds=cfg.retention_tick_sec, id="topology_history", next_run_time=datetime.now(timezone.utc) + timedelta(seconds=5))
     scheduler.add_job(run_retention, "interval", seconds=cfg.retention_tick_sec, id="retention")
     logger.info(f"Retention engine pokrenut (tick: {cfg.retention_tick_sec}s)")

@@ -901,31 +901,42 @@ function collectOptions(children, group = null, out = []) {
   return out;
 }
 
-export function Select({ value, onChange, disabled, className, children, title, ...rest }) {
+// SELECT_SEARCH_V1: bez kvacica i velikih slova; svaka rec mora da se nadje u nazivu ili u naslovu grupe
+const plain = s => String(s ?? '').toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const textOf = o => React.Children.toArray(o.label).join('');
+const SEARCH_FROM = 8;
+
+// search: polje za filter na vrhu liste, kad stavki ima vise od SEARCH_FROM
+export function Select({ value, onChange, disabled, className, children, title, search = false, ...rest }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState(null);
   const [hi, setHi] = useState(-1);
   const btnRef = useRef(null), listRef = useRef(null);
-  const items = collectOptions(children);
-  const opts = items.filter(o => !o.header);
+  const [q, setQ] = useState('');
+  const all = collectOptions(children);
   const cur = String(value ?? '');
-  const selected = opts.find(o => o.value === cur);
+  const selected = all.find(o => !o.header && o.value === cur);
+  const filter = search && all.length > SEARCH_FROM, words = filter ? plain(q).split(/\s+/).filter(Boolean) : [];
+  const hits = words.length ? all.filter(o => !o.header && o.value !== '' && words.every(w => plain(`${textOf(o)} ${o.group || ''}`).includes(w))) : null;
+  const items = hits ? all.filter(o => (o.header ? hits.some(h => h.group === o.label) : hits.includes(o))) : all;
+  const opts = items.filter(o => !o.header);
 
   const place = useCallback(() => {
     const r = btnRef.current?.getBoundingClientRect();
     if (!r) return;
-    const want = Math.min(260, items.length * 36 + 8);
+    const top = filter ? 320 : 260, want = Math.min(top, all.length * 36 + 8);
     const below = window.innerHeight - r.bottom - 8, above = r.top - 8;
     const up = below < want && above > below;
     setPos({ left: r.left, width: r.width, up,
       top: up ? undefined : r.bottom + 4, bottom: up ? window.innerHeight - r.top + 4 : undefined,
-      maxH: Math.max(120, Math.min(260, up ? above : below)) });
-  }, [items.length]);
+      maxH: Math.max(120, Math.min(top, up ? above : below)) });
+  }, [all.length, filter]);
 
   const openList = () => {
     if (disabled) return;
-    place(); setOpen(true);
-    setHi(Math.max(0, opts.findIndex(o => o.value === cur)));
+    place(); setOpen(true); setQ('');
+    setHi(Math.max(0, all.filter(o => !o.header).findIndex(o => o.value === cur)));
   };
   const close = () => { setOpen(false); setHi(-1); };
   const choose = (o) => {
@@ -969,7 +980,7 @@ export function Select({ value, onChange, disabled, className, children, title, 
     }
     if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(opts[hi]); }
+    else if (e.key === 'Enter' || (e.key === ' ' && !filter)) { e.preventDefault(); choose(opts[hi]); }
     else if (e.key === 'Escape') { e.preventDefault(); close(); }
     else if (e.key === 'Tab') close();
   };
@@ -987,8 +998,11 @@ export function Select({ value, onChange, disabled, className, children, title, 
       {open && pos && createPortal(
         <div ref={listRef} role="listbox"
           className={clsx(pos.up ? 'dropdown-up' : 'dropdown-down', 'fixed z-[60]')}
-          style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.width, maxWidth: Math.max(pos.width, 420) }}>
-          <div className="overflow-y-auto rounded-lg py-1" style={{ maxHeight: pos.maxH }}>
+          style={{ left: pos.left, top: pos.top, bottom: pos.bottom, minWidth: pos.width, maxWidth: Math.max(pos.width, 420), ...(filter && { width: Math.max(pos.width, 260) }) }}>
+          {filter && <div className="p-1.5 border-b border-gray-700"><input autoFocus className="input !py-1 !px-2.5 text-sm" value={q} placeholder={t('common.search')} aria-label={t('common.search')} autoComplete="off"
+            onChange={e => { setQ(e.target.value); setHi(0); }} onKeyDown={onKey} /></div>}
+          <div className="overflow-y-auto rounded-lg py-1" style={{ maxHeight: pos.maxH - (filter ? 48 : 0) }}>
+            {hits && !hits.length && <div className="px-3 py-1.5 text-sm text-gray-500">{t('common.noResults')}</div>}
             {items.map((o, k) => {
               if (o.header) return (
                 <div key={'h' + k} className="px-3 pt-2 pb-1 text-[11px] font-medium text-gray-500 uppercase tracking-wider">{o.label}</div>

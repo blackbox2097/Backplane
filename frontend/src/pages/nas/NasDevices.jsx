@@ -26,10 +26,11 @@ export const NAS_STATUS = {
   offline: { cls: 'badge-red',    label: 'status.offline' },
   unknown: { cls: 'badge-gray',   label: 'status.unknown' },
 };
-export const NAS_SOURCE_LABEL = { truenas: 'TrueNAS Core', synology: 'Synology', qnap: 'QNAP' };
-const SOURCE_PORT = { truenas: 443, synology: 161, qnap: 161 };   // NAS_SYNO_V1, NAS_QNAP_V1
-const SNMP_SOURCES = new Set(['synology', 'qnap']);
-const WEB_PORT = { synology: { https: 5001, http: 5000 }, qnap: { https: 443, http: 8080 } };   // NASWEB_V1, isto kao WEB_PORTS u routers/nas.py
+export const NAS_SOURCE_LABEL = { truenas: 'TrueNAS Core', synology: 'Synology', qnap: 'QNAP', wd: 'WD My Cloud' };
+const SOURCE_PORT = { truenas: 443, synology: 161, qnap: 161, wd: 161 };   // NAS_SYNO_V1, NAS_QNAP_V1, NAS_WD_V1
+const SNMP_SOURCES = new Set(['synology', 'qnap', 'wd']);
+const SNMP_WHERE = { synology: 'DSM: Control Panel → Terminal & SNMP → SNMP', qnap: 'QTS: Control Panel → Network & File Services → SNMP', wd: 'My Cloud OS: Settings → Network → SNMP' };
+const WEB_PORT = { synology: { https: 5001, http: 5000 }, qnap: { https: 443, http: 8080 }, wd: { https: 443, http: 80 } };   // NASWEB_V1, isto kao WEB_PORTS u routers/nas.py
 
 export function NasStatusBadge({ status }) {
   const { t } = useTranslation();
@@ -185,6 +186,7 @@ const NasForm = memo(function NasForm({ nasRef, tenantId, defaults, onSave, onCl
               <option value="truenas">TrueNAS Core (REST API)</option>
               <option value="synology">Synology (SNMP)</option>
               <option value="qnap">QNAP (SNMP)</option>
+              <option value="wd">WD My Cloud (SNMP)</option>
             </Select>
           </F>
           {isSyno ? (
@@ -203,7 +205,7 @@ const NasForm = memo(function NasForm({ nasRef, tenantId, defaults, onSave, onCl
                 </Select>
               </F>
               {form.snmpVersion === 'v2c' && (
-                <F label="Community string" hint={form.source === 'qnap' ? 'QTS: Control Panel → Network & File Services → SNMP' : 'DSM: Control Panel → Terminal & SNMP → SNMP'}>
+                <F label="Community string" hint={SNMP_WHERE[form.source]}>
                   <input className="input" type="password" value={form.community} onChange={e => set('community', e.target.value)}
                     placeholder={isEdit && nas.has_community ? t('nas.form.keepM') : 'public'} autoComplete="new-password" />
                 </F>
@@ -500,8 +502,8 @@ const NasDetails = memo(function NasDetails({ n, defaults, tenantId }) {
                 <td className="py-1.5 px-2 text-gray-500 font-mono">{d.serial || dash}</td>
                 <td className="py-1.5 px-2 text-right text-gray-300">{fmtBytes(d.size)}</td>
                 <td className="py-1.5 px-2 text-gray-400">{d.pool || d.role || dash}</td>
-                <td className="py-1.5 px-2">{d.status ? <span className={healthBadge(d)} title={d.status_text || ''}>{d.status}</span> : dash}
-                  {d.health && d.health !== 'ok' && d.status_text && <div className="text-gray-500 mt-0.5">{d.status_text}</div>}</td>
+                <td className="py-1.5 px-2">{d.status ? <span className={healthBadge(d)} title={msgT(d.status_text) || ''}>{d.status}</span> : dash}
+                  {d.health && d.health !== 'ok' && d.status_text && <div className="text-gray-500 mt-0.5">{msgT(d.status_text)}</div>}</td>
                 <td className={`py-1.5 px-2 text-right ${diskErrors(d) ? 'text-red-400' : 'text-gray-500'}`}>{errText(d) || dash}</td>
                 <td className={`py-1.5 px-2 text-right ${tempThr && d.temperature >= tempThr ? 'text-yellow-400' : 'text-gray-300'}`}>
                   {d.temperature != null ? `${Math.round(d.temperature)} °C` : dash}</td>

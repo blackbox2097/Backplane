@@ -546,7 +546,8 @@
       "locationNew": "+ New location…"
     },
     "unmonitored": "Not monitored",
-    "unmonitoredText": "The device is not monitored, so there is no interface data."
+    "unmonitoredText": "The device is not monitored, so there is no interface data.",
+    "deleteLinks": "On the map it is connected to: {{list}}. This stays in the link history on the network map."
   },
   "ups": {
     "title": "UPS",
@@ -634,7 +635,7 @@
     "add": "Add NAS",
     "editTitle": "Edit — {{name}}",
     "emptyTitle": "No NAS devices",
-    "emptySubtitle": "Add TrueNAS Core (API key), Synology or QNAP (SNMP)",
+    "emptySubtitle": "Add TrueNAS Core (API key), Synology, QNAP or WD My Cloud (SNMP)",
     "noMatchFilter": "No NAS matches the selected filter",
     "deleteTitle": "Delete NAS",
     "deleteMsg": "Are you sure you want to delete \"{{name}}\"? The measurement history is deleted along with it.",
@@ -3680,7 +3681,26 @@
     "noGroup": "No group",
     "links": "Links",
     "linksNone": "The device is not connected.",
-    "linksBehind": "Start of the map: its links are below, next to the devices behind it."
+    "linksBehind": "Start of the map: its links are below, next to the devices behind it.",
+    "past": {
+      "title": "Link history",
+      "panel": "Past links",
+      "search": "Device or port...",
+      "all": "All locations",
+      "again": "Connect again",
+      "none": "No past links yet",
+      "until": "until {{to}}",
+      "period": "{{from}} – {{to}}",
+      "hint_one": "Kept for {{count}} day from the day the link was gone.",
+      "hint_other": "Kept for {{count}} days from the day the link was gone.",
+      "why": {
+        "manual": "deleted or replaced",
+        "port": "port changed",
+        "device": "device deleted",
+        "scan": "the scan no longer sees it",
+        "other": "no longer exists"
+      }
+    }
   },
   "locations": {
     "title": "Locations",

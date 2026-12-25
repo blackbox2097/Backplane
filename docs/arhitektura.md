@@ -11,7 +11,7 @@ Stanje: verzija 1.3.0, decembar 2026.
 ## 1. Pregled
 
 Backplane je interna web aplikacija za nadzor i upravljanje serverima (Linux, Windows,
-Hyper-V, Proxmox, ESXi, Docker hostovi), mrežnim uređajima (SNMP), UPS-ovima (NUT, ViewPower, SNMP) i NAS-ovima (TrueNAS API, Synology i QNAP SNMP).
+Hyper-V, Proxmox, ESXi, Docker hostovi), mrežnim uređajima (SNMP), UPS-ovima (NUT, ViewPower, SNMP) i NAS-ovima (TrueNAS API, Synology, QNAP i WD SNMP).
 Namenjena je radu u intranetu ili preko VPN-a, za 50–200 servera raspoređenih po tenantima
 (klijentima).
 
@@ -78,7 +78,7 @@ FastAPI + asyncpg. Kod je podeljen na:
 | UPS | `ups_poller.py` (opšta logika) + adapteri `nut.py`, `viewpower.py`, `ups_snmp.py` |
 | Sajtovi i servisi | `service_poller.py` (stanje, istorija, internet servera) + `service_check.py` (jedna provera, bez baze) |
 | Domeni | `domains.py` (lista, stanje, promene, obaveštenja) + `domain_check.py` (WHOIS/RDAP i DNS, bez baze) |
-| NAS | `nas_poller.py` (opšta logika, pragovi, statusi) + adapteri `truenas.py`, `synology.py`, `qnap.py` |
+| NAS | `nas_poller.py` (opšta logika, pragovi, statusi) + adapteri `truenas.py`, `synology.py`, `qnap.py`, `wd.py` |
 | Čuvanje metrika | `retention.py` (raw → rollup) |
 | Obaveštenja | `notify.py` (SMTP, digest), `automation.py` (pravila na događaje) |
 | Izvršavanje skripti | `executor.py`, `exec_registry.py` (otkazivanje, tvrdi timeout), `terminal.py` |
@@ -226,6 +226,8 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
   `network_devices.monitored = false` je uređaj samo za popis i mapu: poller, Dashboard i skeniranje ga preskaču, status je `unknown`. Ruter, svič i AP dodati na mapi prelaze u
   `network_devices` SQL funkcijom `topo_to_list()` (isti `id`, `m:` postaje `n:`). Naziv je jedinstven na lokaciji (`DEVICE_NAME_V2`); `network_device_label()` dodaje lokaciju kad isti
   naziv postoji i drugde.
+- **Istorija veza** (`TOPOLOGY_HISTORY_V1`, `services/topology_history.py`): `topo_link_history` drži i važeće veze (`ended IS NULL`). Posle svake izmene mape, skeniranja i brisanja uređaja `sync()` je poredi sa
+  onim što mapa prikazuje; uz retention (`tidy()`) hvata ostalo i briše starije od `topo_history_days`. Nova izmena koja menja veze treba da pozove `sync()`. Prvo pokretanje čita ručne veze iz `audit_log`.
 - **Upis skeniranih uređaja u listu** (`TOPOLOGY_LIST_V1`, `POST …/topology/list`): `x:` uređaj dobija red u `network_devices` bez nadzora, a `topo_nodes.same` ga vezuje za skeniranje.
   U `interpret()` uređaji bez nadzora imaju `ext` i `hub` kao i skenirani, pa se posle upisa ista mreža crta isto.
 - **Veze između lokacija** (`TOPOLOGY_SITES_V1`): `topo_links.away` znači da je veza napravljena ka uređaju na drugoj mapi. Takve veze i VPN (`medium = 'vpn'`) `place()` koristi tek za
@@ -341,6 +343,8 @@ kao `snmp.py`).
   (`NAS_QNAP_LEGACY_V1`, 4.2.x) nema QTS-MIB ni `storageSystemEx`: tada se čita NAS-MIB
   `systemInfoEx` (`24681.1.3` — skalari, diskovi `.11`, volumeni `.17` u KiB, ventilatori `.15`),
   verzija iz `sysDescr`. GET koji agent odbije za ceo zahtev ponavlja se po jednom OID-u.
+- `wd.py` (`NAS_WD_V1`, My Cloud EX2 Ultra) čita WD MIB (`5127.1.1.1.<model>.1`, osnova iz `sysObjectID`), a tačno zauzeće volumena iz `hrStorage` (WD daje „1.8T“). Nema stanja
+  RAID-a ni SMART-a, pa `keep_absent()` poredi sa prethodnim stanjem iz `nas_devices`: disk ili volumen koga nema tri puta zaredom je problem i ostaje na spisku dok se ne vrati.
 - `nas_devices.pool_problem_keys` (`NAS_POOLKEYS_V1`) pamti trenutne probleme sa pool-om: **svaki
   nov** problem okida jedan hitan mejl (`notify_nas_pool`) i audit `nas.pool_problem`; kad se svi
   otklone — jedan mejl i `nas.pool_ok`. `pool_alarm` je zbirna oznaka (bedž, dashboard). Prelaz

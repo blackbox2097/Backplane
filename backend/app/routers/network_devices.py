@@ -7,6 +7,7 @@ from app.services.auth import get_current_user, check_tenant_perm
 from app.services.crypto import encrypt
 from app.services.audit import log_event
 from app.services.bgtasks import create_bg_task
+from app.services import topology_history
 from app.config import get_settings
 from asyncpg import UniqueViolationError
 
@@ -202,6 +203,7 @@ async def delete_network_device(tid: str, did: str, req: Request, user=Depends(g
         raise HTTPException(404, "Uredjaj nije pronadjen")
     from app.services.webproxy import close_for_resource  # WEBPROXY_V1
     await close_for_resource(did)
+    create_bg_task(topology_history.sync(tid, user.get("username")))   # TOPOLOGY_HISTORY_V1
     await log_event("networkdevice.delete", user_id=user["id"], username=user.get("username"),
                     tenant_id=tid, ip_address=_ip(req), resource_type="network_device",
                     resource_id=did, details={"name": row["name"]})

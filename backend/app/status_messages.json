@@ -185,6 +185,18 @@
    null,
    "The device responds to SNMP but does not expose the Synology MIB (1.3.6.1.4.1.6574) -- not a Synology?"
   ],
+  "Uređaj odgovara na SNMP, ali ne izlaže WD MIB (1.3.6.1.4.1.5127) -- nije WD My Cloud?": [
+   null,
+   "The device responds to SNMP but does not expose the WD MIB (1.3.6.1.4.1.5127) -- not a WD My Cloud?"
+  ],
+  "NAS ne javlja SMART stanje preko SNMP-a": [
+   null,
+   "The NAS does not report SMART status over SNMP"
+  ],
+  "NAS ga više ne prijavljuje": [
+   null,
+   "The NAS no longer reports it"
+  ],
   "Uređaj odgovara na SNMP, ali ne izlaže QNAP MIB (1.3.6.1.4.1.55062 / 24681) -- nije QNAP?": [
    null,
    "The device responds to SNMP but does not expose the QNAP MIB (1.3.6.1.4.1.55062 / 24681) -- not a QNAP?"
@@ -1123,6 +1135,11 @@
    "Storage Spaces (.+): (.+)",
    "Storage Spaces {0}: {1}",
    "Storage Spaces {0}: {1}"
+  ],
+  [
+   "disk (.+): NAS ga više ne prijavljuje",
+   "disk {0}: NAS ga više ne prijavljuje",
+   "disk {0}: the NAS no longer reports it"
   ],
   [
    "disk (.+): (Warning|Unhealthy)",

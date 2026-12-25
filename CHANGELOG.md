@@ -9,6 +9,11 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- Kalendar zauzima ceo slobodan prostor na ekranu, i mesec i nedelja; u veći dan staje više zakazivanja. <!-- CAL_FILL_V1 -->
+- **Istorija veza na mapi mreže:** obrisana ili promenjena veza se pamti 90 dana, sa portovima, i kad se uređaj obriše. Spisak je iznad mape i u panelu uređaja, a **Poveži ponovo** je vraća. Pre brisanja mrežnog uređaja piše na šta je povezan. <!-- TOPOLOGY_HISTORY_V1 -->
+- Mapa mreže: duga lista uređaja u formama (**Povezan na** i sl.) ima pretragu na vrhu, po nazivu i lokaciji. <!-- SELECT_SEARCH_V1 -->
+- Mapa mreže: na kartici je pun naziv uređaja. Zajednički početak naziva (npr. „Zemun“) se izostavlja samo kad pun naziv ne staje. <!-- CARD_NAME_V1 -->
+- Četvrti izvor za NAS: **WD My Cloud** preko SNMP-a (volumeni, diskovi, temperature, istorija, web interfejs). WD ne javlja stanje RAID-a, pa se kvar vidi kad NAS prestane da prijavljuje disk ili volumen. <!-- NAS_WD_V1 -->
 - **Mapa mreže:** panel uređaja je pregledniji. Mapa, grupa i vrsta su polja, svaka veza ima svoju olovku, a ređe akcije i brisanje su u meniju sa tri tačke. <!-- MAP_PANEL_V1 -->
 
 ## [1.5.0] — 2026-12-25

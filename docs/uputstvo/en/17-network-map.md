@@ -42,6 +42,7 @@ are connected to.
 | Purple line, dash-dot | VPN |
 | Yellow line | Fiber; a thicker one is 10 Gb/s or faster |
 | Orange line, port label with an exclamation mark | Warning on the port: errors or discarded packets |
+| Name on the card | The full name; when it does not fit, without the beginning shared by most devices on the map (e.g. “Zemun”). The full name is always in the panel |
 | Dashed frame | Unmonitored device |
 
 **A port has only one link.** If several devices are seen on the same port, the map puts one on the port and the others behind it. When it is not possible to
@@ -104,6 +105,16 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 - **Restoring:** the panel of a device whose link you deleted or changed says where the scan found it. **Restore the scanned link** brings that back.
 - **Manual changes** above the map is a list of everything that was changed. **Revert** undoes a change.
 
+### Link history
+
+A link that is no longer valid is kept for another 90 days: both devices, the ports, from when until when it was valid and why it is gone (deleted, port changed, device deleted, or the scan no longer sees it).
+
+- **Link history** above the map is the list for the open location, with search by device and port. **All locations** shows the others too.
+- **Past links** in the device panel shows only the links of that device. It appears when there are any.
+- **Connect again** opens the link form with the old port. If the old device was replaced by a new one with the same IP address or name, that one is already chosen.
+
+The history starts with this version, and earlier manual links are taken from the Logs. Virtual machines are not tracked.
+
 ### A device on the map
 
 Clicking a device opens its panel. While editing:
@@ -140,6 +151,8 @@ The **+ Device** button opens a form with two parts:
   other devices on that port, they move behind the new one by themselves.
   A router, switch or access point is also added to **Network devices**, with the status Not monitored. It works the other way too: a device entered there without monitoring is already on the map of its location.
 - **Monitored:** servers, NAS and UPS devices that are monitored, but the scan did not find their place.
+
+When the device list in the **Connected to** field is long, it has a search box at the top. It searches by name and location.
 
 When the scan assumes a switch, select its card and click **Enter the device**: the real device takes that place, with all the links. A device added by hand has no
 status, because it is not monitored.

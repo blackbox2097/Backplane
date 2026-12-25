@@ -38,7 +38,7 @@ const STATE = {
 const wd = (i) => dayShort(DAYS[i]);
 const monthName = (d) => d.toLocaleDateString(nameLocale(), { month: 'long' });
 const VIEW_KEY = 'sm-gcal-view';
-const HOUR_PX = 32;
+const HOUR_PX = 32;      // najmanja visina sata; na visokom ekranu ceo dan staje bez skrola
 const FREQUENT = 12;     // više istih termina dnevno = jedna stavka (backend tako šalje i planirane, sa count i lastAt)
 const SCRIPT_MIN = 30;   // skripta nema trajanje -- u nedeljnom prikazu blok od 30 min
 
@@ -116,10 +116,26 @@ function Chip({ it }) {
   );
 }
 
+// CAL_FILL_V1: kalendar zauzima ceo slobodan prostor, a broj kockica i visina sata prate velicinu
+function useSize(dep) {
+  const ref = useRef(null), [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    if (!ref.current) return undefined;
+    const o = new ResizeObserver(([e]) => setSize({ w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }));
+    o.observe(ref.current);
+    return () => o.disconnect();
+  }, [dep]);
+  return [ref, size];
+}
+
 export default function CalendarView({ tenants, picked, category, reloadKey, canManage, canRun, onNew, onEdit, onRunNow, onNewItem, onItem, goTo }) {
-  const max = usePhone() ? 3 : 9;       // koliko termina staje u dan (mesec)
+  const phone = usePhone();
   const { t } = useTranslation();   // I18N_V1
   const [view, setView] = useState(() => { try { return localStorage.getItem(VIEW_KEY) || 'month'; } catch { return 'month'; } });
+  const [gridRef, size] = useSize(view);
+  // koliko kockica staje u dan: ćelija bez razmaka i reda sa brojem dana, po 24 px
+  const max = Math.max(phone ? 3 : 9, Math.floor((size.w / 7 - 9) / 24) * Math.floor((size.h / 6 - 35) / 24) - 1);
+  const hourPx = Math.max(HOUR_PX, size.h / 24);
   const [anchor, setAnchor] = useState(() => new Date());
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -148,7 +164,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
   }, [load]);
   useEffect(() => { try { localStorage.setItem(VIEW_KEY, view); } catch {} }, [view]);
   useEffect(() => {
-    if (view === 'week' && weekRef.current) weekRef.current.scrollTop = Math.max(0, (new Date().getHours() - 2) * HOUR_PX);
+    if (view === 'week' && weekRef.current) weekRef.current.scrollTop = Math.max(0, (new Date().getHours() - 2) * hourPx);
   }, [view, !data]);   // eslint-disable-line react-hooks/exhaustive-deps -- osvežavanje ne pomera prikaz
 
   // normalizovani termini po danu
@@ -201,7 +217,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
   const openDay = (d, id = null) => { setPanelDay(d); setFocusId(id); setHover(null); };
 
   return (
-    <div className="space-y-3">
+    <div className="flex-1 flex flex-col space-y-3">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <button className="btn-ghost py-1 px-2" onClick={() => move(-1)}><ChevronLeft size={16} /></button>
@@ -223,11 +239,11 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
       </div>
 
       {view === 'month' ? (
-        <div className="card p-0 overflow-visible">
+        <div className="card p-0 overflow-visible flex-1 flex flex-col">
           <div className="grid grid-cols-7 border-b border-gray-800">
             {Array.from({ length: 7 }, (_, i) => <div key={i} className="px-2 py-1.5 text-xs text-gray-500 uppercase">{wd(i)}</div>)}
           </div>
-          <div className="grid grid-cols-7">
+          <div ref={gridRef} className="grid grid-cols-7 flex-1" style={{ gridTemplateRows: 'repeat(6, minmax(5rem, 1fr))' }}>
             {Array.from({ length: 42 }, (_, i) => {
               const d = addDays(start, i);
               const k = dayKey(d);
@@ -237,7 +253,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
                 <div key={k} onClick={() => openDay(d)}
                   onMouseEnter={(e) => list.length && setHover({ key: k, rect: e.currentTarget.getBoundingClientRect() })}
                   onMouseLeave={() => setHover(null)}
-                  className={clsx('relative min-w-0 border-b border-r border-gray-800/70 p-1.5 cursor-pointer hover:bg-gray-800/40', 'h-20',
+                  className={clsx('relative min-w-0 border-b border-r border-gray-800/70 p-1.5 cursor-pointer hover:bg-gray-800/40',
                     other && 'bg-gray-950/40', i % 7 === 6 && 'border-r-0')}>
                   <div className={clsx('text-xs mb-1.5', k === today
                     ? 'inline-flex w-5 h-5 items-center justify-center rounded-full bg-brand-600 text-white'
@@ -270,7 +286,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
           })()}
         </div>
       ) : (
-        <div className="card p-0 overflow-hidden">
+        <div className="card p-0 overflow-hidden flex-1 flex flex-col">
           <div className="grid border-b border-gray-800" style={{ gridTemplateColumns: '48px repeat(7, 1fr)' }}>
             <div />
             {Array.from({ length: 7 }, (_, i) => {
@@ -295,11 +311,11 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
               })}
             </div>
           )}
-          <div ref={weekRef} className="overflow-y-auto" style={{ maxHeight: 600 }}>
-            <div className="grid relative" style={{ gridTemplateColumns: '48px repeat(7, 1fr)', height: 24 * HOUR_PX }}>
+          <div ref={gridRef} className="relative flex-1 min-h-[420px]"><div ref={weekRef} className="absolute inset-0 overflow-y-auto">
+            <div className="grid relative" style={{ gridTemplateColumns: '48px repeat(7, 1fr)', height: 24 * hourPx }}>
               <div className="relative">
                 {Array.from({ length: 24 }, (_, h) => (
-                  <div key={h} className="absolute right-1 text-[10px] text-gray-600" style={{ top: h * HOUR_PX - 6 }}>{h ? `${pad(h)}:00` : ''}</div>
+                  <div key={h} className="absolute right-1 text-[10px] text-gray-600" style={{ top: h * hourPx - 6 }}>{h ? `${pad(h)}:00` : ''}</div>
                 ))}
               </div>
               {Array.from({ length: 7 }, (_, i) => {
@@ -322,12 +338,12 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
                 return (
                   <div key={i} className="relative border-l border-gray-800" onClick={() => openDay(d)}>
                     {Array.from({ length: 24 }, (_, h) => (
-                      <div key={h} className="absolute left-0 right-0 border-t border-gray-800/50" style={{ top: h * HOUR_PX }} />
+                      <div key={h} className="absolute left-0 right-0 border-t border-gray-800/50" style={{ top: h * hourPx }} />
                     ))}
                     {placed.map(({ it, lane, n }) => {
-                      const top = (it.at.getHours() + it.at.getMinutes() / 60) * HOUR_PX;
+                      const top = (it.at.getHours() + it.at.getMinutes() / 60) * hourPx;
                       const endT = it.ends > dayEnd ? dayEnd : it.ends;
-                      const h = Math.max(18, ((endT - it.at) / 3600000) * HOUR_PX);
+                      const h = Math.max(18, ((endT - it.at) / 3600000) * hourPx);
                       const S = STATE[it.state];
                       return (
                         <div key={it.id} onClick={(e) => { e.stopPropagation(); openDay(d, it.id); }}
@@ -347,7 +363,7 @@ export default function CalendarView({ tenants, picked, category, reloadKey, can
                 );
               })}
             </div>
-          </div>
+          </div></div>
         </div>
       )}
 

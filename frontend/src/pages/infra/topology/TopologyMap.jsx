@@ -17,6 +17,7 @@ import { fmtDateTime } from '../../../utils/dates';
 import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, mergeLayout, packBox, packable, packsOf, snap, visible, widths, wires } from './layout';
 import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Wire, Zoom, kindOf } from './parts';
 import { ChangesList, DeviceForm, EditsList, LinkForm, ListForm, MANUAL_KINDS, NameEdit, SameForm, ScanDialog } from './EditForms';   // TOPOLOGY_EDIT_V1
+import { HistoryList, PastLinks } from './History';   // TOPOLOGY_HISTORY_V1
 import { IconButton, LinkRow, Section, usePanelMenu } from './PanelParts';   // MAP_PANEL_V1
 import LocationsModal from '../../../components/LocationsModal';   // LOCATIONS_V1
 import { Flow } from './Flow';   // TOPOLOGY_FLOW_V1
@@ -35,7 +36,7 @@ const none = p => (p.size ? new Set() : p);   // prazan izbor bez novog skupa, d
 const groupTop = g => (g.name ? 38 : GROUP_PAD);   // gore je mesto za naziv
 const readSnap = () => { try { return localStorage.getItem(SNAP_KEY) !== '0'; } catch { return true; } };
 
-// Zajednicki pocetak naziva (npr. "Uprava") se na kartici izostavlja; pun naziv je u panelu
+// Zajednicki pocetak naziva (npr. "Uprava") se na kartici izostavlja kad pun naziv ne staje (parts.jsx, CARD_NAME_V1)
 function shortNames(nodes) {
   const names = nodes.filter(n => n.name && n.kind !== 'exit').map(n => n.name.trim());
   let pre = '';
@@ -73,6 +74,7 @@ function Map() {
   const [mine, setMine] = useState({}), [hist, setHist] = useState([]), [drag, setDrag] = useState(null), [guides, setGuides] = useState(null);
   const [q, setQ] = useState(''), [info, setInfo] = useState(false), [ask, setAsk] = useState(false), [scanAsk, setScanAsk] = useState(false);
   const [diff, setDiff] = useState(false), [mapsForm, setMapsForm] = useState(false), [sameFor, setSameFor] = useState(null);
+  const [pastOpen, setPastOpen] = useState(false);
   const [toList, setToList] = useState(null);      // uredjaji za upis u Mrezne uredjaje
   const [linkForm, setLinkForm] = useState(null), [devForm, setDevForm] = useState(null), [listing, setListing] = useState(false), [dropDev, setDropDev] = useState(null);
   const [picking, setPicking] = useState(null);   // biranje clanova grupe klikom: { group: id | null }
@@ -324,6 +326,7 @@ function Map() {
     setLinkForm({ up: flip ? v.b : v.a, port: flip ? v.pb : v.pa, down: dn, own: flip ? v.pa : v.pb, speed: row?.speed, medium: row?.medium, old: [v.a, v.b], n: v.n || 0, edited: !!row });
   };
   const linkedTo = id => (data?.links || []).filter(l => l.a === id || l.b === id).map(l => (l.a === id ? l.b : l.a));
+  const again = f => { setPastOpen(false); setLinkForm({ ...f, linked: linkedTo(f.down) }); };
   const addLink = id => setLinkForm({ up: '', down: id, linked: linkedTo(id) });
   const dropped = (e, st) => {
     const from = st?.fromNode?.id, p = e.changedTouches?.[0] || e;
@@ -428,6 +431,7 @@ function Map() {
           {news.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setDiff(true)}><ScanSearch size={12} /> {t('topology.changes')} ({news.length})</button>}
           {canEdit && loose.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setToList(loose)}><ListPlus size={12} /> {t('topology.toList')} ({loose.length})</button>}
           {edit && edits.length + over.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setListing(true)}><History size={12} /> {t('topology.edits')} ({edits.length + over.length})</button>}
+          {ready && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setPastOpen(true)}><History size={12} /> {t('topology.past.title')}</button>}
           {edit ? <span className="text-gray-400">{t('topology.editHint')}</span> : <HelpBox topic="topology" />}
         </div>
         {(error || sc?.error) && <Alert type="error" message={error || msgT(sc.error)} onClose={error ? () => setError('') : undefined} />}
@@ -485,7 +489,7 @@ function Map() {
             onLines={(id, single) => setSplit(id, !single)} onSave={ch => patchGroup(group, ch)} onDrop={() => dropGroup(group)} onClose={() => setSel(new Set())} />}
 
           {cur && <DevicePanel key={one} v={{ cur, one, edit, tree, groups, packs, maps, where, tid, canEdit, loose, pos }} go={go} label={label} locName={locName} nameOf={nameOf} canName={canName} canMove={canMove}
-            act={{ call, addLink, openLink, setDevForm, setDropDev, setNode, setSel, setSplit, setRoot, setSameFor, setToList, patchGroup, restore, scannedOf }} />}
+            act={{ call, again, addLink, openLink, setDevForm, setDropDev, setNode, setSel, setSplit, setRoot, setSameFor, setToList, patchGroup, restore, scannedOf }} />}
         </div>
       )}
 
@@ -505,6 +509,7 @@ function Map() {
         setMapsForm(false); setMine({}); setHist([]); await load();
         if (added) setLoc(added.name); else if (renamed[where]) setLoc(renamed[where]);
       }} onClose={() => setMapsForm(false)} />}
+      {pastOpen && <HistoryList tid={tid} location={where} locName={locName} canEdit={canEdit} onReconnect={again} onClose={() => setPastOpen(false)} />}
       {toList && <ListForm tid={tid} nodes={toList} location={locName(where)} onDone={saved} onClose={() => setToList(null)} />}
       {sameFor && <SameForm tid={tid} node={sameFor} devices={monitored} onDone={saved} onClose={() => setSameFor(null)} />}
       {listing && <EditsList tid={tid} over={over} locName={locName} rows={edits} nameOf={nameOf} onChanged={load} onClose={() => setListing(false)} />}
@@ -584,6 +589,7 @@ function DevicePanel({ v: { cur, one, edit, tree, groups, packs, maps, where, ti
             <button type="button" className="btn-secondary !text-xs mt-2" onClick={() => act.restore(s)}><RotateCcw size={14} /> {t('topology.restore')}</button>
           </div>))}
       </Section>}
+      {!exit && n.kind !== 'shared' && <PastLinks tid={tid} node={one} stamp={[...links, ...cur.kids].map(l => l.to ? `${l.to}${l.port}` : l).join()} canEdit={canEdit} onReconnect={act.again} />}
       {cur.kids.length > 0 && <Section title={`${t('topology.d.behind')} (${cur.kids.length})`}>
         <ul className="-mx-1.5">{cur.kids.map(id => { const x = tree.all[id], [I, c] = KIND[kindOf(x.node)]; return (
           <li key={id} className="flex items-center"><button type="button" className="flex items-center gap-2 flex-1 min-w-0 text-left text-xs px-1.5 py-1.5 rounded-lg hover:bg-gray-800" onClick={() => go(x.node)}>

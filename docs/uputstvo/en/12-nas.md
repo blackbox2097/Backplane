@@ -11,6 +11,7 @@ devices” permission.
 | **TrueNAS Core (REST API)** | REST API (`/api/v2.0`) with an API key; SSH on the NAS does not have to be on |
 | **Synology (SNMP)** | SNMP v2c or v3 (Synology MIB); no account on the NAS is needed |
 | **QNAP (SNMP)** | SNMP v2c or v3 (QNAP MIB, QTS 5); no account on the NAS is needed |
+| **WD My Cloud (SNMP)** | SNMP v2c or v3 (WD MIB); no account on the NAS is needed |
 
 TrueNAS SCALE turns off the REST API from version 25.04, so a separate source is coming for it.
 
@@ -72,6 +73,19 @@ there, e.g. “Mirror Disk Volume”), disks with SMART state and temperature, C
 temperatures, version and uptime. There are no serial numbers, power supply states or the update
 label. A degraded volume is an urgent problem here too.
 
+### WD My Cloud
+
+Turn on SNMP in the network part of the NAS settings. In the form choose **WD My Cloud (SNMP)**, enter the address (port 161) and the community, or the v3 user and passwords.
+Tried on a My Cloud EX2 Ultra with My Cloud OS 5.
+
+It shows volumes with their RAID level and usage, disks with model, serial number and temperature, the system temperature, version, load and uptime.
+
+**WD does not report the RAID state or SMART over SNMP.** So the only thing reported as an urgent problem is a disk or volume that the NAS used to report and no longer does (three checks
+in a row, and not in the first 15 minutes after power-on). A disk that is failing but still visible, and a RAID rebuild, cannot be seen here: also turn on notifications on the NAS itself.
+If you take a disk out for good without replacing it, delete the NAS from the list and add it again.
+
+If the NAS has been among the network devices, add it here and then delete it from Network devices.
+
 ## Web interface
 
 The globe button in the list opens the NAS web interface in a new tab, **through Backplane**; the computer does not need access to the
@@ -81,6 +95,7 @@ NAS network. The “Managing NAS devices” permission is required. The ports ar
 |---|---|
 | Synology | 5001 (https), then 5000 (http) |
 | QNAP | 443 (https), then 8080 (http) |
+| WD My Cloud | 443 (https), then 80 (http) |
 | TrueNAS | the same as for the API |
 
 If the NAS uses another port, enter it in the form. The inactivity timeout and the certificate are the same as for network devices (see
@@ -115,7 +130,7 @@ That is why a disk sold as 8 TB shows as 7.28 TiB (NAS_IEC_V1).
 | Status | Meaning |
 |---|---|
 | **Online** | The NAS responds and everything is fine |
-| **Warning** | A pool problem, errors on a disk or during a scrub, usage or temperature over the threshold, or an active alert from the NAS of level WARNING or higher. For Synology also: a volume being repaired/synchronized, a disk with health Warning/Critical, bad sectors, a faulty system/power supply/fan. For QNAP also: a RAID being rebuilt/synchronized, a disk with SMART Warning, a faulty fan or power supply, CPU at 80 °C or more. The reason is shown next to the status |
+| **Warning** | A pool problem, errors on a disk or during a scrub, usage or temperature over the threshold, or an active alert from the NAS of level WARNING or higher. For Synology also: a volume being repaired/synchronized, a disk with health Warning/Critical, bad sectors, a faulty system/power supply/fan. For QNAP also: a RAID being rebuilt/synchronized, a disk with SMART Warning, a faulty fan or power supply, CPU at 80 °C or more. For WD: a disk or volume that the NAS no longer reports. The reason is shown next to the status |
 | **Offline** | The API does not respond (NAS turned off, wrong address or key) |
 
 A **pool problem** is a pool that is not ONLINE (e.g. DEGRADED) or a disk in a pool that is not ONLINE

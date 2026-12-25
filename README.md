@@ -27,7 +27,7 @@ Verzija: **1.5.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 - Mapa mreže po lokaciji: skeniranje prepoznaje veze, a uređaji, veze i raspored se dopunjuju ručno; brzina, optika, protok i VPN između lokacija.
 - UPS preko NUT-a, ViewPower-a i SNMP-a: stanje, baterija, opterećenje, kratki prekidi napajanja; hitni
   mejlovi za rad na bateriji.
-- NAS: TrueNAS (REST API), Synology i QNAP (SNMP): pool-ovi, diskovi, temperature, istorija i hitan
+- NAS: TrueNAS (REST API), Synology, QNAP i WD My Cloud (SNMP): pool-ovi, diskovi, temperature, istorija i hitan
   mejl za problem sa pool-om.
 
 **Sajtovi i servisi**

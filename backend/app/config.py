@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     # NAS_V1 (7.12.2026): globalni pragovi za NAS; NAS ih moze prepisati (warn_*), 0 = ne prati
     nas_warn_pool_pct:    int = 80   # popunjenost pool-a (%)
     nas_warn_disk_temp_c: int = 50   # temperatura diska (°C)
+    topo_history_days:    int = 90   # TOPOLOGY_HISTORY_V1: ranije veze na mapi, od dana kad su nestale
     service_cert_warn_days: int = 14  # SERVICES_V1: upozorenje toliko dana pre isteka SSL sertifikata (po servisu prepisivo)
 
     # WEBPROXY_V1 (2.12.2026): web interfejs uredjaja kroz Backplane (Nginx portovi)

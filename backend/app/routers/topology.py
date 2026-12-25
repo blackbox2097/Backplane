@@ -15,6 +15,7 @@ from app.config import get_settings
 from app.database import execute, fetch, fetchrow, fetchval, get_pool
 from app.services import locations
 from app.services import topology as topo
+from app.services import topology_history as history
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user
 from app.services.topology_edit import apply, pair
@@ -182,6 +183,7 @@ async def rename(tid: str, body: NameIn, req: Request, user=Depends(get_current_
         await _log("topology.rename", tid, user, req, name=f"{old['name']} → {name}")
     else:
         raise HTTPException(404, "Uredjaj nije pronadjen")
+    await history.sync(tid, user.get("username"))
     return {"ok": True}
 
 
@@ -398,6 +400,7 @@ async def save_link(tid: str, body: LinkIn, req: Request, user=Depends(get_curre
         await _set_link(con, tid, body.a, body.b, body.pa, body.pb, body.speed, body.medium, n=n, extra=extra, away=away)
         if old and old != k and all(x in names for x in old):
             await _drop_link(con, tid, old, body.n, graph, rows)
+    await history.sync(tid, user.get("username"))
     await _log("topology.link_set", tid, user, req, name=f"{names[body.a]} – {names[body.b]}", ports=[body.pa, body.pb])
     return {"ok": True}
 
@@ -410,8 +413,23 @@ async def delete_link(tid: str, body: PairIn, req: Request, user=Depends(get_cur
         raise HTTPException(404, "Veza nije pronadjena")
     async with (await get_pool()).acquire() as con, con.transaction():
         await _drop_link(con, tid, pair(body.a, body.b), body.n or 0, graph, rows)
+    await history.sync(tid, user.get("username"))
     await _log("topology.link_delete", tid, user, req, name=f"{names[body.a]} – {names[body.b]}")
     return {"ok": True}
+
+
+@router.get("/{tid}/topology/history")
+async def link_history(tid: str, node: str | None = None, user=Depends(get_current_user)):
+    """TOPOLOGY_HISTORY_V1: ranije veze, svih mapa ili jednog uredjaja."""
+    await check_tenant_perm(tid, user)
+    return {"rows": await history.past(tid, node), "days": get_settings().topo_history_days}
+
+
+@router.get("/{tid}/topology/connected")
+async def connected(tid: str, node: str, user=Depends(get_current_user)):
+    """Na sta je uredjaj sada povezan; za potvrdu pre brisanja."""
+    await check_tenant_perm(tid, user)
+    return await history.current(tid, node)
 
 
 @router.post("/{tid}/topology/links/reset")
@@ -424,6 +442,7 @@ async def reset_link(tid: str, body: PairIn, req: Request, user=Depends(get_curr
         done = await _cut(con, tid, k, body.n) if body.n is not None else await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3", tid, *k)
     if done == "DELETE 0":
         raise HTTPException(404, "Veza nije pronadjena")
+    await history.sync(tid, user.get("username"))
     await _log("topology.link_reset", tid, user, req, name=f"{names.get(body.a, '?')} – {names.get(body.b, '?')}")
     return {"ok": True}
 
@@ -491,6 +510,7 @@ async def save_node(tid: str, body: NodeIn, req: Request, user=Depends(get_curre
         if body.same:
             await _same(con, tid, body.node, body.same)
             await _claim(con, tid, None, [body.node])
+    await history.sync(tid, user.get("username"))
     name = objects.get(body.node, {}).get("name") or body.node[2:]
     action = "kind" if "kind" in sent else "same" if "same" in sent else "hide" if "hidden" in sent else "move"
     await _log(f"topology.{action}", tid, user, req, name=f"{name} = {objects[body.same]['name']}" if body.same else name, undo=not (body.kind or body.same or body.hidden or body.location is not None))
@@ -529,6 +549,7 @@ async def create_device(tid: str, body: DeviceIn, req: Request, user=Depends(get
             await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)", tid, body.replace)
             await _rename_node(con, tid, body.replace, f"m:{did}")
         listed = kind in LISTED and await con.fetchval("SELECT topo_to_list($1)", did)
+    await history.sync(tid, user.get("username"))
     await _log("topology.device_create", tid, user, req, name=name)
     return {"id": f"{'n' if listed else 'm'}:{did}"}
 
@@ -589,6 +610,7 @@ async def add_to_list(tid: str, body: ListIn, req: Request, user=Depends(get_cur
                                  ON CONFLICT (tenant_id, node) DO UPDATE SET same=$3, location=NULL, hidden=false""", tid, n, dev)
             await _rename_node(con, tid, n, dev)
             out.append(dev)
+    await history.sync(tid, user.get("username"))
     await _log("topology.list_add", tid, user, req, name=", ".join(r.name.strip() for r in rows.values())[:500], devices=len(out))
     return {"ids": out}
 
@@ -611,6 +633,7 @@ async def update_device(tid: str, did: UUID, body: DeviceIn, user=Depends(get_cu
         await _name_free(tid, name, listed["location"], did)
         _ip(ip)
         await execute("UPDATE network_devices SET name=$3, device_type=$4, ip_address=$5::text::inet WHERE id=$1 AND tenant_id=$2", did, tid, name, kind if kind in LISTED else "other", ip)
+        await history.sync(tid, user.get("username"))
         return {"id": f"n:{did}"}
     if kind in LISTED:
         await _name_free(tid, name, await fetchval("SELECT location FROM topo_devices WHERE id=$1 AND tenant_id=$2", did, tid) or "")
@@ -619,6 +642,7 @@ async def update_device(tid: str, did: UUID, body: DeviceIn, user=Depends(get_cu
         if await con.execute("UPDATE topo_devices SET name=$3, kind=$4, ip=$5 WHERE id=$1 AND tenant_id=$2", did, tid, name, kind, ip) == "UPDATE 0":
             raise HTTPException(404, "Uredjaj nije pronadjen")
         listed = kind in LISTED and await con.fetchval("SELECT topo_to_list($1)", did)
+    await history.sync(tid, user.get("username"))
     return {"id": f"{'n' if listed else 'm'}:{did}"}
 
 
@@ -642,6 +666,7 @@ async def delete_device(tid: str, did: UUID, req: Request, user=Depends(get_curr
         await con.execute("DELETE FROM topo_positions WHERE tenant_id=$1 AND node=$2", tid, n)
         await con.execute("UPDATE topo_maps SET root=NULL WHERE tenant_id=$1 AND root=$2", tid, n)
         await _claim(con, tid, None, [n])
+    await history.sync(tid, user.get("username"))
     await _log("topology.device_delete", tid, user, req, name=name)
     return {"ok": True}
 

@@ -560,7 +560,8 @@
       "locationNew": "+ Nova lokacija…"
     },
     "unmonitored": "Van nadzora",
-    "unmonitoredText": "Uređaj je van nadzora, pa nema podataka o interfejsima."
+    "unmonitoredText": "Uređaj je van nadzora, pa nema podataka o interfejsima.",
+    "deleteLinks": "Na mapi je povezan na: {{list}}. Ovo ostaje u istoriji veza na mapi mreže."
   },
   "ups": {
     "title": "UPS",
@@ -648,7 +649,7 @@
     "add": "Dodaj NAS",
     "editTitle": "Izmeni — {{name}}",
     "emptyTitle": "Nema NAS uređaja",
-    "emptySubtitle": "Dodaj TrueNAS Core (API ključ), Synology ili QNAP (SNMP)",
+    "emptySubtitle": "Dodaj TrueNAS Core (API ključ), Synology, QNAP ili WD My Cloud (SNMP)",
     "noMatchFilter": "Nijedan NAS ne odgovara izabranom filteru",
     "deleteTitle": "Obriši NAS",
     "deleteMsg": "Da li si siguran da želiš da obrišeš \"{{name}}\"? Istorija merenja se briše zajedno sa njim.",
@@ -3754,7 +3755,27 @@
     "noGroup": "Bez grupe",
     "links": "Veze",
     "linksNone": "Uređaj nije povezan.",
-    "linksBehind": "Početak mape: veze su ispod, uz uređaje iza njega."
+    "linksBehind": "Početak mape: veze su ispod, uz uređaje iza njega.",
+    "past": {
+      "title": "Istorija veza",
+      "panel": "Ranije veze",
+      "search": "Uređaj ili port...",
+      "all": "Sve lokacije",
+      "again": "Poveži ponovo",
+      "none": "Još nema ranijih veza",
+      "until": "do {{to}}",
+      "period": "{{from}} – {{to}}",
+      "hint_one": "Čuva se {{count}} dan od dana kad je veza nestala.",
+      "hint_few": "Čuva se {{count}} dana od dana kad je veza nestala.",
+      "hint_other": "Čuva se {{count}} dana od dana kad je veza nestala.",
+      "why": {
+        "manual": "obrisana ili zamenjena",
+        "port": "promenjen port",
+        "device": "uređaj obrisan",
+        "scan": "skeniranje je više ne vidi",
+        "other": "ne postoji više"
+      }
+    }
   },
   "locations": {
     "title": "Lokacije",

@@ -490,6 +490,8 @@ async def _scan(tid: str, username: str | None, location: str, force: bool):
             err = "Nijedan mrezni uredjaj nije odgovorio na SNMP"       # stara mapa ostaje, i rucne izmene
         else:
             details |= await _store(tid, username, location, force, new, targets, failed)
+            from app.services import topology_history
+            await topology_history.sync(tid, scan=True)
         await log_event("topology.scan", username=username, tenant_id=tid, resource_type="topology", success=err is None, error_message=err, details=details)
     except Exception:
         logger.exception(f"Mapa mreze: skeniranje nije uspelo za {tid}")

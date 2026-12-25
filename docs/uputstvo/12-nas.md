@@ -11,6 +11,7 @@ greške, temperaturu) i alarme koje javlja sam NAS. Za dodavanje i izmenu potreb
 | **TrueNAS Core (REST API)** | REST API (`/api/v2.0`) sa API ključem; SSH na NAS-u ne mora biti uključen |
 | **Synology (SNMP)** | SNMP v2c ili v3 (Synology MIB); nalog na NAS-u nije potreban |
 | **QNAP (SNMP)** | SNMP v2c ili v3 (QNAP MIB, QTS 5); nalog na NAS-u nije potreban |
+| **WD My Cloud (SNMP)** | SNMP v2c ili v3 (WD MIB); nalog na NAS-u nije potreban |
 
 TrueNAS SCALE od verzije 25.04 gasi REST API, pa za njega dolazi poseban izvor.
 
@@ -72,6 +73,19 @@ npr. „Mirror Disk Volume“), diskovi sa SMART stanjem i temperaturom, tempera
 verzija i uptime. Nema serijskih brojeva, stanja napajanja ni oznake ažuriranja. Degradiran volumen
 je i ovde hitan problem.
 
+### WD My Cloud
+
+U podešavanjima NAS-a, u delu za mrežu, uključi SNMP. U formi izaberi **WD My Cloud (SNMP)**, unesi adresu (port 161) i community, odnosno v3 korisnika i lozinke.
+Isprobano na My Cloud EX2 Ultra sa sistemom My Cloud OS 5.
+
+Vide se volumeni sa RAID nivoom i popunjenošću, diskovi sa modelom, serijskim brojem i temperaturom, temperatura sistema, verzija, load i uptime.
+
+**WD preko SNMP-a ne javlja stanje RAID-a ni SMART.** Zato se kao hitan problem prijavljuje samo disk ili volumen koji je NAS ranije prijavljivao, a sada ga nema (tri provere
+zaredom, i ne u prvih 15 minuta posle paljenja). Disk koji se kvari, a još se vidi, i obnova RAID-a se ovde ne vide: za to uključi i obaveštenja na samom NAS-u.
+Ako disk trajno izvadiš bez zamene, obriši NAS iz liste i dodaj ga ponovo.
+
+NAS koji je do sada bio među mrežnim uređajima dodaj ovde, pa ga obriši iz Mrežnih uređaja.
+
 ## Web interfejs
 
 Dugme sa globusom u listi otvara web interfejs NAS-a u novom tabu, **preko Backplane-a**; računar ne mora da ima pristup mreži
@@ -81,6 +95,7 @@ NAS-a. Potrebna je dozvola „Upravljanje NAS uređajima“. Portovi se probaju 
 |---|---|
 | Synology | 5001 (https), pa 5000 (http) |
 | QNAP | 443 (https), pa 8080 (http) |
+| WD My Cloud | 443 (https), pa 80 (http) |
 | TrueNAS | isti kao za API |
 
 Ako NAS koristi drugi port, upiši ga u formi. Istek posle neaktivnosti i sertifikat su isti kao za mrežne uređaje (vidi
@@ -115,7 +130,7 @@ GUI-ju NAS-a. Zato disk koji proizvođač prodaje kao 8 TB stoji kao 7.28 TiB (N
 | Status | Značenje |
 |---|---|
 | **Online** | NAS odgovara i sve je u redu |
-| **Upozorenje** | Problem sa pool-om, greške na disku ili pri scrub-u, popunjenost ili temperatura preko praga, ili aktivan alarm sa NAS-a nivoa WARNING ili višeg. Kod Synology-ja i: volumen u popravci/sinhronizaciji, disk sa health Warning/Critical, loši sektori, sistem/napajanje/ventilator u kvaru. Kod QNAP-a i: RAID u obnovi/sinhronizaciji, disk sa SMART Warning, ventilator ili napajanje u kvaru, CPU 80 °C ili više. Razlog se vidi uz status |
+| **Upozorenje** | Problem sa pool-om, greške na disku ili pri scrub-u, popunjenost ili temperatura preko praga, ili aktivan alarm sa NAS-a nivoa WARNING ili višeg. Kod Synology-ja i: volumen u popravci/sinhronizaciji, disk sa health Warning/Critical, loši sektori, sistem/napajanje/ventilator u kvaru. Kod QNAP-a i: RAID u obnovi/sinhronizaciji, disk sa SMART Warning, ventilator ili napajanje u kvaru, CPU 80 °C ili više. Kod WD-a: disk ili volumen koji NAS više ne prijavljuje. Razlog se vidi uz status |
 | **Offline** | API ne odgovara (NAS ugašen, pogrešna adresa ili ključ) |
 
 **Problem sa pool-om** je pool koji nije ONLINE (npr. DEGRADED) ili disk u pool-u koji nije ONLINE

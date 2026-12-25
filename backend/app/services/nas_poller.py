@@ -3,7 +3,7 @@
 # obrascu ups_poller.py: scheduler tik, per-uredjaj poll_interval_sec,
 # debounce SAMO za offline, upis stanja i metrika, audit + notify.
 #
-# Izvori su adapteri (truenas.py, synology.py, qnap.py) sa ugovorom
+# Izvori su adapteri (truenas.py, synology.py, qnap.py, wd.py) sa ugovorom
 #     async def fetch(nas: dict) -> dict
 # koji vraca {"identity", "metrics", "pools", "disks", "alerts"} (vidi
 # truenas.py), a na gresku dize izuzetak -> offline.
@@ -83,8 +83,8 @@ def conform(r: dict) -> dict:
 
 
 def _adapters() -> dict:
-    from app.services import truenas, synology, qnap
-    return {"truenas": truenas.fetch, "synology": synology.fetch, "qnap": qnap.fetch}   # NAS_QNAP_V1
+    from app.services import truenas, synology, qnap, wd
+    return {"truenas": truenas.fetch, "synology": synology.fetch, "qnap": qnap.fetch, "wd": wd.fetch}   # NAS_WD_V1
 
 
 def _threshold(nas: dict, col: str, default: int) -> int:

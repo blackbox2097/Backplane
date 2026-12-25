@@ -40,6 +40,7 @@ Na mapi su mrežni uređaji, serveri, NAS i UPS. Računari, telefoni i ostalo su
 | Ljubičasta linija, crta-tačka | VPN |
 | Žuta linija | Optika; deblja je od 10 Gb/s ili brža |
 | Narandžasta linija, oznaka porta sa uzvičnikom | Upozorenje na portu: greške ili odbačeni paketi |
+| Naziv na kartici | Pun naziv, a kad ne staje, bez početka koji je zajednički većini uređaja na mapi (npr. „Zemun“). Pun naziv je uvek u panelu |
 | Isprekidan okvir | Uređaj van nadzora |
 
 **Port na uređaju ima samo jednu vezu.** Ako se na istom portu vidi više uređaja, mapa jedan stavlja na port, a ostale iza njega. Kad ne može da se odredi
@@ -102,6 +103,16 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 - **Vraćanje:** u panelu uređaja čiju si vezu obrisao ili promenio piše gde ga je skeniranje našlo. **Vrati skeniranu vezu** vraća to stanje.
 - **Ručne izmene** iznad mape je spisak svega što je promenjeno. **Vrati** poništava izmenu.
 
+### Istorija veza
+
+Veza koja prestane da važi ostaje zapamćena još 90 dana: oba uređaja, portovi, od kada do kada je važila i zašto je nestala (obrisana, promenjen port, uređaj obrisan ili je skeniranje više ne vidi).
+
+- **Istorija veza** iznad mape je spisak za otvorenu lokaciju, sa pretragom po uređaju i portu. **Sve lokacije** prikazuje i ostale.
+- **Ranije veze** u panelu uređaja prikazuje samo njegove. Vidi se kad ih ima.
+- **Poveži ponovo** otvara formu veze sa starim portom. Ako je umesto starog uređaja dodat nov sa istom IP adresom ili nazivom, on je već izabran.
+
+Istorija počinje kad se uvede ova verzija, a ranije ručne veze se prenose iz Logova. Virtuelne mašine se ne prate.
+
 ### Uređaj na mapi
 
 Klik na uređaj otvara njegov panel. U režimu Uredi:
@@ -138,6 +149,8 @@ Dugme **+ Uređaj** otvara formu sa dva dela:
   druge uređaje, oni sami prelaze iza novog.
   Ruter, switch i access point se upisuju i u **Mrežne uređaje**, sa statusom Van nadzora. Važi i obrnuto: uređaj koji je tamo upisan bez nadzora već je na mapi svoje lokacije.
 - **Iz nadzora:** serveri, NAS i UPS uređaji koje aplikacija prati, a skeniranje im nije našlo mesto.
+
+Kad je lista uređaja u polju **Povezan na** duga, na vrhu ima pretragu. Traži po nazivu i lokaciji, bez obzira na kvačice.
 
 Kad skeniranje pretpostavi svič, izaberi njegovu karticu i klikni **Upiši uređaj**: pravi uređaj staje na to mesto, sa svim vezama. Ručno dodat uređaj nema
 status, jer ga aplikacija ne prati.

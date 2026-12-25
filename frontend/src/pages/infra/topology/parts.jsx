@@ -1,5 +1,5 @@
 // src/pages/infra/topology/parts.jsx -- TOPOLOGY_V1 (24.12.2026): kartica uredjaja, okviri, linije i zoom
-import React, { memo } from 'react';
+import React, { useMemo, memo } from 'react';
 import { BaseEdge, EdgeLabelRenderer, Handle, Position, useReactFlow, useStore } from '@xyflow/react';
 import { BatteryCharging, ChevronRight, ChevronUp, Globe, HardDrive, HelpCircle, Layers, MapPin, Maximize, Minus, Network, Plus, Router, Server, Share2, Users, Wifi } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -21,10 +21,24 @@ const twoLines = (name, width) => {
   return pen.measureText(name).width > width - 22;
 };
 
+// Pun naziv staje u dva reda kartice (CARD_NAME_V1); ako ne staje, koristi se skracen, bez zajednickog pocetka
+const fits = (name, width, size) => {
+  if (!pen) return true;
+  pen.font = `500 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  const max = width - 24, gap = pen.measureText(' ').width;
+  let rows = 1, at = 0;
+  for (const w of name.trim().split(/\s+/).map(x => pen.measureText(x).width)) {
+    if (w > max) return false;
+    if (at && at + gap + w > max) { rows++; at = w; } else at += (at ? gap : 0) + w;
+  }
+  return rows <= 2;
+};
+
 export const DeviceNode = memo(function DeviceNode({ data, selected }) {
-  const { n, name, sub, port, state, folded, hidden, onFold, width, height } = data;
+  const { n, name: short, sub, port, state, folded, hidden, onFold, width, height } = data;
   const { t } = useTranslation();
   const far = useFar();
+  const name = useMemo(() => (n.name && n.name !== short && fits(n.name, width, far ? 18 : 12) ? n.name : short), [n.name, short, width, far]);
   const [Icon, color] = KIND[kindOf(n)], tight = !far && !!(port || sub) && twoLines(name, width);
   const net = n.kind === 'internet';
   const ext = (n.ext && !net) || n.kind === 'shared' || n.kind === 'exit';

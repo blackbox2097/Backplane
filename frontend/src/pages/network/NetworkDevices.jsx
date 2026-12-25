@@ -336,6 +336,13 @@ export default function NetworkDevices() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editName, setEditName] = useState(null);   // I18N_V1: null = dodavanje
   const [delConfirm, setDelConfirm] = useState(null);
+  const [delLinks, setDelLinks] = useState([]);      // TOPOLOGY_HISTORY_V1: na sta je povezan, da se vidi pre brisanja
+  useEffect(() => {
+    let on = true;
+    setDelLinks([]);
+    if (delConfirm) api.get(`/tenants/${tenantId}/topology/connected`, { params: { node: `n:${delConfirm.id}` } }).then(r => { if (on) setDelLinks(r.data); }).catch(() => {});
+    return () => { on = false; };
+  }, [delConfirm, tenantId]);
   const [testing, setTesting] = useState(null);
   const [testResult, setTestResult] = useState({});
   const [expanded, setExpanded] = useState(() => new Set());
@@ -626,7 +633,7 @@ export default function NetworkDevices() {
 
       {locForm && <LocationsModal tid={tenantId} onClose={() => setLocForm(false)} onDone={list => { setLocForm(false); setLocations(list.map(l => l.name)); fetchDevices(); }} />}
       <ConfirmDialog open={!!delConfirm} title={t('network.deleteTitle')}
-        message={t('network.deleteMsg', { name: delConfirm?.name })}
+        message={<>{t('network.deleteMsg', { name: delConfirm?.name })}{delLinks.length > 0 && <span className="block mt-2 text-gray-400">{t('network.deleteLinks', { list: delLinks.slice(0, 4).map(l => `${l.name}${l.port ? ` (${l.port})` : ''}`).join(', ') + (delLinks.length > 4 ? ` +${delLinks.length - 4}` : '') })}</span>}</>}
         onConfirm={handleDelete} onCancel={() => setDelConfirm(null)} danger />
     </div>
   );

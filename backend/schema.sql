@@ -828,7 +828,7 @@ ALTER TABLE operator_tenants ADD COLUMN IF NOT EXISTS perm_ups_manage BOOLEAN NO
 
 -- ── NAS (NAS_V1, 7.12.2026) ─────────────────────────────────────────────────
 -- Sopstvena kategorija (kao UPS). Izvori su adapteri: 'truenas' (REST API),
--- 'synology' i 'qnap' (SNMP). Trenutno stanje pool-ova, diskova i alarma
+-- 'synology', 'qnap' i 'wd' (SNMP). Trenutno stanje pool-ova, diskova i alarma
 -- izvora cuva se kao JSONB (zamenjuje se svakim poll-om); istorija u
 -- nas_metrics / nas_pool_metrics sa rollup-om od pocetka.
 CREATE TABLE IF NOT EXISTS nas_devices (
@@ -871,7 +871,7 @@ CREATE TABLE IF NOT EXISTS nas_devices (
     created_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     created_by            UUID        REFERENCES users(id) ON DELETE SET NULL,
-    CONSTRAINT nas_devices_source_check CHECK (source IN ('truenas', 'synology', 'qnap')),
+    CONSTRAINT nas_devices_source_check CHECK (source IN ('truenas', 'synology', 'qnap', 'wd')),
     CONSTRAINT nas_devices_scheme_check CHECK (scheme IN ('http', 'https')),
     CONSTRAINT nas_devices_status_check CHECK (status IN ('online', 'warning', 'offline', 'unknown')),
     CONSTRAINT nas_devices_poll_interval_check CHECK (poll_interval_sec >= 15),
@@ -958,7 +958,7 @@ ALTER TABLE nas_devices ADD COLUMN IF NOT EXISTS v3_priv_password_enc TEXT;
 ALTER TABLE nas_devices ADD COLUMN IF NOT EXISTS pool_problem_keys    JSONB;
 ALTER TABLE nas_devices ADD COLUMN IF NOT EXISTS info                 JSONB;
 ALTER TABLE nas_devices DROP CONSTRAINT IF EXISTS nas_devices_source_check;
-ALTER TABLE nas_devices ADD CONSTRAINT nas_devices_source_check CHECK (source IN ('truenas', 'synology', 'qnap'));
+ALTER TABLE nas_devices ADD CONSTRAINT nas_devices_source_check CHECK (source IN ('truenas', 'synology', 'qnap', 'wd'));
 ALTER TABLE nas_devices DROP CONSTRAINT IF EXISTS nas_devices_snmp_version_check;
 ALTER TABLE nas_devices ADD CONSTRAINT nas_devices_snmp_version_check CHECK (snmp_version IN ('v2c', 'v3'));
 GRANT SELECT, INSERT, UPDATE, DELETE ON nas_devices, nas_metrics, nas_pool_metrics,
@@ -2255,3 +2255,29 @@ INSERT INTO network_locations (tenant_id, name, sort)
 DO $$ DECLARE r RECORD; BEGIN
     FOR r IN SELECT id FROM topo_devices WHERE kind IN ('router', 'switch', 'ap') LOOP PERFORM topo_to_list(r.id); END LOOP;
 END $$;
+
+-- ── TOPOLOGY_HISTORY_V1 (25.12.2026): ranije veze na mapi ──
+-- ended IS NULL = veza jos vazi. Nazivi, adrese i lokacije su prepisani, da ostanu i kad se uredjaj obrise (services/topology_history.py)
+CREATE TABLE IF NOT EXISTS topo_link_history (
+    id            BIGSERIAL   PRIMARY KEY,
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    a             TEXT        NOT NULL,                      -- oznaka uredjaja kao u topo_links; '' = iz loga, uredjaj vise ne postoji
+    b             TEXT        NOT NULL,
+    an            TEXT,
+    bn            TEXT,
+    aip           TEXT,
+    bip           TEXT,
+    al            TEXT,
+    bl            TEXT,
+    pa            TEXT,
+    pb            TEXT,
+    medium        TEXT,
+    proof         TEXT,
+    since         TIMESTAMPTZ,                               -- NULL = postojala je pre nego sto je istorija uvedena
+    ended         TIMESTAMPTZ,
+    reason        TEXT,                                      -- manual | port | device | scan | other
+    by            TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_topo_link_history ON topo_link_history (tenant_id, ended);
+GRANT SELECT, INSERT, UPDATE, DELETE ON topo_link_history TO backplane;
+GRANT USAGE, SELECT ON SEQUENCE topo_link_history_id_seq TO backplane;

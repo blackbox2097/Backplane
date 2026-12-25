@@ -6,6 +6,7 @@ from app.services.auth import get_current_user, check_tenant_perm
 from app.services.crypto import encrypt, decrypt, ssh_fingerprint
 from app.services.audit import log_event
 from app.services.bgtasks import create_bg_task
+from app.services import topology_history
 
 router = APIRouter(prefix="/api/tenants", tags=["servers"])
 
@@ -466,6 +467,7 @@ async def delete_server(tid: str, sid: str, req: Request, user=Depends(get_curre
                   (SELECT array_agg(id::text) FROM p) AS p_ids,
                   (SELECT array_agg(name) FROM p) AS p_names FROM d""", sid, tid)
     if not row: raise HTTPException(404, "Server nije pronadjen")
+    create_bg_task(topology_history.sync(tid, user.get("username")))   # TOPOLOGY_HISTORY_V1
     if row["p_ids"]:
         from app.services import schedules as sched_core
         for pid, pname in zip(row["p_ids"], row["p_names"]):
