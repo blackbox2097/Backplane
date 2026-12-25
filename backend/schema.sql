@@ -567,8 +567,7 @@ CREATE TABLE IF NOT EXISTS network_devices (
     )
 );
 ALTER TABLE network_devices ALTER COLUMN rollup_bucket_minutes SET DEFAULT 60;
-CREATE UNIQUE INDEX IF NOT EXISTS network_devices_name_tenant_active_unique
-    ON network_devices (tenant_id, name) WHERE active = true;
+-- naziv je jedinstven na svojoj lokaciji: indeks je u delu DEVICE_NAME_V2
 
 -- Lokacija (fizicka/logicka grupa, npr. filijala/sajt) -- prosto tekstualno
 -- polje sa autocomplete na frontend-u, ne posebna normalizovana tabela
@@ -2208,13 +2207,24 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON network_locations TO backplane;
 ALTER TABLE network_devices ADD COLUMN IF NOT EXISTS monitored BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE network_devices ALTER COLUMN ip_address DROP NOT NULL;
 
+-- DEVICE_NAME_V2 (25.12.2026): isti naziv moze da postoji na razlicitim lokacijama tenanta
+DROP INDEX IF EXISTS network_devices_name_tenant_active_unique;
+CREATE UNIQUE INDEX IF NOT EXISTS network_devices_name_location_unique
+    ON network_devices (tenant_id, (COALESCE(btrim(location), '')), name) WHERE active;
+-- naziv za mejl, log i spiskove van stranice uredjaja: lokacija se dodaje samo kad isti naziv postoji i drugde u tenantu
+CREATE OR REPLACE FUNCTION network_device_label(d network_devices) RETURNS TEXT LANGUAGE sql STABLE AS $$
+    SELECT d.name || CASE WHEN btrim(d.location) <> '' AND EXISTS (
+        SELECT 1 FROM network_devices o WHERE o.tenant_id = d.tenant_id AND o.name = d.name AND o.active AND o.id <> d.id)
+        THEN ' (' || btrim(d.location) || ')' ELSE '' END
+$$;
+
 -- Uredjaj dodat na mapi (topo_devices, m:<id>) prelazi u network_devices bez nadzora (n:<id>, isti id), sa vezama, mestom i grupom.
--- false = u listi vec postoji uredjaj sa tim nazivom, nista nije menjano.
+-- false = u listi vec postoji uredjaj sa tim nazivom na istoj lokaciji, nista nije menjano.
 CREATE OR REPLACE FUNCTION topo_to_list(dev UUID) RETURNS BOOLEAN LANGUAGE plpgsql AS $$
 DECLARE d topo_devices; ip INET; note TEXT; was TEXT := 'm:' || dev; now_id TEXT := 'n:' || dev;
 BEGIN
     SELECT * INTO d FROM topo_devices WHERE id = dev;
-    IF NOT FOUND OR EXISTS (SELECT 1 FROM network_devices x WHERE x.tenant_id = d.tenant_id AND x.name = d.name AND x.active) THEN RETURN false; END IF;
+    IF NOT FOUND OR EXISTS (SELECT 1 FROM network_devices x WHERE x.tenant_id = d.tenant_id AND x.name = d.name AND COALESCE(btrim(x.location), '') = btrim(d.location) AND x.active) THEN RETURN false; END IF;
     BEGIN ip := NULLIF(btrim(d.ip), '')::inet; EXCEPTION WHEN OTHERS THEN note := d.ip; END;
     INSERT INTO network_devices (id, tenant_id, name, description, ip_address, device_type, location, monitored)
         VALUES (dev, d.tenant_id, d.name, note, ip, CASE WHEN d.kind IN ('router', 'switch', 'ap') THEN d.kind ELSE 'other' END, NULLIF(btrim(d.location), ''), false);

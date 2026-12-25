@@ -13,17 +13,25 @@ export const GROUP_COLORS = { indigo: '#818cf8', sky: '#38bdf8', teal: '#2dd4bf'
 const useFar = () => useStore(s => s.transform[2] < 0.5);
 export const FIT = { padding: { top: '30px', right: '40px', bottom: '64px', left: '64px' }, maxZoom: 1.05 };
 
+const pen = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+// Naziv ne staje u jedan red (12px, kao .topo-node b): uz jos jedan red ispod njega kartica se zbija, da se tekst ne sece
+const twoLines = (name, width) => {
+  if (!pen) return false;
+  pen.font = `500 12px ${getComputedStyle(document.body).fontFamily}`;
+  return pen.measureText(name).width > width - 22;
+};
+
 export const DeviceNode = memo(function DeviceNode({ data, selected }) {
   const { n, name, sub, port, state, folded, hidden, onFold, width, height } = data;
   const { t } = useTranslation();
   const far = useFar();
-  const [Icon, color] = KIND[kindOf(n)];
+  const [Icon, color] = KIND[kindOf(n)], tight = !far && !!(port || sub) && twoLines(name, width);
   const net = n.kind === 'internet';
   const ext = (n.ext && !net) || n.kind === 'shared' || n.kind === 'exit';
   return (
-    <div className={`topo-node ${ext ? 'ext' : ''} ${net ? 'net' : ''} ${n.kind === 'exit' ? 'exit' : ''} ${selected ? 'sel' : ''} ${far ? 'far' : ''} ${state || ''} ${data.flags || ''}`} style={{ '--c': color, width, height }} title={n.name || name}>
+    <div className={`topo-node ${ext ? 'ext' : ''} ${net ? 'net' : ''} ${n.kind === 'exit' ? 'exit' : ''} ${selected ? 'sel' : ''} ${far ? 'far' : ''} ${tight ? 'tight' : ''} ${state || ''} ${data.flags || ''}`} style={{ '--c': color, width, height }} title={n.name || name}>
       <Handle type="target" position={Position.Top} />
-      <span className="topo-ico"><Icon size={far ? 28 : net ? 26 : 20} strokeWidth={net ? 1.5 : 1.8} /></span>
+      <span className="topo-ico"><Icon size={far ? 28 : tight ? 17 : net ? 26 : 20} strokeWidth={net ? 1.5 : 1.8} /></span>
       <b>{name}</b>
       {!far && (port || sub) && <small>{port ? <em>{t('topology.portShort', { port })}</em> : sub}</small>}
       {!ext && !n.ext && <i className={`topo-dot ${n.status || ''}`} />}
@@ -49,7 +57,6 @@ export const GroupNode = memo(function GroupNode({ data, selected }) {
 
 // Naziv grupe je poseban cvor, jer grupa stoji iza linija, a naziv mora da bude iznad njih
 export const NAME_H = 26;
-const pen = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
 export function nameWidth(name, max) {
   if (pen) pen.font = `500 13px ${getComputedStyle(document.body).fontFamily}`;
   return Math.min(max, Math.ceil(pen ? pen.measureText(name).width : name.length * 7.5) + 28);

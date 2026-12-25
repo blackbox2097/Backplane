@@ -224,7 +224,8 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
   šta je na portu, ono što je skeniranje našlo na njemu ide iza tog uređaja, a pretpostavljeni čvor nestaje.
 - **Lokacije** (`LOCATIONS_V1`, `services/locations.py`): `network_locations` je spisak i redosled, a na uređajima je i dalje tekst, pa promena naziva ide kroz sve tabele koje ga imaju.
   `network_devices.monitored = false` je uređaj samo za popis i mapu: poller, Dashboard i skeniranje ga preskaču, status je `unknown`. Ruter, svič i AP dodati na mapi prelaze u
-  `network_devices` SQL funkcijom `topo_to_list()` (isti `id`, `m:` postaje `n:`).
+  `network_devices` SQL funkcijom `topo_to_list()` (isti `id`, `m:` postaje `n:`). Naziv je jedinstven na lokaciji (`DEVICE_NAME_V2`); `network_device_label()` dodaje lokaciju kad isti
+  naziv postoji i drugde.
 - **Veze između lokacija** (`TOPOLOGY_SITES_V1`): `topo_links.away` znači da je veza napravljena ka uređaju na drugoj mapi. Takve veze i VPN (`medium = 'vpn'`) `place()` koristi tek za
   ono što nema nijednu drugu, pa ne sele uređaj. VPN ne zauzima port. Na mapi je jedan čvor `e:<lokacija>` za sve veze ka njoj; stablo se kroz njega ne nastavlja.
 - **Više veza** (`TOPOLOGY_MULTI_V1`): ključ u `topo_links` je par i redni broj kabla `n`. `n = 0` je glavna veza i zamenjuje skeniranu, a ostale postoje samo uz nju (kad se

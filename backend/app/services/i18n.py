@@ -137,6 +137,7 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Naziv i IP adresa su obavezni": (None, "Name and IP address are required"),
     "IP adresa nije ispravna": (None, "The IP address is not valid"),
     "Naziv lokacije je obavezan": (None, "The location name is required"),
+    "Uredjaj sa tim imenom vec postoji na ovoj lokaciji": ("Uređaj sa tim imenom već postoji na ovoj lokaciji", "A device with that name already exists at this location"),
     "Uredjaj sa tim imenom vec postoji": ("Uređaj sa tim imenom već postoji", "A device with that name already exists"),
     "webScheme mora biti http ili https": (None, "webScheme must be http or https"),
     "Web port mora biti 1-65535": (None, "The web port must be 1-65535"),

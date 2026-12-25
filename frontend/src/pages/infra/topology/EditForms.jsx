@@ -1,5 +1,5 @@
 // src/pages/infra/topology/EditForms.jsx -- TOPOLOGY_EDIT_V1 (24.12.2026): forme za rucne izmene mape (veza, uredjaj, spisak izmena)
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeftRight, Check, Equal, EyeOff, Link2, Minus, Pencil, Plus, RotateCcw, ScanSearch, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
@@ -13,11 +13,13 @@ const speedName = b => (b >= 1e9 ? `${+(b / 1e9).toFixed(1)}G` : `${Math.round(b
 // Slanje sa porukom o gresci u samoj formi
 function useSend(onDone) {
   const { t } = useTranslation();
-  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [busy, setBusy] = useState(false), [error, setError] = useState(''), on = useRef(false);
   const send = async fn => {
-    setBusy(true); setError('');
+    if (on.current) return;                    // drugi Enter pre odgovora
+    on.current = true; setBusy(true); setError('');
     try { const r = await fn(); await onDone(r?.data); }
     catch (e) { const d = e?.response?.data?.detail; setError(typeof d === 'string' ? d : t('topology.saveError')); setBusy(false); }
+    finally { on.current = false; }
   };
   return { busy, error, setError, send };
 }

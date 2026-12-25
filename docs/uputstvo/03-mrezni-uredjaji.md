@@ -17,7 +17,7 @@ Backplane samo čita podatke sa uređaja. Konfiguraciju uređaja ne menja.
 Mrežni uređaji → **Dodaj uređaj**.
 
 **Osnovno**
-- **Naziv**, **IP adresa**, Opis.
+- **Naziv**, **IP adresa**, Opis. Naziv je jedinstven na svojoj lokaciji. Kad isti postoji i na drugoj, u mejlovima, Logovima i na Dashboard-u uz njega piše i lokacija.
 - **Tip uređaja:** Router, Switch, Access Point, Ostalo.
 - **Proizvođač**, **Model** (opciono) — za pregled; model se koristi i u rack modulu.
 - **Lokacija** (opciono) — bira se iz liste, a **+ Nova lokacija…** dodaje novu. Uređaji u listi su grupisani po lokaciji.

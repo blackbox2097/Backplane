@@ -24,7 +24,7 @@ from pysnmp.hlapi.v3arch.asyncio import (
 )
 
 from app.config import get_settings
-from app.database import fetch, fetchrow, execute
+from app.database import fetchval, fetch, fetchrow, execute
 from app.services.crypto import decrypt
 from app.services.monitor import scheduler
 from app.services.poll_order import PollOrder   # POLL_ORDER_V1
@@ -153,6 +153,7 @@ async def _log_status_transition(device: dict, old_status: str, new_status: str,
     from app.services.notify import notify_network_device_status
 
     is_recovery = new_status == "online" and old_status in ("warning", "offline")
+    device = {**device, "name": await fetchval("SELECT network_device_label(d) FROM network_devices d WHERE id=$1", device["id"]) or device["name"]}
     action = "networkdevice.recovery" if is_recovery else f"networkdevice.status_{new_status}"
 
     create_bg_task(log_event(

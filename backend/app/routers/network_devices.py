@@ -142,7 +142,7 @@ async def create_network_device(tid: str, req: Request, body: NetworkDeviceIn, u
         return dict(row)
     except Exception as e:
         if "unique" in str(e).lower():
-            raise HTTPException(409, "Uredjaj sa tim imenom vec postoji")
+            raise HTTPException(409, "Uredjaj sa tim imenom vec postoji na ovoj lokaciji")
         raise HTTPException(500, str(e))
 
 
@@ -176,7 +176,7 @@ async def update_network_device(tid: str, did: str, req: Request, body: NetworkD
         body.pollIntervalSec, body.rawRetentionHours, body.rollupBucketMinutes,
         body.rollupRetentionDays, did, tid, body.emailAlerts, body.webScheme, body.webPort, body.monitored)
     except UniqueViolationError:
-        raise HTTPException(409, "Uredjaj sa tim imenom vec postoji")
+        raise HTTPException(409, "Uredjaj sa tim imenom vec postoji na ovoj lokaciji")
     if not row:
         raise HTTPException(404, "Uredjaj nije pronadjen")
     await log_event("networkdevice.update", user_id=user["id"], username=user.get("username"),

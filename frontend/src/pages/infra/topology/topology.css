@@ -33,6 +33,8 @@
 .topo-node b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; width: 100%; font-weight: 500; font-size: 12px; line-height: 1.18; color: #f3f4f6; }
 .topo-node small { width: 100%; font-size: 10px; line-height: 1.2; color: #93a0b4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topo-node small em { font-style: normal; color: #c7d2fe; }
+.topo-node.tight { gap: 4px; padding: 8px 10px 7px; }
+.topo-node.tight .topo-ico { width: 28px; height: 28px; border-radius: 8px; }
 .topo-node.far { gap: 4px; padding: 6px; }
 .topo-node.far .topo-ico { width: 44px; height: 44px; }
 .topo-node.far b { font-size: 18px; line-height: 1.05; }

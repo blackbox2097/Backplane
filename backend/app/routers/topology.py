@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
-from app.database import execute, fetch, fetchrow, get_pool
+from app.database import execute, fetch, fetchrow, fetchval, get_pool
 from app.services import locations
 from app.services import topology as topo
 from app.services.audit import log_event
@@ -178,7 +178,7 @@ async def rename(tid: str, body: NameIn, req: Request, user=Depends(get_current_
         try:
             await execute(f"UPDATE {table} SET name=$3 WHERE id=$1 AND tenant_id=$2", UUID(key), tid, name)
         except UniqueViolationError:
-            raise HTTPException(409, "Uredjaj sa tim imenom vec postoji")
+            raise HTTPException(409, "Uredjaj sa tim imenom vec postoji na ovoj lokaciji" if kind == "n" else "Uredjaj sa tim imenom vec postoji")
         await _log("topology.rename", tid, user, req, name=f"{old['name']} → {name}")
     else:
         raise HTTPException(404, "Uredjaj nije pronadjen")
@@ -515,7 +515,7 @@ async def create_device(tid: str, body: DeviceIn, req: Request, user=Depends(get
         _port_free(rows, names, ((body.to, body.port),), set())
         near = [(body.to, body.port)]
     if kind in LISTED:
-        await _name_free(tid, name)
+        await _name_free(tid, name, body.location)
         _ip(ip)
     async with (await get_pool()).acquire() as con, con.transaction():
         did = await con.fetchval("INSERT INTO topo_devices (tenant_id, location, name, kind, ip) VALUES ($1,$2,$3,$4,$5) RETURNING id", tid, body.location, name, kind, ip)
@@ -540,9 +540,9 @@ def _ip(ip: str | None):
         raise HTTPException(400, "IP adresa nije ispravna")
 
 
-async def _name_free(tid: str, name: str, skip: UUID | None = None):
-    if await fetchrow("SELECT 1 FROM network_devices WHERE tenant_id=$1 AND name=$2 AND active AND id IS DISTINCT FROM $3", tid, name, skip):
-        raise HTTPException(409, "Uredjaj sa tim imenom vec postoji")
+async def _name_free(tid: str, name: str, location: str, skip: UUID | None = None):
+    if await fetchrow("SELECT 1 FROM network_devices WHERE tenant_id=$1 AND name=$2 AND active AND id IS DISTINCT FROM $3 AND COALESCE(btrim(location), '')=btrim($4)", tid, name, skip, location):
+        raise HTTPException(409, "Uredjaj sa tim imenom vec postoji na ovoj lokaciji")
 
 
 async def _rename_node(con, tid: str, old: str, new: str):
@@ -555,13 +555,14 @@ async def _rename_node(con, tid: str, old: str, new: str):
 async def update_device(tid: str, did: UUID, body: DeviceIn, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_network_manage")
     name, kind, ip = _device(body)
-    if await fetchrow("SELECT 1 FROM network_devices WHERE id=$1 AND tenant_id=$2 AND NOT monitored", did, tid):
-        await _name_free(tid, name, did)
+    listed = await fetchrow("SELECT COALESCE(location, '') AS location FROM network_devices WHERE id=$1 AND tenant_id=$2 AND NOT monitored", did, tid)
+    if listed:
+        await _name_free(tid, name, listed["location"], did)
         _ip(ip)
         await execute("UPDATE network_devices SET name=$3, device_type=$4, ip_address=$5::text::inet WHERE id=$1 AND tenant_id=$2", did, tid, name, kind if kind in LISTED else "other", ip)
         return {"id": f"n:{did}"}
     if kind in LISTED:
-        await _name_free(tid, name)
+        await _name_free(tid, name, await fetchval("SELECT location FROM topo_devices WHERE id=$1 AND tenant_id=$2", did, tid) or "")
         _ip(ip)
     async with (await get_pool()).acquire() as con, con.transaction():
         if await con.execute("UPDATE topo_devices SET name=$3, kind=$4, ip=$5 WHERE id=$1 AND tenant_id=$2", did, tid, name, kind, ip) == "UPDATE 0":

@@ -671,8 +671,8 @@ async def link_candidates(tid: str, user=Depends(get_current_user)):
             if r[k]:
                 used[str(r[k])] = str(r["id"])
     net = await fetch(
-        """SELECT id, name, ip_address, vendor, model, status, sys_descr, sys_object_id
-           FROM network_devices WHERE tenant_id=$1 AND active=true ORDER BY name""", tid)
+        """SELECT id, network_device_label(d) AS name, ip_address, vendor, model, status, sys_descr, sys_object_id
+           FROM network_devices d WHERE tenant_id=$1 AND active=true ORDER BY name""", tid)
     srv = await fetch(
         "SELECT id, name, ip_address, status FROM servers WHERE tenant_id=$1 AND active=true ORDER BY name", tid)
     ups = await fetch(

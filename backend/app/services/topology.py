@@ -525,8 +525,8 @@ async def _store(tid: str, username, location: str, force: bool, new: dict, targ
     named = {n: o["name"] for n, o in {**new["ext"], **old["ext"], **objects, **added}.items()}
     diff = changes(old["links"], graph["links"], region, {(ln["a"], ln["b"]) for ln in shown}, {(r["a"], r["b"]) for r in rows}, named.get) \
         if any(ln["a"] in here or ln["b"] in here for ln in old["links"]) else []
-    names = set(targets.values())
-    kept = [f for f in (scan["failed"] or []) if f["name"] not in names and any(o["name"] == f["name"] for o in objects.values())]
+    # po oznaci, jer isti naziv moze da postoji na vise lokacija; stariji zapisi imaju samo naziv
+    kept = [f for f in (scan["failed"] or []) if f.get("id") in objects and f["id"] not in targets]
     async with (await get_pool()).acquire() as con, con.transaction():
         # mape skenirane pre nego sto se pamtilo po lokaciji
         await con.executemany("INSERT INTO topo_maps (tenant_id, location, scanned_at) VALUES ($1,$2,$3) ON CONFLICT (tenant_id, location) DO UPDATE SET scanned_at=COALESCE(topo_maps.scanned_at, $3)",
@@ -616,7 +616,7 @@ async def _collect(tid: str, location: str) -> tuple[dict, dict[str, str], list[
                 reads[d["id"]] = got
                 await execute("INSERT INTO topo_reads (device_id, data) VALUES ($1, $2::jsonb) ON CONFLICT (device_id) DO UPDATE SET data=$2::jsonb, read_at=NOW()", d["id"][2:], got)
             elif d["id"] in targets:
-                failed.append({"name": d["name"], "error": bad})           # vazi ono sto je procitano ranije
+                failed.append({"id": d["id"], "name": d["name"], "error": bad})           # vazi ono sto je procitano ranije
             else:
                 await execute("INSERT INTO topo_reads (device_id, data) VALUES ($1, NULL) ON CONFLICT (device_id) DO NOTHING", d["id"][2:])     # ne pokusava se ponovo uz tudju mapu
             done += 1

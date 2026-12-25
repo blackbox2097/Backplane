@@ -314,7 +314,7 @@ function Map() {
   const edits = useMemo(() => (data?.edits || []).filter(r => [r.a, r.b].some(id => byId[id]?.location === where || !byId[id])), [data, byId, where]);
   const over = data?.overrides || [];      // sa svih mapa: prebacen uredjaj se trazi tamo gde je bio
   const news = maps.find(m => m.location === where)?.changes || [];
-  const monitored = useMemo(() => [...(data?.nodes || []).filter(n => (!n.ext || n.listed) && n.kind !== 'shared'), ...(data?.unplaced || [])].map(n => ({ id: n.id, name: n.name })).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), [data]);
+  const monitored = useMemo(() => [...(data?.nodes || []).filter(n => (!n.ext || n.listed) && n.kind !== 'shared'), ...(data?.unplaced || [])].map((n, _i, all) => ({ id: n.id, name: n.location && all.some(o => o.id !== n.id && o.name === n.name) ? `${n.name} (${locName(n.location)})` : n.name })).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true })), [data, locName]);
   // gornji uredjaj je onaj blizi pocetnoj tacki; on moze da se zameni drugim
   const openLink = (l, down) => {
     const v = l.src || l, d = down || (tree.all[l.b]?.up === l.a ? l.b : tree.all[l.a]?.up === l.b ? l.a : l.b), dn = d === l.a ? v.a : v.b, flip = dn === v.a;
@@ -548,7 +548,7 @@ function Map() {
       <Modal open={info} onClose={() => setInfo(false)} title={t('topology.issuesTitle')}>
         <div className="space-y-5 text-sm">
           {sc?.failed.length > 0 && <div><h4 className="font-medium text-gray-200 mb-1">{t('topology.failed', { count: sc.failed.length })}</h4><p className="text-xs text-gray-500 mb-2">{t('topology.failedHint')}</p>
-            <ul className="space-y-1">{sc.failed.map(f => <li key={f.name} className="text-gray-300">{f.name} <span className="text-gray-500">— {msgT(f.error)}</span></li>)}</ul></div>}
+            <ul className="space-y-1">{sc.failed.map(f => <li key={f.id || f.name} className="text-gray-300">{f.name} <span className="text-gray-500">— {msgT(f.error)}</span></li>)}</ul></div>}
           {data?.unplaced.length > 0 && <div><h4 className="font-medium text-gray-200 mb-1">{t('topology.unplaced', { count: data.unplaced.length })}</h4><p className="text-xs text-gray-500 mb-2">{t('topology.unplacedHint')}</p>
             <ul className="space-y-1">{data.unplaced.map(n => <li key={n.id} className="flex items-center gap-2 text-gray-300"><span className="min-w-0 break-words">{n.name} <span className="text-gray-500">— {t(`topology.kind.${kindOf(n)}`)}</span></span>{canEdit && ready && <button type="button" className="btn-secondary !text-xs ml-auto flex-shrink-0" onClick={() => { setInfo(false); setEdit(true); setDevForm({ pick: n.id }); }}><Plus size={14} /> {t('topology.place')}</button>}{canEdit && <button type="button" className="btn-secondary !text-xs flex-shrink-0" title={t('topology.hideHint')} onClick={() => setNode(n.id, { hidden: true })}><EyeOff size={14} /> {t('topology.hide')}</button>}</li>)}</ul></div>}
         </div>

@@ -17,7 +17,7 @@ Backplane only reads data from the device. It does not change the device configu
 Network devices → **Add device**.
 
 **Basics**
-- **Name**, **IP address**, Description.
+- **Name**, **IP address**, Description. The name is unique at its location. When the same name exists at another one, emails, Logs and the Dashboard also show the location.
 - **Device type:** Router, Switch, Access Point, Other.
 - **Vendor**, **Model** (optional) — for the overview; the model is also used in the rack module.
 - **Location** (optional) — chosen from the list, and **+ New location…** adds a new one. Devices in the list are grouped by location.

@@ -104,7 +104,7 @@ async def problems(user=Depends(get_current_user)):
     out = []
     for kind, (table, prefix, states, col, addr, sub) in _KINDS.items():
         rows = await fetch(
-            f"""SELECT x.id, x.name, {addr} AS address, {sub} AS subtype, x.status, x.last_error,
+            f"""SELECT x.id, {"network_device_label(x) AS name" if kind == "network" else "x.name"}, {addr} AS address, {sub} AS subtype, x.status, x.last_error,
                        x.tenant_id, t.name AS tenant_name, lt.since
                   FROM {table} x
                   JOIN tenants t ON t.id = x.tenant_id
