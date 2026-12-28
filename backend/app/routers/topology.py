@@ -16,6 +16,7 @@ from app.database import execute, fetch, fetchrow, fetchval, get_pool
 from app.services import locations
 from app.services import topology as topo
 from app.services import topology_history as history
+from app.services import vlans
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user
 from app.services.topology_edit import apply, pair
@@ -110,8 +111,9 @@ async def get_map(tid: str, user=Depends(get_current_user)):
     # pre SCAN_LOCATION_V1 se skenirala cela mreza odjednom
     done_at = scan["finished_at"] if scan and not await fetchrow("SELECT 1 FROM topo_maps WHERE tenant_id=$1 AND scanned_at IS NOT NULL LIMIT 1", tid) else None
     maps = {r["location"]: {"root": r["root"], "split": r["split"], "scannedAt": r["scanned_at"] or done_at,
-                            "title": r["title"], "changes": r["changes"] or []} for r in await fetch("SELECT location, root, split, scanned_at, title, changes FROM topo_maps WHERE tenant_id=$1", tid)}
-    blank = {"root": None, "split": [], "scannedAt": done_at, "title": None, "changes": []}
+                            "title": r["title"], "changes": r["changes"] or [], "pending": (r["pending"] or {}).get("changes") or []}
+            for r in await fetch("SELECT location, root, split, scanned_at, title, changes, pending FROM topo_maps WHERE tenant_id=$1", tid)}
+    blank = {"root": None, "split": [], "scannedAt": done_at, "title": None, "changes": [], "pending": []}
     listed = await locations.names(tid)                    # i prazna lokacija ima svoju mapu
     order = lambda v: (v == "", listed.index(v) if v in listed else len(listed), v.lower())
     done, total = topo.progress.get(tid, (0, 0))
@@ -131,6 +133,19 @@ async def get_map(tid: str, user=Depends(get_current_user)):
     }
 
 
+@router.get("/{tid}/topology/vlans")
+async def get_vlans(tid: str, user=Depends(get_current_user)):
+    """VLAN-ovi po portu, sa poslednjeg skeniranja (MAP_VLAN_V1). Odvojeno od mape, jer se menjaju samo skeniranjem."""
+    await check_tenant_perm(tid, user)
+    rows = await fetch("""SELECT t.device_id, t.data->'vlans' AS vlans FROM topo_reads t JOIN network_devices d ON d.id=t.device_id
+                           WHERE d.tenant_id=$1 AND d.active AND d.monitored AND jsonb_typeof(t.data->'vlans')='object'""", tid)
+    ports: dict = {}
+    for r in await fetch("""SELECT device_id, if_index, if_name FROM network_device_interfaces WHERE if_name IS NOT NULL AND device_id = ANY($1::uuid[])""", [r["device_id"] for r in rows]):
+        ports[(r["device_id"], str(r["if_index"]))] = r["if_name"]
+    return {"names": vlans.names_of([r["vlans"] for r in rows]),
+            "devices": {f"n:{r['device_id']}": vlans.by_name(r["vlans"], lambda i, d=r["device_id"]: ports.get((d, i)) or (f"port {i[1:]}" if i.startswith("?") else f"if{i}")) for r in rows}}
+
+
 class ScanIn(BaseModel):
     location: str = Field("", max_length=200)
     force: bool = False
@@ -146,6 +161,25 @@ async def scan_now(tid: str, body: ScanIn, user=Depends(get_current_user)):
         raise HTTPException(400, "Nema mreznih uredjaja za skeniranje")
     if not await topo.start_scan(tid, user.get("username"), body.location, body.force):
         raise HTTPException(409, "Skeniranje je vec u toku")
+    return {"ok": True}
+
+
+class ReviewIn(BaseModel):
+    location: str = Field("", max_length=200)
+    accept: bool
+
+
+@router.post("/{tid}/topology/scan/review")
+async def review(tid: str, body: ReviewIn, req: Request, user=Depends(get_current_user)):
+    """Prihvata ili odbacuje promene koje je naslo ponovno skeniranje (SCAN_REVIEW_V1)."""
+    await check_tenant_perm(tid, user, "perm_network_manage")
+    if topo.running(tid):
+        raise HTTPException(409, "Skeniranje je vec u toku")
+    n = await topo.settle(tid, body.location, body.accept)
+    if n is None:
+        raise HTTPException(409, "Nema promena koje cekaju potvrdu")
+    await history.sync(tid, user.get("username"), scan=True)
+    await _log("topology.scan_accept" if body.accept else "topology.scan_reject", tid, user, req, location=body.location, changes=n)
     return {"ok": True}
 
 

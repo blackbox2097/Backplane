@@ -53,7 +53,7 @@ export function Flow({ edges, place }) {
   put.current = place;
   list.current = edges.flatMap(e => {
     const f = e.data.flow, c = e.data.cls;
-    if (!f || / down| dim/.test(` ${c}`)) return [];
+    if (!f || / down| dim| v-half/.test(` ${c}`)) return [];
     return [['down', 1], ['up', -1]].filter(([k]) => f[k] >= MIN_KBS).map(([k, dir]) => {
       const s = strength(f[k]), load = e.data.speed ? (f[k] * 8192) / e.data.speed : 0;
       return { d: e.data.path, dir, s, id: e.id + k, color: load >= HOT ? COLORS.hot : COLORS[['fiber', 'wifi', 'vpn', 'dac', 'g10'].find(x => ` ${c} `.includes(` ${x} `)) || 'def'] };

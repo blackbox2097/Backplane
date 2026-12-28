@@ -6,18 +6,21 @@ izmene potrebna je dozvola „Upravljanje mrežnim uređajima“.
 ## Skeniranje
 
 **Skeniraj** radi samo za lokaciju koja je otvorena i uvek traži potvrdu. Mrežni uređaji na toj lokaciji se pitaju koga vide na svojim portovima. Oni se samo
-čitaju, ništa se na njima ne menja. Posle toga se mapa napravi sama, a mape ostalih lokacija ostaju kakve su bile. Skeniranje ponovi kad se u mreži nešto
+čitaju, ništa se na njima ne menja. Posle prvog skeniranja se mapa napravi sama, a mape ostalih lokacija ostaju kakve su bile. Skeniranje ponovi kad se u mreži nešto
 promeni; ono se ne pokreće samo.
 
 Prvo skeniranje traje duže, jer se jednom pročitaju i uređaji na ostalim lokacijama. Bez njih ne može da se odredi ko je iza koga.
 
-Kad se lokacija ponovo skenira, **Promene od prošlog skeniranja** iznad mape pokazuju nove veze, one koje više nisu nađene i promenjene portove. Uređaj koji je neko
-vreme ćutao može da nestane iz MAC tabela, pa da se kasnije ponovo pojavi.
+Kad se lokacija ponovo skenira, **mapa se ne menja sama**. Ako je nađeno nešto drugačije, iznad mape stoji žuta poruka sa brojem promena. Klik na nju pokazuje nove veze, one koje više nisu nađene i
+promenjene portove, a ti biraš **Prihvati sve** ili **Odbaci sve**. Uređaj koji je neko vreme ćutao može da nestane iz MAC tabela, pa da se kasnije ponovo pojavi. VLAN-ovi se osveže odmah.
+
+Uređaj van nadzora koji si ručno povezao ostaje tamo gde si ga stavio: skeniranje o njegovom mestu više ne zaključuje.
 
 Obično skeniranje čuva sve što je ručno podešeno. Superadmin u potvrdi može da izabere **Prinudno**: tada se na toj mapi brišu ručno izmenjene veze, ručno dodati
 uređaji, sakrivanja i prebacivanja, raspored i početna tačka, pa se mapa pravi iz početka. Ostaju samo grupe. To ne može da se poništi.
 
-Ako neki uređaj nije odgovorio ili nije nađeno gde je povezan, iznad mape stoji žuto upozorenje. Klik na njega otvara spisak.
+Ako neki uređaj nije odgovorio ili nije nađeno gde je povezan, iznad mape 10 minuta posle skeniranja stoji žuto upozorenje. Klik na njega otvara spisak.
+Uređaje koji nisu na mapi uvek možeš da dodaš u režimu Uredi, dugmetom **Uređaj**.
 
 ## Šta je na mapi
 
@@ -61,6 +64,20 @@ Tačke koje se kreću po linijama su stvarni saobraćaj, u oba smera. Što je pr
 Veza bez tačaka nema merljiv saobraćaj ili se na njenom portu ne meri. Vrednost je prosek od poslednjeg merenja, a portovi se mere na oko 5 minuta.
 
 Klik na uređaj pokazuje tačan protok ka njemu (↓) i od njega (↑). Dugme **Protok** isključuje animaciju, a u režimu Uredi je uvek isključena.
+
+## VLAN-ovi
+
+Skeniranje čita i koji VLAN prolazi kroz koji port. Posle nadogradnje skeniraj svaku lokaciju jednom, da se podaci pojave.
+
+- **Prati VLAN** iznad mape ističe putanju izabranog VLAN-a, a ostalo priguši. Puna zelena linija: prolazi. Isprekidana zelena: pretpostavka. Narandžasta: VLAN je dozvoljen samo na jednom kraju
+  veze, pa tu staje. Klik na nju pokazuje na kom kraju.
+- **Raširen uređaj** pokazuje svoje VLAN-ove, a klik na port njegove: **VLAN** je neoznačen (untagged), a **Označeni** su tagged. Dok se VLAN prati, portovi bez njega izblede.
+- **Klik na liniju** pokazuje šta prolazi na oba kraja i šta je dozvoljeno samo na jednom.
+- Klik na broj VLAN-a bilo gde počinje praćenje, a drugi klik ga prekida.
+
+Dovoljno je da jedan kraj veze zna svoje VLAN-ove, pa se vide i ka access pointu, serveru ili ruteru koji ih ne javlja. Tačan spisak daju upravljivi svičevi (npr. Aruba, HPE, Allied Telesis).
+MikroTik ga ne daje: sa VLAN filterom se vidi samo ono što je u MAC tabeli, a bez filtera propušta sve, pa je putanja kroz njega pretpostavka. Iza uređaja koji ništa ne javlja veza je bleda, jer
+se ne zna. Stanje je sa poslednjeg skeniranja: kad promeniš VLAN-ove na sviču, skeniraj ponovo.
 
 ## Kretanje po mapi
 

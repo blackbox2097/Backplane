@@ -2180,6 +2180,8 @@ ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS sort INTEGER;
 ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS changes JSONB;            -- razlike izmedju poslednja dva skeniranja
 ALTER TABLE topo_reads ADD COLUMN IF NOT EXISTS sees JSONB;              -- {uredjaj: port} za sve sto ovaj uredjaj vidi
 GRANT SELECT, INSERT, UPDATE, DELETE ON topo_nodes TO backplane;
+-- SCAN_REVIEW_V1 (28.12.2026): ponovno skeniranje ne menja mapu samo, nego ceka potvrdu. {new, region, changes, at}
+ALTER TABLE topo_maps ADD COLUMN IF NOT EXISTS pending JSONB;
 
 -- ── TOPOLOGY_MULTI_V1 (25.12.2026): vise veza po uredjaju, i vise kablova izmedju ista dva ──
 -- n = redni broj kabla izmedju a i b (0 = glavni, on zamenjuje skeniranu vezu); n > 0 postoji samo uz n = 0

@@ -237,14 +237,16 @@ export function EditsList({ tid, rows, over, locName, nameOf, onChanged, onClose
 }
 
 // Sta je poslednje skeniranje naslo drugacije od prethodnog
-export function ChangesList({ rows, canShow, onShow, onClose }) {
-  const { t } = useTranslation();
+// waits: skeniranje jos nije upisano na mapu, ceka potvrdu (SCAN_REVIEW_V1)
+export function ChangesList({ rows, waits, onSettle, canShow, onShow, onClose }) {
+  const { t } = useTranslation(), [busy, setBusy] = useState(false);
+  const settle = async ok => { setBusy(true); if (await onSettle(ok)) onClose(); else setBusy(false); };
   const icon = { added: [Plus, 'text-green-400'], removed: [Minus, 'text-red-400'], port: [ArrowLeftRight, 'text-yellow-400'] };
   const end = (id, name) => (canShow(id) ? <button type="button" className="text-left text-brand-400 hover:text-brand-300 break-words" onClick={() => onShow(id)}>{name}</button> : <span>{name || t('topology.hiddenSwitch')}</span>);
   return (
-    <Modal open onClose={onClose} title={t('topology.changes')}>
+    <Modal open onClose={onClose} title={t(waits ? 'topology.review' : 'topology.changes')}>
       <div className="space-y-3 text-sm">
-        <p className="text-xs text-gray-500">{t('topology.changesHint')}</p>
+        <p className="text-xs text-gray-500">{t(waits ? 'topology.reviewHint' : 'topology.changesHint')}</p>
         <ul className="divide-y divide-gray-800">{rows.map((c, i) => { const [I, cls] = icon[c.type]; return (
           <li key={i} className="flex items-start gap-3 py-2">
             <I size={14} className={`${cls} flex-shrink-0 mt-0.5`} />
@@ -254,6 +256,10 @@ export function ChangesList({ rows, canShow, onShow, onClose }) {
             </div>
           </li>); })}</ul>
         {!rows.length && <Empty icon={ScanSearch} title={t('topology.changesNone')} />}
+        {waits && <ModalFooter>
+          <button type="button" className="btn-secondary" disabled={busy} onClick={() => settle(false)}>{t('topology.reviewReject')}</button>
+          <button type="button" className="btn-primary" disabled={busy} onClick={() => settle(true)}><Check size={16} /> {t('topology.reviewAccept')}</button>
+        </ModalFooter>}
       </div>
     </Modal>
   );

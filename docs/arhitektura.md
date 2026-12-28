@@ -249,6 +249,10 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
   `pointer-events: none !important`, jer ih biblioteka upisuje u `style`. Prednja strana je isti `Faceplate` kao u rackovima; `GET /network-devices/{id}/interfaces` vraća i `modelId`
   (model iz racka, pa `dm.find_model()`). Panel veze i portovi su u `Ports.jsx` (`MAP_PORTS_V1`). Izabrana veza je `wire.keys`, a `keyOf()` razlikuje više veza između
   ista dva uređaja. Linija se hvata na `REACH` px; susedne su na 8 px, pa za miša ne sme šire.
+  Ponovno skeniranje (`SCAN_REVIEW_V1`) piše u `topo_maps.pending`, a `topo_scans.graph` menja tek `settle()` posle `POST /topology/scan/review`. `settled` u `interpret()` su ručno povezani uređaji van nadzora:
+  o njima se ne zaključuje, jer ih MikroTik (MNDP) javlja svima u L2 mreži.
+  VLAN-ovi (`MAP_VLAN_V1`): `services/vlans.py` ih čita uz skeniranje (Q-BRIDGE tabela; za MikroTik MAC tabela po VLAN-u) i čuva u `topo_reads.data.vlans` po ifIndex-u. `GET /topology/vlans` ih daje po
+  nazivu porta, jednom po skeniranju. Šta prolazi kroz vezu i dokle VLAN stiže računa `vlans.js` (`carry`, `trace`), jer zavisi od ručnih izmena veza; prikaz je u `Vlans.jsx`.
 
 ### UPS
 

@@ -11,13 +11,14 @@ the network; it does not run on its own.
 
 The first scan takes longer, because the devices at other locations are read once too. Without them it is not possible to tell what is behind what.
 
-When a location is scanned again, **Changes since the previous scan** above the map shows new links, links no longer found and changed ports. A device that has been silent
-for a while can drop out of the MAC tables and show up again later.
-
 A normal scan keeps everything that was set by hand. In the confirmation a superadmin can choose **Force**: this deletes the manually changed links, manually added
 devices, hidden and moved devices, the layout and the starting point of that map, and the map is built from scratch. Only groups stay. This cannot be undone.
 
-If a device did not respond, or it is not known where it is connected, a yellow warning is shown above the map. Clicking it opens the list.
+If a device did not respond, or it is not known where it is connected, a yellow warning is shown above the map for 10 minutes after a scan. Clicking it opens the list.
+Devices that are not on the map can always be added in Edit mode, with the **Device** button.
+
+**Scanning a location again does not change its map by itself.** If something different is found, a yellow message above the map shows the number of changes. A click lists new links, links no longer found
+and changed ports, and you choose **Accept all** or **Reject all**. VLANs are refreshed right away. An unmonitored device that you linked by hand stays where you put it: the scan no longer guesses its place.
 
 ## What is on the map
 
@@ -63,6 +64,20 @@ The dots moving along the lines are the real traffic, in both directions. The mo
 more. A link without dots has no measurable traffic, or its port is not measured. The value is an average since the last measurement, and ports are measured about every 5 minutes.
 
 Clicking a device shows the exact traffic to it (↓) and from it (↑). The **Traffic** button turns the animation off, and it is always off while editing.
+
+## VLANs
+
+The scan also reads which VLAN passes through which port. After the upgrade, scan every location once for the data to appear.
+
+- **Follow a VLAN** above the map highlights the path of the selected VLAN and dims the rest. Solid green: it passes. Dashed green: assumed. Orange: the VLAN is allowed at one end of the link only,
+  so it stops there. A click on it shows at which end.
+- **An expanded device** shows its VLANs, and a click on a port shows that port's: **VLAN** is untagged, **Tagged** are the tagged ones. While a VLAN is followed, ports without it fade.
+- **Clicking a line** shows what passes at both ends and what is allowed at one end only.
+- A click on a VLAN number anywhere starts following it, and another click stops.
+
+It is enough for one end of a link to know its VLANs, so they also show towards an access point, a server or a router that does not report them. Managed switches (e.g. Aruba, HPE, Allied Telesis) give
+the exact list. MikroTik does not: with VLAN filtering only what is in its MAC table is seen, and without it everything passes, so the path through it is an assumption. Behind a device that reports
+nothing the link is pale, because it is not known. The state is from the last scan: after changing VLANs on a switch, scan again.
 
 ## Moving around the map
 

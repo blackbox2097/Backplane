@@ -120,3 +120,19 @@
 .topo-fplug { fill: #e5e7eb; stroke: #0b1120; stroke-width: 1.4; } .topo-fplug.hot { fill: #c7d2fe; }
 .topo-chip.dim { opacity: .3; }
 .topo-board[data-focus] .topo-legend { opacity: 0; }
+/* MAP_VLAN_V1: putanja izabranog VLAN-a. Zelena = prolazi, isprekidana = pretpostavka, narandzasta = samo na jednom kraju */
+.topo .react-flow__edge-path.wire.v-yes { stroke: #4ade80; stroke-width: 3; stroke-dasharray: none; }
+.topo .react-flow__edge-path.wire.v-maybe { stroke: #4ade80; stroke-width: 2.4; stroke-dasharray: 8 6; opacity: .75; }
+.topo .react-flow__edge-path.wire.v-half { stroke: #fb923c; stroke-width: 3; stroke-dasharray: 3 6; stroke-linecap: round; }
+.topo .react-flow__edge-path.wire.v-unknown { opacity: .4; }
+.topo .react-flow__edge-path.wire.hot { stroke: #a5b4fc; }
+.topo-node.v-in { border-color: #4ade80; box-shadow: 0 0 0 2px rgb(74 222 128 / .2), 0 6px 18px rgb(0 0 0 / .42); }
+.topo-node.v-maybe { border-color: rgb(74 222 128 / .6); border-style: dashed; }
+.topo-node.v-unknown { opacity: .55; }
+.topo-chip.v-yes, .topo-chip.v-maybe { border-color: #22c55e; color: #bbf7d0; }
+.topo-chip.v-half { border-color: #fb923c; color: #ffedd5; }
+.topo-vkey { fill: none; stroke: #4ade80; stroke-width: 3; } .topo-vkey.maybe { stroke-dasharray: 5 3; } .topo-vkey.half { stroke: #fb923c; stroke-dasharray: 3 3; }
+.topo-vlan { min-width: 22px; padding: 1px 5px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: #cbd5e1; font-size: 11px; line-height: 15px; font-variant-numeric: tabular-nums; text-align: center; }
+.topo-vlan:hover { border-color: #4ade80; } .topo-vlan.on { border-color: #4ade80; background: rgb(34 197 94 / .22); color: #dcfce7; }
+@media (pointer: coarse) { .topo-vlan { min-width: 30px; padding: 5px 7px; } }
+.topo-tight { scrollbar-width: thin; scrollbar-color: #475569 transparent; } .topo-tight .topo-vlan { min-width: 19px; padding: 0 4px; font-size: 10.5px; line-height: 14px; } .topo-tight .gap-1 { gap: 3px; }

@@ -1,6 +1,6 @@
 // src/pages/infra/topology/Ports.jsx -- MAP_PORTS_V1 (28.12.2026): prednja strana uredjaja u kartici na mapi i panel veze (klik na liniju u pregledu)
 // Izgled i raspored portova su iz biblioteke modela (components/rack, ista kao u rackovima), a stanje iz redovnog nadzora (na oko 5 minuta).
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
@@ -9,6 +9,7 @@ import Faceplate, { STATUS_LED } from '../../../components/rack/Faceplate';
 import { loadModel, mapInterfaces, portStates } from '../../../components/rack/deviceModels';
 import { KIND, kindOf } from './parts';
 import { IconButton, LinkRow, Section } from './PanelParts';
+import { LinkVlans, VlanContext, useVlanRows } from './Vlans';   // MAP_VLAN_V1
 
 const CABLE = ['6', '62', '69', '117'];   // ifType portova koji mogu da budu na kucistu
 export const speedText = b => (b >= 1e9 ? `${+(b / 1e9).toFixed(1)}G` : `${Math.round(b / 1e6)}M`);
@@ -58,11 +59,14 @@ export const ifaceOf = (dev, key) => dev.byPort?.[dev.model?.ports.find(p => p.k
 export const faceWidth = model => model?.form.body_width_mm || 0;
 
 /** Prednja strana uredjaja. Dok ne odgovara, stanje portova je staro, pa se ne prikazuje. */
-export function DeviceFace({ dev, status, selected, onPick, small }) {
+export function DeviceFace({ dev, node, status, selected, onPick, small }) {
   const { model, byPort, states, info } = dev, off = status === 'offline';
   const shown = useMemo(() => (off ? Object.fromEntries(Object.keys(states).map(k => [k, 'unknown'])) : states), [states, off]);
   const warn = useMemo(() => new Set(off ? [] : model.ports.filter(p => byPort[p.name]?.iface.warning).map(p => p.key)), [model, byPort, off]);
-  return <Faceplate model={model} bare numbersInside={!small} showNumbers={false} maxHeight="none" portState={shown} portInfo={info} highlight={warn} statusColor={STATUS_LED[status]}
+  // VLAN koji se prati: ostali portovi izblede, a uredjaj koji ne javlja VLAN-ove ostaje kakav jeste
+  const c = useContext(VlanContext), vp = c?.current && ['table', 'mac'].includes(c.vl?.devices[node]?.how) ? c.vl.devices[node].ports : null;
+  const faded = useMemo(() => (vp ? new Set(model.ports.filter(p => { const e = vp[byPort[p.name]?.iface.if_name]; return !e || !(e.u.includes(c.current) || e.t.includes(c.current)); }).map(p => p.key)) : undefined), [vp, c?.current, model, byPort]);
+  return <Faceplate model={model} faded={faded} bare numbersInside={!small} showNumbers={false} maxHeight="none" portState={shown} portInfo={info} highlight={warn} statusColor={STATUS_LED[status]}
     selected={selected} onPortClick={onPick ? p => { if (byPort[p.name]) onPick(selected === p.pkey ? null : p.pkey); } : undefined} />;
 }
 
@@ -76,8 +80,8 @@ const stateOf = p => (p.oper_status === 'notPresent' ? 'absent' : p.admin_status
 const STATE_TEXT = { up: 'text-green-400', down: 'text-gray-400', off: 'text-red-400', absent: 'text-gray-500', stale: 'text-gray-500' };
 
 // Stanje jednog porta: isto u kartici uredjaja i u panelu veze
-export function PortFacts({ port, flow = true, linked, onShow, off }) {
-  const { t } = useTranslation();
+export function PortFacts({ port, node, flow = true, linked, onShow, off }) {
+  const { t } = useTranslation(), vlanRows = useVlanRows(node, port.if_name);
   const s = off ? 'stale' : stateOf(port), err = (port.in_errors || 0) + (port.out_errors || 0), disc = (port.in_discards || 0) + (port.out_discards || 0);
   return (
     <div className="space-y-1 text-xs">
@@ -85,6 +89,7 @@ export function PortFacts({ port, flow = true, linked, onShow, off }) {
         [t('topology.port.state'), <span className={STATE_TEXT[s]}>{t(`topology.port.${s}`)}{s === 'up' && port.if_speed_bps > 0 && ` · ${speedText(port.if_speed_bps)}`}</span>],
         [t('topology.port.note'), port.if_alias],
         linked?.length > 0 && [t('topology.port.linked'), linked.map(x => <button key={x.node.id} type="button" className="block text-left text-brand-400 hover:text-brand-300 break-words" onClick={() => onShow(x.node)}>{x.name}</button>)],
+        ...vlanRows,
         flow && s === 'up' && port.last_metric_at && [t('topology.flow'), <><span className="whitespace-nowrap" title={t('topology.port.in')}>↓ {formatNetSpeed(port.in_kbps)}</span> <span className="whitespace-nowrap ml-1.5" title={t('topology.port.out')}>↑ {formatNetSpeed(port.out_kbps)}</span></>],
         s !== 'stale' && err > 0 && [t('topology.port.errors'), <span className="text-orange-400">{err}{port.warning === 'errors' && ` (${t('status.warning').toLowerCase()})`}</span>],
         s !== 'stale' && disc > 0 && [t('topology.port.discards'), <span className="text-yellow-500">{disc}</span>],
@@ -100,10 +105,10 @@ function End({ tid, node, name, port, onShow }) {
   return (
     <Section>
       <button type="button" className="flex items-start gap-2 text-left text-brand-400 hover:text-brand-300" onClick={() => onShow(node)}><I size={15} color={c} className="flex-shrink-0 mt-0.5" /><span className="break-words min-w-0">{name}</span></button>
-      {key && <div className="mt-2 mx-auto" style={{ maxWidth: faceWidth(dev.model) * 1.6 }}><DeviceFace dev={dev} status={node.status} selected={key} small /></div>}
+      {key && <div className="mt-2 mx-auto" style={{ maxWidth: faceWidth(dev.model) * 1.6 }}><DeviceFace dev={dev} node={node.id} status={node.status} selected={key} small /></div>}
       <div className="mt-2 text-xs">
         <Facts rows={[[t('topology.d.port'), port || <span className="text-gray-500">{t('topology.port.unknown')}</span>]]} />
-        {cur ? <div className="mt-1"><PortFacts port={cur} flow={false} off={node.status === 'offline'} /></div> : port && !dev.ready ? <div className="mt-1"><Spinner size={12} /></div> : null}
+        {cur ? <div className="mt-1"><PortFacts port={cur} node={node.id} flow={false} off={node.status === 'offline'} /></div> : port && !dev.ready ? <div className="mt-1"><Spinner size={12} /></div> : null}
       </div>
     </Section>
   );
@@ -111,7 +116,7 @@ function End({ tid, node, name, port, onShow }) {
 
 // ends: [gornji, donji] = { node, name, port }; items: vise veza na istoj liniji, pa se prvo bira koja
 export function LinkPanel({ tid, view, onShow, onPick, onEdit, onClose }) {
-  const { t } = useTranslation(), { items, ends, facts, flow, warning } = view;
+  const { t } = useTranslation(), { items, ends, link, facts, flow, warning } = view;
   return (
     <aside className="topo-panel absolute right-3 top-3 z-20 w-96 max-w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] md:max-h-[calc(100%-190px)] overflow-y-auto p-4 text-sm" aria-label={t('topology.port.link')}>
       <div className="flex items-center -mt-1 -mr-1.5"><h3 className="font-semibold flex-1">{t(items ? 'topology.port.lines' : 'topology.port.link', { count: items?.length })}</h3>
@@ -120,6 +125,7 @@ export function LinkPanel({ tid, view, onShow, onPick, onEdit, onClose }) {
         <div className="mt-2 text-xs text-gray-400 break-words">{facts.join(' · ')}</div>
         {flow && <div className="text-xs text-gray-300 mt-1">{flow}</div>}
         {warning && <div className="text-xs text-orange-400 mt-1">{t(`topology.warn.${warning}`)}</div>}
+        <LinkVlans link={link} ends={ends} />
         {ends.map((e, i) => <End key={`${e.node.id}|${i}`} tid={tid} {...e} onShow={onShow} />)}
       </>}
     </aside>

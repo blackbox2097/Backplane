@@ -1989,6 +1989,8 @@
         "link_set": "Veza na mapi izmenjena",
         "link_delete": "Veza na mapi obrisana",
         "link_reset": "Veza na mapi vraćena",
+        "scan_accept": "Promene posle skeniranja mape prihvaćene",
+        "scan_reject": "Promene posle skeniranja mape odbačene",
         "device_create": "Uređaj dodat na mapu",
         "device_delete": "Uređaj obrisan sa mape",
         "rename": "Naziv uređaja promenjen sa mape",
@@ -3745,7 +3747,7 @@
     "neverScanned": "Ova lokacija još nije skenirana",
     "scanHint": "Skenira samo lokaciju {{location}}",
     "scanTitle": "Skeniraj: {{location}}",
-    "scanText": "Čitaju se samo mrežni uređaji na lokaciji {{location}}, a menja se samo njena mapa. Ručne izmene, raspored i grupe ostaju.",
+    "scanText": "Čitaju se samo mrežni uređaji na lokaciji {{location}}. Ako skeniranje nađe nešto drugačije od onoga što je na mapi, mapa ostaje ista dok promene ne prihvatiš. VLAN-ovi se osveže odmah.",
     "scanForce": "Prinudno: obriši ručne izmene ove mape",
     "scanForceHint": "Mapa se pravi iz početka, samo od onoga što skeniranje nađe. Ostaju samo grupe.",
     "scanLoses": "Ovo ne može da se poništi. Briše se:",
@@ -3824,7 +3826,38 @@
         "scan": "skeniranje je više ne vidi",
         "other": "ne postoji više"
       }
-    }
+    },
+    "vlan": {
+      "title": "VLAN-ovi",
+      "pick": "Prati VLAN…",
+      "follow": "Prati VLAN kroz mapu",
+      "clear": "Prekini praćenje",
+      "hint": "Ističe kuda izabrani VLAN prolazi i gde staje. Podaci su sa poslednjeg skeniranja.",
+      "untagged": "Neoznačen",
+      "tagged": "Označeni",
+      "guess": "(pretpostavljeno)",
+      "seen": "Viđeni VLAN-ovi",
+      "guessHint": "Uređaj ne daje spisak VLAN-ova, pa je ovo ono što je viđeno u MAC tabeli.",
+      "open": "Bez VLAN filtera: propušta sve VLAN-ove.",
+      "unknown": "Nijedan kraj ne javlja VLAN-ove.",
+      "noneHere": "Nijedan VLAN ne prolazi na oba kraja.",
+      "only": "Samo {{name}}",
+      "maybe": "još {{count}} pretpostavljeno",
+      "key": {
+        "yes": "prolazi",
+        "maybe": "pretpostavka",
+        "half": "samo jedan kraj"
+      },
+      "empty": "Skeniraj lokaciju da se vide VLAN-ovi. Ako je već skenirana, uređaji na njoj ne javljaju VLAN-ove.",
+      "halfHint": "VLAN je dozvoljen samo na jednom kraju veze, pa tu staje. Klik na liniju pokazuje na kom."
+    },
+    "review": "Promene koje čekaju potvrdu",
+    "reviewHint": "Skeniranje je našlo ovo drugačije od onoga što je na mapi. Mapa još nije menjana. Ako ima dosta pogrešnog, odbaci sve, a ono što je tačno dodaj ručno u režimu Uredi.",
+    "reviewWaits_one": "Skeniranje je našlo {{count}} promenu, čeka potvrdu",
+    "reviewWaits_few": "Skeniranje je našlo {{count}} promene, čekaju potvrdu",
+    "reviewWaits_other": "Skeniranje je našlo {{count}} promena, čekaju potvrdu",
+    "reviewAccept": "Prihvati sve",
+    "reviewReject": "Odbaci sve"
   },
   "locations": {
     "title": "Lokacije",

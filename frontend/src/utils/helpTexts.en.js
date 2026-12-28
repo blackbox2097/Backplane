@@ -95,6 +95,7 @@ export const HELP_EN = {
       'The number in the corner of a card is the computers, phones and other unmonitored devices connected to it.',
       'The dots on the lines are the **traffic** in its real direction: faster and denser means more traffic.',
       'Clicking a network device **expands** it with its real ports and the links going into them, and clicking a line opens the link details.',
+      '**Follow a VLAN** highlights where the selected VLAN passes and where it stops. VLANs are read during a scan.',
       'When a device goes down it is red, and the devices behind it are gray.',
     ],
   },

@@ -299,7 +299,7 @@ function Decor({ d, geo, statusColor }) {
  */
 export default function Faceplate({
   model, side = 'front', portState, portInfo, selected, onPortClick,
-  showNumbers = true, className, statusColor, modules, cables, highlight, maxHeight, numbersInside = false, bare = false,
+  showNumbers = true, className, statusColor, modules, cables, highlight, maxHeight, numbersInside = false, bare = false, faded,
 }) {
   const geo = useMemo(() => faceGeometry(model), [model]);
   const face = side === 'rear' ? model.rear : model.front;
@@ -342,7 +342,7 @@ export default function Faceplate({
           portState ? i18n.t('infra.port.state', { v: i18n.t(`infra.portState.${st}`, { defaultValue: st }) }) : null,
           info,
         ].filter(Boolean).join(' · ');
-        return (
+        const shape = (
           <PortShape key={p.key} p={p} title={title}
             fill={PORT_COLORS[st] ?? PORT_COLORS.unknown}
             notPresent={st === 'notPresent'}
@@ -355,6 +355,7 @@ export default function Faceplate({
             inside={numbersInside && NUMBERED(p.type)}
             onClick={onPortClick ? e => { e.stopPropagation(); onPortClick(p); } : undefined} />
         );
+        return faded?.has(p.pkey) ? <g key={p.key} opacity={0.22}>{shape}</g> : shape;      // MAP_VLAN_V1: port koji nema izabrani VLAN
       })}
     </svg>
   );

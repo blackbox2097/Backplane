@@ -14,6 +14,7 @@ import ipaddress
 import logging
 import re
 from collections import Counter, defaultdict, deque
+from datetime import datetime, timezone
 
 from pysnmp.hlapi.v3arch.asyncio import ContextData, ObjectIdentity, ObjectType, UdpTransportTarget, bulk_walk_cmd, get_cmd
 
@@ -22,6 +23,7 @@ from app.services.bgtasks import create_bg_task
 from app.services.snmp import SNMPError, _build_auth, _get_engine
 from app.services.topology_build import Facts, build
 from app.services.topology_edit import apply, merge
+from app.services import vlans
 from app.services.ws_manager import ws_manager
 
 logger = logging.getLogger(__name__)
@@ -171,18 +173,24 @@ async def read_device(d: dict) -> dict:
             r["fiberIf"].add(k.split(".")[0])
     r["apIf"] = {k.split(".")[0] for k in await _walk(ctx, MT_AP)} if nb else set()
 
+    seen = defaultdict(set)                                       # ifIndex -> oznake VLAN tabela u kojima je port vidjen
     for oid in (FDB_Q, FDB_D):
         for k, val in (await _walk(ctx, oid)).items():
-            p = [int(x) for x in k.split(".")][-6:]
+            full = [int(x) for x in k.split(".")]
+            p = full[-6:]
             m = _mac(bytes(p)) if len(p) == 6 and max(p) < 256 else None
             if m and int(val):
-                r["fdb"][r["bports"].get(str(val), f"?{val}")].add(m)
+                port = r["bports"].get(str(val), f"?{val}")
+                r["fdb"][port].add(m)
+                if len(full) == 7:
+                    seen[port].add(full[0])
         if r["fdb"]:
             break
     for k, val in (await _walk(ctx, ARP)).items():
         m, ip = _mac(_raw(val)), ".".join(k.split(".")[-4:])
         if m:
             r["arp"][ip] = m
+    r["vlans"] = await vlans.read(lambda oid: _walk(ctx, oid), _text, _raw, r["bports"], seen, mikrotik)
     return r
 
 
@@ -199,13 +207,19 @@ def _usable_ip(ip: str | None) -> bool:
     return not (a.is_loopback or a.is_link_local or a.is_unspecified or a.is_multicast)
 
 
-def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: list[dict], data: dict[str, dict], vm: dict[str, str], same: dict[str, str] | None = None) -> dict:
+def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: list[dict], data: dict[str, dict], vm: dict[str, str], same: dict[str, str] | None = None,
+              settled: set[str] = frozenset()) -> dict:
     """devices: mrezni uredjaji (id = n:<uuid>); ifaces: id -> {ifIndex: {name, type, mac}}; others: serveri, NAS i UPS {id, kind, name, ips, macs};
     data: id -> read_device(); same: naziv ili MAC pod kojim se uredjaj javlja susedima -> id (korisnik ga je prepoznao).
+    settled: uredjaji van nadzora koje je korisnik sam povezao. Gde su, zna se od njega, pa se o njima ne zakljucuje nista: MikroTik kao
+    susede prijavljuje celu L2 mrezu, i svic koji se tako javi svima izgledao bi kao da je usred svakog radio linka (SCAN_REVIEW_V1)
     -> graf za topo_scans.graph i "sees" (ko koga vidi na kom portu)"""
     same = same or {}
     nodes = {d["id"]: {"kind": d["device_type"]} for d in devices} | {o["id"]: {"kind": o["kind"], **o.get("as", {})} for o in others}
     passive = {o["id"] for o in others if o.get("as")}
+    settled = {n for n in settled if n in passive or n.startswith("x:")}
+    for n in settled & passive:
+        del nodes[n]
     mac_of, ip_of, name_of = defaultdict(set), defaultdict(set), defaultdict(set)
 
     def ifname(did, idx) -> str:
@@ -280,6 +294,8 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
         for idx, macs in sorted(r["fdb"].items(), key=lambda t: (-len(t[1]), t[0])):
             for m in sorted(macs):
                 o = only(mac_of, m)
+                if o in settled:
+                    continue
                 if o and o != i:
                     sees[i][o] = ifname(i, idx)
                 elif not mac_of.get(m):
@@ -301,6 +317,8 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
             infra = caps & {CAP_REPEATER, CAP_BRIDGE, CAP_AP, CAP_ROUTER} and CAP_PHONE not in caps
             if p:
                 on_port[p].add("ext" if o in passive else o or ("ext" if infra else "end"))
+            if o in settled:
+                continue
             if o:
                 if p:
                     sees[i].setdefault(o, p)
@@ -315,6 +333,8 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
             p = ifname(i, idx) if idx in table else None
             if o == i or not p or table[idx].get("type") in ("209", "53"):       # most vidi sve -- nije port
                 continue
+            if o in settled:
+                continue
             if o:
                 sees[i].setdefault(o, p)
             elif n.get("platform"):
@@ -328,6 +348,8 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
         text = f"{e['name']} {e['platform']}".upper()
         hub = e["hub"] if e["hub"] is not None else bool(re.search(r"SWITCH|\bSW\b|SW[-_]|[-_]SW|CSS\d|CRS\d|SWOS", text))
         ext[x] = {"name": e["name"] or key, "ip": e["ip"], "hub": hub, "ap": e["ap"]}
+        if x in settled:
+            continue
         nodes[x] = {"kind": "switch" if hub else "ext", "ext": True, "hub": hub}
         for dev, p in e["by"].items():
             if p:
@@ -344,7 +366,7 @@ def interpret(devices: list[dict], ifaces: dict[str, dict[str, dict]], others: l
     placed = {ln[k] for ln in res["links"] for k in ("a", "b")}
     return {"links": res["links"], "clients": clients, "sees": sees,
             "shared": {k: {"names": [ext[n]["name"] for n in v["names"] if n in ext], "port": v.get("port", False)} for k, v in res["shared"].items()},
-            "ext": {k: v for k, v in ext.items() if k in placed}}
+            "ext": {k: v for k, v in ext.items() if k in placed or k in settled}}
 
 
 def _ext(seen: dict, n: dict, by: str, port: str | None, hub: bool | None, sure: bool, ap: bool = False):
@@ -525,10 +547,18 @@ async def _store(tid: str, username, location: str, force: bool, new: dict, targ
     # cuva se ono sto je skeniranje naslo, bez naziva i prepoznavanja koje je dodao korisnik
     raw = scan["graph"] or EMPTY
     there = lambda n: n in objects or n in raw["ext"] or n in raw["shared"]
-    graph = merge({**raw, "links": [ln for ln in raw["links"] if there(ln["a"]) and there(ln["b"])]}, new, region)
+    graph = merge({**raw, "links": [ln for ln in raw["links"] if there(ln["a"]) and there(ln["b"])]}, new, region, {n for r in rows for n in (r["a"], r["b"])})
     named = {n: o["name"] for n, o in {**new["ext"], **old["ext"], **objects, **added}.items()}
     diff = changes(old["links"], graph["links"], region, {(ln["a"], ln["b"]) for ln in shown}, {(r["a"], r["b"]) for r in rows}, named.get) \
         if any(ln["a"] in here or ln["b"] in here for ln in old["links"]) else []
+    # SCAN_REVIEW_V1: mapa koja je vec skenirana menja se tek kad korisnik potvrdi. Uporedjuje se ono sto se na njoj vidi, sa rucnim izmenama
+    waits = None
+    if not force and (any(ln["a"] in here or ln["b"] in here for ln in old["links"]) or any(r["a"] in here or r["b"] in here for r in rows)):
+        now_known = objects.keys() | graph["ext"].keys() | graph["shared"].keys() | added.keys()
+        seen = apply(graph["links"], [r for r in rows if r["a"] in now_known and r["b"] in now_known])
+        if visible := changes(apply(old["links"], rows), seen, region, {(ln["a"], ln["b"]) for ln in seen}, set(), named.get):
+            waits = {"new": new, "region": sorted(region), "changes": visible, "at": datetime.now(timezone.utc).isoformat()}
+            graph, diff = raw, []
     # po oznaci, jer isti naziv moze da postoji na vise lokacija; stariji zapisi imaju samo naziv
     kept = [f for f in (scan["failed"] or []) if f.get("id") in objects and f["id"] not in targets]
     async with (await get_pool()).acquire() as con, con.transaction():
@@ -536,7 +566,7 @@ async def _store(tid: str, username, location: str, force: bool, new: dict, targ
         await con.executemany("INSERT INTO topo_maps (tenant_id, location, scanned_at) VALUES ($1,$2,$3) ON CONFLICT (tenant_id, location) DO UPDATE SET scanned_at=COALESCE(topo_maps.scanned_at, $3)",
                               [(tid, x, scan["finished_at"]) for x in sorted(set(before.values())) if scan["finished_at"]])
         await con.execute("INSERT INTO topo_maps (tenant_id, location, scanned_at) VALUES ($1,$2,NOW()) ON CONFLICT (tenant_id, location) DO UPDATE SET scanned_at=NOW()", tid, location)
-        await con.execute("UPDATE topo_maps SET changes=$3::jsonb WHERE tenant_id=$1 AND location=$2", tid, location, diff)
+        await con.execute("UPDATE topo_maps SET changes=$3::jsonb, pending=$4::jsonb WHERE tenant_id=$1 AND location=$2", tid, location, diff, waits)
         await con.executemany("UPDATE topo_reads SET sees=$2::jsonb WHERE device_id=$1", [(n[2:], v) for n, v in sees.items() if n.startswith("n:")])
         await con.execute("UPDATE topo_scans SET graph=$2::jsonb, devices=$3, failed=$4::jsonb, finished_at=NOW() WHERE tenant_id=$1",
                           tid, graph, len(targets), sorted(kept + failed, key=lambda f: f["name"]))
@@ -549,8 +579,23 @@ async def _store(tid: str, username, location: str, force: bool, new: dict, targ
             await con.execute("UPDATE topo_nodes SET location=NULL, hidden=false WHERE tenant_id=$1 AND node = ANY($2)", tid, drop_over)
             await con.execute("DELETE FROM topo_nodes WHERE tenant_id=$1 AND location IS NULL AND NOT hidden AND same IS NULL AND kind IS NULL", tid)
             await con.execute("UPDATE topo_maps SET root=NULL, split='{}' WHERE tenant_id=$1 AND location=$2", tid, location)
-    return {"changes": len(diff), "links": sum(ln["a"] in after and after[ln["a"]] == location or after.get(ln["b"]) == location for ln in graph["links"]),
+    return {"changes": len(waits["changes"] if waits else diff), **({"waits": True} if waits else {}), "links": sum(ln["a"] in after and after[ln["a"]] == location or after.get(ln["b"]) == location for ln in graph["links"]),
             **({"removedLinks": len(drop_links), "removedDevices": len(drop_dev)} if force else {})}
+
+
+async def settle(tid: str, location: str, accept: bool) -> int | None:
+    """Korisnik je prihvatio ili odbacio ono sto je skeniranje naslo. -> broj promena, None ako nista ne ceka."""
+    async with (await get_pool()).acquire() as con, con.transaction():
+        scan = await con.fetchrow("SELECT graph FROM topo_scans WHERE tenant_id=$1 FOR UPDATE", tid)
+        row = await con.fetchrow("SELECT pending FROM topo_maps WHERE tenant_id=$1 AND location=$2 FOR UPDATE", tid, location)
+        wait = row and row["pending"]
+        if not wait:
+            return None
+        if accept:
+            keep = {n for r in await con.fetch("SELECT a, b FROM topo_links WHERE tenant_id=$1", tid) for n in (r["a"], r["b"])}
+            await con.execute("UPDATE topo_scans SET graph=$2::jsonb WHERE tenant_id=$1", tid, merge((scan and scan["graph"]) or EMPTY, wait["new"], set(wait["region"]), keep))
+        await con.execute("UPDATE topo_maps SET pending=NULL, changes=$3::jsonb WHERE tenant_id=$1 AND location=$2", tid, location, wait["changes"] if accept else [])
+    return len(wait["changes"])
 
 
 # procitano sa uredjaja <-> JSON (skupovi postaju liste)
@@ -630,7 +675,8 @@ async def _collect(tid: str, location: str) -> tuple[dict, dict[str, str], list[
     data = {k: unpack_read(v) for k, v in reads.items() if v}
     ids = {d["id"] for d in devices} | {o["id"] for o in others}
     same = {r["node"][2:]: r["same"] for r in await fetch("SELECT node, same FROM topo_nodes WHERE tenant_id=$1 AND node LIKE 'x:%' AND same IS NOT NULL", tid) if r["same"] in ids}
-    return interpret(devices, ifaces, others, data, vm, same), targets, failed
+    settled = {n for r in await fetch("SELECT a, b FROM topo_links WHERE tenant_id=$1 AND NOT hidden AND NOT away AND medium IS DISTINCT FROM 'vpn'", tid) for n in (r["a"], r["b"])}
+    return interpret(devices, ifaces, others, data, vm, same, settled), targets, failed
 
 
 async def recover():

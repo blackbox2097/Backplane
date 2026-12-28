@@ -95,6 +95,7 @@ export const HELP = {
       'Broj u uglu kartice su računari, telefoni i ostalo što nije u nadzoru, a povezano je na taj uređaj.',
       'Tačke na linijama su **protok** u pravom smeru: brže i gušće znači više saobraćaja.',
       'Klik na mrežni uređaj ga **raširi** sa pravim portovima i vezama do njih, a klik na liniju otvara podatke o vezi.',
+      '**Prati VLAN** ističe kuda izabrani VLAN prolazi i gde staje. VLAN-ovi se čitaju pri skeniranju.',
       'Kad uređaj padne, crven je on, a sivi su uređaji iza njega.',
     ],
   },

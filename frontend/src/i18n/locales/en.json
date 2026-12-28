@@ -1953,6 +1953,8 @@
         "link_set": "Map link changed",
         "link_delete": "Map link deleted",
         "link_reset": "Map link reverted",
+        "scan_accept": "Changes found by the map scan accepted",
+        "scan_reject": "Changes found by the map scan rejected",
         "device_create": "Device added to the map",
         "device_delete": "Device deleted from the map",
         "rename": "Device renamed from the map",
@@ -3670,7 +3672,7 @@
     "neverScanned": "This location has not been scanned yet",
     "scanHint": "Scans only the {{location}} location",
     "scanTitle": "Scan: {{location}}",
-    "scanText": "Only the network devices at {{location}} are read, and only its map changes. Manual changes, the layout and groups stay.",
+    "scanText": "Only the network devices at {{location}} are read. If the scan finds something different from the map, the map stays the same until you accept the changes. VLANs are refreshed right away.",
     "scanForce": "Force: delete the manual changes of this map",
     "scanForceHint": "The map is built from scratch, only from what the scan finds. Only groups stay.",
     "scanLoses": "This cannot be undone. It deletes:",
@@ -3748,7 +3750,37 @@
         "scan": "the scan no longer sees it",
         "other": "no longer exists"
       }
-    }
+    },
+    "vlan": {
+      "title": "VLANs",
+      "pick": "Follow a VLAN…",
+      "follow": "Follow the VLAN across the map",
+      "clear": "Stop following",
+      "hint": "Highlights where the selected VLAN passes and where it stops. The data comes from the last scan.",
+      "untagged": "Untagged",
+      "tagged": "Tagged",
+      "guess": "(assumed)",
+      "seen": "Seen VLANs",
+      "guessHint": "The device does not report its VLANs, so this is what was seen in its MAC table.",
+      "open": "No VLAN filtering: passes all VLANs.",
+      "unknown": "Neither end reports VLANs.",
+      "noneHere": "No VLAN passes at both ends.",
+      "only": "Only {{name}}",
+      "maybe": "{{count}} more assumed",
+      "key": {
+        "yes": "passes",
+        "maybe": "assumed",
+        "half": "one end only"
+      },
+      "empty": "Scan the location to see VLANs. If it has already been scanned, its devices do not report VLANs.",
+      "halfHint": "The VLAN is allowed at one end of the link only, so it stops there. Click the line to see which."
+    },
+    "review": "Changes waiting for approval",
+    "reviewHint": "The scan found this differently from what is on the map. The map has not been changed yet. If much of it is wrong, reject everything and add what is right by hand in Edit mode.",
+    "reviewWaits_one": "The scan found {{count}} change, waiting for approval",
+    "reviewWaits_other": "The scan found {{count}} changes, waiting for approval",
+    "reviewAccept": "Accept all",
+    "reviewReject": "Reject all"
   },
   "locations": {
     "title": "Locations",

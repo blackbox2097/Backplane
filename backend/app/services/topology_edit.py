@@ -97,12 +97,13 @@ def apply(scanned: list[dict], rows: list[dict]) -> list[dict]:
     return sorted([*links.values(), *more], key=lambda ln: (ln["a"], ln["b"], ln.get("n", 0)))
 
 
-def merge(old: dict, new: dict, region: set[str]) -> dict:
-    """Graf posle skeniranja jedne mape: veze koje dodiruju region su iz novog, ostale iz starog."""
+def merge(old: dict, new: dict, region: set[str], keep: set[str] = frozenset()) -> dict:
+    """Graf posle skeniranja jedne mape: veze koje dodiruju region su iz novog, ostale iz starog.
+    keep: uredjaji sa rucnom vezom. Ostaju i kad ih skeniranje nije naslo, jer bi inace nestala i rucna veza."""
     touch = lambda ln: ln["a"] in region or ln["b"] in region
     kept, fresh = [ln for ln in old["links"] if not touch(ln)], [ln for ln in new["links"] if touch(ln)]
     ends = lambda links: {n for ln in links for n in (ln["a"], ln["b"])}
     a, b = ends(kept), ends(fresh)
-    pick = lambda k: {n: v for n, v in old[k].items() if n in a} | {n: v for n, v in new[k].items() if n in b}
+    pick = lambda k: {n: v for n, v in old[k].items() if n in a or n in keep} | {n: v for n, v in new[k].items() if n in b or n in keep}
     return {"links": sorted(kept + fresh, key=lambda v: (v["a"], v["b"])), "shared": pick("shared"), "ext": pick("ext"),
             "clients": {n: v for n, v in old["clients"].items() if n not in region} | {n: v for n, v in new["clients"].items() if n in region}}
