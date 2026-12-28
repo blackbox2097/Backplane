@@ -1,5 +1,6 @@
 # app/services/auth.py
 import asyncio
+import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -17,6 +18,10 @@ bearer = HTTPBearer()
 
 def hash_password(password: str) -> str:
     return bcrypt.hashpw(password.encode(), bcrypt.gensalt(12)).decode()
+
+
+# SECURITY_V1: za nepostojeceg korisnika se proverava lazni otisak, da odgovor traje isto
+DUMMY_HASH = bcrypt.hashpw(b"-", bcrypt.gensalt(12)).decode()
 
 
 def verify_password(plain: str, hashed: str) -> bool:
@@ -49,6 +54,11 @@ def make_refresh_token() -> str:
     return secrets.token_hex(48)
 
 
+def token_hash(token: str) -> str:
+    """SECURITY_V1: u bazi (user_sessions.refresh_token) stoji samo otisak, pa procitana baza ili backup ne daju upotrebljiv token."""
+    return hashlib.sha256((token or "").encode()).hexdigest()
+
+
 # SESSION_LIMIT_V1: prijava vazi do expires_at, a bez "Ostani prijavljen" i dok korisnik radi ($1 = dozvoljena neaktivnost u min)
 ALIVE = "s.revoked_at IS NULL AND s.expires_at > NOW() AND s.active_at IS NOT NULL AND (s.remember OR s.active_at > NOW() - make_interval(mins => $1))"
 
@@ -76,6 +86,20 @@ async def user_from_token(token: str, idle: int | None = None) -> dict[str, Any]
     if idle is not None and row["stale"] > 60 and idle < row["stale"] - 30:      # najvise jedan upis u minutu
         await execute("UPDATE user_sessions SET active_at = GREATEST(active_at, NOW() - make_interval(secs => $2)) WHERE id=$1", c["sid"], float(idle))
     return {"id": str(row["id"]), "username": row["username"], "role": row["role"], "name": c.get("name", ""), "sid": c["sid"]}
+
+
+async def still_allowed(user: dict, tenant_id: str | None = None, perm: str | None = None) -> bool:
+    """SECURITY_V1: za otvoren WebSocket -- da li prijava i dozvola i dalje vaze (odjava, nova lozinka, ukinuta dozvola)."""
+    row = await fetchrow(f"SELECT u.role FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.id=$2 AND u.active AND {ALIVE}",
+                         get_settings().session_idle_min, user["sid"])
+    if not row:
+        return False
+    if tenant_id:
+        try:
+            await check_tenant_perm(tenant_id, {**user, "role": row["role"]}, perm)
+        except HTTPException:
+            return False
+    return True
 
 
 async def get_current_user(request: Request, creds: HTTPAuthorizationCredentials = Depends(bearer)) -> dict[str, Any]:

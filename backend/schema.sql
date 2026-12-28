@@ -275,6 +275,7 @@ CREATE INDEX IF NOT EXISTS idx_audit_occurred ON audit_log (occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_user     ON audit_log (user_id, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_tenant   ON audit_log (tenant_id, occurred_at DESC);
 CREATE INDEX IF NOT EXISTS idx_audit_action   ON audit_log (action);
+CREATE INDEX IF NOT EXISTS idx_audit_log_login_failed_ip ON audit_log (ip_address, occurred_at) WHERE action = 'auth.login_failed';
 CREATE INDEX IF NOT EXISTS idx_audit_log_login_failed ON audit_log (username, occurred_at) WHERE action = 'auth.login_failed';
 
 CREATE TABLE IF NOT EXISTS user_sessions (
@@ -292,6 +293,8 @@ CREATE TABLE IF NOT EXISTS user_sessions (
 ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS active_at TIMESTAMPTZ;
 ALTER TABLE user_sessions ADD COLUMN IF NOT EXISTS remember  BOOLEAN NOT NULL DEFAULT FALSE;
 CREATE INDEX IF NOT EXISTS idx_sessions_token   ON user_sessions (refresh_token);
+-- SECURITY_V1 (28.12.2026): refresh_token je SHA-256 otisak (64 znaka); stari cisti tokeni (96) se prevode na mestu, pa prijave ostaju
+UPDATE user_sessions SET refresh_token = encode(sha256(convert_to(refresh_token, 'UTF8')), 'hex') WHERE length(refresh_token) = 96;
 CREATE INDEX IF NOT EXISTS idx_sessions_user    ON user_sessions (user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expires ON user_sessions (expires_at);
 

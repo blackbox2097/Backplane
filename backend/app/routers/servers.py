@@ -183,6 +183,12 @@ class ServerUp(BaseModel):
 _HV_TYPES = ("proxmox", "hyperv", "esxi")
 
 
+async def _check_key(tid: str, key_id: str | None):
+    """SECURITY_V1: server sme da koristi samo SSH kljuc svog tenanta."""
+    if key_id and not await fetchrow("SELECT 1 FROM ssh_keys WHERE id::text=$1 AND tenant_id=$2", str(key_id).lower(), tid):
+        raise HTTPException(400, "SSH kljuc nije pronadjen u ovom tenantu")
+
+
 async def _validate_vm_link(tid: str, sid: str | None, vm_id: str):
     vm = await fetchrow(
         """SELECT id, hypervisor_id, linked_server_id FROM virtual_machines
@@ -261,6 +267,7 @@ async def list_servers(tid: str, user=Depends(get_current_user)):
 @router.post("/{tid}/servers", status_code=201)
 async def create_server(tid: str, body: ServerIn, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_servers_manage")
+    await _check_key(tid, body.sshKeyId)
     if body.vmLinkId and body.osType not in _HV_TYPES:
         await _validate_vm_link(tid, None, body.vmLinkId)
     try:
@@ -313,6 +320,7 @@ async def create_server(tid: str, body: ServerIn, req: Request, user=Depends(get
 async def update_server(tid: str, sid: str, body: ServerUp, req: Request, user=Depends(get_current_user)):
     from app.services import monitor
     await check_tenant_perm(tid, user, "perm_servers_manage")
+    await _check_key(tid, body.sshKeyId)
     row = await fetchrow(
         """UPDATE servers SET
              name=COALESCE($1,name), description=COALESCE($2,description),

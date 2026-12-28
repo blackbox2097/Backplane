@@ -5,7 +5,8 @@
 Aplikacija se otvara u browseru na adresi servera na kome je instalirana (npr.
 `http://192.168.1.10`). Prijava ide korisničkim imenom i lozinkom.
 
-- Posle **5 neuspešnih pokušaja u 15 minuta** prijava za to korisničko ime je blokirana 15 minuta.
+- Posle **5 neuspešnih pokušaja u 15 minuta** prijava za to korisničko ime je blokirana 15 minuta, ali samo sa te adrese. Posle 20 neuspešnih pokušaja
+  blokirana je cela adresa.
 - Odjavljuješ se posle **2 sata bez rada** (miš, tastatura), a najkasnije **12 sati** od prijave, i kad je otvoren terminal.
 - Uz **Ostani prijavljen** prijava važi **30 dana** i nema odjave zbog neaktivnosti. Koristi ga samo na svom računaru, ili na ekranu na kom stalno stoji Dashboard.
 - Lozinka se menja u korisničkom meniju (gore desno) → „Promeni lozinku“.

@@ -133,13 +133,24 @@ def _exec_stream(client: paramiko.SSHClient, cmd: str, on_chunk=None, timeout: i
 
 
 def _write_remote(client: paramiko.SSHClient, path: str, content: str, mode: int = 0o700):
-    """Piše fajl na remote server kroz SFTP — pouzdanije od exec_command stdin pipe-a."""
+    """Piše fajl na remote server kroz SFTP — pouzdanije od exec_command stdin pipe-a.
+    SECURITY_V1: na Linux-u se prava postavljaju PRE upisa (u fajlu ume da bude sudo lozinka), a fajl je uvek nov, nikad tudji ili link."""
     sftp = client.open_sftp()
     try:
-        with sftp.open(path, "w") as f:
+        if re.match(r"[A-Za-z]:", path):       # Windows: prava foldera, redosled kao i do sada
+            with sftp.open(path, "w") as f:
+                f.write(content)
+                f.flush()
+            sftp.chmod(path, mode)
+            return
+        try:
+            sftp.remove(path)
+        except OSError:
+            pass
+        with sftp.open(path, "wx") as f:
+            f.chmod(mode)
             f.write(content)
             f.flush()
-        sftp.chmod(path, mode)
     finally:
         sftp.close()
 
@@ -302,8 +313,8 @@ async def _execute_script_linux(server: dict, script_content: str, rid=None, on_
             _write_remote(client, tmp, wrapped_content)
 
             if sudo_pw and ssh_user != "root":
-                askpass = f"/tmp/.sm_ask_{ts}.sh"
-                wrapper = f"/tmp/.sm_wrap_{ts}.sh"
+                askpass = f"/tmp/.sm_ask_{ts}_{rand}.sh"
+                wrapper = f"/tmp/.sm_wrap_{ts}_{rand}.sh"
 
                 _write_remote(client, askpass, f"#!/bin/bash\necho {shlex.quote(sudo_pw)}\n")
                 _write_remote(client, wrapper, (

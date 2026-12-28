@@ -18,13 +18,17 @@ class WSManager:
             "ts":    datetime.utcnow().isoformat(),
         }))
 
+    def set_tenants(self, ws: WebSocket, tenant_ids: list | None):
+        if ws in self._clients:
+            self._clients[ws]["tenant_ids"] = tenant_ids
+
     def disconnect(self, ws: WebSocket):
         self._clients.pop(ws, None)
 
     async def broadcast(self, event: str, data, tenant_id: str | None = None):
         msg  = json.dumps({"event": event, "data": data, "ts": datetime.utcnow().isoformat()})
         dead = []
-        for ws, meta in self._clients.items():
+        for ws, meta in list(self._clients.items()):
             if tenant_id and meta["tenant_ids"] is not None:
                 if tenant_id not in meta["tenant_ids"]:
                     continue

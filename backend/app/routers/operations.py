@@ -104,8 +104,8 @@ async def execute_script(tid: str, body: ExecReq, request: Request, user=Depends
     # nekom serveru upravo traje azuriranje ili restart iz patchinga
     busy = await fetch(
         """SELECT DISTINCT s.name FROM patch_runs pr JOIN servers s ON s.id = pr.server_id
-           WHERE pr.server_id = ANY($1::uuid[]) AND (pr.status='running' OR pr.reboot_status='rebooting')""",
-        body.serverIds)
+           WHERE pr.server_id = ANY($1::uuid[]) AND s.tenant_id = $2 AND (pr.status='running' OR pr.reboot_status='rebooting')""",
+        body.serverIds, tid)
     warning = (f"Na serveru {', '.join(r['name'] for r in busy)} je u toku ažuriranje (patching) -- "
                "skripta je pokrenuta, ali proveri da ne koristi apt/dnf ili restart.") if busy else None
     try:

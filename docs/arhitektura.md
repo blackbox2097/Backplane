@@ -473,6 +473,7 @@ kao `snmp.py`).
 - Događaji: `metrics`, `network_status`, `ups_status`, `nas_status`, `service_status`, `domain_status`, `topology` (skeniranje završeno), `inventory` (samo `tenantId`; stranica ponovo učitava listu), `exec_created`, `exec_server_start`,
   `exec_output_chunk`, `exec_server_done`, `exec_finished`, `patch_run`, `patch_output`.
 - `/ws/terminal/{tenant}/{server}` — interaktivni SSH terminal (Paramiko shell ↔ WebSocket).
+- Obe veze na minut proveravaju `still_allowed()`: posle odjave, nove lozinke ili ukinute dozvole server ih zatvara (kod 1008), a `/ws` osvežava spisak tenanata.
 - Keepalive: uvicorn šalje ping na 20 s, a Nginx `/ws` ima `proxy_read_timeout 3600s`.
 
 ## 9. Izvršavanje skripti
@@ -600,7 +601,14 @@ korisnici se brišu meko (soft delete).
 ## 13. Bezbednost
 
 - **Prijava:** access JWT (HS256, `jwt_expires_in`, podrazumevano 8 h) + refresh token u
-  `user_sessions` (može se opozvati). Frontend na 401 automatski osvežava token.
+  `user_sessions` (može se opozvati; u bazi je samo SHA-256 otisak, `token_hash()`). Frontend na 401 automatski osvežava token.
+- **Blokada prijave (SECURITY_V1)**, `routers/auth.py`: u 15 minuta najviše 5 neuspeha za par nalog + adresa, 20 za adresu i 50 za nalog ukupno. Broji se iz
+  `audit_log` (`auth.login_failed`), a `_login_lock` drži proveru i upis kao jednu celinu (aplikacija ima jedan proces).
+- **Objekat uvek uz tenant:** `check_tenant_perm()` proverava samo tenant iz putanje. Svaki drugi ID iz putanje ili tela (server, SSH ključ, VM...) mora da se
+  traži sa `AND tenant_id=$n` pre nego što se koristi.
+- **Fajlovi na udaljenom serveru** idu kroz `ssh._write_remote()`: na Linux-u je fajl uvek nov, a prava se postavljaju pre upisa, jer ume da sadrži sudo lozinku.
+- **Web proxy** odbija adrese samog servera (`webproxy._check_target`). CSV izvoz ide kroz `csv_cell()`.
+  API šema (`/api/docs`) postoji samo van produkcije.
 - **Trajanje prijave (SESSION_LIMIT_V1):** `expires_at` se upisuje pri prijavi i ne produžava (`session_hours` 12, uz „Ostani prijavljen“ `session_days`
   30, u ITventaru 14). Bez njega važi i `session_idle_min` (120). JWT nosi `sid`, a `user_from_token()` pri **svakom** zahtevu i WebSocket prijavi
   proverava red u `user_sessions` (`ALIVE`). `services/session.js` (deljen sa ITventarom) prati miša i tastaturu i šalje zaglavlje `X-Idle`, iz kog

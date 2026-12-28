@@ -9,6 +9,12 @@ from app.database import execute
 logger = logging.getLogger(__name__)
 
 
+def csv_cell(v) -> str:
+    """SECURITY_V1: Excel celiju koja pocinje ovim znacima izvrsava kao formulu, a u logu ima i teksta koji upisuje neprijavljen (korisnicko ime)."""
+    s = "" if v is None else str(v)
+    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
+
+
 async def log_event(
     action: str,
     user_id: str | None = None,

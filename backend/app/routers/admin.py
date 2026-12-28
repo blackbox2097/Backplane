@@ -6,7 +6,7 @@ from datetime import datetime   # LOGS_DATES_V1: asyncpg trazi datetime, ne teks
 from app.services.audit_query import build_audit_filter
 from app.services.auth import require_superadmin, hash_password
 from app.services.crypto import encrypt
-from app.services.audit import log_event
+from app.services.audit import csv_cell, log_event
 from app.version import APP_NAME
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -256,12 +256,12 @@ async def export_audit(
     writer = csv.writer(buf)
     writer.writerow(["Vreme", "Akcija", "Korisnik", "Tenant", "Resurs tip", "Resurs ID", "Uspesno", "Greska", "Detalji"])
     for r in rows:
-        writer.writerow([
+        writer.writerow(map(csv_cell, [
             f"{r['occurred_at'].astimezone(tz()):%d.%m.%Y %H:%M:%S}" if r["occurred_at"] else "",
             r["action"], r["username"] or "", r["tenant_name"] or "",
             r["resource_type"] or "", r["resource_id"] or "",
             "DA" if r["success"] else "NE", r["error_message"] or "", r["details"] or "",
-        ])
+        ]))
     buf.seek(0)
     filename = f"logovi_svi_tenanti_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"
     return StreamingResponse(

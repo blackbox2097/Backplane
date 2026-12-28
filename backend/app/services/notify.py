@@ -782,7 +782,7 @@ async def send_execution_email(exec_row, recipients: list[str], lang: str = "sr"
 
     rows_html = "".join(
         f"""<tr>
-              <td style="padding:4px 8px; border-bottom:1px solid #333;">{r['server_name']}</td>
+              <td style="padding:4px 8px; border-bottom:1px solid #333;">{html.escape(r['server_name'] or '')}</td>
               <td style="padding:4px 8px; border-bottom:1px solid #333; color:{'#22c55e' if r['status']=='success' else '#ef4444'};">{r['status']}</td>
               <td style="padding:4px 8px; border-bottom:1px solid #333;">{r['exit_code']}</td>
               <td style="padding:4px 8px; border-bottom:1px solid #333;">{r['duration_ms'] or 0}ms</td>
@@ -794,7 +794,7 @@ async def send_execution_email(exec_row, recipients: list[str], lang: str = "sr"
     subject = mt(lang, "exec.subject", s=sname, ok=exec_row['success_count'], err=exec_row['error_count'])
     body = f"""
     <div style="font-family: -apple-system, sans-serif; max-width: 600px;">
-      <h2 style="color:{status_color};">{mt(lang, "exec.title", s=sname)}</h2>
+      <h2 style="color:{status_color};">{mt(lang, "exec.title", s=html.escape(sname or ""))}</h2>
       <p><strong>Status:</strong> {exec_row['status']} | <strong>{mt(lang, "exec.ok")}:</strong> {exec_row['success_count']} |
          <strong>{mt(lang, "exec.errors")}:</strong> {exec_row['error_count']} | <strong>{mt(lang, "exec.total")}:</strong> {exec_row['server_count']}</p>
       <table style="border-collapse:collapse; width:100%; font-size:13px; margin-top:12px;">

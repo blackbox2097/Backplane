@@ -96,7 +96,8 @@ from app.version import APP_NAME, __version__  # SM_VERSION_V1
 
 app = FastAPI(
     title=APP_NAME, version=__version__,
-    docs_url="/api/docs", redoc_url=None,
+    docs_url="/api/docs" if cfg.node_env != "production" else None, redoc_url=None,
+    openapi_url="/openapi.json" if cfg.node_env != "production" else None,      # SECURITY_V1
     lifespan=lifespan,
 )
 

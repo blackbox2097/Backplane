@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, Depends, Query
 from fastapi.responses import StreamingResponse
 
 from app.database import fetch
+from app.services.audit import csv_cell
 from app.services.audit_query import build_audit_filter
 from app.services.auth import get_current_user, check_tenant_perm
 
@@ -80,12 +81,12 @@ async def export_logs(
     writer = csv.writer(buf)
     writer.writerow(["Vreme", "Akcija", "Korisnik", "Resurs tip", "Resurs ID", "Uspesno", "Greska", "Detalji"])
     for r in rows:
-        writer.writerow([
+        writer.writerow(map(csv_cell, [
             f"{r['occurred_at'].astimezone(tz()):%d.%m.%Y %H:%M:%S}" if r["occurred_at"] else "",
             r["action"], r["username"] or "", r["resource_type"] or "",
             r["resource_id"] or "", "DA" if r["success"] else "NE",
             r["error_message"] or "", r["details"] or "",
-        ])
+        ]))
     buf.seek(0)
 
     filename = f"logovi_{datetime.now().strftime('%Y%m%d_%H%M')}.csv"

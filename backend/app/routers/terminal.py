@@ -8,12 +8,30 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query
 
 from app.database import fetchrow
 from app.services.crypto import decrypt
-from app.services.auth import check_tenant_perm, user_from_token
+from app.services.auth import check_tenant_perm, still_allowed, user_from_token
 from app.services.terminal import TerminalSession
 from app.services.audit import log_event
 
 router = APIRouter(tags=["terminal"])
 logger = logging.getLogger(__name__)
+
+
+RECHECK_SEC = 60
+
+
+async def _recheck(ws: WebSocket, user: dict, tenant_id: str):
+    """SECURITY_V1: otvoren terminal se zatvara posle odjave, promene lozinke ili ukidanja dozvole."""
+    while True:
+        await asyncio.sleep(RECHECK_SEC)
+        try:
+            if not await still_allowed(user, tenant_id, "perm_scripts_run"):
+                await ws.send_text("\r\n\x1b[31mPrijava ili dozvola više ne važi — terminal je zatvoren.\x1b[0m\r\n")
+                await ws.close(code=1008)
+                return
+        except asyncio.CancelledError:
+            raise
+        except Exception:        # baza trenutno nedostupna: sledeca provera za minut
+            pass
 
 
 @router.websocket("/ws/terminal/{tenant_id}/{server_id}")
@@ -86,6 +104,7 @@ async def terminal_ws(ws: WebSocket, tenant_id: str, server_id: str, token: str 
             pass
 
     reader_task = asyncio.create_task(session.read_loop(on_data))
+    watch = asyncio.create_task(_recheck(ws, user, tenant_id))
 
     try:
         while True:
@@ -106,6 +125,7 @@ async def terminal_ws(ws: WebSocket, tenant_id: str, server_id: str, token: str 
         logger.warning(f"Terminal WS greska: {e}")
     finally:
         reader_task.cancel()
+        watch.cancel()
         session.close()
         duration_s = round(time.time() - connect_ts)
         await log_event("terminal.disconnect", user_id=user["id"], username=username,

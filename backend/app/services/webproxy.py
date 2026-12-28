@@ -7,6 +7,7 @@
 # Sesije su u bazi (ne u memoriji) -- prezive restart i rade i sa vise workera.
 # Opste za bilo koji resurs (resource_type/resource_id): mrezni uredjaji, serveri, NAS.
 import asyncio
+import ipaddress
 import logging
 import secrets
 import socket
@@ -77,11 +78,20 @@ async def resolve_host(host: str) -> str:
     return min(info, key=lambda x: x[0] != socket.AF_INET)[4][0]      # IPv4 ako postoji
 
 
+async def _check_target(host: str):
+    """SECURITY_V1: web proxy ne sme da otvori servise samog Backplane servera (baza, API na 127.0.0.1)."""
+    ip = ipaddress.ip_address(await resolve_host(host))
+    ip = getattr(ip, "ipv4_mapped", None) or ip
+    if ip.is_loopback or ip.is_unspecified or ip.is_link_local or ip.is_multicast:
+        raise LookupError(f"Adresa {host} nije dozvoljena za web interfejs")
+
+
 async def detect_target(host: str, scheme: str | None, port: int | None,
                         defaults=(("https", 443), ("http", 80))) -> tuple[str, int]:
     """Odredi (scheme, port) web interfejsa. Ako su oba zadata -- bez provere.
     Inace proba redom `defaults` (podrazumevano HTTPS 443 pa HTTP 80; NAS ima svoje portove). Prihvata 2xx/3xx/401/403
     (npr. SSTP na 443 vraca gresku pa se ide na 80)."""
+    await _check_target(host)
     if scheme and port:
         return scheme, port
     if scheme:

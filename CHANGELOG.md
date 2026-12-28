@@ -9,6 +9,9 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Bezbednost:** operater više ne može da pokrene proveru servera iz tuđeg tenanta, niti da serveru dodeli tuđi SSH ključ. Token prijave se u bazi čuva samo kao otisak.
+  Blokada prijave važi po adresi, pa niko ne može da zaključa tuđ nalog. Otvoren terminal se zatvara najkasnije minut posle odjave ili ukidanja dozvole. Privremeni fajl
+  sa sudo lozinkom na serveru od početka može da čita samo njegov vlasnik. Web proxy ne otvara servise samog Backplane servera. <!-- SECURITY_V1 -->
 - Kalendar zauzima ceo slobodan prostor na ekranu, i mesec i nedelja; u veći dan staje više zakazivanja. <!-- CAL_FILL_V1 -->
 - **Istorija veza na mapi mreže:** obrisana ili promenjena veza se pamti 90 dana, sa portovima, i kad se uređaj obriše. Spisak je iznad mape i u panelu uređaja, a **Poveži ponovo** je vraća. Pre brisanja mrežnog uređaja piše na šta je povezan. <!-- TOPOLOGY_HISTORY_V1 -->
 - Mapa mreže: duga lista uređaja u formama (**Povezan na** i sl.) ima pretragu na vrhu, po nazivu i lokaciji. <!-- SELECT_SEARCH_V1 -->
