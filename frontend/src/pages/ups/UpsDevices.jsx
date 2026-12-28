@@ -495,7 +495,7 @@ export default function UpsDevices() {
             {Object.entries(UPS_STATUS).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
           </Select>
           <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
             <input className="input pl-8 py-1.5 text-sm w-48 glass" placeholder={t('common.search')}
               value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
           </div>

@@ -3,14 +3,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Boxes, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
-import { Alert, Badge, Empty, Select, Spinner, Table, usePhone } from '../../components/ui';
+import { Alert, Badge, Empty, Select, Spinner, Table, usePhone, useTablet } from '../../components/ui';
 import { specList } from '../../utils/inventoryKinds';
 
 const DASH = <span className="text-gray-600">—</span>;
 
 export default function AllFirms({ firms, baseOf, statusColor, Holder, cardHead, onOpen, onClose }) {
   const { t } = useTranslation();
-  const phone = usePhone();      // bez autoFocus: tastatura bi prekrila listu
+  const phone = usePhone(), tablet = useTablet();      // bez autoFocus: tastatura bi prekrila listu
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -33,8 +33,8 @@ export default function AllFirms({ firms, baseOf, statusColor, Holder, cardHead,
   const columns = [
     { key: 'firm', label: t('inventory.firm.one') },
     { key: 'assetId', label: t('inventory.f.assetId'), render: d => d.assetId || DASH },
-    { key: 'kind', label: t('inventory.f.kind'), sortValue: d => t(`inventory.kind.${d.kind}`), render: d => t(`inventory.kind.${d.kind}`) },
-    { key: 'model', label: t('inventory.f.model'), sortValue: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || null, render: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || DASH },
+    ...(tablet ? [] : [{ key: 'kind', label: t('inventory.f.kind'), sortValue: d => t(`inventory.kind.${d.kind}`), render: d => t(`inventory.kind.${d.kind}`) }]),   // na tabletu je vrsta ispod modela
+    { key: 'model', label: t('inventory.f.model'), sortValue: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || null, render: d => <div>{[d.manufacturer, d.model].filter(Boolean).join(' ') || DASH}{tablet && <div className="text-xs text-gray-500">{t(`inventory.kind.${d.kind}`)}</div>}</div> },
     { key: 'holder', label: t('inventory.f.holder'), render: d => <Holder name={d.holder} kind={d.holderKind} /> },
     { key: 'status', label: t('inventory.f.status'), render: d => <Badge color={statusColor[d.status]}>{t(`inventory.status.${d.status}`)}</Badge> },
   ];
@@ -51,8 +51,8 @@ export default function AllFirms({ firms, baseOf, statusColor, Holder, cardHead,
             {['assigned', 'free', 'service', 'writeoff', 'retired'].map(s => <option key={s} value={s}>{t(`inventory.status.${s}`)}</option>)}
           </Select>
           <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
-            <input className="input pl-8 py-1.5 text-sm w-48 glass" autoFocus={!phone} placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
+            <input className="input pl-8 py-1.5 text-sm w-48 glass" autoFocus={!phone && !tablet} placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
           </div>
           <button className="btn-secondary" onClick={onClose}><ArrowLeft size={15} /> {t('inventory.firm.back')}</button>
         </div>

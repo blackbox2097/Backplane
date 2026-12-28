@@ -43,7 +43,7 @@ export default function Sites() {
         <h1 className="text-xl font-semibold">{t('infra.title')}</h1>
         <div className="flex items-center gap-2">
           <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
             <input className="input pl-8 py-1.5 text-sm w-56 glass" placeholder={t('infra.searchPh')} value={q} onChange={e => setQ(e.target.value)} />
           </div>
           {canManage && <button className="btn-primary" onClick={() => setForm(true)}><Plus size={16} /> {t('infra.newSite')}</button>}

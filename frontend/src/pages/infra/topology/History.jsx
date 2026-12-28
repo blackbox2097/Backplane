@@ -63,7 +63,7 @@ export function HistoryList({ tid, location, locName, canEdit, onReconnect, onCl
       <div className="space-y-3 text-sm">
         {error && <Alert type="error" message={error} />}
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative flex-1 min-w-[12rem]"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
+          <div className="relative flex-1 min-w-[12rem]"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
             <input autoFocus className="input !pl-8" value={q} onChange={e => setQ(e.target.value)} placeholder={t('topology.past.search')} aria-label={t('topology.past.search')} /></div>
           <label className="flex items-center gap-2 text-gray-400 cursor-pointer"><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> {t('topology.past.all')}</label>
         </div>

@@ -161,19 +161,19 @@ function MyEmailModal({ onClose }) {
 }
 
 // ── Tenant selector ───────────────────────────────────────────────────────────
-function TopTenantSelector({ tenants, activeTenant, setActiveTenant, onRefresh, loading }) {
+function TopTenantSelector({ tenants, activeTenant, setActiveTenant, onRefresh, loading, className }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const boxRef = useRef(null);
   useDismiss(open, () => setOpen(false), boxRef);
 
   return (
-    <div className="flex items-center gap-2 px-4 lg:px-6 py-2.5 border-b border-gray-800 flex-shrink-0">
+    <div className={clsx('items-center gap-2 flex-shrink-0', className)}>
       <span className="text-xs text-gray-600 flex-shrink-0">{t('tenant.label')}</span>
       <div className="relative" ref={boxRef}>
         <button
           onClick={() => setOpen(o => !o)}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm transition-colors">
+          className="flex items-center gap-2 px-3 py-1.5 tab:py-2.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-sm transition-colors">
           {activeTenant ? (
             <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: activeTenant.color || '#6366f1' }} />
           ) : (
@@ -295,7 +295,7 @@ export default function Layout({ children }) {
   const NavItem = ({ to, icon: Icon, label }) => (
     <NavLink to={to} onClick={() => setSideOpen(false)}
       className={({ isActive }) =>
-        clsx('flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+        clsx('flex items-center gap-3 px-3 py-2 tab:py-2.5 rounded-lg text-sm transition-colors',
           isActive
             ? 'text-white'   /* pozadinu daje SlideMarker (.nav-active) */
             : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800')}>
@@ -319,7 +319,7 @@ export default function Layout({ children }) {
     return (
       <div>
         <button onClick={() => toggleGroup(id)}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-400 hover:text-gray-100 hover:bg-gray-800 transition-colors">
+          className="w-full flex items-center gap-3 px-3 py-2 tab:py-2.5 rounded-lg text-sm text-gray-400 hover:text-gray-100 hover:bg-gray-800 transition-colors">
           <Icon size={16} />
           <span className="flex-1 text-left">{t(label)}</span>
           <ChevronDown size={14} className={clsx('transition-transform duration-300', !open && '-rotate-90')} />
@@ -336,8 +336,17 @@ export default function Layout({ children }) {
     );
   };
 
+  // na uspravnom tabletu je izbor tenanta u redu sa menijem (TABLET_V1)
+  const tenantPick = (className) => !hideTenantSelector && (
+    <TopTenantSelector className={className} tenants={tenants} activeTenant={activeTenant} setActiveTenant={setActiveTenant} onRefresh={refreshTenants} loading={refreshing} />
+  );
+
+  // otvorena strana je u vidnom polju i kad je meni duzi od ekrana
+  const navRef = useRef(null);
+  useEffect(() => { navRef.current?.querySelector('a[aria-current="page"]')?.scrollIntoView({ block: 'nearest' }); }, [location.pathname]);
+
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen supports-[height:100dvh]:h-dvh overflow-hidden">
       {sideOpen && (
         <div className="fixed inset-0 z-20 bg-black/60 lg:hidden" onClick={() => setSideOpen(false)} />
       )}
@@ -365,7 +374,7 @@ export default function Layout({ children }) {
         </div>
 
         {/* Navigacija */}
-        <nav className="relative isolate flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
+        <nav ref={navRef} className="relative isolate flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
           <SlideMarker id="nav" className="nav-active rounded-lg !mt-0" />
           {/* NAV_ANIM_V1: NavGroup se zove kao funkcija -- kao <NavGroup/> bi se pri svakom renderu Layout-a
               montirao iznova (nova komponenta svaki put) i animacija ne bi imala od cega da krene */}
@@ -445,21 +454,14 @@ export default function Layout({ children }) {
       {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-800 lg:hidden">
-          <button onClick={() => setSideOpen(true)} className="text-gray-400">
+          <button onClick={() => setSideOpen(true)} className="text-gray-400 tab:p-3 tab:-m-2">
             <Menu size={20} />
           </button>
           <span className="font-medium text-sm">{__APP_NAME__}</span>
+          {tenantPick('hidden tab:flex ml-4')}
           {!wide && <ReminderBell className="ml-auto" />}
         </div>
-        {!hideTenantSelector && (
-          <TopTenantSelector
-            tenants={tenants}
-            activeTenant={activeTenant}
-            setActiveTenant={setActiveTenant}
-            onRefresh={refreshTenants}
-            loading={refreshing}
-          />
-        )}
+        {tenantPick('flex tab:max-lg:hidden px-4 lg:px-6 py-2.5 border-b border-gray-800')}
         <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6 min-w-0">
           {needsTenant ? <TenantGate>{children}</TenantGate> : children}
         </main>

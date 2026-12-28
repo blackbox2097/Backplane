@@ -90,7 +90,7 @@ function DayGrid({ value, pick, place, min, max, optional }) {
   const days = Array.from({ length: 42 }, (_, i) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + i));
   const now = toYmd(new Date());
   const off = (k) => (min && k < min) || (max && k > max);
-  const nav = (n, Icon, label) => <button type="button" className="p-1.5 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-800" aria-label={label} title={label}
+  const nav = (n, Icon, label) => <button type="button" className="p-1.5 tab:p-2.5 rounded text-gray-500 hover:text-gray-200 hover:bg-gray-800" aria-label={label} title={label}
     onClick={() => setM(new Date(m.getFullYear(), m.getMonth() + n, 1))}><Icon size={15} /></button>;
   return (
     <div className="w-[252px]">
@@ -104,7 +104,7 @@ function DayGrid({ value, pick, place, min, max, optional }) {
         {days.map(d => {
           const k = toYmd(d);
           return <button key={k} type="button" disabled={off(k)} aria-label={fmtDate(k)} aria-pressed={k === value} onClick={() => pick(k, true)}
-            className={clsx('h-8 rounded text-sm tabular-nums disabled:opacity-30 disabled:pointer-events-none',
+            className={clsx('h-8 tab:h-10 rounded text-sm tabular-nums disabled:opacity-30 disabled:pointer-events-none',
               k === value ? 'bg-brand-600 text-white' : clsx('hover:bg-gray-800', d.getMonth() !== m.getMonth() ? 'text-gray-600' : 'text-gray-200', k === now && 'ring-1 ring-inset ring-brand-500'))}>{d.getDate()}</button>;
         })}
       </div>
@@ -142,7 +142,7 @@ function TimeColumns({ value, pick }) {
       <div className="relative h-48 w-16 overflow-y-auto overscroll-contain">
         {Array.from({ length: n }, (_, i) => (
           <button key={i} type="button" aria-pressed={i === cur} onClick={() => pick(to(i), close)}
-            className={clsx('block w-full h-8 rounded text-sm tabular-nums', i === cur ? 'bg-brand-600 text-white' : 'text-gray-300 hover:bg-gray-800')}>{pad(i)}</button>
+            className={clsx('block w-full h-8 tab:h-10 rounded text-sm tabular-nums', i === cur ? 'bg-brand-600 text-white' : 'text-gray-300 hover:bg-gray-800')}>{pad(i)}</button>
         ))}
       </div>
     </div>

@@ -34,7 +34,7 @@ export default function Log() {
     <div className="space-y-4">
       <div className="flex items-center justify-between py-2">
         <div><h1 className="text-lg font-semibold text-gray-100">{t('nav.log')}</h1><p className="text-sm text-gray-500">{t('log.subtitle')}</p></div>
-        <div className="relative"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+        <div className="relative"><Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
           <input className="input pl-8 py-1.5 text-sm w-64" placeholder={t('common.search')} value={q} onChange={e => setQ(e.target.value)} /></div>
       </div>
       {error && <Alert type="error" message={error} />}

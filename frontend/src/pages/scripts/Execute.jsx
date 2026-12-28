@@ -349,7 +349,7 @@ export default function Execute() {
               <label className="label">{t('execute.quickTemplates')}</label>
               <div className="flex flex-wrap gap-1.5">
                 {[...BUILTIN_SCRIPTS.linux, ...BUILTIN_SCRIPTS.windows].map(s => (
-                  <button key={s.name} className="text-xs px-2 py-1 bg-gray-800 hover:bg-gray-700 rounded text-gray-400 hover:text-gray-100 transition-colors"
+                  <button key={s.name} className="text-xs px-2 py-1 tab:px-3 tab:py-2.5 bg-gray-800 hover:bg-gray-700 rounded text-gray-400 hover:text-gray-100 transition-colors"
                     onClick={() => { setContent(s.content); setScriptName(t(s.name)); }}>
                     {t(s.name)}
                   </button>

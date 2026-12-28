@@ -48,7 +48,7 @@ Verzija: **1.5.0**. Interfejs, mejlovi i uputstvo su na engleskom i srpskom.
 - Web interfejs uređaja i servera kroz Backplane (korisniku nije potreban pristup mreži
   uređaja).
 - Inventar opreme (računari, monitori, štampači, serveri, mrežni uređaji, telefoni i brojevi telefona…), rezervnih delova,
-  licenci i nabavki: zaduženja po osobi ili mestu, istorija, revers i razduženje u PDF-u, Excel, prikaz na telefonu.
+  licenci i nabavki: zaduženja po osobi ili mestu, istorija, revers i razduženje u PDF-u, Excel, prikaz na telefonu i tabletu.
 - ITventar: isti inventar kao zasebna aplikacija za klijente, kojom se upravlja iz Backplane-a (vidi
   [`itventar/README.md`](itventar/README.md)).
 - Lokacije i rackovi: raspored opreme, biblioteka modela uređaja, pečovanje kablova, stanje portova

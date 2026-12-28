@@ -1,3 +1,5 @@
+import plugin from 'tailwindcss/plugin';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
@@ -22,5 +24,6 @@ export default {
       },
     },
   },
-  plugins: [],
+  // TABLET_V1: tab: = tablet (sirok ekran koji se dodiruje prstom); isti uslov kao useTablet() i blok u index.css
+  plugins: [plugin(({ addVariant }) => addVariant('tab', '@media (min-width: 640px) and (pointer: coarse)'))],
 };

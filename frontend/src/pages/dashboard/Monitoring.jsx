@@ -142,7 +142,7 @@ export default function Monitoring() {
                   <div className="text-sm font-medium text-gray-200 truncate">{s.name}</div>
                   <StatusBadge status={s.status} />
                 </div>
-                <button className="text-gray-600 hover:text-gray-300 transition-colors" onClick={e => { e.stopPropagation(); handlePoll(s.id); }} title={t('monitoring.pollNow')}>
+                <button className="text-gray-600 hover:text-gray-300 transition-colors tab:p-3.5 tab:-m-2" onClick={e => { e.stopPropagation(); handlePoll(s.id); }} title={t('monitoring.pollNow')}>
                   <RefreshCw size={13} className={polling === s.id ? 'animate-spin' : ''} />
                 </button>
               </div>

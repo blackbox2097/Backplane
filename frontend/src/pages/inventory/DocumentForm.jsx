@@ -123,7 +123,7 @@ export default function DocumentForm({ base, kind, device, devices, refs, compan
         <div className="lg:col-span-3 space-y-2">
           <div className="flex items-center gap-3">
             <div className="relative flex-1">
-              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
               <input className="input pl-8 py-1.5 text-sm" placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
             </div>
             {!issue && pool.length > 1 && <button className="btn-secondary py-1.5 text-xs" onClick={() => setPicked(pool.map(d => d.id))}>{t('inventory.doc.all')}</button>}

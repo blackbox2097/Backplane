@@ -122,7 +122,7 @@ function RackColumn({ rack, devices, models, canManage, selectedId, onSelect, on
             <div key={`e${r}`} className="absolute left-0 right-0 border-b border-gray-800/60 group"
               style={{ top: r * ROW_H, height: ROW_H }}>
               {canManage && (
-                <button className="hidden group-hover:flex items-center justify-center w-full h-full text-gray-500 hover:text-gray-200 text-xs gap-1"
+                <button className="hidden group-hover:flex tab:flex tab:text-gray-700 items-center justify-center w-full h-full text-gray-500 hover:text-gray-200 text-xs gap-1"
                   onClick={() => onEmptyClick(rack, uOfRow(rack, r))}>
                   <Plus size={12} /> {t('infra.dev.addAt', { u: uOfRow(rack, r) })}
                 </button>

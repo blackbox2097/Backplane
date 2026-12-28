@@ -1035,7 +1035,7 @@ export default function Automation() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between sticky top-0 z-10 py-2 page-bar">
+      <div className="flex flex-wrap items-center justify-between gap-2 sticky top-0 z-10 py-2 page-bar">
         <div>
           <h1 className="text-lg font-semibold text-gray-100">{t('automation.title')}</h1>
           <p className="text-sm text-gray-500">{(q || eventFilter) ? t('automation.countFiltered', { shown: filteredRules.length, count: rules.length, tenant: activeTenant?.name }) : t('automation.count', { count: rules.length, tenant: activeTenant?.name })}</p>
@@ -1046,7 +1046,7 @@ export default function Automation() {
             {eventOptions()}
           </Select>
           <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
             <input className="input pl-8 py-1.5 text-sm w-48 glass" placeholder={t('common.search')}
               value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
           </div>

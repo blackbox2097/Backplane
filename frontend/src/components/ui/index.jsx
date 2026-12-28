@@ -13,17 +13,19 @@ import { netActivity } from '../../services/api';   // CARD_STAGGER_V1
 export { DateInput, TimeInput, DateTimeInput } from './DateTime';   // H24_V1
 
 // ── usePhone: uzak ekran (ispod Tailwind-ovog `sm`) ─────────────────────────── PHONE_V1
-const PHONE = '(max-width: 639px)';
-export function usePhone() {
-  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches);
+function useMedia(query) {
+  const [yes, setYes] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
-    const m = window.matchMedia(PHONE), on = () => setPhone(m.matches);
+    const m = window.matchMedia(query), on = () => setYes(m.matches);
     on();
     m.addEventListener('change', on);
     return () => m.removeEventListener('change', on);
-  }, []);
-  return phone;
+  }, [query]);
+  return yes;
 }
+export const usePhone = () => useMedia('(max-width: 639px)');
+// TABLET_V1: sirok ekran koji se dodiruje prstom (racunar sa misem nije tablet ni kad je prozor uzak); u klasama je to tab:
+export const useTablet = () => useMedia('(min-width: 640px) and (pointer: coarse)');
 
 export { useDismiss };      // dismiss.js
 
@@ -435,7 +437,7 @@ function ModalPanel({ onClose, title, children, footer, size = 'lg', center = fa
       <div ref={panel} data-modal="" role="dialog" aria-modal="true" tabIndex={-1} className={clsx('relative z-10 outline-none bg-gray-900 border border-gray-700 rounded-xl w-full flex flex-col overflow-hidden', MODAL_WIDTH[size])}>
         <div ref={head} className="flex flex-shrink-0 items-center justify-between p-4 border-b border-gray-800">
           <h3 className="font-semibold text-gray-100">{title}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-300">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-300 tab:w-11 tab:h-11 tab:-my-2.5 tab:-mr-2">✕</button>
         </div>
         <div ref={body} className="flex-1 min-h-0">
           <div ref={inner} className="p-4">
@@ -554,13 +556,13 @@ export function Tabs({ items, value, onChange, quiet = false, label }) {
   return (
     <div className={`relative inline-flex max-w-full rounded-xl ${quiet ? '' : 'border border-gray-800 bg-gray-900/60'}`}>
       <div ref={box} role="group" aria-label={label} style={{ '--fl': edge.l ? '56px' : '0px', '--fr': edge.r ? '56px' : '0px' }}
-        className={`tabs-fade relative isolate flex flex-wrap max-sm:flex-nowrap min-w-0 max-sm:overflow-x-auto no-scrollbar gap-0.5 ${quiet ? '' : 'p-1'}`}>
+        className={`tabs-fade relative isolate flex flex-wrap max-sm:flex-nowrap tab:flex-nowrap min-w-0 max-sm:overflow-x-auto tab:overflow-x-auto no-scrollbar gap-0.5 ${quiet ? '' : 'p-1'}`}>
         <SlideMarker className={`rounded-lg ${quiet ? 'bg-brand-600/20 border border-brand-500/40' : 'bg-brand-600'}`} />
         {items.map(({ key, label: text, count }) => {
           const on = key === value;
           return (
             <button key={key} type="button" data-tab={key} aria-current={on ? 'true' : undefined} onClick={() => onChange(key)}
-              className={`flex-shrink-0 whitespace-nowrap px-3 py-1.5 max-sm:py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${on ? (quiet ? 'text-brand-300' : 'text-white') : count === 0 ? 'text-gray-600 hover:text-gray-300' : 'text-gray-400 hover:text-gray-100'}`}>
+              className={`flex-shrink-0 whitespace-nowrap px-3 py-1.5 max-sm:py-2 tab:py-2.5 rounded-lg text-sm font-medium transition-colors duration-200 ${on ? (quiet ? 'text-brand-300' : 'text-white') : count === 0 ? 'text-gray-600 hover:text-gray-300' : 'text-gray-400 hover:text-gray-100'}`}>
               {text}{count > 0 && <span className={`ml-1.5 text-xs font-normal ${on ? 'opacity-80' : 'text-gray-500'}`}>{count}</span>}
             </button>
           );
@@ -596,6 +598,8 @@ export function Empty({ icon: Icon, title, subtitle, action }) {
 // TABLE_FILL_V1: fill = lista ide do dna prozora; zaglavlje stoji, a redovi se skroluju ispod njega (najmanje FILL_MIN)
 // Velika lista (samo fill): prvo FIRST_ROWS redova, a ostali kad se kartica pojavi, ili odmah na skrol. Redovi se pamte, da promena sirine kolona
 // posle merenja ne crta sve ponovo. widthMemo: sirine iz prethodnog otvaranja, da kolone ne skoce kad stignu ostali redovi. (TAB_FIRST_V1)
+// TABLET_FOLD_V1: na tabletu tabela sa `card` pokazuje onoliko kolona koliko staje bez pomeranja u stranu. Prvo se sklanjaju kolone sa fold: true, pa
+// ostale od kraja; prva uvek ostaje. Sklonjene kolone su u otvorenom redu, a ako se red i inace otvara, tamo su i dugmad (sa ispisanim title-om).
 const FILL_MIN = 240, FIRST_ROWS = 50, REST_AFTER_MS = 650;
 const widthMemo = {};
 function useFillHeight(on) {
@@ -625,22 +629,26 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
     const timer = setTimeout(() => startTransition(() => setWhole(true)), REST_AFTER_MS);
     return () => clearTimeout(timer);
   }, [cutRows]);
-  const phone = usePhone();
+  const phone = usePhone(), tablet = useTablet();
+  const folds = tablet && !!card && !onRowClick && !!resizeKey;
+  const [hidden, setHidden] = useState([]);
+  const tableCols = folds ? baseCols.filter(c => !hidden.includes(c.key) && !(renderExpanded && c.key === 'actions')) : baseCols;
+  const opens = !!renderExpanded || (folds && hidden.length > 0);
   const fillRef = useFillHeight(!!fill && !(phone && card));
   const [open, setOpen] = useState(() => new Set());
   const [closing, closeRow] = useClosing();
-  const cols = renderExpanded ? [{
-    key: 'expand', label: '', sortable: false, width: 34,
+  const cols = opens ? [{
+    key: 'expand', label: '', sortable: false, width: folds ? 38 : 34,
     render: r => (open.has(r.id) && !closing.has(r.id)
       ? <ChevronDown size={14} className="text-gray-500" /> : <ChevronRight size={14} className="text-gray-500" />),
-  }, ...baseCols] : baseCols;
+  }, ...tableCols] : tableCols;
   const toggleRow = (id) => {
     if (closing.has(id)) return;
     const drop = () => setOpen(s => { const n = new Set(s); n.delete(id); return n; });
     if (open.has(id)) closeRow(id, drop); else setOpen(s => new Set(s).add(id));
   };
   const rowClick = (row, e) => {
-    if (!renderExpanded) { onRowClick?.(row); return; }
+    if (!opens) { onRowClick?.(row); return; }
     if (e.target.closest('button, a, input, select, label') || window.getSelection?.().toString()) return;
     toggleRow(row.id);
   };
@@ -652,9 +660,29 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
       : resizeWrap.includes(c.key) ? 280
       : c.stretch ? 200   // COLRESIZE_V4b: trake CPU/RAM/Disk (bilo 140)
       : c.key === 'name' ? 260 : undefined]).filter(([, w]) => w));
-  const colw = useColumnWidths(resizeKey || '_', defaults, { filler: COL_SPACER, fixed: fixedKeys, deps: [rows, cols.length, cutRows], keep: !fill ? null : cutRows ? 'part' : 'all' });
+  const colw = useColumnWidths(folds ? `${resizeKey}~tab` : resizeKey || '_', defaults, { filler: COL_SPACER, fixed: fixedKeys, deps: [rows, cols.map(c => c.key).join(), cutRows], keep: !fill ? null : cutRows ? 'part' : 'all' });
   const [sortKey, setSortKey] = useState(defaultSort?.key ?? null);
   const [sortDir, setSortDir] = useState(defaultSort?.dir ?? 'asc');
+  const seen = useRef({}), [room, setRoom] = useState(0);      // sirine svih kolona, i sklonjenih; mesto za tabelu
+  useLayoutEffect(() => {
+    const el = colw.rootRef.current;
+    if (!folds || !el) return undefined;
+    const ro = new ResizeObserver(() => setRoom(el.clientWidth));
+    ro.observe(el);
+    setRoom(el.clientWidth);
+    return () => ro.disconnect();
+  }, [folds]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (!folds || !room) return;
+    cols.forEach(c => { const w = colw.width(c.key); if (w) seen.current[c.key] = w; });
+    const all = baseCols.filter(c => !(renderExpanded && c.key === 'actions'));
+    if (all.some(c => !seen.current[c.key])) return;           // jos nije izmereno
+    const order = all.slice(1).filter(c => c.label).reverse(), out = [];
+    order.sort((a, b) => !!b.fold - !!a.fold);
+    const width = () => all.reduce((sum, c) => sum + (out.includes(c.key) ? 0 : seen.current[c.key]), renderExpanded || out.length ? 38 : 0);
+    while (order.length && width() > room) out.push(order.shift().key);
+    setHidden(h => (h.join() === out.join() ? h : out));
+  });
 
   const handleSort = (col) => {
     if (col.sortable === false) return;
@@ -671,7 +699,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
 
   const sortAll = () => {
     if (!sortKey) return rows;
-    const col = cols.find(c => (c.sortKey || c.key) === sortKey);
+    const col = baseCols.find(c => (c.sortKey || c.key) === sortKey);
     if (!col) return rows;
     const sorted = [...rows].sort((a, b) => {
       const av = getValue(col, a);
@@ -686,11 +714,15 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
   };
   const sortedAll = sortAll(), sortedRows = cutRows ? sortedAll.slice(0, FIRST_ROWS) : sortedAll;
 
+  const actionsCol = baseCols.find(c => c.key === 'actions');
+  const folded = (row) => hidden.length > 0 && <dl className="flex flex-wrap gap-x-10 gap-y-2.5 text-sm">
+    {baseCols.filter(x => hidden.includes(x.key)).map(x => <div key={x.key} className="min-w-0 break-words"><dt className="text-xs text-gray-500">{x.label}</dt><dd className="text-gray-200">{x.render ? x.render(row) : row[x.key]}</dd></div>)}
+  </dl>;
   const drawRows = () => sortedRows.map((row, i) => (
             <React.Fragment key={row.id || i}>
             <tr data-row-id={row.id}
                 className={clsx('border-b border-gray-800/50 transition-colors',
-                  (onRowClick || renderExpanded) && 'cursor-pointer hover:bg-gray-800/50')}
+                  (onRowClick || opens) && 'cursor-pointer hover:bg-gray-800/50')}
                 onClick={e => rowClick(row, e)}>
               {columns.map(col => (
                 col.key === COL_SPACER ? <td key={col.key} /> :
@@ -703,22 +735,22 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
                 </td>
               ))}
             </tr>
-            {renderExpanded && open.has(row.id) && (
+            {opens && open.has(row.id) && (
               <tr className="border-b border-gray-800/50 bg-gray-900/40">
                 <td />
                 <td colSpan={columns.length - 1} className="px-3">
-                  <ExpandPanel closing={closing.has(row.id)} className="py-3">{renderExpanded(row)}</ExpandPanel>
+                  <ExpandPanel closing={closing.has(row.id)} className={folds ? 'card-open py-3 space-y-4' : 'py-3'}>{folds && folded(row)}{renderExpanded?.(row)}
+                    {folds && renderExpanded && actionsCol && <div className="card-actions">{actionsCol.render(row)}</div>}</ExpandPanel>
                 </td>
               </tr>
             )}
             </React.Fragment>
           ));
-  const kept = useRef(null), same = [baseCols, rows, cutRows, sortKey, sortDir, open, closing];
+  const kept = useRef(null), same = [baseCols, rows, cutRows, sortKey, sortDir, open, closing, hidden, folds];
   if (!(phone && card) && (!fill || !kept.current || same.some((x, i) => x !== kept.current.same[i]))) kept.current = { same, rows: drawRows() };
   const body = kept.current?.rows;
 
   if (phone && card) {
-    const actions = baseCols.find(c => c.key === 'actions');
     return (
       <ul className="divide-y divide-gray-800/60">
         {sortedRows.map((row, i) => {
@@ -743,7 +775,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
                     {rest.map(x => <div key={x.key} className="min-w-0 break-words"><dt className="text-xs text-gray-500">{x.label}</dt><dd className="text-gray-200">{x.render ? x.render(row) : row[x.key]}</dd></div>)}
                   </dl>}
                   {renderExpanded?.(row)}
-                  {actions && <div className="card-actions">{actions.render(row)}</div>}
+                  {actionsCol && <div className="card-actions">{actionsCol.render(row)}</div>}
                 </ExpandPanel>
               )}
             </li>
@@ -775,7 +807,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
                     className={clsx('text-left py-2.5 px-3 text-xs font-medium text-gray-500 uppercase tracking-wider',
                       rz && 'relative',
                       col.sortable !== false && 'cursor-pointer select-none hover:text-gray-300 transition-colors')}>
-                  {rz && colw.resizable(col.key) && (
+                  {rz && !folds && colw.resizable(col.key) && (
                     <ColumnResizer onStart={e => colw.startResize(col.key, e)} onAutoFit={() => colw.autoFit(col.key)} />
                   )}
                   {rz && ci === columns.length - 1 && <ColumnsResetIcon colw={colw} />}
@@ -1026,7 +1058,7 @@ export function Select({ value, onChange, disabled, className, children, title, 
                   onMouseEnter={() => !o.disabled && setHi(i)}
                   onMouseDown={e => e.preventDefault()}
                   onClick={() => choose(o)}
-                  className={clsx('flex items-center gap-2 px-3 py-1.5 text-sm',
+                  className={clsx('flex items-center gap-2 px-3 py-1.5 tab:py-2.5 text-sm',
                     o.group && 'pl-5',
                     o.disabled ? 'text-gray-600 cursor-not-allowed'
                       : isSel ? 'text-brand-200 bg-brand-900/50 cursor-pointer'
@@ -1112,6 +1144,7 @@ export function useColumnWidths(storageKey, defaults = {}, { filler, fixed = [],
   const save = (u) => { try { localStorage.setItem(lsKey, JSON.stringify(u)); } catch {} };
   const width = (k) => {
     if (k === filler) return undefined;
+    if (k === 'actions' && defaults[k]) return Math.max(defaults[k], mins[k] ?? 0);   // na tabletu su dugmad veca
     if (fixed.includes(k)) return defaults[k] ?? mins[k];   // COLRESIZE_V2: fiksna bez default-a = po sadrzaju
     const w = Math.max(user[k] ?? defaults[k] ?? 0, mins[k] ?? 0);
     return w || undefined;

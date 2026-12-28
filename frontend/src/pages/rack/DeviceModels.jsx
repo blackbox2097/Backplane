@@ -240,7 +240,7 @@ export default function DeviceModels() {
               {types.map(ty => <option key={ty} value={ty}>{TYPE_LABEL[ty] || ty}</option>)}
             </Select>
             <div className="relative">
-              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
               <input className="input pl-8 py-1.5 text-sm w-56 glass" placeholder={t('models.searchPh')} value={q} onChange={e => setQ(e.target.value)} />
             </div>
           </div>

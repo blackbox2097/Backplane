@@ -38,14 +38,22 @@ export default function Layout({ children }) {
 
   const item = ([to, Icon, label]) => (
     <NavLink key={to} to={to} end onClick={() => setSide(false)}
-      className={({ isActive }) => clsx('flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+      className={({ isActive }) => clsx('flex items-center gap-3 px-3 py-2 tab:py-3 rounded-lg text-sm transition-colors',
         isActive ? 'text-brand-300' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/60')}>
       <Icon size={16} /> {t(label)}
     </NavLink>
   );
 
+  // izbor firme postoji samo kad ih ima vise; na uspravnom tabletu je u redu sa menijem (TABLET_V1)
+  const firmPick = onInventory && tenants.length > 1 && <>
+    <span className="text-xs text-gray-600">{t('firms.label')}</span>
+    <Select className="input py-1.5 text-sm w-64" value={activeTenant?.id || ''} onChange={e => setActiveTenant(tenants.find(f => f.id === e.target.value))}>
+      {tenants.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+    </Select>
+  </>;
+
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-screen supports-[height:100dvh]:h-dvh overflow-hidden">
       {side && <div className="fixed inset-0 z-20 bg-black/60 lg:hidden" onClick={() => setSide(false)} />}
       <aside className={clsx('fixed lg:static inset-y-0 left-0 z-30 w-56 flex-shrink-0 flex flex-col bg-gray-950 border-r border-gray-800 transition-transform duration-200',
         side ? 'translate-x-0' : '-translate-x-full lg:translate-x-0')}>
@@ -66,7 +74,7 @@ export default function Layout({ children }) {
           </>}
         </nav>
         <div className="px-3 pb-3">
-          <NavLink to="/guide" onClick={() => setSide(false)} className={({ isActive }) => clsx('flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors',
+          <NavLink to="/guide" onClick={() => setSide(false)} className={({ isActive }) => clsx('flex items-center gap-3 px-3 py-2 tab:py-3 rounded-lg text-sm transition-colors',
             isActive ? 'text-brand-300 bg-brand-600/20' : 'text-gray-400 hover:text-gray-100 hover:bg-gray-800/60')}><BookOpen size={16} /> {t('guide.title')}</NavLink>
         </div>
         <div className="p-3 border-t border-gray-800 relative" ref={menuRef}>
@@ -105,18 +113,11 @@ export default function Layout({ children }) {
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <div className="flex items-center gap-3 px-4 py-3 border-b border-gray-800 lg:hidden">
-          <button onClick={() => setSide(true)} className="text-gray-400"><Menu size={20} /></button>
+          <button onClick={() => setSide(true)} className="text-gray-400 tab:p-3 tab:-m-2"><Menu size={20} /></button>
           <span className="font-medium text-sm">ITventar</span>
+          {firmPick && <div className="hidden tab:flex items-center gap-2 ml-auto">{firmPick}</div>}
         </div>
-        {/* izbor firme postoji samo kad ih ima vise */}
-        {onInventory && tenants.length > 1 && (
-          <div className="flex items-center gap-2 px-4 lg:px-6 py-2.5 border-b border-gray-800">
-            <span className="text-xs text-gray-600">{t('firms.label')}</span>
-            <Select className="input py-1.5 text-sm w-64" value={activeTenant?.id || ''} onChange={e => setActiveTenant(tenants.find(f => f.id === e.target.value))}>
-              {tenants.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
-            </Select>
-          </div>
-        )}
+        {firmPick && <div className="flex items-center gap-2 px-4 lg:px-6 py-2.5 border-b border-gray-800 tab:max-lg:hidden">{firmPick}</div>}
         <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden p-4 lg:p-6 min-w-0">
           {onInventory && !tenants.length ? <p className="text-sm text-gray-500">{t(admin ? 'firms.noneAdmin' : 'firms.noneUser')}</p> : children}
         </main>

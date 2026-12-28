@@ -238,8 +238,8 @@ export default function Licenses({ base, rows, all, purchases, refs, devices, Ho
   const columns = [
     { key: 'name', label: t('inventory.f.name'), render: l => <div><div className={l.movedOut ? 'text-gray-500' : ''}>{l.name}</div>{l.movedFirm && <div className="text-xs text-gray-500">{t(l.movedOut ? 'inventory.firm.licTo' : 'inventory.firm.licFrom', { firm: l.movedFirm, day: fmtDay(l.movedOn) })}</div>}{l.manufacturer && <div className="text-xs text-gray-500">{l.manufacturer}</div>}</div> },
     { key: 'used', label: t('inventory.lic.seatsCol'), render: l => { const v = l.seats == null ? l.used : `${l.used} / ${l.seats}`; return isOver(l) ? <Badge color="red">{v}</Badge> : v; } },
-    { key: 'vendor', label: t('inventory.f.vendor'), render: l => l.vendor || DASH },
-    { key: 'purchasedOn', label: t('inventory.f.purchasedOn'), render: l => fmtDay(l.purchasedOn) || DASH },
+    { key: 'vendor', fold: true, label: t('inventory.f.vendor'), render: l => l.vendor || DASH },
+    { key: 'purchasedOn', fold: true, label: t('inventory.f.purchasedOn'), render: l => fmtDay(l.purchasedOn) || DASH },
     { key: 'nextOn', label: t('inventory.f.expiresOn'), render: l => (l.renewal === 'none' ? fmtDay(l.nextOn) || DASH : (
       <span className="inline-flex items-center gap-1.5" title={t('inventory.lic.renews')}><RefreshCw size={12} className="text-green-400" />{[t(`inventory.renewal.${l.renewal}`), fmtDay(l.nextOn)].filter(Boolean).join(' · ')}</span>
     )) },

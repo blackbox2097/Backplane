@@ -10,7 +10,7 @@ below. **Workplaces** are computers and monitors, **Printing and scanning** prin
 **Infrastructure** servers, network devices, NAS and UPS. **Telephony** are IP phones, mobile phones and phone numbers. A group remembers the last type you opened, and types without devices are dimmed.
 
 On a phone, devices are shown as cards: tap one to open its details and buttons. Swipe the tabs sideways; filters, import and export are behind
-the **Filters** button, and the round button at the bottom right adds a new entry.
+the **Filters** button, and the round button at the bottom right adds a new entry. On a tablet you keep the table, with as many columns as fit; tap a row for the rest of its data and its buttons.
 
 | Tab | Code in the ID | Specific fields |
 |---|---|---|

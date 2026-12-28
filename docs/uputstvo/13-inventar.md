@@ -12,7 +12,7 @@ računari i monitori, **Štampa i skeniranje** štampači, skeneri i multifunkci
 Grupa pamti poslednju otvorenu vrstu, a vrste bez uređaja su blede.
 
 Na telefonu su uređaji kartice: dodir otvara detalje i dugmad. Tabovi se prevlače prstom, filteri, uvoz i izvoz su iza dugmeta **Filteri**, a nov
-unos je na okruglom dugmetu dole desno.
+unos je na okruglom dugmetu dole desno. Na tabletu ostaje tabela, sa onoliko kolona koliko staje; dodir na red otvara ostale podatke i dugmad.
 
 | Tab | Oznaka u ID-u | Posebna polja |
 |---|---|---|

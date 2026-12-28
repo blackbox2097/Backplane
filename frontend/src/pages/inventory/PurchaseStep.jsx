@@ -74,7 +74,7 @@ export default function PurchaseStep({ base, purchases, summary, prefill, memo, 
       <div className="grid gap-2 sm:grid-cols-3">{['existing', 'new', 'skip'].map(k => <React.Fragment key={k}>{option(k)}</React.Fragment>)}</div>
       {mode === 'existing' && <>
         <div className="relative">
-          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+          <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
           <input className="input pl-8 py-1.5 text-sm" placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
         </div>
         <div className="border border-gray-800 rounded-lg h-[30vh] overflow-y-auto divide-y divide-gray-800/60">

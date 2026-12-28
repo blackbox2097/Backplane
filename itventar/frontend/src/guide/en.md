@@ -153,6 +153,8 @@ Open the same address and sign in as on a computer. Instead of a table you get c
 
 ![On a phone: the list of cards, an open card and the Filters window](mobilni)
 
+**On a tablet** you keep the table, with as many columns as fit the screen. Tap a row for the rest of its data and its buttons. **Filters** works as on a phone, and adding is next to it.
+
 ## Several companies {#firme}
 
 If you manage several companies, each has its own inventory, lists and documents. Choose the company at the top of the screen. **All companies** shows the devices of all companies in one list, and a click opens the device in its company.

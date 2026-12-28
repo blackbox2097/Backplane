@@ -473,8 +473,8 @@ function Map() {
           )}
           {ready && (
             <div ref={finder} className="relative">
-              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
-              <input className={`input !pl-8 !py-1.5 ${edit ? 'w-52 lg:w-40' : 'w-52'}`} value={q} onClick={() => setListOpen(true)} onChange={e => { setQ(e.target.value); setListOpen(true); setSel(new Set()); }} placeholder={t('topology.search')} aria-label={t('topology.search')}
+              <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
+              <input className={`input !pl-8 !py-1.5 ${edit ? 'w-52 lg:w-40' : 'w-52 tab:w-40'}`} value={q} onClick={() => setListOpen(true)} onChange={e => { setQ(e.target.value); setListOpen(true); setSel(new Set()); }} placeholder={t('topology.search')} aria-label={t('topology.search')}
                 onKeyDown={e => { if (e.key === 'Enter' && hits[0]) show(hits[0]); if (e.key === 'Escape') setQ(''); }} />
               {hits.length > 0 && listOpen && (
                 <div className="topo-panel absolute right-0 top-full mt-1 z-30 w-80 max-w-[85vw] p-1">

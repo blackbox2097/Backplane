@@ -22,7 +22,7 @@ export default function HelpBox({ topic, className, skip }) {
   return (
     <div className={clsx('text-xs', className)}>
       <button type="button" onClick={() => setOpen(o => !o)}
-        className="inline-flex items-center gap-1.5 text-brand-400 hover:text-brand-300">
+        className="inline-flex items-center gap-1.5 tab:py-2 text-brand-400 hover:text-brand-300">
         <Info size={13} /> {h.title}
         <ChevronDown size={12} className={clsx('transition-transform', !open && '-rotate-90')} />
       </button>

@@ -3,6 +3,16 @@
 // Verzija bez odeljka ovde (sitna ispravka) ne otvara prozor. Svaka stavka: title, what (sta je), how (kako se koristi; vidi samo
 // ko sme da menja inventar, ili svi uz forAll), tab ili to (dugme "Otvori": kategorija iz utils/inventoryKinds.js, odnosno adresa strane).
 export const NEWS = [
+  { version: '0.21.0', items: [
+    { forAll: true,
+      sr: { title: 'Prikaz na tabletu', what: 'Dugmad i polja su veličine za prst, a lista staje na ekran, uspravno i položeno.',
+        how: 'Dodir na red otvara ostale podatke i dugmad. Izbor statusa, vrste i lokacije, spiskovi i izvoz u Excel su iza dugmeta Filteri.' },
+      en: { title: 'Works well on a tablet', what: 'Buttons and fields are finger-sized, and the list fits the screen in both orientations.',
+        how: 'Tap a row for the rest of its data and its buttons. Status, type and location, the lists and Excel export are behind Filters.' } },
+    { forAll: true,
+      sr: { title: 'Enter i Esc u prozorima', what: 'Enter prihvata, a Esc otkazuje. U napomeni i drugim poljima sa više redova Enter pravi nov red, a prihvata Ctrl+Enter.' },
+      en: { title: 'Enter and Esc in windows', what: 'Enter confirms and Esc cancels. In notes and other multi-line fields Enter starts a new line, and Ctrl+Enter confirms.' } },
+  ] },
   { version: '0.20.0', items: [
     { forAll: true, to: '/guide',
       sr: { title: 'Uputstvo u aplikaciji', what: 'Celo uputstvo sa slikama je sada u ITventaru, uvek za verziju koja se koristi.',

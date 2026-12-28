@@ -153,6 +153,8 @@ Adresa i prijava su iste kao na računaru. Umesto tabele su kartice: na vrhu je 
 
 ![Na telefonu: lista kartica, otvorena kartica i prozor Filteri](mobilni)
 
+**Na tabletu** ostaje tabela, sa onoliko kolona koliko staje na ekran. Dodir na red otvara ostale podatke i dugmad. Dugme **Filteri** je kao na telefonu, a dodavanje je pored njega.
+
 ## Više firmi {#firme}
 
 Kad se vodi više firmi, svaka ima svoj inventar, spiskove i dokumente. Firma se bira u vrhu ekrana. **Sve firme** prikazuje uređaje svih firmi u jednoj listi, a klik otvara uređaj u njegovoj firmi.

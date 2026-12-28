@@ -217,7 +217,7 @@ export default function Domains() {
             {STATUSES.map(k => <option key={k} value={k}>{t(`domains.st.${k}`)}</option>)}
           </Select>
           <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
             <input className="input pl-8 py-1.5 text-sm w-44 glass" placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
           </div>
           <ColumnsResetButton colw={colw} />
@@ -269,7 +269,7 @@ export default function Domains() {
                       <td className="py-2.5 px-3 text-xs text-gray-400"><div data-cw="services" className="w-max" title={d.services.map(s => s.name).join('\n')}>{d.services.length || dash}</div></td>
                       <td />
                       <td className="py-2.5 px-3" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center gap-1 justify-end">
+                        <div data-cw="actions" className="flex items-center gap-1 w-max ml-auto">
                           {d.active && <button className="btn-ghost p-1.5" title={t('domains.checkNow')} onClick={() => checkNow(d)} disabled={checking === d.id}>{checking === d.id ? <Spinner size={14} /> : <RefreshCw size={14} />}</button>}
                           {canManage && <button className="btn-ghost p-1.5" title={t('common.edit')} onClick={() => setModal({ domain: d })}><Edit size={14} /></button>}
                           {canManage && !d.services.length && <button className="btn-ghost p-1.5 text-red-400" title={t('common.delete')} onClick={() => setDel(d)}><Trash2 size={14} /></button>}

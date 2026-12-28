@@ -244,6 +244,30 @@ tr[data-row-id] { scroll-margin-top: 6rem; }   /* ispod lepljive trake na vrhu s
   .card-actions .btn-ghost { min-height: 44px; justify-content: center; border: 1px solid rgb(55 65 81); padding: 0.5rem 0.75rem; }
   .card-actions .btn-ghost::after { content: attr(title); }
 }
+/* TABLET_V1: isti uslov kao useTablet() i tab: u tailwind.config.js -- dugmad i polja za prst */
+@media (min-width: 640px) and (pointer: coarse) {
+  input.input, textarea.input { font-size: 16px; }
+  .input { min-height: 42px; }
+  .btn-primary, .btn-secondary, .btn-danger { min-height: 42px; }
+  .btn-ghost { min-height: 42px; min-width: 42px; justify-content: center; }
+  input[type="checkbox"], input[type="radio"] { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+  [data-tab^="t:"] { min-height: 38px; }                                              /* stavke SlideGroup-a */
+  td button:not([class*="btn-"], [role="switch"]):has(> svg:only-child) { padding: 0.75rem; }      /* gole ikonice u redu */
+  /* otvoren red siroke tabele: sadrzaj je sirok koliko ekran, a ne koliko cela tabela */
+  :is(.overflow-x-auto, .overflow-auto):has(> table) { container-type: inline-size; }
+  :is(.overflow-x-auto, .overflow-auto) > table > tbody > tr > td[colspan] > div { position: sticky; left: 3rem; max-width: calc(100cqw - 4rem); }
+  /* siroka tabela se prevlaci u stranu, a dugmad na kraju reda stoje uz desnu ivicu */
+  :is(.overflow-x-auto, .overflow-auto) > table > tbody > tr > td:last-child:not([colspan]):has(button, a) {
+    position: sticky; right: 0; background: linear-gradient(to right, rgb(17 24 39 / 0), rgb(17 24 39 / 0.96) 14px);
+  }
+  .card-open { font-size: 0.875rem; }
+  .card-open .btn-secondary { font-size: 0.875rem; padding-inline: 0.875rem; }
+  .card-open .text-xs { font-size: 0.8125rem; line-height: 1.25rem; }
+  .card-open li .btn-ghost { min-height: 38px; min-width: 38px; margin-block: -0.5rem; }
+  .card-actions > div { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 0.5rem; }
+  .card-actions .btn-ghost { border: 1px solid rgb(55 65 81); padding: 0.5rem 0.875rem; }
+  .card-actions .btn-ghost::after { content: attr(title); }
+}
 /* TAB_FIRST_V1: lista koja odlazi; krace od WAIT u Inventory.jsx. Bez svojstava koja se nasledjuju (npr. pointer-events):
    preracunala bi se svaka celija velike tabele, a marker bi zastao. */
 @keyframes list-out { to { opacity: 0; } }

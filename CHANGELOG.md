@@ -16,12 +16,15 @@ napraviti git tag `vX.Y.Z`.
   `/var/lib/backplane-restore/restore.log`. Token prijave se više ne upisuje u Nginx log. <!-- ROOT_SCRIPTS_V1 -->
 - Backup veće baze više ne prijavljuje neuspeh posle 30 sekundi iako je backup uspeo. Ni preuzimanje i otpremanje velikog fajla se više ne prekida. <!-- BACKUP_WAIT_V1 -->
 - **Bezbednost:** nove verzije svih biblioteka sa poznatim ranjivostima. Token prijave sada pravi PyJWT umesto napuštene biblioteke python-jose; postojeće prijave ostaju.
-  Uklonjeno je 15-ak biblioteka koje kod ne koristi. Uz ovo ide ITventar 0.20.3: ažuriraj klijente u Admin → ITventar. <!-- DEPS_V1 -->
+  Uklonjeno je 15-ak biblioteka koje kod ne koristi. Uz ovo ide ITventar 0.20.3 ili noviji: ažuriraj klijente u Admin → ITventar. <!-- DEPS_V1 -->
 - **Mapa mreže:** klik na mrežni uređaj ga raširi u samoj mapi, sa pravim rasporedom portova, i svaka veza ide do svog porta. Klik na port pokazuje stanje, brzinu, protok, greške i šta je na
   njemu, a klik na suseda prelazi na njega. Klik na liniju otvara podatke o vezi i portovima na oba kraja. U biblioteku modela je dodat Grandstream GWN7625. <!-- MAP_FOCUS_V1, MAP_PORTS_V1 -->
 - **Mapa mreže:** ponovno skeniranje više ne menja mapu samo. Nađene promene čekaju potvrdu, pa se prihvataju ili odbacuju, a VLAN-ovi se osveže odmah. Ručno povezan uređaj van nadzora skeniranje više ne
   premešta i ne pravi oko njega nepostojeće svičeve, a ručna veza ne nestaje kad skeniranje ne nađe njen drugi kraj. <!-- SCAN_REVIEW_V1 -->
 - Mapa mreže: upozorenje o uređajima koji nisu odgovorili ili nisu na mapi stoji samo 10 minuta posle skeniranja. <!-- SCAN_REVIEW_V1 -->
+- **Tablet:** dugmad, polja i kalendar su veličine za prst, uspravno i položeno. U širokim tabelama dugmad stoje uz desnu ivicu, a sadržaj otvorenog reda staje na ekran. U inventaru su filteri iza
+  dugmeta **Filteri**, a kolone koje ne staju prelaze u otvoren red. Isto važi i za ITventar 0.21.0: ažuriraj klijente u Admin → ITventar. <!-- TABLET_V1 -->
+- Otvorena strana je u meniju uvek u vidnom polju, a ikonica lupe se vidi u svakoj pretrazi. <!-- TABLET_V1 -->
 - **Tastatura:** u svakom dijalogu Enter prihvata, a Esc otkazuje. Esc i klik pored zatvaraju svaki meni, i na mapi mreže. U polju sa više redova Enter je nov red, a prihvata Ctrl+Enter.
   Dugme koje je u fokusu radi svoje, pa Enter na **Otkaži** otkazuje. <!-- KEYS_V1 -->
 - **VLAN-ovi na mapi mreže:** skeniranje čita i VLAN-ove po portu. Vide se na portu, na uređaju i na vezi, sa upozorenjem kad je VLAN dozvoljen samo na jednom kraju. **Prati VLAN** iznad mape

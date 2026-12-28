@@ -1,5 +1,10 @@
 # Promene — ITventar
 
+## [0.21.0]
+
+- **Prikaz na tabletu:** veća dugmad i polja, uspravno i položeno. Filteri i ređe radnje su iza dugmeta **Filteri**. Kolone koje ne staju prelaze u otvoren red, zajedno sa dugmadima za izmenu i brisanje.
+- U svakom dijalogu Enter prihvata, a Esc otkazuje. Esc i klik pored zatvaraju meni. U polju sa više redova Enter je nov red, a prihvata Ctrl+Enter.
+
 ## [0.20.3]
 
 - Bezbednosne ispravke: nove verzije biblioteka na kojima aplikacija radi, i druga biblioteka za token prijave. Postojeće prijave ostaju.

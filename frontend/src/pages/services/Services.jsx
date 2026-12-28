@@ -367,7 +367,7 @@ export default function Services() {
             {STATUSES.map(k => <option key={k} value={k}>{t(`status.${k}`)}</option>)}
           </Select>
           <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
             <input className="input pl-8 py-1.5 text-sm w-44 glass" placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
           </div>
           <ColumnsResetButton colw={colw} />
@@ -426,7 +426,7 @@ export default function Services() {
                       </div></td>
                       <td />
                       <td className="py-2.5 px-3" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center gap-1 justify-end">
+                        <div data-cw="actions" className="flex items-center gap-1 w-max ml-auto">
                           <button className="btn-ghost p-1.5" title={t('services.checkNow')} onClick={() => checkNow(s)} disabled={checking === s.id}>{checking === s.id ? <Spinner size={14} /> : <RefreshCw size={14} />}</button>
                           {canManage && <>
                             <button className="btn-ghost p-1.5" title={t('common.edit')} onClick={() => setModal({ service: s })}><Edit size={14} /></button>

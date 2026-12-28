@@ -105,6 +105,7 @@ All lists have the same layout:
   the list or in the header of the last column) restores the defaults.
 - Actions for each item are icons at the end of the row; a description shows when the pointer rests
   on the icon.
+- On a tablet, swipe a wide table sideways; the action icons stay at the right edge.
 - Deleting always asks for confirmation.
 - Device state data refreshes by itself, without reloading the page.
 

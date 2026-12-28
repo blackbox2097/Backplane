@@ -103,6 +103,7 @@ Sve liste imaju isti raspored:
   kolone) vraća podrazumevane.
 - Akcije za svaku stavku su ikonice na kraju reda; opis se vidi kada se pokazivač zadrži na
   ikonici.
+- Na tabletu se široka tabela prevlači u stranu, a ikonice akcija stoje uz desnu ivicu.
 - Brisanje uvek traži potvrdu.
 - Podaci o stanju uređaja osvežavaju se sami, bez ponovnog učitavanja stranice.
 

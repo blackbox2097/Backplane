@@ -66,7 +66,7 @@ export default function RefsModal({ base, refs, codes, canManage, reload, onClos
         {error && <Alert type="error" message={error} onClose={() => setError('')} />}
         <div className="flex gap-2">
           <div className="relative flex-1">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
             <input className="input pl-8 py-1.5 text-sm" placeholder={t('common.search')} value={query} onChange={e => setQuery(e.target.value)} />
           </div>
           {canManage && <>

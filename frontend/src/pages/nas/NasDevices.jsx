@@ -609,7 +609,7 @@ export default function NasDevices() {
             {Object.entries(NAS_STATUS).map(([k, v]) => <option key={k} value={k}>{t(v.label)}</option>)}
           </Select>
           <div className="relative">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
             <input className="input pl-8 py-1.5 text-sm w-48 glass" placeholder={t('common.search')} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} />
           </div>
           <ColumnsResetButton colw={colw} />
@@ -694,7 +694,7 @@ export default function NasDevices() {
                       </div></td>
                       <td />
                       <td className="py-2.5 px-3" onClick={e => e.stopPropagation()}>
-                        <div className="flex items-center gap-1 justify-end">
+                        <div data-cw="actions" className="flex items-center gap-1 w-max ml-auto">
                           <button className="btn-ghost p-1.5" title={t('nas.pollNow')} onClick={() => handleRefresh(n)} disabled={testing === n.id}>
                             {testing === n.id ? <Spinner size={14} /> : <RefreshCw size={14} />}
                           </button>

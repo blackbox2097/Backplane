@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
-import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table, Tabs, usePhone } from '../../components/ui';
+import { Alert, Badge, ConfirmDialog, Empty, Modal, Select, Spinner, Table, Tabs, usePhone, useTablet } from '../../components/ui';
 import HelpBox from '../../components/HelpBox';
 import DeviceForm from './DeviceForm';
 import RefsModal from './RefsModal';
@@ -174,8 +174,8 @@ export default function Inventory() {
   const [form, setForm] = useState(null);       // null | { device?, copy? }
   const [modal, setModal] = useState(null);     // null | 'refs' | 'import'
   const [delConfirm, setDelConfirm] = useState(null);
-  const phone = usePhone();
-  const [sheet, setSheet] = useState(false);   // telefon: prozor sa filterima i redjim radnjama
+  const phone = usePhone(), tablet = useTablet();
+  const [sheet, setSheet] = useState(false);   // telefon i tablet: prozor sa filterima i redjim radnjama
   const [tab, setTab] = useState('PC');    // kategorija iz CATS, 'parts', 'licenses', 'purchases' ili 'docs'
   const [docs, setDocs] = useState([]);
   const [parts, setParts] = useState([]);
@@ -334,8 +334,8 @@ export default function Inventory() {
   const two = (a, b) => (a || b ? <div><div>{a || DASH}</div>{b && <div className="text-xs text-gray-500">{b}</div>}</div> : DASH);
   const isNumber = tab === 'BR';
   const offColumns = [   // sve vrste zajedno
-    ...(canManage ? [{ key: 'pick', label: '', sortable: false, width: 34, render: d => <input type="checkbox" className="accent-brand-500 w-4 h-4 align-middle" aria-label={d.assetId || d.model || ''} checked={marked.includes(d.id)}
-      onChange={() => setMarked(p => (p.includes(d.id) ? p.filter(x => x !== d.id) : [...p, d.id]))} /> }] : []),
+    ...(canManage ? [{ key: 'pick', label: '', sortable: false, width: 34, render: d => <label className="block tab:p-3 tab:-m-3"><input type="checkbox" className="accent-brand-500 w-4 h-4 align-middle" aria-label={d.assetId || d.model || ''} checked={marked.includes(d.id)}
+      onChange={() => setMarked(p => (p.includes(d.id) ? p.filter(x => x !== d.id) : [...p, d.id]))} /></label> }] : []),
     { key: 'assetId', label: t('inventory.f.assetId'), render: d => d.assetId || DASH },
     { key: 'kind', label: t('inventory.f.kind'), sortValue: d => t(`inventory.kind.${d.kind}`), render: d => t(`inventory.kind.${d.kind}`) },
     { key: 'model', label: t('inventory.f.model'), sortValue: d => [d.manufacturer, d.model].filter(Boolean).join(' ') || null, render: d => two([d.manufacturer, d.model].filter(Boolean).join(' '), d.serialNumber) },
@@ -386,6 +386,10 @@ export default function Inventory() {
       <button key={to} className={`${to === 'retired' ? 'btn-primary' : 'btn-secondary'} flex-shrink-0`} disabled={!picked.length} onClick={() => setOffModal({ to, devices: picked })}><Icon size={15} /> {t(`inventory.off.${k}`)}{picked.length > 0 && ` (${picked.length})`}</button>
     ))}
   </>;
+  const docButtons = <>
+    <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
+    <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
+  </>;
   const tabRows = { parts: partRows, licenses: licRows, purchases: buyRows, docs: docRows }[tab] || rows;
   const isAdmin = ['superadmin', 'admin'].includes(user?.role);   // superadmin u Backplane-u, administrator u ITventaru
   const exportMenu = (wide) => <ExportMenu wide={wide} base={base} tabName={t(`inventory.tab.${tab}`)} tabCount={tabRows.length} fillable={canImport && (cat ? !inTab.length : tab === 'parts' && !parts.length)} blank={canImport} onExport={exportXlsx} onError={setError}
@@ -427,7 +431,7 @@ export default function Inventory() {
   </>;
   const searchBox = (
     <div className="relative flex-1 sm:flex-none">
-      <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500" />
+      <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />
       <input className="input pl-8 py-1.5 text-sm sm:w-48 max-sm:h-11 glass" placeholder={t('common.search')} title={t('inventory.searchTitle')}
         value={query} onChange={e => setQuery(e.target.value)} />
     </div>
@@ -452,7 +456,7 @@ export default function Inventory() {
       onOpen={(id, d) => { setAllFirms(false); openFirm(id); setTab(OFF_TABS.find(([, s]) => s === d.status)?.[0] || catOf(d.kind)); setKind(''); setStatus(d.status === 'moved' ? 'moved' : 'active'); setQuery(d.assetId || d.serialNumber || [d.manufacturer, d.model].filter(Boolean).join(' ')); }} />
   );
   return (
-    <div className={`touch space-y-4 ${phone && addNew ? 'pb-20' : ''}`}>
+    <div className={`touch space-y-4 tab:space-y-3 ${phone && addNew ? 'pb-20' : ''}`}>
       {phone ? (
         <div className="sticky top-0 z-10 pb-3 -mx-4 px-4 space-y-2.5 page-bar">
           <div>{heading}{count}</div>
@@ -466,6 +470,15 @@ export default function Inventory() {
             <button className="btn-secondary justify-center" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.return')}</button>
             <button className="btn-primary justify-center" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.issue')}</button>
           </div>}
+        </div>
+      ) : tablet ? (
+        <div className="flex flex-wrap items-center gap-2 sticky top-0 z-10 py-2 page-bar">
+          <div className="mr-auto">{heading}{count}</div>
+          {searchBox}
+          <button className={nFilters ? 'btn-primary' : 'btn-secondary glass'} onClick={() => setSheet(true)}>
+            <SlidersHorizontal size={16} /> {t(hasFilters ? 'inventory.phone.filters' : 'inventory.phone.more')}{nFilters > 0 && ` (${nFilters})`}
+          </button>
+          {offBar || (canManage && (cat ? addButton : { parts: addPart, licenses: addLic, purchases: addBuy }[tab] || docButtons))}
         </div>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2 sticky top-0 z-10 py-2 page-bar">
@@ -484,8 +497,7 @@ export default function Inventory() {
             {canManage && <>{importButton}{addButton}</>}
             </> : off ? <>{exportMenu()}{offBar}</> : tab === 'parts' ? <>{refsButton}{exportMenu()}{canManage && <>{importButton}{addPart}</>}</> : tab === 'licenses' ? <>{refsButton}{exportMenu()}{canManage && addLic}</> : tab === 'purchases' ? <>{exportMenu()}{canManage && addBuy}</> : <>{exportMenu()}{canManage && <>
               <button className="btn-secondary" title={t('inventory.company.title')} onClick={() => setModal('company')}><Building2 size={15} /></button>
-              <button className="btn-secondary" onClick={() => setDocForm({ kind: 'return' })}><Undo2 size={15} /> {t('inventory.doc.newReturn')}</button>
-              <button className="btn-primary" onClick={() => setDocForm({ kind: 'issue' })}><Plus size={15} /> {t('inventory.doc.newIssue')}</button>
+              {docButtons}
             </>}</>}
           </div>
         </div>
@@ -528,15 +540,15 @@ export default function Inventory() {
       {phone && addNew && (
         <button className="btn-primary fixed bottom-5 right-5 z-10 !m-0 h-14 w-14 justify-center !rounded-full shadow-lg shadow-black/50" aria-label={t({ parts: 'inventory.part.add', licenses: 'inventory.lic.add', purchases: 'inventory.buy.add' }[tab] || 'inventory.add')} onClick={addNew}><Plus size={24} /></button>
       )}
-      <Modal open={phone && sheet} onClose={() => setSheet(false)} title={t(hasFilters ? 'inventory.phone.filters' : 'inventory.phone.more')} footer={hasFilters && <>
+      <Modal open={(phone || tablet) && sheet} onClose={() => setSheet(false)} title={t(hasFilters ? 'inventory.phone.filters' : 'inventory.phone.more')} footer={hasFilters && <>
         {nFilters > 0 && <button className="btn-secondary" onClick={clearFilters}>{t('inventory.phone.clear')}</button>}
         <button className="btn-primary" onClick={() => setSheet(false)}>{t('inventory.phone.show', { n: tabRows.length })}</button>
       </>}>
         <div className="space-y-5">
-          {hasFilters && <div className="grid gap-2.5 [&_.input]:!w-full [&_.input]:min-h-[44px] [&>button]:justify-center">{filters}</div>}
+          {hasFilters && <div className="grid tab:grid-cols-2 gap-2.5 [&_.input]:!w-full [&_.input]:min-h-[44px] [&>button]:justify-center">{filters}</div>}
           <div className="space-y-2.5">
             {hasFilters && <p className="label">{t('inventory.phone.more')}</p>}
-            <div className="grid gap-2.5 [&_.input]:!w-full [&_.input]:min-h-[44px]">
+            <div className="grid tab:grid-cols-2 gap-2.5 [&_.input]:!w-full [&_.input]:min-h-[44px] [&_button]:text-left [&_svg]:flex-shrink-0">
               {firmControls}
               {canManage && targets.length > 0 && cat && sheetItem(ArrowRightLeft, t('inventory.firm.move'), () => setMoving({}))}
               {(cat || ['parts', 'licenses'].includes(tab)) && sheetItem(ListTree, t('inventory.refs.title'), () => setModal('refs'))}
