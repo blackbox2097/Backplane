@@ -22,9 +22,9 @@ const twoLines = (name, width) => {
 };
 
 // Pun naziv staje u dva reda kartice (CARD_NAME_V1); ako ne staje, koristi se skracen, bez zajednickog pocetka
-const fits = (name, width, size) => {
+export const fits = (name, width, size, weight = 500) => {
   if (!pen) return true;
-  pen.font = `500 ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  pen.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
   const max = width - 24, gap = pen.measureText(' ').width;
   let rows = 1, at = 0;
   for (const w of name.trim().split(/\s+/).map(x => pen.measureText(x).width)) {
@@ -87,7 +87,7 @@ export const Wire = memo(function Wire({ data }) {
   const chip = ([x, y], text, title) => <span className={`topo-chip nodrag nopan ${data.cls}`} style={{ transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` }} title={`${title}: ${text}${data.warn ? ` (${t(`topology.warn.${data.warn}`)})` : ''}`}>{data.warn && '! '}{text}</span>;
   return (
     <>
-      <BaseEdge path={data.path} interactionWidth={data.hit ? 10 : 0} className={`wire ${data.cls}`} />
+      <BaseEdge path={data.path} interactionWidth={data.hit || 0} className={`wire ${data.cls}`} />
       {!far && (data.label || data.own) && (
         <EdgeLabelRenderer>
           {data.label && chip(data.a, data.label, t('topology.portOf', { name: data.fromName }))}
@@ -98,7 +98,8 @@ export const Wire = memo(function Wire({ data }) {
   );
 });
 
-export function Zoom() {
+// scale, onFit: dok je uredjaj rasiren, procenat je njegov, a dugme za celu mapu vraca njega na sredinu
+export function Zoom({ scale = 1, onFit }) {
   const { zoomIn, zoomOut, zoomTo, fitView } = useReactFlow();
   const { t } = useTranslation();
   const z = useStore(s => s.transform[2]);
@@ -106,9 +107,9 @@ export function Zoom() {
   return (
     <div className="topo-panel absolute left-3 bottom-3 z-10 flex flex-col p-1">
       <button type="button" className={btn} title={t('topology.zoomIn')} aria-label={t('topology.zoomIn')} onClick={() => zoomIn({ duration: 200 })}><Plus size={16} /></button>
-      <button type="button" className={`${btn} text-[11px] text-gray-500 tabular-nums`} title={t('topology.zoom100')} onClick={() => zoomTo(1, { duration: 250 })}>{Math.round(z * 100)}%</button>
+      <button type="button" className={`${btn} text-[11px] text-gray-500 tabular-nums`} title={t('topology.zoom100')} onClick={() => zoomTo(1 / scale, { duration: 250 })}>{Math.round(z * scale * 100)}%</button>
       <button type="button" className={btn} title={t('topology.zoomOut')} aria-label={t('topology.zoomOut')} onClick={() => zoomOut({ duration: 200 })}><Minus size={16} /></button>
-      <button type="button" className={btn} title={t('topology.fit')} aria-label={t('topology.fit')} onClick={() => fitView({ ...FIT, duration: 350 })}><Maximize size={15} /></button>
+      <button type="button" className={btn} title={t('topology.fit')} aria-label={t('topology.fit')} onClick={() => (onFit ? onFit() : fitView({ ...FIT, duration: 350 }))}><Maximize size={15} /></button>
     </div>
   );
 }
@@ -120,4 +121,11 @@ export function Guides({ lines }) {
     {lines.v.map(x => <i key={`v${x}`} className="topo-guide" style={{ left: x * z + tx, top: 0, bottom: 0, width: 1 }} />)}
     {lines.h.map(y => <i key={`h${y}`} className="topo-guide" style={{ top: y * z + ty, left: 0, right: 0, height: 1 }} />)}
   </>;
+}
+
+// GROW_V1: zavesa preko mape dok je uredjaj rasiren. Mapa ispod se ne menja (ni zoom ni providnost), pa pregledac nema sta ponovo da crta.
+// Stoji u ViewportPortal-u, izmedju mape i rasirenog uredjaja, a obrnuta transformacija je drzi preko celog prikaza.
+export function Scrim() {
+  const [x, y, z] = useStore(s => s.transform), w = useStore(s => s.width), h = useStore(s => s.height);
+  return <div className="topo-scrim" style={{ width: w, height: h, transform: `translate(${-x / z}px, ${-y / z}px) scale(${1 / z})` }} />;
 }

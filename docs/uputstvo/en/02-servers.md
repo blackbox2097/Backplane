@@ -72,6 +72,9 @@ start a check, and applying waits for approval (see the chapter “Patching”).
 
 Passwords and secrets are not shown when editing. An empty field means the old value is kept.
 
+**Changing the address.** If the same server is at the new address, nothing needs to be entered. If Backplane cannot verify
+it (e.g. WinRM over HTTP, or a server that has never answered), it asks for the password again.
+
 ## Server list
 
 Columns: Server (name and labels), Status, CPU, RAM, Disk, Uptime, Network, Processes, Connection,
@@ -187,6 +190,12 @@ new key, installs it on the server and checks that logging in with the key works
 delete the password. If the check fails, the server stays on the password.
 
 ## Common situations
+
+**Server not verified.** On the first connection Backplane remembers the server's fingerprint: the SSH key, or the certificate
+for ESXi, Proxmox and WinRM over HTTPS. This label means that something with a different fingerprint now answers at that
+address, so the connection was dropped before any password was sent. This is normal after a server is reinstalled or replaced,
+or its certificate is renewed: click the label, compare the fingerprints and choose **Accept the new fingerprint**. If nothing
+was changed, first check what is at that address. WinRM over HTTP cannot be protected this way; use SSH or HTTPS for such servers.
 
 **The server is offline, but it is running.** The error message is shown next to the status in the
 list. The most common causes:

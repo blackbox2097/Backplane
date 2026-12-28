@@ -2259,6 +2259,9 @@ DO $$ DECLARE r RECORD; BEGIN
     FOR r IN SELECT id FROM topo_devices WHERE kind IN ('router', 'switch', 'ap') LOOP PERFORM topo_to_list(r.id); END LOOP;
 END $$;
 
+-- SERVER_TRUST_V1 (28.12.2026): cime se server predstavio pri prvoj vezi (services/trust.py)
+ALTER TABLE servers ADD COLUMN IF NOT EXISTS trust JSONB NOT NULL DEFAULT '{}';
+
 -- ── TOPOLOGY_HISTORY_V1 (25.12.2026): ranije veze na mapi ──
 -- ended IS NULL = veza jos vazi. Nazivi, adrese i lokacije su prepisani, da ostanu i kad se uredjaj obrise (services/topology_history.py)
 CREATE TABLE IF NOT EXISTS topo_link_history (

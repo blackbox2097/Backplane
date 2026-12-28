@@ -14,6 +14,7 @@ import { openWebProxy } from '../../utils/openWebProxy';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 
 import ProcessListModal from '../../components/ProcessListModal';
+import TrustModal from './TrustModal';   // SERVER_TRUST_V1
 import ServerSysInfo from './ServerSysInfo';   // SYSINFO_V1
 
 // ── ServerForm je na nivou modula — nikad se ne re-kreira
@@ -538,6 +539,7 @@ export default function Servers() {
   const [testResult, setTestResult] = useState({});
   const [testing,    setTesting]    = useState(null);
   const [procModalServer, setProcModalServer] = useState(null);
+  const [trustServer, setTrustServer] = useState(null);
 
   // useRef — čuva server koji se edituje, ne trigeruje re-render forme
   const editServerRef = useRef(null);
@@ -679,6 +681,7 @@ export default function Servers() {
     navigate, openProcesses, handleTest, testing, testResult, restarting,
     openEdit, setDelConfirm, setRestartConfirm, canTerminal, canManage,
     webOpening, handleWeb: canManage ? handleWeb : undefined,
+    openTrust: canManage ? setTrustServer : undefined,
   });
 
   // SYSINFO_V1: klik na red -- hardver i sistem servera
@@ -781,6 +784,10 @@ export default function Servers() {
           existingServers={servers}
         />
       </Modal>
+
+      <TrustModal server={trustServer} tenantId={tenantId} onClose={() => setTrustServer(null)}
+        onDone={() => { setTrustServer(null); fetchServers(); }}
+        onEdit={s => { setTrustServer(null); openEdit(s); }} />
 
       <ProcessListModal
         server={procModalServer}

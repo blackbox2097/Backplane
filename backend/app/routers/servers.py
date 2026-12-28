@@ -2,6 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends, UploadFile, File, Form, Request
 from pydantic import BaseModel, field_validator
 from app.database import fetch, fetchrow, execute
+from app.services import trust
 from app.services.auth import get_current_user, check_tenant_perm
 from app.services.crypto import encrypt, decrypt, ssh_fingerprint
 from app.services.audit import log_event
@@ -321,6 +322,41 @@ async def update_server(tid: str, sid: str, body: ServerUp, req: Request, user=D
     from app.services import monitor
     await check_tenant_perm(tid, user, "perm_servers_manage")
     await _check_key(tid, body.sshKeyId)
+    async with trust.edit_lock:
+        row = await _save_server(tid, sid, body)
+    if not row: raise HTTPException(404, "Server nije pronadjen")
+    if "vmLinkId" in body.model_fields_set and row["os_type"] not in _HV_TYPES:
+        await _set_vm_link(tid, sid, body.vmLinkId or None)
+    await _set_web_fields(sid, body, body.model_fields_set)
+    # SRV_CLEAR_V1: COALESCE iznad cuva staru vrednost i kad je polje namerno obrisano -- poslato prazno se brise
+    empty = [col for f, col in _CLEARABLE.items() if f in body.model_fields_set and not getattr(body, f)]
+    if empty:
+        await execute(f"UPDATE servers SET {', '.join(f'{c}=NULL' for c in empty)} WHERE id=$1", sid)
+    monitor.order.invalidate(sid)                    # POLL_ORDER_V1: provera u toku ima stare podatke
+    create_bg_task(monitor.poll_single(sid))
+    if body.isDockerHost is False and row["os_type"] == "linux":
+        # flag skinut -> kontejneri vise ne pripadaju hostu
+        from app.database import execute as _db_execute
+        await _db_execute(
+            "DELETE FROM virtual_machines WHERE hypervisor_id=$1 AND vm_type='container'", sid)
+    await log_event("server.update", user_id=user["id"], username=user.get("username"),
+                    tenant_id=tid, ip_address=_ip(req),
+                    resource_type="server", resource_id=sid,
+                    details=body.model_dump(exclude={"sshPassword", "sudoPassword", "winrmPassword", "hvSecret"}, exclude_none=True))
+    return dict(row)
+
+
+async def _save_server(tid: str, sid: str, body: ServerUp):
+    """SERVER_TRUST_V1: sacuvana lozinka ne sme na novu adresu dok server tamo nije potvrdjen."""
+    old = await fetchrow("SELECT * FROM servers WHERE id=$1 AND tenant_id=$2 AND active", sid, tid)
+    if not old:
+        return None
+    old, given = dict(old), {c for f, c in _SECRETS.items() if getattr(body, f)}
+    new = {**old, **{c: v for f, c in _ADDRESS.items() if (v := getattr(body, f)) not in (None, "")}, **{c: True for c in given}}
+    try:
+        drop, wipe = trust.plan_update(old, new, given)
+    except ValueError as e:
+        raise HTTPException(400, str(e) if str(e) in trust.AGAIN.values() else "Neispravna IP adresa")
     row = await fetchrow(
         """UPDATE servers SET
              name=COALESCE($1,name), description=COALESCE($2,description),
@@ -329,7 +365,8 @@ async def update_server(tid: str, sid: str, body: ServerUp, req: Request, user=D
              environment=COALESCE($7,environment),
              ssh_port=COALESCE($8,ssh_port), ssh_user=COALESCE($9,ssh_user),
              ssh_auth_type=COALESCE($10,ssh_auth_type), ssh_key_id=COALESCE($11,ssh_key_id),
-             ssh_password  = CASE WHEN $12::text IS NOT NULL THEN $12 ELSE ssh_password END,
+             ssh_password  = CASE WHEN $12::text IS NOT NULL THEN $12 WHEN $34 THEN NULL ELSE ssh_password END,
+             trust = trust - $33::text[],
              sudo_password = CASE WHEN $13::text IS NOT NULL THEN $13 ELSE sudo_password END,
              winrm_port=COALESCE($14,winrm_port), winrm_https=COALESCE($15,winrm_https),
              winrm_auth_type=COALESCE($16,winrm_auth_type), winrm_user=COALESCE($17,winrm_user),
@@ -359,27 +396,48 @@ async def update_server(tid: str, sid: str, body: ServerUp, req: Request, user=D
         body.pollIntervalSec,
         body.isDockerHost,
         sid, tid,
-        body.warnCpuPct, body.warnRamPct, body.warnDiskPct, body.emailAlerts)
-    if not row: raise HTTPException(404, "Server nije pronadjen")
-    if "vmLinkId" in body.model_fields_set and row["os_type"] not in _HV_TYPES:
-        await _set_vm_link(tid, sid, body.vmLinkId or None)
-    await _set_web_fields(sid, body, body.model_fields_set)
-    # SRV_CLEAR_V1: COALESCE iznad cuva staru vrednost i kad je polje namerno obrisano -- poslato prazno se brise
-    empty = [col for f, col in _CLEARABLE.items() if f in body.model_fields_set and not getattr(body, f)]
-    if empty:
-        await execute(f"UPDATE servers SET {', '.join(f'{c}=NULL' for c in empty)} WHERE id=$1", sid)
-    monitor.order.invalidate(sid)                    # POLL_ORDER_V1: provera u toku ima stare podatke
+        body.warnCpuPct, body.warnRamPct, body.warnDiskPct, body.emailAlerts, drop, wipe)
+    trust.forget(sid, drop)
+    return row
+
+
+# SERVER_TRUST_V1
+_SECRETS = {"sshPassword": "ssh_password", "sudoPassword": "sudo_password", "winrmPassword": "winrm_password", "hvSecret": "hv_secret_enc"}
+_ADDRESS = {"ipAddress": "ip_address", "sshPort": "ssh_port", "sshAuthType": "ssh_auth_type", "winrmPort": "winrm_port", "winrmHttps": "winrm_https",
+            "hvApiHost": "hv_api_host", "hvApiPort": "hv_api_port", "hvVerifyTls": "hv_verify_tls"}
+
+
+class TrustIn(BaseModel):
+    kind: str
+    fingerprint: str
+
+
+@router.get("/{tid}/servers/{sid}/trust")
+async def server_trust(tid: str, sid: str, user=Depends(get_current_user)):
+    """Cime se server predstavio ranije i sta nudi sada."""
+    await check_tenant_perm(tid, user)
+    s = await fetchrow("SELECT * FROM servers WHERE id=$1 AND tenant_id=$2 AND active", sid, tid)
+    if not s:
+        raise HTTPException(404, "Server nije pronadjen")
+    return trust.describe(dict(s))
+
+
+@router.post("/{tid}/servers/{sid}/trust")
+async def accept_trust(tid: str, sid: str, body: TrustIn, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user, "perm_servers_manage")
+    try:
+        async with trust.edit_lock:
+            r = await trust.confirm(tid, sid, body.kind, body.fingerprint)
+    except LookupError:
+        raise HTTPException(404, "Server nije pronadjen")
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    await log_event("server.trust_accept", user_id=user["id"], username=user.get("username"), tenant_id=tid, ip_address=_ip(req),
+                    resource_type="server", resource_id=sid, details={"kind": body.kind, **r})
+    from app.services import monitor
+    monitor.order.invalidate(sid)
     create_bg_task(monitor.poll_single(sid))
-    if body.isDockerHost is False and row["os_type"] == "linux":
-        # flag skinut -> kontejneri vise ne pripadaju hostu
-        from app.database import execute as _db_execute
-        await _db_execute(
-            "DELETE FROM virtual_machines WHERE hypervisor_id=$1 AND vm_type='container'", sid)
-    await log_event("server.update", user_id=user["id"], username=user.get("username"),
-                    tenant_id=tid, ip_address=_ip(req),
-                    resource_type="server", resource_id=sid,
-                    details=body.model_dump(exclude={"sshPassword", "sudoPassword", "winrmPassword", "hvSecret"}, exclude_none=True))
-    return dict(row)
+    return {"ok": True}
 
 
 # SRV_CLEAR_V1: neobavezna tekstualna polja koja korisnik sme da isprazni

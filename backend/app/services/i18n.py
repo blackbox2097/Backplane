@@ -125,6 +125,12 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Kljuc vec postoji": ("Ključ već postoji", "The key already exists"),
     "Potreban je kljuc": ("Potreban je ključ", "A key is required"),
     "Kljuc nije u tekstualnom formatu": ("Ključ nije u tekstualnom formatu", "The key is not in text format"),
+    "Adresa je promenjena, a server na njoj nije potvrdjen. Unesi ponovo SSH i sudo lozinku.": ("Adresa je promenjena, a server na njoj nije potvrđen. Unesi ponovo SSH i sudo lozinku.", "The address has changed and the server there is not verified. Enter the SSH and sudo passwords again."),
+    "Adresa je promenjena, a server na njoj nije potvrdjen. Unesi ponovo WinRM lozinku.": ("Adresa je promenjena, a server na njoj nije potvrđen. Unesi ponovo WinRM lozinku.", "The address has changed and the server there is not verified. Enter the WinRM password again."),
+    "Adresa je promenjena, a server na njoj nije potvrdjen. Unesi ponovo lozinku ili token za API.": ("Adresa je promenjena, a server na njoj nije potvrđen. Unesi ponovo lozinku ili token za API.", "The address has changed and the server there is not verified. Enter the API password or token again."),
+    "Adresa je promenjena. Unesi ponovo API kljuc.": ("Adresa je promenjena. Unesi ponovo API ključ.", "The address has changed. Enter the API key again."),
+    "Adresa je promenjena. Unesi ponovo lozinku za UPS.": (None, "The address has changed. Enter the UPS password again."),
+    "Neispravna IP adresa": (None, "Invalid IP address"),
     "Zahtev sadrzi neispravan podatak": ("Zahtev sadrži neispravan podatak", "The request contains invalid data"),
     "Upravljacka kartica (iLO/iDRAC) nije podesena u formi servera":
         ("Upravljačka kartica (iLO/iDRAC) nije podešena u formi servera", "The management card (iLO/iDRAC) is not set in the server form"),

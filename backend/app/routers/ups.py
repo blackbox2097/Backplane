@@ -256,6 +256,10 @@ async def create_ups(tid: str, req: Request, body: UpsIn, user=Depends(get_curre
 @router.put("/{tid}/ups/{uid}")
 async def update_ups(tid: str, uid: str, req: Request, body: UpsIn, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_ups_manage")
+    if not body.password:      # SERVER_TRUST_V1: sacuvana lozinka ide samo na adresu za koju je uneta
+        old = await fetchrow("SELECT host, port FROM ups_devices WHERE id=$1 AND tenant_id=$2 AND active AND password_enc IS NOT NULL", uid, tid)
+        if old and (old["host"].strip().lower(), old["port"]) != (body.host.strip().lower(), body.port):
+            raise HTTPException(400, "Adresa je promenjena. Unesi ponovo lozinku za UPS.")
     row = await fetchrow(
         """UPDATE ups_devices SET
              name=$1, description=$2, location=$3, host=$4, port=$5, device_name=$6,

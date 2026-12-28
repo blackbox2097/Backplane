@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "id": "grandstream/gwn7625",
+  "vendor": "Grandstream",
+  "model": "GWN7625",
+  "type": "ap",
+  "match": {},
+  "form": {
+    "height_u": 0,
+    "mount": "none",
+    "body_width_mm": 205
+  },
+  "look": {},
+  "front": {
+    "start_mm": 10,
+    "blocks": [
+      {
+        "name": "eth0",
+        "type": "rj45",
+        "speed": "1G",
+        "layout": {
+          "rows": 1,
+          "order": "odd-top",
+          "group_cols": 0
+        },
+        "gap_before_mm": 2.0,
+        "poe": "in"
+      },
+      {
+        "name": "eth1",
+        "type": "rj45",
+        "speed": "1G",
+        "layout": {
+          "rows": 1,
+          "order": "odd-top",
+          "group_cols": 0
+        },
+        "gap_before_mm": 2.0
+      }
+    ]
+  },
+  "snmp": {
+    "map": "name"
+  },
+  "notes": "Dva gigabitna porta (NET/POE i NET). Raspored na donjoj strani je priblizan. sys_descr ne sadrzi model."
+}

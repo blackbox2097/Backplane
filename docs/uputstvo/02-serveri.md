@@ -72,6 +72,9 @@ dozvolu za servere, a primena čeka odobrenje (vidi poglavlje „Patching“).
 
 Lozinke i tajni podaci se ne prikazuju pri izmeni. Prazno polje znači da ostaje stara vrednost.
 
+**Promena adrese.** Ako je na novoj adresi isti server, ništa se ne unosi. Ako Backplane ne može da ga potvrdi
+(npr. WinRM preko HTTP-a, ili server koji se nikad nije javio), traži da se lozinka unese ponovo.
+
 ## Lista servera
 
 Kolone: Server (naziv i oznake), Status, CPU, RAM, Disk, Uptime, Mreža, Procesi, Konekcija, akcije.
@@ -182,6 +185,12 @@ server i proverava da prijava ključem radi; tek tada briše lozinku. Ako prover
 ostaje na lozinci.
 
 ## Česte situacije
+
+**Server nije potvrđen.** Backplane pri prvoj vezi pamti otisak servera: SSH ključ, a za ESXi, Proxmox i WinRM preko
+HTTPS-a sertifikat. Ova oznaka znači da se na toj adresi sada javlja neko sa drugim otiskom, pa je veza prekinuta pre slanja
+lozinke. To je normalno posle reinstalacije ili zamene servera i posle obnove sertifikata: klikni na oznaku, uporedi
+otiske i izaberi **Prihvati novi otisak**. Ako ništa nije menjano, prvo proveri ko je na toj adresi.
+WinRM preko HTTP-a ne može ovako da se zaštiti; za takve servere koristi SSH ili HTTPS.
 
 **Server je offline, a radi.** Poruka greške se vidi uz status u listi. Najčešći uzroci:
 - promenjena lozinka ili ključ korisnika

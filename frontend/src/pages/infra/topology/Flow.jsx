@@ -47,8 +47,10 @@ function track(d) {
 const strength = kbs => Math.max(0, Math.min(1, (Math.log10(Math.max(0.1, kbs)) + 1) / 6.1));
 
 // edges: linije mape; u data: path, flow = { down, up } u KB/s (down = u smeru linije), speed u b/s
-export function Flow({ edges }) {
-  const store = useStoreApi(), ref = useRef(null), list = useRef([]);
+// place = { x, y, k }: gde u mapi stoje i koliko su uvecane linije koje nisu u njenim koordinatama (rasiren uredjaj)
+export function Flow({ edges, place }) {
+  const store = useStoreApi(), ref = useRef(null), list = useRef([]), put = useRef(null);
+  put.current = place;
   list.current = edges.flatMap(e => {
     const f = e.data.flow, c = e.data.cls;
     if (!f || / down| dim/.test(` ${c}`)) return [];
@@ -62,7 +64,7 @@ export function Flow({ edges }) {
     let raf, last = performance.now();
     const draw = now => {
       raf = requestAnimationFrame(draw);
-      const dt = Math.min(0.1, (now - last) / 1000), w = cv.clientWidth, h = cv.clientHeight, k = window.devicePixelRatio || 1, [tx, ty, z] = store.getState().transform;
+      const dt = Math.min(0.1, (now - last) / 1000), w = cv.clientWidth, h = cv.clientHeight, k = window.devicePixelRatio || 1, [mx, my, mz] = store.getState().transform, o = put.current || { x: 0, y: 0, k: 1 }, z = mz * o.k, tx = mx + o.x * mz, ty = my + o.y * mz;
       last = now;
       if (cv.width !== Math.round(w * k) || cv.height !== Math.round(h * k)) { cv.width = Math.round(w * k); cv.height = Math.round(h * k); }
       g.setTransform(k, 0, 0, k, 0, 0);

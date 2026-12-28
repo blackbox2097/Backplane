@@ -14,6 +14,8 @@
 import logging
 import httpx
 
+from app.services import trust
+
 logger = logging.getLogger(__name__)
 
 
@@ -35,7 +37,7 @@ def _client(server: dict) -> httpx.AsyncClient:
     return httpx.AsyncClient(
         base_url=base_url,
         headers={"Authorization": f"PVEAPIToken={auth_id}={secret}"},
-        verify=server.get("hv_verify_tls", True),
+        verify=True if server.get("hv_verify_tls", True) else trust.tls_context(server, "api"),   # SERVER_TRUST_V1
         timeout=15.0,
     )
 

@@ -14,9 +14,10 @@
 # verziji -- vidi gornji komentar.
 
 import asyncio
-import ssl
 import time
 import logging
+
+from app.services import trust
 
 logger = logging.getLogger(__name__)
 
@@ -29,10 +30,7 @@ class EsxiConnectionError(Exception):
 def _ssl_context(server: dict):
     if server.get("hv_verify_tls", True):
         return None
-    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS)
-    ctx.verify_mode = ssl.CERT_NONE
-    ctx.check_hostname = False
-    return ctx
+    return trust.tls_context(server, "api")   # SERVER_TRUST_V1
 
 
 def _connect(server: dict):
@@ -46,14 +44,15 @@ def _connect(server: dict):
         raise EsxiConnectionError("Nedostaju ESXi/vCenter kredencijali (host/korisnik/lozinka)")
 
     port = server.get("hv_api_port") or 443
+    ctx = _ssl_context(server)
     try:
         si = SmartConnect(
             host=host, port=port, user=user, pwd=pwd,
-            sslContext=_ssl_context(server),
+            sslContext=ctx,
             connectionPoolTimeout=15,
         )
     except Exception as e:
-        raise EsxiConnectionError(str(e)) from e
+        raise EsxiConnectionError(trust.CHANGED if ctx and ctx.refused else str(e)) from e
     return si
 
 

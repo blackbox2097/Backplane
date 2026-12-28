@@ -17,6 +17,12 @@ napraviti git tag `vX.Y.Z`.
 - Backup veće baze više ne prijavljuje neuspeh posle 30 sekundi iako je backup uspeo. Ni preuzimanje i otpremanje velikog fajla se više ne prekida. <!-- BACKUP_WAIT_V1 -->
 - **Bezbednost:** nove verzije svih biblioteka sa poznatim ranjivostima. Token prijave sada pravi PyJWT umesto napuštene biblioteke python-jose; postojeće prijave ostaju.
   Uklonjeno je 15-ak biblioteka koje kod ne koristi. Uz ovo ide ITventar 0.20.3: ažuriraj klijente u Admin → ITventar. <!-- DEPS_V1 -->
+- **Mapa mreže:** klik na mrežni uređaj ga raširi u samoj mapi, sa pravim rasporedom portova, i svaka veza ide do svog porta. Klik na port pokazuje stanje, brzinu, protok, greške i šta je na
+  njemu, a klik na suseda prelazi na njega. Klik na liniju otvara podatke o vezi i portovima na oba kraja. U biblioteku modela je dodat Grandstream GWN7625. <!-- MAP_FOCUS_V1, MAP_PORTS_V1 -->
+- **Bezbednost:** pri prvoj vezi se pamti otisak servera (SSH ključ, a za ESXi, Proxmox i WinRM preko HTTPS-a sertifikat). Ako se na istoj adresi javi drugi server, veza se
+  prekida pre slanja lozinke, a u listi piše **Server nije potvrđen**; klikom se vidi stari i novi otisak i prihvata nov. Kad se promeni adresa, sačuvana lozinka ne ide na nju dok
+  server nije potvrđen: isti server radi odmah, a za drugi se lozinka unosi ponovo. Važi i za API ključ TrueNAS-a i lozinku UPS-a. <!-- SERVER_TRUST_V1 -->
+- Docker host koji se prijavljuje SSH ključem ponovo osvežava spisak kontejnera. <!-- SERVER_TRUST_V1 -->
 - Patching se više ne prikazuje kao prazna stranica kad se otvori pre nego što je izabran tenant. Windows skripta se i preko WinRM-a uvek izvršava kao PowerShell, isto kao
   preko SSH-a (skripte koje počinju sa `@echo off` su tuda išle u cmd i nisu radile). Neispravan podatak u zahtevu daje poruku umesto greške servera. Uklonjen je kod koji se ne koristi. <!-- CLEANUP_V1 -->
 - Kalendar zauzima ceo slobodan prostor na ekranu, i mesec i nedelja; u veći dan staje više zakazivanja. <!-- CAL_FILL_V1 -->

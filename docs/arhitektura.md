@@ -243,6 +243,12 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
   preseca, najkraći zaobilazni, uz izbor strane uređaja na kojoj ima najmanje skretanja; `WIRE_UNTANGLE_V1`: linije koje se ukrštaju ili poklapaju menjaju visinu preloma, mesta portova na ivici, pa tek onda put; `WIRE_CACHE_V1`: isti raspored se ne računa ponovo); React Flow (`@xyflow/react` v12) samo crta i prevlači.
   Verzija 13 traži zustand 5, pa se ostaje na 12. Pri promeni taba prvo klizi marker i stara mapa izbledi, pa se tek onda crta nova (`TAB_FIRST_V1`, kao u inventaru).
   Panel uređaja (`DevicePanel`, delovi u `PanelParts.jsx`, `MAP_PANEL_V1`): nova akcija ide u meni, a nov izbor u `fields`, da se dugmad ne gomilaju.
+  Raširen uređaj je `Focus.jsx` (`MAP_FOCUS_V1`), nacrtan u koordinatama mape kroz `ViewportPortal`. `focusLayout()` ređa susede po portovima, a `lanes()` svakoj liniji daje traku, pa se ne seku.
+  `FocusHost` u `TopologyMap.jsx` čita podatke i računa `place`, mesto i uvećanje uređaja u koordinatama mape (`GROW_V1`). Mapa se pri širenju **ne pomera i ne zumira**: uređaj izraste iz svoje kartice, a preko mape
+  legne zavesa (`Scrim` u `parts.jsx`). Ne vraćati zumiranje mape: pregledač tada ponovo crta celu mapu, pa štuca. Pri zatvaranju se u karticu vraća kopija elementa (`ghost`). Kartice iza imaju
+  `pointer-events: none !important`, jer ih biblioteka upisuje u `style`. Prednja strana je isti `Faceplate` kao u rackovima; `GET /network-devices/{id}/interfaces` vraća i `modelId`
+  (model iz racka, pa `dm.find_model()`). Panel veze i portovi su u `Ports.jsx` (`MAP_PORTS_V1`). Izabrana veza je `wire.keys`, a `keyOf()` razlikuje više veza između
+  ista dva uređaja. Linija se hvata na `REACH` px; susedne su na 8 px, pa za miša ne sme šire.
 
 ### UPS
 
@@ -609,6 +615,9 @@ korisnici se brišu meko (soft delete).
 - **Objekat uvek uz tenant:** `check_tenant_perm()` proverava samo tenant iz putanje. Svaki drugi ID iz putanje ili tela (server, SSH ključ, VM...) mora da se
   traži sa `AND tenant_id=$n` pre nego što se koristi.
 - **Fajlovi na udaljenom serveru** idu kroz `ssh._write_remote()`: na Linux-u je fajl uvek nov, a prava se postavljaju pre upisa, jer ume da sadrži sudo lozinku.
+- **Identitet servera (SERVER_TRUST_V1)**, `services/trust.py`, kolona `servers.trust`: otisak se pamti pri prvoj uspešnoj vezi (`ssh`, `api`, `winrm`), a provera je pre prijave
+  (SSH) odnosno odmah posle TLS rukovanja, pre prvog zahteva (`tls_context()`). Svaka nova veza ka serveru mora kroz `ssh._connect()` ili `trust.tls_context()`. `IdentityError` namerno
+  nije `SSHConnectionError`, da ne bi došlo do prelaska na WinRM. `plan_update()` odlučuje da li pri promeni adrese lozinka mora ponovo; `edit_lock` drži proveru i upis zajedno.
 - **Neispravan podatak (CLEANUP_V1):** što baza ne može da primi (loš UUID, NUL znak, CHECK pravilo) `main._bad_data` vraća kao 400, a ceo tekst ide u log. Ruter zato ne hvata
   `Exception` da bi vratio `500 str(e)`: hvata samo ono što ume da objasni (npr. 409), a ostalo pušta dalje da ostane trag u logu.
 - **Web proxy** odbija adrese samog servera (`webproxy._check_target`). CSV izvoz ide kroz `csv_cell()`.

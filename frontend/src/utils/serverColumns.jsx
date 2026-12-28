@@ -9,6 +9,7 @@ import React from 'react';
 import { Server, ArrowDown, ArrowUp, Cpu, Plug, TerminalSquare, Edit, Trash2, RotateCw, MailX, Globe, ServerCog } from 'lucide-react';
 import { StatusBadge, Badge, MetricCell, DiskCell, Spinner, formatUptime, formatNetSpeed } from '../components/ui';
 import i18n from '../i18n';   // I18N_V1
+import { isUntrusted } from '../pages/servers/TrustModal';
 import msgT from './msgText';   // I18N_V1
 
 // I18N_V1: none/unknown su kljucevi prevoda (servers.virt.*), ostalo su nazivi proizvoda
@@ -35,7 +36,7 @@ export function getServerColumns({
   navigate, openProcesses, handleTest, testing, testResult, restarting,
   openEdit, setDelConfirm, setRestartConfirm,
   canTerminal, canManage,
-  webOpening, handleWeb,
+  webOpening, handleWeb, openTrust,
 } = {}) {
   const t = i18n.t.bind(i18n);   // I18N_V1
   return [
@@ -99,7 +100,12 @@ export function getServerColumns({
             <span title={t('servers.emailOff')}><MailX size={13} className="text-gray-500" /></span>
           )}
         </div>
-        {s.status === 'warning' && s.last_error && (
+        {/* SERVER_TRUST_V1 */}
+        {isUntrusted(s) && (openTrust
+          ? <button className="text-[11px] text-red-400 hover:underline mt-0.5" title={msgT(s.last_error)}
+              onClick={e => { e.stopPropagation(); openTrust(s); }}>{t('servers.trust.badge')}</button>
+          : <div className="text-[11px] text-red-400 mt-0.5" title={msgT(s.last_error)}>{t('servers.trust.badge')}</div>)}
+        {s.status === 'warning' && s.last_error && !isUntrusted(s) && (
           <div className="text-[11px] text-yellow-500/80 mt-0.5 max-w-[14rem] truncate" title={msgT(s.last_error)}>{msgT(s.last_error)}</div>
         )}
       </div>

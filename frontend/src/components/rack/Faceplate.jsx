@@ -26,6 +26,7 @@ export const PORT_COLORS = {
   notPresent: 'none',      // prazan SFP / neiskoriscen
   unknown:    '#26282b',   // nema podatka -- "rupa" porta
 };
+const NUMBERED = t => !['usb', 'power', 'console', 'outlet'].includes(t);
 const SELECTED = '#378ADD';
 const HIGHLIGHT = '#EFC127';          // drugi kraj kabla / trace
 
@@ -39,6 +40,7 @@ export const cableHex = name => (CABLE_COLORS.find(([n]) => n === name) || [null
 export const portKey = (name, combo) => (combo ? `${name}@sfp` : name);
 
 function blockNames(b) {
+  if (b.names) return b.names;             // procenjen raspored (mapa): nazivi ne moraju da budu niz
   if (b.from == null) return [b.name];
   const out = [];
   for (let n = b.from; n <= b.to; n++) out.push(b.name.replace('{n}', n));
@@ -124,7 +126,7 @@ function Ears({ geo, mount }) {
   );
 }
 
-function PortShape({ p, fill, selected, highlighted, notPresent, textColor, showNumber, onClick, title, module, cable }) {
+function PortShape({ p, fill, selected, highlighted, notPresent, textColor, showNumber, inside, onClick, title, module, cable }) {
   const stroke = selected ? SELECTED : highlighted ? HIGHLIGHT : notPresent ? '#888780' : '#1a1b1d';
   const ring = selected || highlighted;
   const common = { onClick, style: onClick ? { cursor: 'pointer' } : undefined };
@@ -189,14 +191,19 @@ function PortShape({ p, fill, selected, highlighted, notPresent, textColor, show
         <rect x={p.x + p.w / 2 - 2.4} y={p.rows === 2 && p.row === 0 ? p.y + p.h - 2.6 : p.y}
           width={4.8} height={2.6} fill="#1a1b1d" />
       )}
-      {!isRj && (
+      {!isRj && !inside && (
         <rect x={p.x + 1.2} y={p.y + p.h / 2 - 0.5} width={p.w - 2.4} height={1} fill="#1a1b1d" opacity={0.6} />
       )}
       {cable && (
         <rect x={p.x + 1.5} y={p.rows === 2 && p.row === 0 ? p.y + 0.6 : p.y + p.h - 2} width={p.w - 3} height={1.4}
           rx={0.4} fill={cableHex(cable)} stroke="#1a1b1d" strokeWidth={0.2} style={{ pointerEvents: 'none' }} />
       )}
-      {showNumber && num && (
+      {/* citljiv broj u samom portu (kartica na mapi): izmedju kopce i oznake kabla */}
+      {inside && num && (
+        <text x={p.x + p.w / 2} y={p.y + p.h / 2 + (isRj ? (p.rows === 2 && p.row === 0 ? -0.5 : 0.7) : -0.4) + 1.8} fontSize={isRj ? 5.4 : 5} fontWeight={600} textAnchor="middle" fill={notPresent ? textColor : '#fff'}
+          style={{ pointerEvents: 'none', fontFamily: 'Outfit Variable, Outfit, system-ui, sans-serif' }}>{num}</text>
+      )}
+      {showNumber && !inside && num && (
         <text x={p.x + p.w / 2} y={numY} fontSize={2.3} textAnchor="middle" fill={textColor}
           style={{ pointerEvents: 'none', fontFamily: 'Inter, system-ui, sans-serif' }}>{num}</text>
       )}
@@ -285,12 +292,14 @@ function Decor({ d, geo, statusColor }) {
  *  onPortClick  -- (port) => void
  *  showNumbers  -- brojevi iznad/ispod portova (iskljuci u malom rack prikazu)
  *  statusColor  -- boja status LED-a (iz monitoringa), vidi STATUS_LED
+ *  numbersInside -- brojevi u samom portu, krupniji (kartica na mapi)
+ *  bare         -- samo kuciste, bez racka i usiju
  *  maxHeight    -- najveca visina u px (default 240 za uredjaje van racka)
  *  className
  */
 export default function Faceplate({
   model, side = 'front', portState, portInfo, selected, onPortClick,
-  showNumbers = true, className, statusColor, modules, cables, highlight, maxHeight,
+  showNumbers = true, className, statusColor, modules, cables, highlight, maxHeight, numbersInside = false, bare = false,
 }) {
   const geo = useMemo(() => faceGeometry(model), [model]);
   const face = side === 'rear' ? model.rear : model.front;
@@ -308,11 +317,11 @@ export default function Faceplate({
   }
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} width="100%" className={className} role="img"
+    <svg viewBox={bare ? `${bx - 0.5} ${by - 0.5} ${bw + 1} ${bh + 1}` : `0 0 ${W} ${H}`} width="100%" className={className} role="img"
       aria-label={`${model.vendor} ${model.model}`}
       // RACK_GENERIC_V1: visoki uredjaji van racka (tower, stoni NAS) -- ograniceno po visini, centrirano
       style={{ display: 'block', maxHeight: maxHeight ?? (inRack ? undefined : 240) }}>
-      {inRack && <Ears geo={geo} mount={model.form.mount} />}
+      {inRack && !bare && <Ears geo={geo} mount={model.form.mount} />}
       <rect x={bx} y={by} width={bw} height={bh} rx={1.2} fill={look.chassis || '#e9e8e4'}
         stroke="#5F5E5A" strokeWidth={0.4} />
       {leds}
@@ -342,7 +351,8 @@ export default function Faceplate({
             module={modules?.[p.pkey]}
             cable={cables?.[p.pkey]}
             textColor={look.text || '#444441'}
-            showNumber={showNumbers && !['usb', 'power', 'console', 'outlet'].includes(p.type)}
+            showNumber={showNumbers && NUMBERED(p.type)}
+            inside={numbersInside && NUMBERED(p.type)}
             onClick={onPortClick ? e => { e.stopPropagation(); onPortClick(p); } : undefined} />
         );
       })}

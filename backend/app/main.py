@@ -34,6 +34,8 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info(f"{APP_NAME} pokrenut")
+    from app.services import trust   # SERVER_TRUST_V1
+    trust.start()
     # Python-ov podrazumevani thread pool (min(32, cpu_count()+4)) je premali
     # za nas obim paralelnih blokirajucih poziva (SSH/WinRM/ESXi monitoring +
     # terminal sesije + notify/backup, svi dele run_in_executor(None, ...)).

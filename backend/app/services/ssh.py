@@ -14,6 +14,7 @@ import re
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from cryptography.hazmat.primitives import serialization
 from app.config import get_settings
+from app.services import trust
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,6 @@ def _connect(server: dict) -> paramiko.SSHClient:
     cfg      = get_settings()
     auth     = server.get("ssh_auth_type") or "key"
     client   = paramiko.SSHClient()
-    client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 
     kw: dict[str, Any] = {
         "hostname":       str(server["ip_address"]),
@@ -58,7 +58,9 @@ def _connect(server: dict) -> paramiko.SSHClient:
             kw["password"] = pw
 
     try:
-        client.connect(**kw)
+        trust.ssh_connect(client, server, **kw)   # SERVER_TRUST_V1
+    except trust.IdentityError:
+        raise
     except Exception as e:
         raise SSHConnectionError(str(e)) from e
     return client

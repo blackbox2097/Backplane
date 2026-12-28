@@ -63,8 +63,8 @@
 .topo-gname.far { transform: scale(var(--k)); }
 
 .topo .react-flow__edge, .topo .react-flow__edge-path { pointer-events: none; }
-.topo.editing .react-flow__edge-interaction { pointer-events: stroke; cursor: pointer; }
-.topo.editing .react-flow__edge:hover .wire { stroke: #c7d2fe; }
+.topo .react-flow__edge-interaction { pointer-events: stroke; cursor: pointer; }
+.topo .react-flow__edge:hover .wire { stroke: #c7d2fe; }
 /* utikac: prevlacenjem na drugi uredjaj pravi se veza */
 .topo .topo-plug.react-flow__handle { width: 20px; height: 20px; border-radius: 50%; background: #4f46e5; border: 2px solid #c7d2fe; transition: opacity .15s; }
 .topo .topo-plug::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 14px; font-weight: 600; line-height: 1; pointer-events: none; }
@@ -94,3 +94,29 @@
 .topo-chip.warn { border-color: #fb923c; background: #7c2d12; color: #ffedd5; }
 .topo-chip.dim { opacity: .15; }
 .topo-guide { position: absolute; background: #f472b6; pointer-events: none; z-index: 4; }
+/* MAP_FOCUS_V1: rasiren uredjaj u mapi */
+.topo-focus { position: absolute; left: 0; top: 0; z-index: 10; pointer-events: all; transform-origin: 0 0; }
+.topo-focus.ghost, .topo-focus.ghost * { pointer-events: none; }
+.topo-fbody { position: absolute; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--c) 60%, #1f2937); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 12%, #111827) 0, #0d1424 75%); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 18%, transparent), 0 18px 50px rgb(0 0 0 / .6); }
+.topo-fcard { position: absolute; display: flex; align-items: center; gap: 9px; padding: 0 10px; text-align: left; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c) 34%, #1f2937); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 15%, #111827) 0, #0f1626 75%); box-shadow: 0 6px 16px rgb(0 0 0 / .45); transition: opacity .15s, border-color .15s; }
+.topo-fcard:hover { border-color: var(--c); }
+.topo-fcard.offline { border-color: #ef4444; }
+.topo-fcard.ext { border-style: dashed; border-color: rgb(202 138 4 / .6); }
+.topo-fcard.dim, .topo-fwire.dim { opacity: .22; }
+.topo-fcard .topo-dot { top: 7px; right: 7px; }
+.topo-fname { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11.5px; font-weight: 600; line-height: 1.2; color: #e5e7eb; padding-right: 6px; }
+.topo-fcard small { display: block; margin-top: 2px; font-size: 10px; color: #93a0b4; }
+.topo-fwire { fill: none; stroke: #6b7a94; stroke-width: 2; transition: opacity .15s; }
+.topo-fwire.g1 { stroke: #8b9bb8; } .topo-fwire.g10 { stroke: #38bdf8; stroke-width: 3; } .topo-fwire.fiber { stroke: #facc15; } .topo-fwire.dac { stroke: #f472b6; } .topo-fwire.wifi { stroke: #2dd4bf; stroke-dasharray: 1 6; stroke-linecap: round; }
+.topo-fwire.vpn { stroke: #a78bfa; stroke-dasharray: 12 5 2 5; } .topo-fwire.mac { stroke-dasharray: 7 5; } .topo-fwire.warn { stroke: #fb923c; } .topo-fwire.hot { stroke: #c7d2fe; stroke-width: 3.6; filter: drop-shadow(0 0 5px #818cf8); }
+/* GROW_V1: zavesa umesto prigusenja svake kartice; ista pozadina kao mapa */
+.topo-scrim { position: absolute; left: 0; top: 0; z-index: 9; transform-origin: 0 0; pointer-events: none; opacity: 0; will-change: opacity; transition: opacity .22s ease-out; background: radial-gradient(900px 600px at 30% 25%, #0d1530 0, rgb(3 7 18 / 0) 70%) #030712; }
+.topo-board[data-focus] .topo-scrim { opacity: .955; }
+/* !important: biblioteka kartici upisuje pointer-events u style. Klik pored rasirenog uredjaja uvek pogadja praznu mapu i zatvara ga. */
+.topo-board[data-focus] :is(.react-flow__nodes, .react-flow__edges, .react-flow__edgelabel-renderer, .react-flow__minimap), .topo-board[data-focus] :is(.react-flow__nodes, .react-flow__edges, .react-flow__edgelabel-renderer, .react-flow__minimap) * { pointer-events: none !important; }
+.topo-board[data-hush] canvas { opacity: 0; transition-duration: 60ms; }
+.topo-board[data-focus] .react-flow__minimap { opacity: 0; transition: opacity .2s; }
+.topo-fedge { fill: none; stroke: #0b1120; stroke-width: 5.5; stroke-opacity: .75; }
+.topo-fplug { fill: #e5e7eb; stroke: #0b1120; stroke-width: 1.4; } .topo-fplug.hot { fill: #c7d2fe; }
+.topo-chip.dim { opacity: .3; }
+.topo-board[data-focus] .topo-legend { opacity: 0; }

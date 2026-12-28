@@ -3,6 +3,7 @@ from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, field_validator
 import ipaddress
 from app.database import fetch, fetchrow, execute
+from app.services import device_models as dm
 from app.services.auth import get_current_user, check_tenant_perm
 from app.services.crypto import encrypt
 from app.services.audit import log_event
@@ -262,10 +263,14 @@ async def test_network_device(tid: str, did: str, user=Depends(get_current_user)
 @router.get("/{tid}/network-devices/{did}/interfaces")
 async def list_interfaces(tid: str, did: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)
+    # model za crtez prednje strane: prvo onaj izabran u racku, pa prepoznat (MAP_PORTS_V1)
     dev = await fetchrow(
-        "SELECT id, name FROM network_devices WHERE id=$1 AND tenant_id=$2", did, tid)
+        """SELECT d.id, d.name, d.sys_descr, d.sys_object_id, d.model,
+                  (SELECT i.model_id FROM infra_devices i WHERE i.network_device_id = d.id AND i.model_id IS NOT NULL LIMIT 1) AS rack_model
+             FROM network_devices d WHERE d.id=$1 AND d.tenant_id=$2""", did, tid)
     if not dev:
         raise HTTPException(404, "Uredjaj nije pronadjen")
+    model = dm.get_model(dev["rack_model"] or "") or dm.find_model(dev["sys_descr"], dev["sys_object_id"], dev["model"])
     iv = float(get_settings().snmp_iface_poll_interval_sec)
     rows = await fetch(
         """SELECT i.id, i.if_index, i.if_name, i.if_descr, i.if_alias, i.if_type,
@@ -297,4 +302,4 @@ async def list_interfaces(tid: str, did: str, user=Depends(get_current_user)):
            ) w ON true
            WHERE i.device_id=$1 ORDER BY i.if_index""",
         did, iv * 4, iv * 3 / 60.0)
-    return {"deviceName": dev["name"], "interfaces": [dict(r) for r in rows]}
+    return {"deviceName": dev["name"], "modelId": model.id if model else None, "interfaces": [dict(r) for r in rows]}

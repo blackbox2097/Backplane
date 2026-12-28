@@ -1,9 +1,9 @@
 // src/pages/infra/topology/TopologyMap.jsx -- TOPOLOGY_V1 (24.12.2026)
 // Mapa mreze: jedna mapa po lokaciji. Veze dolaze iz skeniranja, stanje iz nadzora, a polozaj, grupe i pocetnu tacku cuva korisnik.
 // Mapa se menja samo u rezimu "Uredi" (da se pri pregledu nista ne pomeri slucajno). Raspored i linije: layout.js.
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ReactFlow, ReactFlowProvider, Background, MiniMap, SelectionMode, useReactFlow, useStore, useStoreApi } from '@xyflow/react';
+import { ReactFlow, ReactFlowProvider, Background, MiniMap, SelectionMode, useReactFlow, useStore, useStoreApi, ViewportPortal } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Activity, AlertTriangle, Check, Equal, ExternalLink, EyeOff, Flag, GitBranch, Group, History, ListPlus, Magnet, MapPin, Network, Pencil, PencilRuler, Plus, RotateCcw, ScanSearch, Search, Trash2, Undo2, Ungroup, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -15,10 +15,12 @@ import HelpBox from '../../../components/HelpBox';
 import msgT from '../../../utils/msgText';
 import { fmtDateTime } from '../../../utils/dates';
 import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, mergeLayout, packBox, packable, packsOf, snap, visible, widths, wires } from './layout';
-import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Wire, Zoom, kindOf } from './parts';
+import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Scrim, Wire, Zoom, kindOf } from './parts';
 import { ChangesList, DeviceForm, EditsList, LinkForm, ListForm, MANUAL_KINDS, NameEdit, SameForm, ScanDialog } from './EditForms';   // TOPOLOGY_EDIT_V1
 import { HistoryList, PastLinks } from './History';   // TOPOLOGY_HISTORY_V1
 import { IconButton, LinkRow, Section, usePanelMenu } from './PanelParts';   // MAP_PANEL_V1
+import { LinkPanel, monitored as polled, speedText, useDevice } from './Ports';   // MAP_PORTS_V1
+import { CH, CW, Focus, focusLayout } from './Focus';   // MAP_FOCUS_V1
 import LocationsModal from '../../../components/LocationsModal';   // LOCATIONS_V1
 import { Flow } from './Flow';   // TOPOLOGY_FLOW_V1
 import './topology.css';
@@ -28,10 +30,12 @@ const edgeTypes = { wire: Wire };
 const LIST = { n: '/network-devices', v: '/servers', h: '/nas', u: '/ups' };
 const SNAP_KEY = 'topology-snap';
 const flowOf = (l, from) => (l.ab == null ? null : l.a === from ? { down: l.ab, up: l.ba } : { down: l.ba, up: l.ab });
-const speedText = b => (b >= 1e9 ? `${+(b / 1e9).toFixed(1)}G` : `${Math.round(b / 1e6)}M`);
+const keyOf = l => { const v = l.src || l; return [v.a, v.b, v.n || 0, v.pa || '', v.pb || ''].join('|'); };   // jedna veza, i kad ih je vise izmedju ista dva uredjaja
 const FLOW_KEY = 'topology-flow';   // ko je u sistemu iskljucio animacije krece bez nje, ali moze da je ukljuci
 const readFlow = () => { try { const v = localStorage.getItem(FLOW_KEY); return v ? v === '1' : !window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { return true; } };
+const REACH = window.matchMedia?.('(pointer: coarse)').matches ? 16 : 10;   // koliko siroko se linija hvata; susedne su na 8, pa za misa ne sme vise
 const LOC_KEY = 'topology-loc-';   // poslednja otvorena lokacija, po tenantu
+const EMPTY = [];
 const none = p => (p.size ? new Set() : p);   // prazan izbor bez novog skupa, da se mapa ne racuna ponovo
 const groupTop = g => (g.name ? 38 : GROUP_PAD);   // gore je mesto za naziv
 const readSnap = () => { try { return localStorage.getItem(SNAP_KEY) !== '0'; } catch { return true; } };
@@ -77,6 +81,8 @@ function Map() {
   const [pastOpen, setPastOpen] = useState(false);
   const [toList, setToList] = useState(null);      // uredjaji za upis u Mrezne uredjaje
   const [linkForm, setLinkForm] = useState(null), [devForm, setDevForm] = useState(null), [listing, setListing] = useState(false), [dropDev, setDropDev] = useState(null);
+  const [wire, setWire] = useState(null);         // veza izabrana u pregledu: { keys: [...] }, vise ih je kad dele jednu liniju
+  const [details, setDetails] = useState(false), [noFace, setNoFace] = useState(null), [placed, setPlaced] = useState(null), home = useRef(null);   // rasiren uredjaj; home = pogled pre sirenja
   const [picking, setPicking] = useState(null);   // biranje clanova grupe klikom: { group: id | null }
   const live = useRef({}), asked = useRef(0), dragRef = useRef(null), board = useRef(null), alt = useRef(false), queue = useRef(Promise.resolve());
   const count = useCallback(n => t('topology.ports', { count: n }), [t]);
@@ -139,6 +145,7 @@ function Map() {
 
   // raspored: izmene iz ovog uredjivanja (po mapi), a dok ih nema, ono sto je sacuvano. Van uredjivanja svako osvezavanje donosi sacuvano.
   const mapKey = `${tid}|${where}`;
+  live.current.mapKey = mapKey;
   const stored = useMemo(() => { const p = (data?.positions || []).filter(x => x.location === where); 
     // ranije je svaka veza imala svoju karticu (e:<uredjaj>|<uredjaj>): prva od njih daje mesto zajednickoj
     const old = id => { const d = id.startsWith('e:') && id.includes('|') && byId[id.split('|')[1]]; return d ? `e:${d.location}` : id; };
@@ -146,7 +153,7 @@ function Map() {
   const manual = mapKey in mine ? mine[mapKey] : stored;
   const setManual = useCallback(next => setMine(m => ({ ...m, [mapKey]: next })), [mapKey]);
   useEffect(() => { if (data && !live.current.edit) setMine({}); }, [data]);
-  useEffect(() => { setPicking(null); setClosed(none); setSel(none); setHist(h => (h.length ? [] : h)); setDrag(null); }, [where, tid]);
+  useEffect(() => { setPicking(null); setWire(null); setClosed(none); setSel(none); setHist(h => (h.length ? [] : h)); setDrag(null); }, [where, tid]);
 
   const nw = useMemo(() => widths(tree, closed, count), [tree, closed, count]);
   const base = useMemo(() => (manual ? mergeLayout(tree, closed, manual, count) : autoLayout(tree, closed, count)), [tree, closed, manual, count]);
@@ -158,7 +165,9 @@ function Map() {
 
   // ── stanje kartica (bez polozaja, da se pri prevlacenju ne crtaju ponovo) ──
   const one = sel.size === 1 ? [...sel][0] : null;
-  const chain = useMemo(() => { if (edit || !one || !tree.all[one]) return null; const s = new Set(); for (let id = one; id; id = tree.all[id].up) s.add(id); return s; }, [one, edit, tree]);
+  const faced = !!one && !edit && !!tree.all[one] && polled(tree.all[one].node) && noFace !== one;      // rasiren uredjaj: put se ne istice, pa se kartice ne crtaju ponovo
+  const chain = useMemo(() => { if (edit || faced || !one || !tree.all[one]) return null; const s = new Set(); for (let id = one; id; id = tree.all[id].up) s.add(id); return s; }, [one, edit, tree, faced]);
+  const lit = chain ? one : null;
   const query = q.trim().toLowerCase();
   const hits = useMemo(() => (query.length < 2 ? [] : (data?.nodes || []).filter(n => `${n.name} ${n.ip || ''}`.toLowerCase().includes(query))), [query, data]);
   const fold = useCallback(id => setClosed(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; }), []);
@@ -170,12 +179,12 @@ function Map() {
       let lost = false;
       if (n.status === 'offline') for (let u = v.up; u && !lost; u = tree.all[u].up) lost = tree.all[u].node.status === 'offline';
       if (lost && (tree.extra[id] || []).some(e => ['online', 'warning'].includes(tree.all[e.to].node.status))) lost = false;   // ima i drugi put, pa je pao on sam
-      const dim = query.length > 1 ? !hit.has(id) : !!chain && !chain.has(id) && v.up !== one && !(tree.extra[one] || []).some(e => e.to === id);
+      const dim = query.length > 1 ? !hit.has(id) : !!chain && !chain.has(id) && v.up !== lit && !(tree.extra[lit] || []).some(e => e.to === id);
       out[id] = { n, name: label(n), sub: kindText(n), port: packed.has(id) ? v.port : null, state: lost ? 'lost' : n.status === 'offline' || n.status === 'warning' ? n.status : '',
         flags: `${dim ? 'dim' : ''} ${query.length > 1 && hit.has(id) ? 'hit' : ''}`, folded: closed.has(id), hidden: closed.has(id) ? below(tree, id).length : v.kids.length, onFold: fold, width: nw[id], height: H };
     }
     return out;
-  }, [tree, closed, hits, query, chain, one, packed, nw, label, kindText, fold]);
+  }, [tree, closed, hits, query, chain, lit, packed, nw, label, kindText, fold]);
 
   const handles = (w, h) => [{ type: 'target', position: 'top', x: w / 2, y: 0, width: 1, height: 1 }, { type: 'source', position: 'bottom', x: w / 2, y: h, width: 1, height: 1 }, { type: 'source', id: 'link', position: 'left', x: -10, y: h / 2 - 10, width: 20, height: 20 }];
   const lines = useMemo(() => wires(tree, closed, pos, nw, count, groups.map(g => ({ nodes: new Set(g.nodes), ...boundsOf(g.nodes, pos, nw, 24) })).filter(g => g.width), !!drag), [tree, closed, pos, nw, count, groups, drag]);
@@ -197,16 +206,16 @@ function Map() {
     const cls = (l, hot, dim, down) => [l.wifi ? 'wifi' : l.vpn ? 'vpn' : l.proof, l.medium === 'dac' && 'dac', l.speed >= 1e10 ? 'g10' : l.speed >= 1e9 && 'g1', l.fiber && 'fiber', l.warning && 'warn', hot && 'hot', dim && 'dim', down && 'down'].filter(Boolean).join(' ');
     const nm = id => tree.all[id]?.node.name || '';
     return lines.map(v => {
-      const ends = v.leaf || [v.to], hot = !v.loop && !!chain && ends.some(id => chain.has(id)) && chain.has(v.from);
-      const dim = query.length > 1 || (!!chain && !hot && v.from !== one && !(v.loop && v.to === one)), down = !v.loop && ends.every(id => ['offline', 'lost'].includes(cards[id]?.state));
+      const ends = v.leaf || [v.to], hot = !v.loop && !!chain && ends.some(id => chain.has(id)) && chain.has(v.from), keys = v.leaf ? v.leaf.map(id => keyOf(tree.all[id].link)) : v.link ? [keyOf(v.link)] : [], mark = !!wire && keys.some(k => wire.keys.includes(k));
+      const dim = query.length > 1 || (!!chain && !hot && v.from !== lit && !(v.loop && v.to === lit)), down = !v.loop && ends.every(id => ['offline', 'lost'].includes(cards[id]?.state));
       const all = f => v.leaf.every(id => f(tree.all[id].link));
       const l = v.link || { speed: all(k => k.speed >= 1e10) ? 1e10 : all(k => k.speed >= 1e9) ? 1e9 : null, fiber: all(k => k.fiber), wifi: all(k => k.wifi), vpn: all(k => k.vpn), medium: all(k => k.medium === 'dac') ? 'dac' : null, warning: v.leaf.map(id => tree.all[id].link.warning).find(Boolean), proof: all(k => k.proof !== 'mac') ? 'lldp' : 'mac' };   // isprekidana samo ako je bar jedna pretpostavljena
       // protok u smeru linije (ka uredjaju ispod) i nazad; zajednicka linija je zbir
       const flows = v.leaf ? v.leaf.map(id => flowOf(tree.all[id].link, v.from)) : [flowOf(l, v.from)], some = flows.filter(Boolean);
       const flow = some.length ? { down: some.reduce((a, f) => a + f.down, 0), up: some.reduce((a, f) => a + f.up, 0) } : null;
-      return { id: v.id, source: v.from, target: v.to, type: 'wire', zIndex: hot ? 3 : 0, data: { ...v, flow, speed: v.leaf ? null : l.speed, hit: edit && !v.leaf, fiber: l.fiber, warn: l.warning, cls: cls(l, hot, dim, down), fromName: nm(v.from), toName: nm(v.to) } };
+      return { id: v.id, source: v.from, target: v.to, type: 'wire', zIndex: hot || mark ? 3 : 0, data: { ...v, flow, speed: v.leaf ? null : l.speed, keys, hit: edit ? !v.leaf && 10 : keys.length > 0 && REACH, fiber: l.fiber, warn: l.warning, cls: cls(l, hot || mark, dim && !mark, down), fromName: nm(v.from), toName: nm(v.to) } };
     });
-  }, [tree, lines, chain, one, query, cards, edit]);
+  }, [tree, lines, chain, lit, query, cards, edit, wire]);
 
   // ── zoom na celu mapu pri otvaranju ──
   const scannedAt = maps.find(m => m.location === where)?.scannedAt;
@@ -217,6 +226,8 @@ function Map() {
     board.current?.toggleAttribute('data-out', out);
     if (out) back.current = setTimeout(() => board.current?.removeAttribute('data-out'), 2000);     // mapa nikad ne sme da ostane nevidljiva
   }, []);
+  const shown = useRef(null);      // prvi put data-out stoji vec u JSX-u (React ga posle ne dira), da se ne vidi ni jedna slicica pre zoom-a
+  useLayoutEffect(() => { const k = fitKey && mapKey; if (k && shown.current !== k) fade(true); shown.current = k; }, [fitKey, mapKey, fade]);
   useEffect(() => {
     if (!fitKey) return undefined;
     let raf;
@@ -242,7 +253,7 @@ function Map() {
     const key = e => {
       alt.current = e.altKey;
       if (e.type === 'keydown' && edit && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); undo(); }
-      if (e.type === 'keydown' && e.key === 'Escape') { setSel(new Set()); setPicking(null); }
+      if (e.type === 'keydown' && e.key === 'Escape') { setSel(new Set()); setPicking(null); setWire(null); }
     };
     window.addEventListener('keydown', key); window.addEventListener('keyup', key);
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('keyup', key); };
@@ -363,20 +374,40 @@ function Map() {
     // posle promene mape stablo se tek pravi, pa se do uredjaja dolazi u sledecem koraku
     setTimeout(() => {
       setClosed(none); setSel(new Set([n.id]));
-      setTimeout(() => { const v = flow.getNode(n.id); if (v) flow.setCenter(v.position.x + (v.width || W) / 2, v.position.y + H / 2, { zoom: Math.max(1, flow.getZoom()), duration: 450 }); }, 120);
+      setTimeout(() => { const v = flow.getNode(n.id); if (v && !(polled(n) && !live.current.edit)) flow.setCenter(v.position.x + (v.width || W) / 2, v.position.y + H / 2, { zoom: Math.max(1, flow.getZoom()), duration: 450 }); }, 120);
     }, other ? 420 + WAIT : 0);
   };
   // jedna veza: prikaze se uredjaj na drugoj strani; vise njih: samo se otvori ta mapa
   const openExit = v => { if (v.there.length === 1) show(v.there[0]); else { setQ(''); fade(true); setTimeout(() => setLoc(v.toLocation), calm() ? 0 : WAIT); } };
   const go = n => (n.kind === 'exit' ? openExit(n) : show(n));
-  const toggleEdit = () => { setPicking(null); setEdit(e => !e); setSel(new Set()); setHist([]); };
+  const toggleEdit = () => { setPicking(null); setWire(null); setEdit(e => !e); setSel(new Set()); setHist([]); };
   const toggleFlow = () => setFlowOn(f => { try { localStorage.setItem(FLOW_KEY, f ? '0' : '1'); } catch {} return !f; });
   const toggleMagnet = () => setMagnet(m => { try { localStorage.setItem(SNAP_KEY, m ? '0' : '1'); } catch {} return !m; });
 
   const pack = edit && !picking && one ? packs.find(p => p.id === one) : null;
   const group = !picking && one?.startsWith('g:') ? groups.find(g => `g:${g.id}` === one) : null;
   const cur = !picking && one && tree.all[one] ? tree.all[one] : null;
+  const spread = !!cur && faced;       // MAP_FOCUS_V1
+  useEffect(() => { setDetails(false); setNoFace(null); setPlaced(null); }, [one]);
   const sc = data?.scan;
+  // ── izabrana veza (MAP_PORTS_V1) ──
+  const infoOf = l => [l.speed && speedText(l.speed), (l.medium || l.fiber) && l.medium !== 'wifi' && t(`topology.medium.${l.medium || 'fiber'}`), t(`topology.proof.${l.wifi ? 'wifi' : l.proof}`)].filter(Boolean);
+  const wired = useMemo(() => {
+    if (!wire || edit || one) return null;
+    const all = (data?.links || []).filter(l => wire.keys.includes(keyOf(l)) && byId[l.a] && byId[l.b]).map(l => {
+      const up = tree.all[l.a]?.up === l.b ? 'b' : 'a', down = up === 'a' ? 'b' : 'a', end = x => ({ node: byId[l[x]], name: byId[l[x]].name || label(byId[l[x]]), port: l[`p${x}`] });      // gornji je onaj blizi pocetnoj tacki
+      return { key: keyOf(l), link: l, ends: [end(up), end(down)] };
+    });
+    if (!all.length) return null;
+    if (all.length > 1) return { items: all.map(v => ({ key: v.key, node: v.ends[1].node, name: v.ends[1].name, port: v.ends[0].port, facts: infoOf(v.link) })).sort((a, b) => (a.port || '~').localeCompare(b.port || '~', undefined, { numeric: true }) || a.name.localeCompare(b.name)) };
+    const f = flowOf(all[0].link, all[0].ends[0].node.id);
+    return { ends: all[0].ends, link: all[0].link, facts: infoOf(all[0].link), warning: all[0].link.warning, flow: f && <FlowText flow={f} speed={all[0].link.speed} /> };
+  }, [wire, edit, one, data, byId, tree, label, t]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const portsOf = id => {
+    const at = {};
+    (data?.links || []).forEach(l => { for (const [x, y] of [['a', 'b'], ['b', 'a']]) if (l[x] === id && l[`p${x}`] && byId[l[y]]) (at[l[`p${x}`]] ||= []).push({ node: byId[l[y]], name: byId[l[y]].name || label(byId[l[y]]) }); });
+    return at;
+  };
   const scannable = (data?.nodes || []).some(n => n.location === where && n.id.startsWith('n:') && !n.listed);
   const canMove = n => n.id[1] === ':' && 'nvhuxm'.includes(n.id[0]);
   const canName = n => n.id[1] === ':' && { n: canEdit, m: canEdit, x: canEdit, v: hasPerm('perm_servers_manage'), h: hasPerm('perm_nas_manage'), u: hasPerm('perm_ups_manage') }[n.id[0]];
@@ -440,22 +471,26 @@ function Map() {
       {!data && !error ? <div className="flex-1 grid place-items-center"><Spinner size={22} /></div> : data && !ready ? (
         <div className="p-6"><Empty icon={Network} title={t('topology.emptyTitle')} subtitle={t('topology.emptySubtitle')} action={canEdit && <button type="button" className="btn-primary" onClick={() => setMapsForm(true)}><MapPin size={16} /> {t('locations.add')}</button>} /></div>
       ) : ready && (
-        <div ref={board} className="topo-board relative flex-1 min-h-0">
+        <div ref={board} data-out="" className="topo-board relative flex-1 min-h-0">
           <ReactFlow nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} colorMode="dark" minZoom={0.1} maxZoom={2.2} onNodesChange={onNodesChange}
             onNodeDragStart={onDragStart} onNodeDragStop={onDragStop} onSelectionDragStart={(e, all) => onDragStart(e, all[0], all)} onSelectionDragStop={onDragStop}
             onNodeDoubleClick={(_, n) => { const v = tree.all[n.id]?.node; if (v?.kind === 'exit') openExit(v); }}
-            nodesDraggable={edit} nodesConnectable={edit} onConnectEnd={edit ? dropped : undefined} onNodeClick={clickNode} onPaneClick={() => { if (!picking) setSel(new Set()); }} onEdgeClick={edit && !picking ? (_, e) => { if (e.data.link) openLink(e.data.link); } : undefined} edgesFocusable={false} elementsSelectable selectionMode={SelectionMode.Partial} selectionKeyCode={edit ? 'Shift' : null} multiSelectionKeyCode={edit ? ['Control', 'Meta'] : null} deleteKeyCode={null} disableKeyboardA11y
+            nodesDraggable={edit} nodesConnectable={edit} onConnectEnd={edit ? dropped : undefined} onNodeClick={clickNode} onPaneClick={() => { if (!picking) { setSel(new Set()); setWire(null); } }} onEdgeClick={picking ? undefined : (_, e) => { if (!edit) { if (e.data.keys.length) { setSel(none); setWire({ keys: e.data.keys }); } } else if (e.data.link) openLink(e.data.link); }} edgesFocusable={false} elementsSelectable selectionMode={SelectionMode.Partial} selectionKeyCode={edit ? 'Shift' : null} multiSelectionKeyCode={edit ? ['Control', 'Meta'] : null} deleteKeyCode={null} disableKeyboardA11y
             elevateNodesOnSelect={false} zoomOnDoubleClick={false}>
             <Background gap={26} size={edit ? 1.8 : 1.2} color={edit ? '#26355a' : '#172033'} />
-            {flowOn && !edit && <Flow edges={edges} />}
+            {flowOn && !edit && <Flow edges={spread ? placed?.edges || EMPTY : edges} place={spread ? placed : null} />}
+            {!edit && <ViewportPortal><Scrim /></ViewportPortal>}
+            {spread && <FocusHost key={one} tid={tid} node={cur.node} board={board} home={home} live={live} onPlace={setPlaced} onNoFace={setNoFace} details={details} onDetails={() => setDetails(d => !d)} card={{ x: pos[one].x + nw[one] / 2, y: pos[one].y + H / 2, w: nw[one] }} name={cur.node.name}
+              links={(data.links || []).filter(l => l.a === one || l.b === one).map(l => { const s = l.a === one ? 'a' : 'b', o = s === 'a' ? 'b' : 'a', v = byId[l[o]]; return v && { link: l, port: l[`p${s}`], far: l[`p${o}`], node: v, name: v.name || label(v), place: v.location !== where ? locName(v.location) : null, up: tree.all[one].up === l[o], flow: flowOf(l, one) }; }).filter(Boolean)}
+              at={portsOf(one)} onShow={show} onClose={() => setSel(new Set())} />}
             {/* na mapi sa malo uredjaja umanjeni prikaz bi ih samo pokrio */}
             {Object.keys(cards).length > 14 && <Overview area={boundsOf(Object.keys(cards), pos, nw, 0)} pannable zoomable position="bottom-right" nodeColor={n => (n.type !== 'device' ? 'transparent' : n.data.state === 'offline' ? '#ef4444' : KIND[kindOf(n.data.n)][1])} nodeStrokeWidth={0} nodeBorderRadius={16} maskColor="rgb(3 7 18 / .7)" />}
           </ReactFlow>
           <Guides lines={guides} />
-          <Zoom />
+          <Zoom scale={spread && placed ? placed.k : 1} onFit={spread && placed ? () => home.current && flow.setViewport(home.current.view, { duration: 250 }) : undefined} />
           {!Object.keys(cards).length && <div className="absolute inset-0 grid place-items-center pointer-events-none"><div className="pointer-events-auto"><Empty icon={MapPin} title={t('topology.mapEmpty', { name: locName(where) })} subtitle={t('topology.mapEmptyHint')}
             action={canEdit && <button type="button" className="btn-primary" onClick={() => { setEdit(true); setDevForm({}); }}><Plus size={16} /> {t('topology.deviceAddShort')}</button>} /></div></div>}
-          <div className="topo-panel hidden md:flex absolute left-[74px] bottom-3 z-10 flex-wrap max-w-[calc(100%-300px)] items-center gap-x-4 gap-y-1 px-3 py-2 text-xs text-gray-400 pointer-events-none">
+          <div className="topo-legend topo-panel hidden md:flex absolute left-[74px] bottom-3 z-10 flex-wrap max-w-[calc(100%-300px)] items-center gap-x-4 gap-y-1 px-3 py-2 text-xs text-gray-400 pointer-events-none">
             {[['g1', '2px solid #8b9bb8'], ['g10', '3px solid #38bdf8'], ['dac', '2px solid #f472b6'], ['fiber', '2px solid #facc15'], ['wifi', '2px dotted #2dd4bf'], ['vpn', null], ['mac', '2px dashed #8b9bb8']].map(([k, b]) => <span key={k} className="flex items-center gap-2 whitespace-nowrap">{b ? <i className="w-6" style={{ borderTop: b }} /> : <svg width="26" height="4" aria-hidden="true"><path d="M0 2H26" stroke="#a78bfa" strokeWidth="2.4" strokeDasharray="12 5 2 5" /></svg>}{t(`topology.legend.${k}`)}</span>)}
             <span className="flex items-center gap-2"><i className="w-4 h-3 rounded border border-dashed border-yellow-600" />{t('topology.unmonitored')}</span>
           </div>
@@ -488,7 +523,8 @@ function Map() {
           {group && <GroupPanel key={group.id} group={group} onMembers={() => startPicking(group)} lines={[...new Set(group.nodes.map(id => tree.all[id]?.up).filter(Boolean))].flatMap(up => packable(tree, up)).filter(p => p.group === group.id)}
             onLines={(id, single) => setSplit(id, !single)} onSave={ch => patchGroup(group, ch)} onDrop={() => dropGroup(group)} onClose={() => setSel(new Set())} />}
 
-          {cur && <DevicePanel key={one} v={{ cur, one, edit, tree, groups, packs, maps, where, tid, canEdit, loose, pos }} go={go} label={label} locName={locName} nameOf={nameOf} canName={canName} canMove={canMove}
+          {wired && <LinkPanel key={wire.keys.join()} tid={tid} view={wired} onShow={n => { setWire(null); show(n); }} onPick={k => setWire({ keys: [k] })} onEdit={canEdit && wired.link ? () => openLink(wired.link) : undefined} onClose={() => setWire(null)} />}
+          {cur && (!spread || details || noFace === one) && <DevicePanel key={one} v={{ cur, one, edit, tree, groups, packs, maps, where, tid, canEdit, loose, pos }} go={go} label={label} locName={locName} nameOf={nameOf} canName={canName} canMove={canMove}
             act={{ call, again, addLink, openLink, setDevForm, setDropDev, setNode, setSel, setSplit, setRoot, setSameFor, setToList, patchGroup, restore, scannedOf }} />}
         </div>
       )}
@@ -519,6 +555,64 @@ function Map() {
         onConfirm={() => { setAsk(false); commit(null); setTimeout(() => flow.fitView({ ...FIT, duration: 350 }), 80); }} />
     </div>
   );
+}
+
+// Tacke protoka su sakrivene dok uredjaj raste ili se vraca u svoju karticu
+function hush(el) {
+  if (!el) return;
+  clearTimeout(el.hushed); el.setAttribute('data-hush', '');
+  el.hushed = setTimeout(() => el.removeAttribute('data-hush'), GROW);
+}
+
+// MAP_FOCUS_V1 + GROW_V1. Mapa se pri sirenju ne pomera i ne zumira: uredjaj je u njenim koordinatama, ali uvecan (place.k) tako da na ekranu bude u punoj velicini,
+// i izraste iz svoje kartice. Krecu se samo on i zavesa, pa glatkost ne zavisi od velicine mape.
+// home = { at, view, key, from }: pogled u kome je otvoren; from = kartica suseda na koju je kliknuto, pa sledeci raste iz nje
+const GROW = 280, EASE = 'cubic-bezier(.2, .8, .3, 1)';
+function FocusHost({ tid, node, board, home, live, card, name, links, at, details, onDetails, onPlace, onNoFace, onShow, onClose }) {
+  const flow = useReactFlow(), dev = useDevice(tid, node), wide = useStore(s => s.width), high = useStore(s => s.height), narrow = wide < 1100, same = JSON.stringify(links.map(l => [l.node.id, l.port, l.far, l.link.speed, l.link.medium, l.link.proof, l.link.warning, l.node.status, l.name, l.flow]));
+  const layout = useMemo(() => (dev.model ? focusLayout(dev, links, narrow) : null), [dev, same, narrow]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const [view] = useState(() => home.current?.view || flow.getViewport()), root = useRef(null), start = useRef(null), ready = !!layout;
+  const place = useMemo(() => {
+    if (!layout) return null;
+    // sa strane mesto za zum i detalje, a mali uredjaj se ne uvecava preko 120%
+    const b = layout.box, w = wide - 76 - (details ? 344 : 20), h = high - 20 - (narrow ? 110 : 64), s = Math.min(1.2, w / (b.x1 - b.x0), h / (b.y1 - b.y0));
+    return { k: s / view.zoom, x: (76 + w / 2 - (s * (b.x0 + b.x1)) / 2 - view.x) / view.zoom, y: (20 + h / 2 - (s * (b.y0 + b.y1)) / 2 - view.y) / view.zoom };
+  }, [layout, wide, high, narrow, details, view]);
+  const css = (x, y, k) => `translate(${x}px, ${y}px) scale(${k})`, small = c => css(c.x - c.w / 2, c.y - ((c.w / layout.W) * layout.H) / 2, c.w / layout.W);
+
+  useLayoutEffect(() => {
+    const el = board.current, h = home.current ||= { view, key: live.current.mapKey };
+    h.at = node.id;
+    return () => setTimeout(() => {          // prelazak na suseda: sledeci je vec preuzeo
+      if (home.current !== h || h.at !== node.id) return;
+      home.current = null; el?.removeAttribute('data-focus'); hush(el);
+      const v = flow.getViewport();
+      if (live.current.mapKey === h.key && (v.x !== h.view.x || v.y !== h.view.y || v.zoom !== h.view.zoom)) flow.setViewport(h.view);     // pomeren je dok je bio rasiren
+    }, 0);
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dev.ready && !dev.model) { board.current?.removeAttribute('data-focus'); onNoFace(node.id); } }, [dev.ready]);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  useLayoutEffect(() => {
+    if (!ready) return undefined;
+    const el = root.current, h = home.current, from = h.from || card;
+    h.from = null; start.current = small(card);
+    board.current?.setAttribute('data-focus', ''); hush(board.current);
+    if (!calm()) el.animate([{ transform: small(from), opacity: 0 }, { opacity: 1, offset: 0.45 }, { transform: css(place.x, place.y, place.k), opacity: 1 }], { duration: GROW, easing: EASE });
+    return () => {
+      // React ga uklanja odmah, pa se u karticu vraca njegova kopija
+      if (calm() || !el.isConnected) return;
+      const ghost = el.cloneNode(true), now = el.style.transform;
+      ghost.inert = true; ghost.setAttribute('aria-hidden', 'true'); ghost.classList.add('ghost'); el.parentNode.appendChild(ghost);
+      const ms = h.from ? 120 : 200;
+      ghost.animate([{ transform: now, opacity: 1 }, { transform: h.from ? now : start.current, opacity: 0 }], { duration: ms, easing: 'ease-in', fill: 'forwards' });
+      setTimeout(() => ghost.remove(), ms + 20);
+    };
+  }, [ready]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const first = useRef(true);
+  useEffect(() => { if (!ready) return; if (first.current) first.current = false; else { hush(board.current); flow.setViewport(view); } }, [ready, wide, high, details]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (place) onPlace({ ...place, edges: layout.items.map(v => ({ id: `f${v.i}`, data: { path: v.path, cls: v.cls, speed: v.link.speed, flow: v.flow } })) }); }, [layout, place, onPlace]);
+  const next = (n, item) => { if (item) home.current.from = { x: place.x + place.k * (item.x + CW / 2), y: place.y + place.k * (item.y + CH / 2), w: CW * place.k }; onShow(n); };
+  return ready && <ViewportPortal><Focus root={root} board={board} dev={dev} node={node} name={name} layout={layout} at={at} place={place} details={details} onDetails={onDetails} onShow={next} onClose={onClose} /></ViewportPortal>;
 }
 
 // MAP_PANEL_V1: podaci, pa veze, pa sta je iza uredjaja; redje akcije su u meniju. U rezimu Uredi isti raspored dobija polja i olovke.

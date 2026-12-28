@@ -20,6 +20,8 @@
 #     pamti u servers.conn_via (bedz "fallback" u koloni Konekcija + audit)
 #   - izvrsavanje preko fallback-a dobija napomenu na pocetku izlaza
 #
+# SERVER_TRUST_V1: trust.IdentityError (drugi server na istoj adresi) se ne hvata -- nema prelaska na WinRM.
+#
 # Ovo NE hvata greske same skripte/komande (npr. exitCode != 0) -- samo
 # greske na nivou same konekcije (server ugasen, pogresna lozinka, port
 # zatvoren, itd), zahvaljujuci SSHConnectionError iz ssh.py.
@@ -27,6 +29,7 @@
 import logging
 from app.services import ssh
 from app.services.ssh import SSHConnectionError
+from app.services.trust import IdentityError
 from app.version import APP_NAME
 
 logger = logging.getLogger(__name__)
@@ -128,6 +131,8 @@ async def test_connection(server: dict) -> dict:
         r = await ssh.test_connection(server)
         r["via"] = "ssh"
         return r
+    except IdentityError as e:   # SERVER_TRUST_V1: bez prelaska na WinRM
+        return {"ok": False, "error": str(e), "via": "ssh"}
     except SSHConnectionError as e:
         if not _fallback_allowed(server):
             # ranije je ovo bacalo izuzetak (HTTP 500) -- sada uredan odgovor sa razlogom

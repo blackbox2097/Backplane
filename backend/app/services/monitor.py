@@ -568,7 +568,8 @@ async def sync_vms():
     UPSERT po (hypervisor_id, vm_id_on_host); nestali se brisu tek posle
     uspesnog upisa svih. linked_server_id se pri sinhronizaciji ne dira."""
     rows = await fetch(
-        """SELECT * FROM servers WHERE active=true AND (os_type IN ('proxmox', 'hyperv', 'esxi') OR is_docker_host=true)"""
+        """SELECT s.*, sk.private_key_enc FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
+           WHERE s.active=true AND (os_type IN ('proxmox', 'hyperv', 'esxi') OR is_docker_host=true)"""
     )
     for row in rows:
         srv = dict(row)

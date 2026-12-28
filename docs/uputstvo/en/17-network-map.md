@@ -69,7 +69,16 @@ Clicking a device shows the exact traffic to it (↓) and from it (↑). The **T
 - The mouse wheel or the buttons in the corner change the zoom. Dragging an empty area moves the map.
 - On larger maps a small overview appears in the bottom right corner when the whole map does not fit on the screen.
 - **Search** looks by name and IP address, on all locations.
-- Clicking a device opens its details and highlights the path to the starting point. **Open in the list** leads to its page.
+- Clicking a server, a NAS or an unmonitored device opens its details and highlights the path to the starting point. **Open in the list** leads to its page.
+- **Clicking a monitored network device expands it** in the map itself. You see its front panel with the real port layout, and every line goes into its own port. The connected devices are arranged
+  around it temporarily; the saved layout does not change. Esc, X or a click next to it brings the map back as it was, and clicking a connected device moves to that one.
+- **Port colors:** green is active, gray is inactive, red is disabled on the device itself, and a yellow frame is a warning. A green port without a line is active, but the map does not know what is on
+  it (e.g. a computer). Click a port for its state, speed, description, traffic and errors. While the device is offline, the port states are not shown.
+- The icon next to X opens **details and all links**: past links, everything behind the device and **Open in the list**.
+- The drawing comes from the model library (Device models). The model is recognized automatically, or from the Model field of the network device (e.g. `GWN7605`). For a device that is not in the library
+  the layout is estimated.
+- A link whose port is not known leaves from the right edge of the device.
+- **Clicking a line** opens the link: speed, medium, traffic and the port at both ends. When several links share one line, first choose which one. The pencil opens the edit form.
 - The arrow on the edge of a card collapses everything behind that device.
 
 ## Editing
@@ -117,7 +126,7 @@ The history starts with this version, and earlier manual links are taken from th
 
 ### A device on the map
 
-Clicking a device opens its panel. While editing:
+While editing, clicking a device opens its panel, where:
 
 - **The pencil** next to the name changes the name, and for an unmonitored device from the list or added by hand it opens a form with the name, type and IP address.
 - **Map** moves it to another location, only on the map. The location on the device itself does not change, and the link to it becomes an exit to that location.

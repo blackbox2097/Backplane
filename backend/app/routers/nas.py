@@ -192,6 +192,13 @@ async def list_nas(tid: str, user=Depends(get_current_user)):
             "defaults": {"warnPoolPct": cfg.nas_warn_pool_pct, "warnDiskTempC": cfg.nas_warn_disk_temp_c}}
 
 
+async def _same_target(tid: str, nid: str, body):
+    """SERVER_TRUST_V1: sacuvan API kljuc ide samo na adresu za koju je unet."""
+    old = await fetchrow("SELECT host, port, scheme FROM nas_devices WHERE id=$1 AND tenant_id=$2 AND active AND api_key_enc IS NOT NULL", nid, tid)
+    if old and ((old["host"] or "").strip().lower(), old["port"], old["scheme"]) != (body.host.strip().lower(), body.port, body.scheme):
+        raise HTTPException(400, "Adresa je promenjena. Unesi ponovo API kljuc.")
+
+
 @router.post("/{tid}/nas/test-connection")
 async def test_nas_connection(tid: str, body: NasTestIn, user=Depends(get_current_user)):
     """Proba konekcije PRE cuvanja -- podaci iz forme."""
@@ -204,6 +211,8 @@ async def test_nas_connection(tid: str, body: NasTestIn, user=Depends(get_curren
         old = await fetchrow("SELECT api_key_enc, community_enc, v3_auth_password_enc, v3_priv_password_enc "
                              "FROM nas_devices WHERE id=$1 AND tenant_id=$2 AND active=true", body.nasId, tid)
         if old:
+            if not key and body.source == "truenas":
+                await _same_target(tid, body.nasId, body)
             for k in _SECRET_KEYS:
                 nas[k] = nas.get(k) or old[k]
     try:
@@ -289,6 +298,8 @@ async def create_nas(tid: str, req: Request, body: NasIn, user=Depends(get_curre
 @router.put("/{tid}/nas/{nid}")
 async def update_nas(tid: str, nid: str, req: Request, body: NasIn, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_nas_manage")
+    if not body.apiKey:
+        await _same_target(tid, nid, body)
     row = await fetchrow(
         """UPDATE nas_devices SET
              name=$1, description=$2, location=$3, source=$4, host=$5, port=$6, scheme=$7,

@@ -299,3 +299,14 @@ def match_model(sys_descr: str | None, sys_object_id: str | None = None) -> Devi
                 if score > best_score:
                     best, best_score = m, score
     return best
+
+
+def find_model(sys_descr: str | None, sys_object_id: str | None, typed: str | None) -> DeviceModel | None:
+    """Kao match_model, a ako uredjaj ne javlja model (npr. Grandstream), trazi se u modelu koji je upisan u nadzoru."""
+    m = match_model(sys_descr, sys_object_id)
+    text = re.sub(r"[^a-z0-9]", "", (typed or "").lower())
+    if m or not text:
+        return m
+    plain = lambda x: re.sub(r"[^a-z0-9]", "", x.model.lower())
+    hits = [x for x in _load().models.values() if x.type in ("switch", "router", "firewall", "ap") and len(plain(x)) >= 5 and plain(x) in text]
+    return max(hits, key=lambda x: len(plain(x)), default=None)

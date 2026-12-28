@@ -94,7 +94,8 @@ export const HELP = {
       'Isprekidan žuti okvir je uređaj koji nije u nadzoru, a neki sused ga je prijavio. Svič koji se nikome ne predstavlja ne može da se vidi.',
       'Broj u uglu kartice su računari, telefoni i ostalo što nije u nadzoru, a povezano je na taj uređaj.',
       'Tačke na linijama su **protok** u pravom smeru: brže i gušće znači više saobraćaja.',
-      'Klik na uređaj ističe put do početne tačke. Kad uređaj padne, crven je on, a sivi su uređaji iza njega.',
+      'Klik na mrežni uređaj ga **raširi** sa pravim portovima i vezama do njih, a klik na liniju otvara podatke o vezi.',
+      'Kad uređaj padne, crven je on, a sivi su uređaji iza njega.',
     ],
   },
 };

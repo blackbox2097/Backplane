@@ -67,7 +67,15 @@ Klik na uređaj pokazuje tačan protok ka njemu (↓) i od njega (↑). Dugme **
 - Točkić miša ili dugmad u uglu menjaju uvećanje. Prevlačenje praznog dela pomera mapu.
 - Na većim mapama se u donjem desnom uglu pojavi umanjeni prikaz kad cela mapa ne staje na ekran.
 - **Pretraga** traži po nazivu i IP adresi, na svim lokacijama.
-- Klik na uređaj otvara podatke i ističe put do početne tačke. **Otvori u listi** vodi na njegovu stranicu.
+- Klik na server, NAS ili uređaj van nadzora otvara podatke i ističe put do početne tačke. **Otvori u listi** vodi na njegovu stranicu.
+- **Klik na mrežni uređaj u nadzoru ga raširi** u samoj mapi. Vidi se njegova prednja strana sa pravim rasporedom portova, a svaka linija ulazi u svoj port. Povezani uređaji se privremeno
+  poređaju oko njega; sačuvan raspored se ne menja. Esc, X ili klik pored vraća mapu kakva je bila, a klik na povezani uređaj prelazi na njega.
+- **Boje portova:** zelen radi, siv ne radi, crven je isključen na samom uređaju, a žut okvir je upozorenje. Zelen port bez linije radi, ali mapa ne zna šta je na njemu (npr. računar). Klik na
+  port pokazuje stanje, brzinu, opis, protok i greške. Kad je uređaj offline, stanje portova se ne prikazuje.
+- Ikonica pored X otvara **detalje i sve veze**: ranije veze, spisak svega što je iza uređaja i **Otvori u listi**.
+- Izgled je iz biblioteke modela (Modeli uređaja). Model se prepoznaje sam, ili iz polja Model na mrežnom uređaju (npr. `GWN7605`). Uređaju kog nema u biblioteci raspored je procenjen.
+- Veza čiji port nije poznat izlazi sa desne ivice uređaja.
+- **Klik na liniju** otvara podatke o vezi: brzinu, medijum, protok i port na oba kraja. Kad više veza deli jednu liniju, prvo se bira koja. Olovka otvara izmenu.
 - Strelica na ivici kartice skuplja sve što je iza tog uređaja.
 
 ## Uređivanje
@@ -115,7 +123,7 @@ Istorija počinje kad se uvede ova verzija, a ranije ručne veze se prenose iz L
 
 ### Uređaj na mapi
 
-Klik na uređaj otvara njegov panel. U režimu Uredi:
+U režimu Uredi klik na uređaj otvara njegov panel, a u njemu:
 
 - **Olovka** uz naziv menja naziv, a za uređaj van nadzora iz liste ili ručno dodat otvara formu sa nazivom, vrstom i IP adresom.
 - **Mapa** ga premešta na drugu lokaciju, samo na mapi. Lokacija na samom uređaju se ne menja, a veza ka njemu postaje izlaz ka toj lokaciji.

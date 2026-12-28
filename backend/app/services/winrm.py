@@ -1,6 +1,7 @@
 # app/services/winrm.py
 import asyncio, base64, re, time, uuid
 import aiohttp
+from app.services import trust
 from app.config import get_settings
 from app.services.crypto import decrypt
 
@@ -60,40 +61,61 @@ async def _post(server, body):
     auth_type = server.get("winrm_auth_type") or "local"
     timeout   = cfg.winrm_connect_timeout_ms / 1000
 
+    ctx = trust.tls_context(server, "winrm") if https else None   # SERVER_TRUST_V1
+
     if auth_type == "domain":
         # NTLM je jedini nacin da domenski nalozi rade preko WinRM-a — Basic auth
         # (ispod) fundamentalno ne podrzava domenske naloge, bez obzira na format
         # korisnickog imena. Koristimo sinhroni 'requests' u thread executor-u
         # (isti obrazac kao Paramiko SSH), jer 'requests-ntlm' nije async-nativan.
-        return await asyncio.get_event_loop().run_in_executor(None, _post_ntlm_sync, url, body, user, pw, timeout)
+        return await asyncio.get_event_loop().run_in_executor(None, _post_ntlm_sync, url, body, user, pw, timeout, ctx)
 
     auth = base64.b64encode(f"{user}:{pw}".encode()).decode()
-    conn = aiohttp.TCPConnector(ssl=False)
-    async with aiohttp.ClientSession(connector=conn) as sess:
-        async with sess.post(url, data=body.encode(),
-                             headers={"Content-Type": "application/soap+xml;charset=UTF-8",
-                                      "Authorization": f"Basic {auth}"},
-                             timeout=aiohttp.ClientTimeout(total=timeout)) as r:
+    conn = aiohttp.TCPConnector(ssl=ctx or False)
+    try:
+        async with aiohttp.ClientSession(connector=conn) as sess, sess.post(url, data=body.encode(),
+                headers={"Content-Type": "application/soap+xml;charset=UTF-8",
+                         "Authorization": f"Basic {auth}"},
+                timeout=aiohttp.ClientTimeout(total=timeout)) as r:
             text = await r.text()
             if r.status >= 400:
                 raise RuntimeError(f"WinRM HTTP {r.status}")
             return text
+    except aiohttp.ClientError:
+        if ctx and ctx.refused:
+            raise trust.IdentityError() from None
+        raise
 
 
-def _post_ntlm_sync(url: str, body: str, user: str, pw: str, timeout: float) -> str:
+def _post_ntlm_sync(url: str, body: str, user: str, pw: str, timeout: float, ctx=None) -> str:
     """NTLM POST preko 'requests' — mora biti domenski nalog u formatu DOMEN\\korisnik."""
     import requests
     from requests_ntlm import HttpNtlmAuth
     import urllib3
     urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
-    resp = requests.post(
-        url, data=body.encode(),
-        headers={"Content-Type": "application/soap+xml;charset=UTF-8"},
-        auth=HttpNtlmAuth(user, pw),
-        verify=False,  # samopotpisani sertifikati su cesti u internim mrezama
-        timeout=timeout,
-    )
+    class Pinned(requests.adapters.HTTPAdapter):
+        def init_poolmanager(self, *a, **k):
+            super().init_poolmanager(*a, **{**k, "ssl_context": ctx})
+
+    s = requests.Session()
+    s.trust_env = False
+    if ctx:
+        s.mount("https://", Pinned())
+    try:
+        resp = s.post(
+            url, data=body.encode(),
+            headers={"Content-Type": "application/soap+xml;charset=UTF-8"},
+            auth=HttpNtlmAuth(user, pw),
+            verify=False,  # izdavalac se ne proverava; da je to isti server proverava ctx
+            timeout=timeout,
+        )
+    except requests.RequestException:
+        if ctx and ctx.refused:
+            raise trust.IdentityError() from None
+        raise
+    finally:
+        s.close()
     if resp.status_code >= 400:
         raise RuntimeError(f"WinRM HTTP {resp.status_code}")
     return resp.text
