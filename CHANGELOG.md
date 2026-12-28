@@ -15,6 +15,8 @@ napraviti git tag `vX.Y.Z`.
 - **Bezbednost:** backup i restore skripte, koje rade kao root, sada su u `/usr/local/lib/backplane` i aplikacija ne može da ih izmeni. Log restore-a je u
   `/var/lib/backplane-restore/restore.log`. Token prijave se više ne upisuje u Nginx log. <!-- ROOT_SCRIPTS_V1 -->
 - Backup veće baze više ne prijavljuje neuspeh posle 30 sekundi iako je backup uspeo. Ni preuzimanje i otpremanje velikog fajla se više ne prekida. <!-- BACKUP_WAIT_V1 -->
+- **Bezbednost:** nove verzije svih biblioteka sa poznatim ranjivostima. Token prijave sada pravi PyJWT umesto napuštene biblioteke python-jose; postojeće prijave ostaju.
+  Uklonjeno je 15-ak biblioteka koje kod ne koristi. Uz ovo ide ITventar 0.20.3: ažuriraj klijente u Admin → ITventar. <!-- DEPS_V1 -->
 - Kalendar zauzima ceo slobodan prostor na ekranu, i mesec i nedelja; u veći dan staje više zakazivanja. <!-- CAL_FILL_V1 -->
 - **Istorija veza na mapi mreže:** obrisana ili promenjena veza se pamti 90 dana, sa portovima, i kad se uređaj obriše. Spisak je iznad mape i u panelu uređaja, a **Poveži ponovo** je vraća. Pre brisanja mrežnog uređaja piše na šta je povezan. <!-- TOPOLOGY_HISTORY_V1 -->
 - Mapa mreže: duga lista uređaja u formama (**Povezan na** i sl.) ima pretragu na vrhu, po nazivu i lokaciji. <!-- SELECT_SEARCH_V1 -->

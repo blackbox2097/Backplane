@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import bcrypt
-from jose import JWTError, jwt
+import jwt
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
@@ -73,7 +73,7 @@ async def user_from_token(token: str, idle: int | None = None) -> dict[str, Any]
     cfg = get_settings()
     try:
         c = jwt.decode(token or "", cfg.jwt_secret, algorithms=["HS256"])
-    except JWTError:
+    except jwt.PyJWTError:
         return None
     if not c.get("sid"):
         return None

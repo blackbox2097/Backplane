@@ -1,5 +1,10 @@
 # Promene — ITventar
 
+## [0.20.3]
+
+- Bezbednosne ispravke: nove verzije biblioteka na kojima aplikacija radi, i druga biblioteka za token prijave. Postojeće prijave ostaju.
+- Duga lista u formi ima pretragu na vrhu.
+
 ## [0.20.2]
 
 - Poruke, objašnjenja i greške su napisani neutralno, bez ličnog obraćanja.

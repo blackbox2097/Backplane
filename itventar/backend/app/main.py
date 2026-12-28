@@ -32,7 +32,8 @@ async def lifespan(app: FastAPI):
     await close_db()
 
 
-app = FastAPI(title="ITventar", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="ITventar", version=__version__, lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,
+              strict_content_type=False)      # DEPS_V1: starija verzija Backplane-a sme da posalje JSON bez Content-Type
 
 
 @app.exception_handler(StarletteHTTPException)

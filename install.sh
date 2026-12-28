@@ -197,7 +197,7 @@ setup_python() {
 
     # Provera -- svi moduli koje backend importuje
     "${VENV_DIR}/bin/python" -c "
-import fastapi, uvicorn, asyncpg, paramiko, pydantic, pydantic_settings, jose, bcrypt, cryptography
+import fastapi, uvicorn, asyncpg, paramiko, pydantic, pydantic_settings, jwt, bcrypt, cryptography
 import aiohttp, apscheduler, requests, requests_ntlm, psutil, httpx, pysnmp, pyVmomi
 print('  Sve zavisnosti OK -- FastAPI', fastapi.__version__, '/ pysnmp', pysnmp.__version__)
 "

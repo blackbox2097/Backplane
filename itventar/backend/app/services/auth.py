@@ -8,9 +8,9 @@ from urllib.parse import unquote
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
+import jwt
 from fastapi import Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
 
 from app.config import get_settings
 from app.database import execute, fetchrow, fetchval
@@ -57,7 +57,7 @@ def challenge(user: dict) -> str:
 async def from_challenge(token: str):
     try:
         c = jwt.decode(token or "", get_settings().jwt_secret, algorithms=["HS256"])
-    except JWTError:
+    except jwt.PyJWTError:
         c = {}
     u = await fetchrow("SELECT id, username, password_hash, full_name, role, language, totp_secret IS NOT NULL AS has_mfa FROM users WHERE id=$1 AND active",
                        c["sub"]) if c.get("typ") == "mfa" else None
@@ -116,7 +116,7 @@ async def user_from_token(token: str | None, idle: int | None = None) -> dict | 
     cfg = get_settings()
     try:
         c = jwt.decode(token or "", cfg.jwt_secret, algorithms=["HS256"])
-    except JWTError:
+    except jwt.PyJWTError:
         return None
     if "typ" in c or not c.get("sid"):       # nedovrsena prijava (challenge) nije pristup
         return None
