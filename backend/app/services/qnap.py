@@ -90,7 +90,6 @@ LEGACY_TABLES = {   # NAS_QNAP_LEGACY_V1
 }
 HD_STATUS = {0: "Ready", -4: "Unknown", -5: "No disk", -6: "Invalid", -9: "R/W error"}
 SMART = {0: "Good", 1: "Warning", 2: "Abnormal", -1: "Error"}
-SKIP_ENCL = {"BOOT", "USB"}
 
 # stanja su tekst; klasifikacija po kljucnim recima (mala slova)
 RAID_PROBLEM = ("degrad", "fail", "error", "crash", "not active", "inactive")
@@ -303,7 +302,6 @@ def normalize(sc: dict, tb: dict) -> dict:
             "scrub": None, "bad_vdevs": [],
         })
 
-    serials = {}
     qd = {r["idx"]: r for r in _rows(tb.get("qdisk", {}))}
     disks = []
     for r in _rows(tb.get("disk", {})):

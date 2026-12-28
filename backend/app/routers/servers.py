@@ -313,7 +313,7 @@ async def create_server(tid: str, body: ServerIn, req: Request, user=Depends(get
         raise
     except Exception as e:
         if "unique" in str(e).lower(): raise HTTPException(409, "Server vec postoji u ovom tenantu")
-        raise HTTPException(500, str(e))
+        raise
 
 
 @router.put("/{tid}/servers/{sid}")
@@ -547,7 +547,7 @@ async def generate_ssh_key(tid: str, sid: str, req: Request, user=Depends(get_cu
 
 async def _server_with_secrets(tid: str, sid: str) -> dict:
     row = await fetchrow(
-        """SELECT s.*, sk.private_key_enc, sk.key_file_path
+        """SELECT s.*, sk.private_key_enc
            FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
            WHERE s.id=$1 AND s.tenant_id=$2 AND s.active=true""", sid, tid)
     if not row: raise HTTPException(404, "Server nije pronadjen")
@@ -581,7 +581,7 @@ async def refresh_sysinfo(tid: str, sid: str, user=Depends(get_current_user)):
 async def test_server(tid: str, sid: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)
     row = await fetchrow(
-        """SELECT s.*, sk.private_key_enc, sk.key_file_path
+        """SELECT s.*, sk.private_key_enc
            FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
            WHERE s.id=$1 AND s.tenant_id=$2 AND s.active=true""", sid, tid)
     if not row: raise HTTPException(404, "Server nije pronadjen")
@@ -600,7 +600,7 @@ async def test_server(tid: str, sid: str, user=Depends(get_current_user)):
 async def restart_server(tid: str, sid: str, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_servers_manage")
     row = await fetchrow(
-        """SELECT s.*, sk.private_key_enc, sk.key_file_path
+        """SELECT s.*, sk.private_key_enc
            FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
            WHERE s.id=$1 AND s.tenant_id=$2 AND s.active=true""", sid, tid)
     if not row: raise HTTPException(404, "Server nije pronadjen")
@@ -643,7 +643,7 @@ async def restart_server(tid: str, sid: str, req: Request, user=Depends(get_curr
 async def server_processes(tid: str, sid: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user)
     row = await fetchrow(
-        """SELECT s.*, sk.private_key_enc, sk.key_file_path
+        """SELECT s.*, sk.private_key_enc
            FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
            WHERE s.id=$1 AND s.tenant_id=$2 AND s.active=true""", sid, tid)
     if not row: raise HTTPException(404, "Server nije pronadjen")
@@ -761,7 +761,7 @@ async def list_keys(tid: str, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_keys_manage")
     rows = await fetch(
         """SELECT id, name, description, public_key, key_type, fingerprint,
-                  key_file_path, created_at, last_used_at,
+                  created_at, last_used_at,
                   (SELECT COUNT(*) FROM servers WHERE ssh_key_id=ssh_keys.id) AS usage_count
            FROM ssh_keys WHERE tenant_id=$1 ORDER BY name""", tid)
     return [dict(r) for r in rows]
@@ -771,37 +771,37 @@ async def list_keys(tid: str, user=Depends(get_current_user)):
 async def create_key(
     tid: str, req: Request,
     name: str = Form(...), description: str | None = Form(None),
-    keyType: str = Form("ed25519"), keyFilePath: str | None = Form(None),
+    keyType: str = Form("ed25519"),
     privateKeyContent: str | None = Form(None), publicKeyContent: str | None = Form(None),
     privateKey: UploadFile | None = File(None), publicKey: UploadFile | None = File(None),
     user=Depends(get_current_user)
 ):
     await check_tenant_perm(tid, user, "perm_keys_manage")
-    pk_enc = pub = fp = None
-    if privateKey:
-        pk_enc = encrypt((await privateKey.read()).decode())
-    elif privateKeyContent:
-        pk_enc = encrypt(privateKeyContent)
-    elif not keyFilePath:
-        raise HTTPException(400, "Potreban je kljuc ili putanja")
-    if publicKey:
-        pub = (await publicKey.read()).decode(); fp = ssh_fingerprint(pub)
-    elif publicKeyContent:
-        pub = publicKeyContent; fp = ssh_fingerprint(pub)
+    async def _text(f: UploadFile | None, typed: str | None) -> str | None:
+        if not f:
+            return typed or None
+        try:
+            return (await f.read(65536)).decode()
+        except UnicodeDecodeError:
+            raise HTTPException(400, "Kljuc nije u tekstualnom formatu")
+    priv, pub = await _text(privateKey, privateKeyContent), await _text(publicKey, publicKeyContent)
+    if not priv:
+        raise HTTPException(400, "Potreban je kljuc")
+    pk_enc, fp = encrypt(priv), ssh_fingerprint(pub) if pub else None
     try:
         row = await fetchrow(
             """INSERT INTO ssh_keys (tenant_id, name, description, public_key, private_key_enc,
-                 key_type, fingerprint, key_file_path, created_by)
-               VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-               RETURNING id, name, description, public_key, key_type, fingerprint, key_file_path, created_at""",
-            tid, name, _n(description), pub, pk_enc, keyType, fp, _n(keyFilePath), user["id"])
+                 key_type, fingerprint, created_by)
+               VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+               RETURNING id, name, description, public_key, key_type, fingerprint, created_at""",
+            tid, name, _n(description), pub, pk_enc, keyType, fp, user["id"])
         await log_event("sshkey.create", user_id=user["id"], username=user.get("username"),
                         tenant_id=tid, ip_address=_ip(req),
                         resource_type="ssh_key", resource_id=str(row["id"]), details={"name": name})
         return dict(row)
     except Exception as e:
         if "unique" in str(e).lower(): raise HTTPException(409, "Kljuc vec postoji")
-        raise HTTPException(500, str(e))
+        raise
 
 
 @router.delete("/{tid}/ssh-keys/{kid}")

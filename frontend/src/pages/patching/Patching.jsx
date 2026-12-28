@@ -467,9 +467,9 @@ export default function Patching() {
   }), [servers]);
   const openServer = servers.find(s => s.id === openId);
 
-  if (!tenantId) return <div className="text-gray-500 text-sm p-4">{t('common.selectTenant')}</div>;
   // COLRESIZE_V3: rucno podesavanje kolona (ostatak uzima prazna kolona ispred akcija)
   const colw = useColumnWidths('patching', PATCH_COL_WIDTHS, { filler: COL_SPACER, fixed: ['actions'], deps: [filtered, eff] });
+  if (!tenantId) return <div className="text-gray-500 text-sm p-4">{t('common.selectTenant')}</div>;
   if (loading) return <Spinner />;
 
   return (

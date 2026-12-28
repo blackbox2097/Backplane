@@ -2,7 +2,6 @@
 # Centralni servis za upisivanje dogadjaja u audit_log tabelu.
 # Koristi se iz svih ruta i servisa koji treba da ostave trag.
 
-import json
 import logging
 from app.database import execute
 

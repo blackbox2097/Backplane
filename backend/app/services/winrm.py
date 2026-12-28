@@ -104,11 +104,10 @@ async def execute_script(server, script) -> dict:
     t   = cfg.winrm_exec_timeout_ms // 1000
     start = time.time()
     sid = None
-    is_cmd = re.match(r"@echo (off|on)", script.strip(), re.IGNORECASE) is not None
-    ps_enc = None if is_cmd else base64.b64encode(script.encode("utf-16-le")).decode()
+    ps_enc = base64.b64encode(script.encode("utf-16-le")).decode()   # kao i preko SSH-a, skripta je uvek PowerShell
     # WINRM_FB_V1: Windows komandna linija ima limit ~8191 znakova; -EncodedCommand
     # (UTF-16 + base64) ga probija kod skripti duzih od ~3000 znakova.
-    if ps_enc and len(ps_enc) > 7900:
+    if len(ps_enc) > 7900:
         return {"exitCode": -1, "stdout": "",
                 "stderr": "Skripta je predugacka za izvrsavanje preko WinRM fallback-a "
                           f"({len(script)} znakova, granica je oko 3000). SSH je nedostupan.",
@@ -127,9 +126,6 @@ async def execute_script(server, script) -> dict:
         cmd_body = (
             f'<rsp:CommandLine><rsp:Command>powershell.exe</rsp:Command>'
             f'<rsp:Arguments>-NonInteractive -NoProfile -EncodedCommand {ps_enc}</rsp:Arguments></rsp:CommandLine>'
-        ) if ps_enc else (
-            f'<rsp:CommandLine><rsp:Command>cmd.exe</rsp:Command>'
-            f'<rsp:Arguments>/c "{script.replace(chr(34), chr(92)+chr(34))}"</rsp:Arguments></rsp:CommandLine>'
         )
 
         r2  = await _post(server, _soap("http://schemas.microsoft.com/wbem/wsman/1/windows/shell/Command", sel, cmd_body, t))

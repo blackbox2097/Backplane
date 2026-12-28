@@ -79,7 +79,7 @@ def quiet(sid) -> bool:
 # ── server i okruzenje ────────────────────────────────────────────────────────
 async def _load(sid: str) -> dict:
     row = await fetchrow(
-        """SELECT s.*, sk.private_key_enc, sk.key_file_path FROM servers s
+        """SELECT s.*, sk.private_key_enc FROM servers s
            LEFT JOIN ssh_keys sk ON sk.id = s.ssh_key_id WHERE s.id=$1 AND s.active""", sid)
     if not row:
         raise StepError("Server više ne postoji")
@@ -178,7 +178,7 @@ async def _tcp(srv: dict) -> bool:
 async def _ping(srv: dict) -> bool:
     try:
         p = await asyncio.create_subprocess_exec(
-            "ping", "-c", "1", "-W", "2", _addrs(srv)[0][0],
+            "ping", "-c", "1", "-W", "2", "--", _addrs(srv)[0][0],
             stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
         return await asyncio.wait_for(p.wait(), 10) == 0
     except (OSError, asyncio.TimeoutError):
@@ -563,7 +563,7 @@ async def _validate_docker(tid: str, a: dict, ev_def: dict):
     t, names = a.get("targets"), list(dict.fromkeys(a.get("containers") or []))
     if not isinstance(t, list) or len(t) != 1:
         raise ValueError("Izaberi jedan Docker host")
-    if not names or len(names) > 50 or any(not CONTAINER.match(str(n)) for n in names):
+    if not names or len(names) > 50 or any(not CONTAINER.fullmatch(str(n)) for n in names):
         raise ValueError("Izaberi bar jedan kontejner")
     known = {r["name"] for r in await fetch(
         """SELECT v.name FROM virtual_machines v JOIN servers s ON s.id = v.hypervisor_id
@@ -582,7 +582,7 @@ async def _run_docker(rule: dict, a: dict, ev: dict) -> dict:
     from app.services.audit import log_event
     from app.services.ssh import docker_restart
     names = [str((ev.get("data") or {}).get("container") or "")] if a.get("containers") == "event" else a["containers"]
-    if any(not CONTAINER.match(n) for n in names):
+    if any(not CONTAINER.fullmatch(n) for n in names):
         return {"ok": False, "error": "Događaj ne sadrži kontejner"}
 
     async def one(sid):

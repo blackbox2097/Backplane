@@ -188,7 +188,7 @@ _DEB_HEAD = [
 def apply_command(family: str, packages: list[str] | None) -> str:
     """packages=None -> sve; inace samo izabrani (imena se proveravaju)."""
     if packages is not None:
-        bad = [p for p in packages if not PKG_NAME_RE.match(p)]
+        bad = [p for p in packages if not PKG_NAME_RE.fullmatch(p)]
         if bad or not packages:
             raise ValueError(f"Neispravno ime paketa: {bad[:3]}")
     names = " ".join(packages or [])
@@ -208,7 +208,7 @@ def apply_command(family: str, packages: list[str] | None) -> str:
 def windows_apply_script(run_id: str, ids: list[str] | None, log_path: str, rc_path: str) -> str:
     """Skripta koju pokrece scheduled task pod SYSTEM-om; pise log i rc fajl."""
     if ids is not None:
-        bad = [i for i in ids if not WIN_ID_RE.match(i)]
+        bad = [i for i in ids if not WIN_ID_RE.fullmatch(i)]
         if bad or not ids:
             raise ValueError("Neispravan ID azuriranja")
     id_list = ",".join(f"'{i}'" for i in (ids or []))

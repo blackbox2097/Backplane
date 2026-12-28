@@ -99,7 +99,7 @@ async def run(tenant_id: str, server_ids: list, content: str,
     cfg = get_settings()
     ph  = ", ".join(f"${i+2}" for i in range(len(server_ids)))
     servers = await fetch(
-        f"""SELECT s.*, sk.private_key_enc, sk.key_file_path
+        f"""SELECT s.*, sk.private_key_enc
             FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
             WHERE s.tenant_id=$1 AND s.id IN ({ph}) AND s.active=true""",
         tenant_id, *server_ids

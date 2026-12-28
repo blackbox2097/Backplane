@@ -123,7 +123,9 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "SSH kljuc nije pronadjen u ovom tenantu": ("SSH ključ nije pronađen u ovom tenantu", "SSH key not found in this tenant"),
     "Kljuc nije pronadjen": ("Ključ nije pronađen", "Key not found"),
     "Kljuc vec postoji": ("Ključ već postoji", "The key already exists"),
-    "Potreban je kljuc ili putanja": ("Potreban je ključ ili putanja", "A key or a path is required"),
+    "Potreban je kljuc": ("Potreban je ključ", "A key is required"),
+    "Kljuc nije u tekstualnom formatu": ("Ključ nije u tekstualnom formatu", "The key is not in text format"),
+    "Zahtev sadrzi neispravan podatak": ("Zahtev sadrži neispravan podatak", "The request contains invalid data"),
     "Upravljacka kartica (iLO/iDRAC) nije podesena u formi servera":
         ("Upravljačka kartica (iLO/iDRAC) nije podešena u formi servera", "The management card (iLO/iDRAC) is not set in the server form"),
     "Web interfejs servera nije podesen u formi servera": ("Web interfejs servera nije podešen u formi servera", "The server web interface is not set in the server form"),
@@ -209,7 +211,6 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Nepoznat dogadjaj": ("Nepoznat događaj", "Unknown event"),
     "Jedan ili vise izabranih resursa ne postoji": ("Jedan ili više izabranih resursa ne postoji", "One or more selected resources do not exist"),
     "Pravilo mora imati bar jednu akciju": (None, "The rule must have at least one action"),
-    "Grupa nije pronadjena": ("Grupa nije pronađena", "Group not found"),
     # AUTO_EVENTS_V2
     "Za ovaj dogadjaj nije moguc uslov 'traje duze od'": ("Za ovaj događaj nije moguć uslov „traje duže od“", "The condition 'lasts longer than' is not possible for this event"),
     "Trajanje mora biti od 1 do 1440 min": (None, "The duration must be from 1 to 1440 min"),
@@ -291,7 +292,6 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Taj termin vise ne postoji -- osvezi stranicu": ("Taj termin više ne postoji — osveži stranicu", "That occurrence no longer exists — refresh the page"),
     "Tudji zadatak ne moze da postane lican": ("Tuđi zadatak ne može da postane ličan", "Someone else's task cannot become personal"),
     "Nepoznat podsetnik": (None, "Unknown reminder"),
-    "Neispravna mejl adresa": (None, "Invalid email address"),
     "Naziv je obavezan": (None, "The name is required"),
     "Vreme jednokratnog pokretanja je već prošlo": (None, "The one-time run time has already passed"),
     "Raspored nije pronadjen": ("Raspored nije pronađen", "Schedule not found"),
@@ -309,7 +309,6 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Raspored sa tim nazivom već postoji u ovom tenantu": (None, "A schedule with that name already exists in this tenant"),
     "Skripta rasporeda vise ne postoji": ("Skripta rasporeda više ne postoji", "The schedule's script no longer exists"),
     "Raspored nema nijedan server": (None, "The schedule has no servers"),
-    "Raspored je upravo pokrenut -- pokusaj ponovo za minut": ("Raspored je upravo pokrenut -- pokušaj ponovo za minut", "The schedule has just been started -- try again in a minute"),
     "Cron izraz mora imati 5 polja: minut sat dan-u-mesecu mesec dan-u-nedelji":
         (None, "A cron expression must have 5 fields: minute hour day-of-month month day-of-week"),
     "prazno polje dana u nedelji": ("Prazno polje dana u nedelji", "Empty day-of-week field"),

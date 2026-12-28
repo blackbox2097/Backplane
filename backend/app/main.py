@@ -129,6 +129,21 @@ async def _i18n_validation(request, exc):
     return await request_validation_exception_handler(request, exc)
 
 
+# CLEANUP_V1: podatak koji baza ne moze da primi (neispravan ID, NUL znak, prevelik broj) je greska zahteva, ne servera.
+# Ceo tekst ide u log, da se prava greska u kodu ne sakrije.
+import asyncpg as _asyncpg
+from asyncpg.exceptions._base import DataError as _ClientDataError   # greska pre slanja; asyncpg.DataError je odgovor baze
+
+
+@app.exception_handler(_ClientDataError)
+@app.exception_handler(_asyncpg.DataError)
+@app.exception_handler(_asyncpg.CheckViolationError)
+@app.exception_handler(UnicodeEncodeError)
+async def _bad_data(request, exc):
+    logger.warning("Neispravan podatak: %s %s: %s", request.method, request.url.path, repr(str(exc)[:300]))
+    return await _i18n_http_exception(request, _StarletteHTTPException(400, "Zahtev sadrzi neispravan podatak"))
+
+
 # INVENTORY_TRANSFER_V1: izmena zapoceta dok se inventar prebacivao u ITventar
 from asyncpg import RaiseError as _RaiseError
 

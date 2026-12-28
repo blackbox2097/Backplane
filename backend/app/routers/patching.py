@@ -334,8 +334,6 @@ async def reboot_cancel(tid: str, rid: str, req: Request, user=Depends(get_curre
 
 
 # ── PATCHING_SCHED_V2: zakazani patching (forma kao "Zakazano") ──────
-from datetime import datetime as _dt   # noqa: E402
-from pydantic import field_validator   # noqa: E402
 from app.services import patch_schedule as sched   # noqa: E402
 
 

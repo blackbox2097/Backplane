@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Query, Request
 from app.services.i18n import translate as _tr, lang_of   # I18N_V1
 from pydantic import BaseModel
-from app.database import fetch, fetchrow, execute
+from app.database import fetch, fetchrow
 from app.services.auth import get_current_user, check_tenant_perm
 from app.services.executor import run, list_execs, get_exec
 from app.services.audit import log_event
@@ -55,7 +55,7 @@ async def create_script(tid: str, body: ScriptIn, req: Request, user=Depends(get
         return dict(row)
     except Exception as e:
         if "unique" in str(e).lower(): raise HTTPException(409, "Skripta vec postoji")
-        raise HTTPException(500, str(e))
+        raise
 
 
 @router.put("/{tid}/scripts/{scid}")
@@ -115,8 +115,6 @@ async def execute_script(tid: str, body: ExecReq, request: Request, user=Depends
                 "warning": _tr(warning, lang_of(request))}   # I18N_V1
     except ValueError as e:
         raise HTTPException(400, str(e))
-    except Exception as e:
-        raise HTTPException(500, str(e))
 
 
 @router.get("/{tid}/executions")

@@ -10,7 +10,7 @@ import useAuthStore from '../../store/authStore';
 import { Modal, ConfirmDialog, Alert, Spinner, Select, SlideGroup } from '../../components/ui';
 import Faceplate, { STATUS_LED, U_MM, RACK_WIDTH_MM } from '../../components/rack/Faceplate';
 import { loadModelList, loadModel, mapInterfaces, portStates as computePortStates, nicModel, nicMapping } from '../../components/rack/deviceModels';  // RACK_NIC_V1
-import PortStrip, { STATE_LABEL, STRIP_CLS, STRIP_HIDDEN } from '../../components/rack/PortStrip';
+import PortStrip, { STRIP_CLS, STRIP_HIDDEN } from '../../components/rack/PortStrip';
 import { RoomForm } from './Site';
 import { PortDetail, CableDialog, indexCables, cableMarks } from './Cabling';
 import { useTranslation } from 'react-i18next';   // I18N_V1

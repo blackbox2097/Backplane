@@ -71,7 +71,7 @@ async def create_tenant(body: TenantIn, req: Request, user=Depends(require_super
     except Exception as e:
         if "unique" in str(e).lower(): raise HTTPException(409, "Tenant vec postoji")
         if "check"  in str(e).lower(): raise HTTPException(400, "Neispravan slug format")
-        raise HTTPException(500, str(e))
+        raise
 
 
 @router.put("/tenants/{tid}")
@@ -147,7 +147,7 @@ async def create_user(body: UserIn, req: Request, user=Depends(require_superadmi
         return dict(row)
     except Exception as e:
         if "unique" in str(e).lower(): raise HTTPException(409, "Username vec postoji")
-        raise HTTPException(500, str(e))
+        raise
 
 
 @router.put("/users/{uid}")

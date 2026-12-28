@@ -2,7 +2,7 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, EmailStr
 
-from app.database import fetchrow, fetch, execute
+from app.database import fetchrow, fetch
 from app.services.auth import get_current_user, check_tenant_perm
 from app.services.notify import send_execution_report
 
@@ -139,7 +139,7 @@ async def add_recipient(tid: str, body: RecipientIn, user=Depends(get_current_us
     except Exception as e:
         if "unique" in str(e).lower():
             raise HTTPException(409, "Ova email adresa je vec dodata")
-        raise HTTPException(500, str(e))
+        raise
 
 
 @router.put("/{tid}/alert-recipients/{rid}")

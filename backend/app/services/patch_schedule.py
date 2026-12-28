@@ -17,7 +17,6 @@
 # PATCH_MULTI_V1 (10.12.2026): schedules.server_ids = izabrani serveri; prazna lista = svi serveri tenanta.
 import asyncio
 import logging
-import re
 from datetime import datetime, timedelta
 
 import asyncpg
@@ -30,7 +29,6 @@ from app.version import APP_NAME
 logger = logging.getLogger(__name__)
 
 ACTIONS = ("check_only", "auto_security", "auto_all")
-ACTION_LABEL = {"check_only": "Samo provera", "auto_security": "Primeni bezbednosna", "auto_all": "Primeni sva"}
 MISFIRE_SEC = 600             # izvrsavanje se pokrece ako je zakasnilo najvise 10 min
 NO_NEW_APPLY_MIN = 30         # nova primena ne pocinje ako do kraja ostaje manje
 NO_REBOOT_MIN = 5             # restart ne pocinje ako do kraja ostaje manje

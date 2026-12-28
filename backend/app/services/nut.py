@@ -36,6 +36,9 @@ async def nut_list_vars(host: str, port: int, ups_name: str,
     """Jedna NUT sesija: (opciono USERNAME/PASSWORD) + LIST VAR <ups>.
     Vraca dict promenljiva -> vrednost. Socket se zatvara u finally."""
 
+    if any(c in str(v) for v in (ups_name, username or "", password or "") for c in "\r\n"):   # protokol je red po red
+        raise NUTError("Naziv, korisnik ili lozinka sadrze novi red")
+
     async def _session() -> dict[str, str]:
         reader, writer = await asyncio.open_connection(host, port)
         try:

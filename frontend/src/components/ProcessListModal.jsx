@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';   // I18N_V1
 export default function ProcessListModal({ server, tenantId, onClose }) {
   const { t } = useTranslation();
   const [procList,    setProcList]    = useState([]);
-  const [osType,      setOsType]      = useState('linux');
   const [loading,     setLoading]     = useState(false);
   const [error,       setError]       = useState('');
 
@@ -23,7 +22,6 @@ export default function ProcessListModal({ server, tenantId, onClose }) {
        .then(({ data }) => {
          if (cancelled) return;
          setProcList(data.processes || []);
-         setOsType(data.osType || 'linux');
        })
        .catch(err => {
          if (cancelled) return;

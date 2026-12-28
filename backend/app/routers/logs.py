@@ -3,7 +3,7 @@ import csv
 import io
 from datetime import datetime   # LOGS_DATES_V1: i za filtere (asyncpg trazi datetime, ne tekst)
 
-from fastapi import APIRouter, HTTPException, Depends, Query
+from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
 
 from app.database import fetch

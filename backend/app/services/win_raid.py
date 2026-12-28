@@ -43,7 +43,7 @@ def parse_diskpart(text: str) -> dict:
     """-> {"disks": {"0": {"status", "dynamic"}}, "volumes": [{"name", "type", "status", "disks": ["0", "1"]}]}"""
     lines = [x.rstrip() for x in (text or "").replace("\r", "").split("\n")]
     # delovi: spisak, pa po jedan deo za svaki uspesno izabran volumen
-    parts, cur = [(None, [])], None
+    parts = [(None, [])]
     for ln in lines:
         m = re.search(r"Volume (\d+) is the selected volume", ln)
         if m:

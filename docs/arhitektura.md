@@ -609,6 +609,8 @@ korisnici se brišu meko (soft delete).
 - **Objekat uvek uz tenant:** `check_tenant_perm()` proverava samo tenant iz putanje. Svaki drugi ID iz putanje ili tela (server, SSH ključ, VM...) mora da se
   traži sa `AND tenant_id=$n` pre nego što se koristi.
 - **Fajlovi na udaljenom serveru** idu kroz `ssh._write_remote()`: na Linux-u je fajl uvek nov, a prava se postavljaju pre upisa, jer ume da sadrži sudo lozinku.
+- **Neispravan podatak (CLEANUP_V1):** što baza ne može da primi (loš UUID, NUL znak, CHECK pravilo) `main._bad_data` vraća kao 400, a ceo tekst ide u log. Ruter zato ne hvata
+  `Exception` da bi vratio `500 str(e)`: hvata samo ono što ume da objasni (npr. 409), a ostalo pušta dalje da ostane trag u logu.
 - **Web proxy** odbija adrese samog servera (`webproxy._check_target`). CSV izvoz ide kroz `csv_cell()`.
   API šema (`/api/docs`) postoji samo van produkcije.
 - **Trajanje prijave (SESSION_LIMIT_V1):** `expires_at` se upisuje pri prijavi i ne produžava (`session_hours` 12, uz „Ostani prijavljen“ `session_days`

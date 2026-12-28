@@ -4,7 +4,7 @@ import { Play, CheckCircle, XCircle, Clock, ChevronDown, ChevronRight, StopCircl
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useAuthStore from '../../store/authStore';
-import { Spinner, Alert, formatUptime, Select, SlideGroup } from '../../components/ui';
+import { Spinner, Alert, Select, SlideGroup } from '../../components/ui';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 
@@ -163,7 +163,7 @@ function ResultRow({ result }) {
 }
 
 export default function Execute() {
-  const { activeTenant, hasPerm, accessToken } = useAuthStore();
+  const { activeTenant, hasPerm } = useAuthStore();
   const tenantId  = activeTenant?.id;
   const canRun    = hasPerm('perm_scripts_run');
   const { t } = useTranslation();   // I18N_V1

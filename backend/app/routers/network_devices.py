@@ -144,7 +144,7 @@ async def create_network_device(tid: str, req: Request, body: NetworkDeviceIn, u
     except Exception as e:
         if "unique" in str(e).lower():
             raise HTTPException(409, "Uredjaj sa tim imenom vec postoji na ovoj lokaciji")
-        raise HTTPException(500, str(e))
+        raise
 
 
 @router.put("/{tid}/network-devices/{did}")

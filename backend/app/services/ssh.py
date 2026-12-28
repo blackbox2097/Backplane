@@ -51,8 +51,6 @@ def _connect(server: dict) -> paramiko.SSHClient:
                     break
                 except Exception:
                     continue
-        elif server.get("key_file_path"):
-            kw["key_filename"] = server["key_file_path"]
 
     if auth in ("password", "key_and_password"):
         pw = server.get("_ssh_password")

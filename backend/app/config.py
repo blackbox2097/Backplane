@@ -21,7 +21,6 @@ class Settings(BaseSettings):
     session_days:     int = 30
     encryption_key: str = ""
 
-    app_port:  int = 3000
     node_env:  str = "production"
 
     monitor_interval_sec:   int = 30
@@ -39,10 +38,6 @@ class Settings(BaseSettings):
                                         # niti (potvrdjeno py-spy dump-om) -- dok nisu definisani
                                         # per-vendor MIB-ovi/alerti po interfejsima, prioritet je
                                         # samo liveness, pa se walk radi rede.
-    metrics_retention_days: int = 7   # NAPOMENA: vise se ne koristi za metrics cleanup
-                                        # (zamenjeno per-server raw+rollup retention engine-om
-                                        # u services/retention.py) -- ostavljeno zbog .env
-                                        # kompatibilnosti, ne brisati bez provere .env fajlova.
     retention_tick_sec:     int = 300  # koliko cesto raw+rollup retention posao proverava
                                         # istekle metrike (per-server pragovi, ne globalni)
     notification_digest_interval_sec: int = 300  # digest email prozor -- sakuplja promene
@@ -92,12 +87,8 @@ class Settings(BaseSettings):
 
     data_dir:     str = "/var/lib/backplane"
     log_dir:      str = "/var/log/backplane"
-    ssh_keys_dir: str = "/var/lib/backplane/ssh-keys"
 
     module_monitoring:  bool = True
-    module_script_exec: bool = True
-    module_winrm:       bool = True
-    module_ldap:        bool = False
 
     @field_validator("jwt_secret")
     @classmethod

@@ -467,7 +467,7 @@ async def poll_all():
     ticket = order.ticket()
     try:
         rows = await fetch(
-            """SELECT s.*, sk.private_key_enc, sk.key_file_path
+            """SELECT s.*, sk.private_key_enc
                FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
                WHERE s.active=true ORDER BY s.tenant_id, s.id"""
         )
@@ -501,7 +501,7 @@ async def poll_single(server_id: str):
     """Provera na zahtev (Osvezi, Test, posle dodavanja i izmene)."""
     ticket = order.ticket()
     rows = await fetch(
-        """SELECT s.*, sk.private_key_enc, sk.key_file_path
+        """SELECT s.*, sk.private_key_enc
            FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
            WHERE s.id=$1 AND s.active=true""", server_id)
     if not rows:

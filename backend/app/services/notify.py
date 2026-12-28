@@ -7,7 +7,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
 from app.database import fetchrow, fetch, execute
-from app.services.crypto import encrypt, decrypt
+from app.services.crypto import decrypt
 from app.services.i18n import translate_text   # I18N_V1
 from app.version import APP_NAME
 
@@ -336,10 +336,6 @@ def start():
         seconds=cfg.notification_digest_interval_sec, id="notify_digest",
     )
     logger.info(f"Notifikacioni digest pokrenut (interval: {cfg.notification_digest_interval_sec}s)")
-
-
-def _status_label(s: str, lang: str = "sr") -> str:
-    return STATUS_LABEL[s][1 if lang == "en" else 0] if s in STATUS_LABEL else s
 
 
 async def notify_server_status(server: dict, old_status: str, new_status: str, metrics: dict | None = None):

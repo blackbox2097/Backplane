@@ -344,7 +344,6 @@ export default function NetworkDevices() {
     return () => { on = false; };
   }, [delConfirm, tenantId]);
   const [testing, setTesting] = useState(null);
-  const [testResult, setTestResult] = useState({});
   const [expanded, setExpanded] = useState(() => new Set());
   const [ifaceCache, setIfaceCache] = useState({});
   const [ifaceLoading, setIfaceLoading] = useState(null);
@@ -429,10 +428,8 @@ export default function NetworkDevices() {
   const handleTest = async (device) => {
     setTesting(device.id);
     try {
-      const { data } = await api.post(`/tenants/${tenantId}/network-devices/${device.id}/test`);
-      setTestResult(prev => ({ ...prev, [device.id]: data }));
-    } catch {
-      setTestResult(prev => ({ ...prev, [device.id]: { status: 'offline' } }));
+      await api.post(`/tenants/${tenantId}/network-devices/${device.id}/test`);
+    } catch {   // stanje se vidi u listi posle osvezavanja
     } finally {
       setTesting(null);
       fetchDevices();

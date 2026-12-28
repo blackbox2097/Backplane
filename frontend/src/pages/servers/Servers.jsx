@@ -1,14 +1,14 @@
 // src/pages/servers/Servers.jsx
 import React, { useState, useEffect, useCallback, useRef, memo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus, Edit, Trash2, Plug, Server, TerminalSquare, ArrowDown, ArrowUp, Cpu, RotateCw, ExternalLink, Search, Download } from 'lucide-react';
+import { Plus, Server, Search, Download } from 'lucide-react';
 import api from '../../services/api';
 import ws from '../../services/ws';
 import useLiveList from '../../utils/useLiveList';   // LIVE_LIST_V1
 import useAuthStore from '../../store/authStore';
 import {
-  StatusBadge, Badge, MetricCell, DiskCell, Modal, ModalFooter, ConfirmDialog,
-  Alert, Spinner, Empty, Table, formatUptime, formatNetSpeed, exportToXlsx, Select, useRowFocus } from '../../components/ui';
+  Modal, ModalFooter, ConfirmDialog,
+  Alert, Spinner, Empty, Table, exportToXlsx, Select, useRowFocus } from '../../components/ui';
 import { getServerColumns } from '../../utils/serverColumns';
 import { openWebProxy } from '../../utils/openWebProxy';
 import { useTranslation } from 'react-i18next';   // I18N_V1

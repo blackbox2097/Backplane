@@ -82,5 +82,3 @@ async def manual_poll(tid: str, sid: str, user=Depends(get_current_user)):
         return await poll_single(sid)
     except ValueError as e:
         raise HTTPException(404, str(e))
-    except Exception as e:
-        raise HTTPException(500, str(e))

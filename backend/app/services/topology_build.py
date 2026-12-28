@@ -9,7 +9,6 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from itertools import combinations
 
-BRIDGING = ("router", "switch", "ap")
 MAX_SHARED = 3                 # toliko mogucih naziva se nudi za svic koji se ne predstavlja
 
 

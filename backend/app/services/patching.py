@@ -256,7 +256,7 @@ async def _update(rid: str, **fields):
 
 async def load_server(server_id: str) -> dict:
     row = await fetchrow(
-        """SELECT s.*, sk.private_key_enc, sk.key_file_path
+        """SELECT s.*, sk.private_key_enc
            FROM servers s LEFT JOIN ssh_keys sk ON sk.id=s.ssh_key_id
            WHERE s.id=$1 AND s.active=true""", server_id)
     if not row:
