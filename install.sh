@@ -26,6 +26,7 @@ APP_DIR="/opt/backplane"
 DATA_DIR="/var/lib/backplane"
 LOG_DIR="/var/log/backplane"
 CONFIG_DIR="/etc/backplane"
+ROOT_LIB="/usr/local/lib/backplane"      # skripte koje se pokrecu kao root
 VENV_DIR="${APP_DIR}/venv"
 APP_PORT=3000
 DB_NAME="backplane"
@@ -340,7 +341,7 @@ server {
 
     # RESTORE_V2: stanje vracanja baze -- cita ga frontend dok je backend ugasen (restore_db.sh)
     location = /restore-status.json {
-        alias /var/lib/backplane/status/restore.json;
+        alias /var/lib/backplane-restore/restore.json;
         default_type application/json;
         add_header Cache-Control "no-store" always;
     }
@@ -357,6 +358,7 @@ server {
     }
 
     location /ws {
+        access_log off;              # u adresi je token prijave
         proxy_pass         http://127.0.0.1:3000;
         proxy_http_version 1.1;
         proxy_set_header   Upgrade $http_upgrade;
@@ -475,12 +477,13 @@ deploy_if_present() {
 
     if [[ -d "${SCRIPT_DIR}/scripts" ]]; then
         info "Instaliram backup/restore skripte..."
-        mkdir -p "${APP_DIR}/scripts"
+        # ROOT_SCRIPTS_V1: pokrecu se kao root, pa ne smeju da stoje u ${APP_DIR}, koji pripada aplikacionom korisniku
+        install -d -m 755 -o root -g root "$ROOT_LIB" /var/lib/backplane-restore
         # INSTALL_SCRIPTS_V1 (3.12.2026): ranije tiho (2>/dev/null || true) -- na produkciji
         # backup_db.sh nije bio iskopiran i dugme za backup nikad nije radilo.
         for _s in backup_db.sh restore_db.sh; do
             if [[ -f "${SCRIPT_DIR}/scripts/${_s}" ]]; then
-                install -m 700 -o root -g root "${SCRIPT_DIR}/scripts/${_s}" "${APP_DIR}/scripts/${_s}"
+                install -m 700 -o root -g root "${SCRIPT_DIR}/scripts/${_s}" "${ROOT_LIB}/${_s}"
             else
                 warn "Nedostaje scripts/${_s} u instalacionom direktorijumu -- backup/restore u UI-ju NECE raditi"
             fi
@@ -489,17 +492,18 @@ deploy_if_present() {
         # Usko ograniceno sudo pravilo — app korisnik sme da pokrene SAMO ova dva
         # konkretna skripta kao root, nista drugo. Neophodno da bi dugmici za
         # backup/restore u UI-ju mogli da funkcionisu.
-        cat > /tmp/backplane-backup-sudoers << SUDOEOF
-${APP_USER} ALL=(root) NOPASSWD: ${APP_DIR}/scripts/backup_db.sh, ${APP_DIR}/scripts/restore_db.sh
-SUDOEOF
-        if visudo -c -f /tmp/backplane-backup-sudoers &>/dev/null; then
-            cp /tmp/backplane-backup-sudoers /etc/sudoers.d/backplane-backup
-            chmod 440 /etc/sudoers.d/backplane-backup
+        local SUDOTMP; SUDOTMP=$(mktemp)
+        echo "${APP_USER} ALL=(root) NOPASSWD: ${ROOT_LIB}/backup_db.sh, ${ROOT_LIB}/restore_db.sh" > "$SUDOTMP"
+        if visudo -c -f "$SUDOTMP" &>/dev/null; then
+            # zz: vazi poslednje pravilo po abecedi, pa opste pravilo istog korisnika ne sme da dodje posle ovog
+            install -m 440 -o root -g root "$SUDOTMP" /etc/sudoers.d/zz-backplane-backup
+            rm -f /etc/sudoers.d/backplane-backup
+            rm -f "${APP_DIR}/scripts/backup_db.sh" "${APP_DIR}/scripts/restore_db.sh"      # stare kopije
             log "Sudo pravilo za backup/restore instalirano"
         else
             warn "Sudo pravilo nije validno — backup/restore dugmici u UI-ju nece raditi. Proveri rucno."
         fi
-        rm -f /tmp/backplane-backup-sudoers
+        rm -f "$SUDOTMP"
     fi
 
     chown -R "$APP_USER:$APP_USER" "${APP_DIR}"

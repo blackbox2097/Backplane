@@ -96,7 +96,7 @@ def read_wrapped_key(path: Path) -> dict:
 
 logger = logging.getLogger(__name__)
 
-SCRIPTS_DIR = "/opt/backplane/scripts"
+SCRIPTS_DIR = "/usr/local/lib/backplane"      # ROOT_SCRIPTS_V1: vlasnik root, aplikacija ih samo pokrece
 
 
 def _backup_dir() -> Path:

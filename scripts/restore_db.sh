@@ -1,17 +1,21 @@
 #!/usr/bin/env bash
 # scripts/restore_db.sh — vraca bazu iz backup fajla i restartuje aplikaciju
-# Poziva se preko sudo sa aplikacionog korisnika (sudoers: samo ovaj skript).
-# Argumenti: $1 = putanja backup fajla (*.dump ili *.smbak), $2 = aplikacioni korisnik (za pm2 komande),
+# Poziva se preko sudo sa aplikacionog korisnika (sudoers: samo ovaj skript i backup_db.sh).
+# Argumenti: $1 = putanja backup fajla (*.dump ili *.smbak), $2 = ne koristi se (aplikacioni korisnik je PM2_USER iz .env),
 #            $3 = (opciono) privremeni fajl sa ENCRYPTION_KEY iz backup-a -- upisuje se u .env
 # BACKUP_KEY_V1:      *.smbak = tar (manifest.json + key.json + db.dump)
 # RESTORE_DETACH_V1:  skripta se odvaja od aplikacije (pm2 stop bi je inace ubio zajedno sa aplikacijom)
 # RESTORE_V2 (3.12.2026):
-#   - stanje za ekran napretka u /var/lib/backplane/status/restore.json (nginx: /restore-status.json)
+#   - stanje za ekran napretka u /var/lib/backplane-restore/restore.json (nginx: /restore-status.json)
 #   - sigurnosna kopija trenutne baze pre brisanja; ako restore ne uspe -> automatski vraca nju
 #   - baza se PRVO potpuno isprazni (pg_restore --clean ne brise objekte kojih nema u backup-u,
 #     npr. novije tabele sa stranim kljucevima -> "cannot drop ... other objects depend on it")
 #   - posle vracanja se pokrece backend/schema.sql -> backup starije verzije dobija trenutnu semu
+# ROOT_SCRIPTS_V1 (28.12.2026): instalira se u /usr/local/lib/backplane (vlasnik root), pa aplikacioni korisnik ne moze da ga izmeni.
+#   Sve sto ova skripta pise kao root je u /var/lib/backplane-restore, takodje u vlasnistvu root-a. Fajlove do kojih aplikacija ima pristup
+#   (backup, kljuc, sema) cita i pise SA PRAVIMA aplikacionog korisnika, da root ne bi pratio podmetnut link.
 set -euo pipefail
+cd /
 
 # ── odvajanje od aplikacije (RESTORE_DETACH_V1) ──────────────────────────────
 if [[ -z "${SM_RESTORE_DETACHED:-}" ]]; then
@@ -25,14 +29,13 @@ if [[ -z "${SM_RESTORE_DETACHED:-}" ]]; then
 fi
 
 BACKUP_FILE="${1:?Nedostaje putanja backup fajla}"
-APP_USER="${2:?Nedostaje aplikacioni korisnik}"
 KEY_FILE="${3:-}"
 APP_DIR="/opt/backplane"
 ENV_FILE="/etc/backplane/.env"
 SCHEMA_SQL="${APP_DIR}/backend/schema.sql"
-LOG="/var/log/backplane/restore.log"
-STATUS_DIR="/var/lib/backplane/status"
-STATUS="${STATUS_DIR}/restore.json"
+STATE_DIR="/var/lib/backplane-restore"
+LOG="${STATE_DIR}/restore.log"
+STATUS="${STATE_DIR}/restore.json"
 TS=$(date +%Y%m%d_%H%M%S)
 SAFETY="/var/backups/backplane/backplane_pre_restore_${TS}.dump"
 STEPS=8
@@ -42,13 +45,22 @@ DROPPED=0
 DB_NAME=$(grep -E '^DB_NAME=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-); DB_NAME=${DB_NAME:-backplane}
 DB_USER=$(grep -E '^DB_USER=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-); DB_USER=${DB_USER:-backplane}
 APP_PORT=$(grep -E '^APP_PORT=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-); APP_PORT=${APP_PORT:-3000}
+APP_USER=$(grep -E '^PM2_USER=' "$ENV_FILE" 2>/dev/null | tail -1 | cut -d= -f2-); APP_USER=${APP_USER:-backplane}
+
+install -d -m 755 -o root -g root "$STATE_DIR"
+touch "$LOG"; chmod 640 "$LOG"
+exec 9> "${STATE_DIR}/lock"
+flock -n 9 || { echo "$(date -Is) Restore je vec u toku -- novi zahtev je odbijen" >> "$LOG"; exit 1; }
+
+as_app() { sudo -u "$APP_USER" -- "$@" 9>&-; }
+app_read()  { as_app cat -- "$1"; }                                    # cita fajl kao aplikacija
+app_write() { as_app sh -c 'umask 027; cat > "$1"' _ "$1"; }           # pise fajl kao aplikacija
 
 log() { echo "$(date -Is) $*" >> "$LOG"; }
 
 # status <state> <step> <percent> <faza> [detalj]   (state: running | done | failed)
 status() {
-    mkdir -p "$STATUS_DIR"; chmod 755 "$STATUS_DIR"
-    python3 - "$STATUS" "$STARTED" "$STEPS" "$BACKUP_FILE" "$LOG" "$@" <<'PY'
+    python3 -I - "$STATUS" "$STARTED" "$STEPS" "$BACKUP_FILE" "$LOG" "$@" <<'PY'
 import json, os, sys, datetime
 path, started, steps, backup, logf, state, step, pct, phase = sys.argv[1:10]
 detail = sys.argv[10] if len(sys.argv) > 10 else ""
@@ -71,9 +83,8 @@ PY
 }
 
 start_app() {
-    cd "$APP_DIR"
-    sudo -u "$APP_USER" -H pm2 start "${APP_DIR}/ecosystem.config.js" >> "$LOG" 2>&1 || true
-    sudo -u "$APP_USER" -H pm2 save > /dev/null 2>&1 || true
+    sudo -u "$APP_USER" -H pm2 start "${APP_DIR}/ecosystem.config.js" >> "$LOG" 2>&1 9>&- || true
+    sudo -u "$APP_USER" -H pm2 save > /dev/null 2>&1 9>&- || true
     local i
     for i in $(seq 1 30); do
         curl -sf "http://127.0.0.1:${APP_PORT}/health" 2>/dev/null | grep -q '"ok"' && return 0
@@ -86,20 +97,20 @@ fail() {
     trap - ERR
     local msg="$1"
     log "GRESKA: $msg"
-    if [[ $DROPPED -eq 1 && -f "$SAFETY" ]]; then
+    if [[ $DROPPED -eq 1 && -s "$SAFETY_ROOT" ]]; then
         status running 6 90 "Restore nije uspeo — vraćam prethodno stanje baze" "$msg"
         log "Vracam prethodno stanje iz sigurnosne kopije $SAFETY"
         sudo -u postgres psql -d "$DB_NAME" -q -v ON_ERROR_STOP=1 >> "$LOG" 2>&1 <<SQL || true
 DROP SCHEMA public CASCADE; CREATE SCHEMA public;
 GRANT USAGE ON SCHEMA public TO ${DB_USER};
 SQL
-        sudo -u postgres pg_restore --no-owner --no-privileges -d "$DB_NAME" < "$SAFETY" >> "$LOG" 2>&1 || true
-        sudo -u postgres psql -d "$DB_NAME" -q < "$SCHEMA_SQL" >> "$LOG" 2>&1 || true
+        sudo -u postgres pg_restore --no-owner --no-privileges -d "$DB_NAME" < "$SAFETY_ROOT" >> "$LOG" 2>&1 || true
+        app_read "$SCHEMA_SQL" | sudo -u postgres psql -d "$DB_NAME" -q >> "$LOG" 2>&1 || true
     fi
     if [[ -n "${ENV_BAK:-}" && -f "${ENV_BAK:-}" ]]; then
         cp -p "$ENV_BAK" "$ENV_FILE"; log "Vracen prethodni .env (kljuc za sifrovanje)"
     fi
-    rm -f "${TMP_RESTORE:-}"
+    rm -rf "${WORK:-}"
     start_app || log "UPOZORENJE: aplikacija se nije podigla posle neuspelog restore-a"
     status failed 8 100 "Restore nije uspeo" "$msg"
     log "=== Restore NIJE uspeo ==="
@@ -107,7 +118,10 @@ SQL
 }
 trap 'fail "neočekivana greška (linija $LINENO)"' ERR
 
-[[ -f "$BACKUP_FILE" ]] || { log "GRESKA: backup fajl ne postoji: $BACKUP_FILE"; status failed 1 0 "Restore nije uspeo" "Backup fajl ne postoji"; exit 1; }
+rm -rf "${STATE_DIR}"/work.*                    # ostatak prekinutog restore-a (lock garantuje da drugi ne radi)
+WORK=$(mktemp -d "${STATE_DIR}/work.XXXXXXXX"); chmod 711 "$WORK"       # ime se ne moze pogoditi; citaju samo root i postgres
+SAFETY_ROOT="${WORK}/prethodno.dump"
+as_app test -f "$BACKUP_FILE" || { rm -rf "$WORK"; log "GRESKA: backup fajl ne postoji: $BACKUP_FILE"; status failed 1 0 "Restore nije uspeo" "Backup fajl ne postoji"; exit 1; }
 
 log "=== Restore pokrenut: $BACKUP_FILE ==="
 status running 1 2 "Pripremam restore"
@@ -115,35 +129,33 @@ status running 1 2 "Pripremam restore"
 # Sve provere PRE gasenja aplikacije
 NEWKEY=""
 if [[ -n "$KEY_FILE" ]]; then
-    [[ -f "$KEY_FILE" ]] || fail "fajl sa ključem ne postoji"
-    NEWKEY="$(tr -d '[:space:]' < "$KEY_FILE")"
-    shred -u "$KEY_FILE" 2>/dev/null || rm -f "$KEY_FILE"
+    NEWKEY="$(app_read "$KEY_FILE" | tr -d '[:space:]')" || fail "fajl sa ključem ne postoji"
+    as_app shred -u -- "$KEY_FILE" 2>/dev/null || as_app rm -f -- "$KEY_FILE" || true
     [[ "$NEWKEY" =~ ^[0-9a-f]{64}$ ]] || fail "ključ iz backup-a nije ispravan"
     [[ "$(grep -c '^ENCRYPTION_KEY=' "$ENV_FILE")" == "1" ]] || fail "ENCRYPTION_KEY nije nadjen tacno jednom u $ENV_FILE"
 fi
 if [[ "$BACKUP_FILE" == *.smbak ]]; then
-    tar -tf "$BACKUP_FILE" db.dump > /dev/null 2>&1 || fail "arhiva ne sadrži db.dump"
+    app_read "$BACKUP_FILE" | tar -tf - db.dump > /dev/null 2>&1 || fail "arhiva ne sadrži db.dump"
 fi
-[[ -f "$SCHEMA_SQL" ]] || fail "nema $SCHEMA_SQL"
+as_app test -f "$SCHEMA_SQL" || fail "nema $SCHEMA_SQL"
 
 # Sacekaj da HTTP odgovor stigne nazad do browsera pre nego sto ugasimo app
 sleep 3
 
 status running 1 5 "Zaustavljam aplikaciju"
 log "Zaustavljam aplikaciju..."
-cd "$APP_DIR"
-sudo -u "$APP_USER" -H pm2 stop backplane >> "$LOG" 2>&1 || true
+sudo -u "$APP_USER" -H pm2 stop backplane >> "$LOG" 2>&1 9>&- || true
 sleep 1
 
 status running 2 10 "Pripremam backup fajl"
-# postgres korisnik nema pravo citanja backup direktorijuma -- radna kopija u /tmp (citljiva)
-TMP_RESTORE="/tmp/$(basename "$BACKUP_FILE").restore"
+# postgres korisnik nema pravo citanja backup direktorijuma -- radna kopija koju cita samo on
+TMP_RESTORE="${WORK}/vracanje.dump"
+install -m 600 -o postgres -g postgres /dev/null "$TMP_RESTORE"
 if [[ "$BACKUP_FILE" == *.smbak ]]; then
-    tar -xOf "$BACKUP_FILE" db.dump > "$TMP_RESTORE"
+    app_read "$BACKUP_FILE" | tar -xOf - db.dump > "$TMP_RESTORE"
 else
-    cp "$BACKUP_FILE" "$TMP_RESTORE"
+    app_read "$BACKUP_FILE" > "$TMP_RESTORE"
 fi
-chmod 644 "$TMP_RESTORE"
 TOTAL=$(sudo -u postgres pg_restore -l "$TMP_RESTORE" 2>/dev/null | grep -c '^[0-9]' || true)
 [[ ${TOTAL:-0} -gt 0 ]] || fail "backup nije ispravan pg_dump fajl"
 
@@ -157,8 +169,9 @@ fi
 
 status running 4 20 "Pravim sigurnosnu kopiju trenutne baze"
 log "Sigurnosna kopija trenutne baze: $SAFETY"
-sudo -u postgres pg_dump -Fc -d "$DB_NAME" > "$SAFETY" 2>> "$LOG" || fail "sigurnosna kopija trenutne baze nije uspela"
-chown "$APP_USER:$APP_USER" "$SAFETY" 2>/dev/null || true; chmod 640 "$SAFETY"
+# kroz cev: kad pise pravo u fajl sa standardnog izlaza, pg_dump na kraj doda jos jednu kopiju spiska
+sudo -u postgres pg_dump -Fc -d "$DB_NAME" 2>> "$LOG" | cat > "$SAFETY_ROOT" || fail "sigurnosna kopija trenutne baze nije uspela"
+app_write "$SAFETY" < "$SAFETY_ROOT" || fail "sigurnosna kopija trenutne baze nije uspela"
 
 status running 5 30 "Praznim bazu"
 log "Praznim bazu (DROP SCHEMA public CASCADE)..."
@@ -197,12 +210,13 @@ log "pg_restore zavrsen ($DONE stavki, gresaka: $ERRORS)"
 
 status running 7 92 "Ažuriram šemu baze na trenutnu verziju"
 log "Pokrecem schema.sql (sema na trenutnu verziju)..."
-sudo -u postgres psql -d "$DB_NAME" -q -v ON_ERROR_STOP=1 < "$SCHEMA_SQL" >> "$LOG" 2>&1 || fail "ažuriranje šeme nije uspelo"
+app_read "$SCHEMA_SQL" | sudo -u postgres psql -d "$DB_NAME" -q -v ON_ERROR_STOP=1 >> "$LOG" 2>&1 || fail "ažuriranje šeme nije uspelo"
 
 status running 8 96 "Pokrećem aplikaciju"
 log "Ponovo pokrecem aplikaciju..."
 DROPPED=0
 start_app || fail "aplikacija se nije podigla posle restore-a"
+rm -rf "$WORK"
 
 status done 8 100 "Restore je završen" "Sigurnosna kopija prethodnog stanja: $(basename "$SAFETY")"
 log "=== Restore zavrsen ==="

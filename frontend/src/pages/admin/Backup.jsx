@@ -11,6 +11,9 @@ import ItventarBackups from './ItventarBackups';
 import { Trans, useTranslation } from 'react-i18next';   // I18N_V1
 import { fmtDateTime } from '../../utils/dates';   // H24_V1
 
+// BACKUP_WAIT_V1: opste ogranicenje zahteva je 30 s, a veca baza se pravi duze (Nginx ceka 310 s); prenos fajla nema ogranicenje
+const LONG = { timeout: 305000 }, TRANSFER = { timeout: 0 };
+
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -220,7 +223,7 @@ function ServerBackups() {
   const handleCreate = async () => {
     setCreating(true); setError(''); setSuccess('');
     try {
-      await api.post('/admin/backup');
+      await api.post('/admin/backup', null, LONG);
       setSuccess(t('admin.backup.created'));
       fetchBackups();
     } catch (err) {
@@ -235,7 +238,7 @@ function ServerBackups() {
   const handleDownload = async (filename) => {
     setDownloading(filename); setError('');
     try {
-      const { data } = await api.get(`/admin/backup/${encodeURIComponent(filename)}/download`, { responseType: 'blob' });
+      const { data } = await api.get(`/admin/backup/${encodeURIComponent(filename)}/download`, { ...TRANSFER, responseType: 'blob' });
       const url = URL.createObjectURL(data);
       const a = document.createElement('a');
       a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
@@ -265,7 +268,7 @@ function ServerBackups() {
     try {
       const fd = new FormData();
       fd.append('file', file);
-      await api.post('/admin/backup/upload', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+      await api.post('/admin/backup/upload', fd, { ...TRANSFER, headers: { 'Content-Type': 'multipart/form-data' } });
       setSuccess(t('admin.backup.uploaded'));
       fetchBackups();
     } catch (err) {

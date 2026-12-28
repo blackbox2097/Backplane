@@ -39,12 +39,14 @@ između procesa.
 | Šta | Gde |
 |---|---|
 | Repo (razvoj) | `/home/blackbox/backplane` |
-| Aplikacija (produkcija) | `/opt/backplane` — `backend/`, `frontend/dist/` (bez `frontend/src`), `scripts/` |
+| Aplikacija (produkcija) | `/opt/backplane` — `backend/`, `frontend/dist/` (bez `frontend/src`) |
+| Skripte koje rade kao root | `/usr/local/lib/backplane` — `backup_db.sh`, `restore_db.sh` (vlasnik root) |
 | Python okruženje | `/opt/backplane/venv` |
 | Konfiguracija | `/etc/backplane/.env` (čita je `backend/app/config.py`) |
 | Logovi aplikacije | `/var/log/backplane/app.log`, `error.log` |
 | Logovi web proxy-ja | `/var/log/nginx/sm-webproxy.access.log`, `sm-webproxy.error.log` |
-| Podaci | `/var/lib/backplane` (SSH ključevi, status restore-a) |
+| Podaci | `/var/lib/backplane` (SSH ključevi) |
+| Stanje i log restore-a | `/var/lib/backplane-restore` — `restore.json`, `restore.log` (vlasnik root) |
 | Backupi | `/var/backups/backplane` |
 | TLS za web proxy | `/etc/backplane/webproxy-tls/` (lokalna CA) |
 | njs skripte web proxy-ja | `/etc/nginx/sm-webproxy/` |
@@ -623,8 +625,10 @@ korisnici se brišu meko (soft delete).
   migraciju svih sačuvanih tajni.
 - **Audit log:** svaka korisnička akcija i potvrđena promena statusa upisuje se kroz
   `audit.log_event()` (sa IP adresom iz `X-Forwarded-For`).
-- **sudo** za aplikacionog korisnika je ograničen na `scripts/backup_db.sh` i
-  `scripts/restore_db.sh`.
+- **sudo** za aplikacionog korisnika je ograničen na `backup_db.sh` i `restore_db.sh` u `/usr/local/lib/backplane` (ROOT_SCRIPTS_V1). Izmena u
+  `scripts/` važi tek kad se tamo instalira (`install.sh`). Pravila za te dve skripte: ništa ne čitaju ni ne pišu kao root u folderima koji pripadaju
+  aplikaciji (`app_read`, `app_write`), aplikacioni korisnik je `PM2_USER` iz `.env`, a `python3` ide sa `-I`. Dump i `schema.sql` se izvršavaju kao
+  `postgres`, pa superadmin preko restore-a i dalje ima puna prava nad bazom.
 
 ### Web proxy (web interfejs uređaja)
 
