@@ -3760,9 +3760,9 @@
       "untagged": "Untagged",
       "tagged": "Tagged",
       "guess": "(assumed)",
-      "seen": "Seen VLANs",
-      "guessHint": "The device does not report its VLANs, so this is what was seen in its MAC table.",
-      "open": "No VLAN filtering: passes all VLANs.",
+      "seen": "Likely VLANs",
+      "guessHint": "The device does not report its VLANs, so this is worked out from the MAC addresses on the port.",
+      "open": "One bridge without VLAN filtering: passes all VLANs.",
       "unknown": "Neither end reports VLANs.",
       "noneHere": "No VLAN passes at both ends.",
       "only": "Only {{name}}",
@@ -3773,7 +3773,10 @@
         "half": "one end only"
       },
       "empty": "Scan the location to see VLANs. If it has already been scanned, its devices do not report VLANs.",
-      "halfHint": "The VLAN is allowed at one end of the link only, so it stops there. Click the line to see which."
+      "halfHint": "The VLAN is allowed at one end of the link only, so it stops there. Click the line to see which.",
+      "split": "Several bridges: it is not known which VLAN is on which port.",
+      "peer": "(from the switch)",
+      "peerHint": "The device does not report this; it comes from the switch at the other end of the cable."
     },
     "review": "Changes waiting for approval",
     "reviewHint": "The scan found this differently from what is on the map. The map has not been changed yet. If much of it is wrong, reject everything and add what is right by hand in Edit mode.",

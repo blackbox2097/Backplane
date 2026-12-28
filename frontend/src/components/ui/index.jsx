@@ -2,6 +2,7 @@
 // Zajednički UI komponente
 
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useContext, startTransition } from 'react';
+import { useDismiss } from './dismiss';
 import { createPortal } from 'react-dom';
 import { Loader2, AlertCircle, CheckCircle, Info, XCircle, AlertTriangle, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, Columns3, GripVertical } from 'lucide-react';
 import clsx from 'clsx';
@@ -24,23 +25,7 @@ export function usePhone() {
   return phone;
 }
 
-// ── useDismiss: zatvaranje menija klikom van njega ili tasterom Esc ───────────  MENU_DISMISS_V1
-// refs: elementi koji se računaju kao „unutra“ (dugme + meni, ili zajednički omotač)
-export function useDismiss(open, onClose, ...refs) {
-  const cb = useRef(onClose);
-  cb.current = onClose;
-  useEffect(() => {
-    if (!open) return;
-    const onDoc = e => { if (!refs.some(r => r.current?.contains(e.target))) cb.current(); };
-    const onKey = e => { if (e.key === 'Escape') cb.current(); };
-    document.addEventListener('mousedown', onDoc);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDoc);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);  // eslint-disable-line react-hooks/exhaustive-deps
-}
+export { useDismiss };      // dismiss.js
 
 // ── useRowFocus: skok na red iz adrese (?focus=<id>) ────────────────────────── ROW_FOCUS_V1
 // Lista posle ucitavanja (ready) doskroluje do <tr data-row-id="id"> i red kratko zasvetli.
@@ -390,9 +375,39 @@ export function Modal({ open, ...props }) {
 // MODAL_RESIZE_V1: gornja ivica stoji, a visina glatko prati sadrzaj (ista kriva kao ExpandPanel).
 // Visina se upisuje pravo u DOM iz ResizeObserver-a: isti frejm, bez ponovnog crtanja forme.
 // center: kratki dijalozi ciji se sadrzaj ne menja (potvrde).
+// KEYS_V1: u svakom dijalogu Esc = otkazi, Enter = dugme za prihvatanje (poslednje .btn-primary ili .btn-danger u podnozju).
+// Ko Enter koristi za sebe, zove preventDefault. U polju sa vise redova Enter je nov red, a prihvata Ctrl+Enter. Dugme u fokusu radi svoje.
+const OWN_ENTER = 'button, a[href], select, summary, [role="option"], input[type="file"]';
+function useDialogKeys(panel, slot, onClose) {
+  const cb = useRef(onClose);
+  cb.current = onClose;
+  useEffect(() => {
+    const el = panel.current, before = document.activeElement;
+    if (!el.contains(before)) el.focus({ preventScroll: true });        // inace bi Enter ponovo pritisnuo dugme koje je otvorilo dijalog
+    return () => { if (before?.isConnected && (!document.activeElement || document.activeElement === document.body)) before.focus({ preventScroll: true }); };
+  }, [panel]);
+  useEffect(() => {
+    const key = e => {
+      if (e.defaultPrevented || e.isComposing || (e.key !== 'Escape' && e.key !== 'Enter')) return;
+      const all = document.querySelectorAll('[data-modal]');
+      if (all[all.length - 1] !== panel.current) return;                // samo dijalog na vrhu
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) cb.current?.(); return; }
+      const at = e.target, inside = panel.current.contains(at), multi = at.tagName === 'TEXTAREA' || at.isContentEditable;
+      if (e.repeat || (inside && (at.closest(OWN_ENTER) || (multi && !e.ctrlKey && !e.metaKey)))) return;
+      const accept = [...(slot?.querySelectorAll('.btn-primary, .btn-danger') || [])].pop();
+      if (!accept) return;
+      e.preventDefault(); e.stopPropagation();
+      setTimeout(() => { if (accept.isConnected && !accept.disabled) accept.click(); });      // tek kad polje upise svoju vrednost
+    };
+    document.addEventListener('keydown', key);
+    return () => document.removeEventListener('keydown', key);
+  }, [panel, slot]);
+}
+
 function ModalPanel({ onClose, title, children, footer, size = 'lg', center = false }) {
   const [slot, setSlot] = useState(null);
   const panel = useRef(null), head = useRef(null), body = useRef(null), inner = useRef(null);
+  useDialogKeys(panel, slot, onClose);
   useLayoutEffect(() => {
     if (!slot) return;
     const parts = [head.current, inner.current, slot];
@@ -417,7 +432,7 @@ function ModalPanel({ onClose, title, children, footer, size = 'lg', center = fa
   return (
     <div className={clsx('fixed inset-0 z-50 !m-0 flex justify-center px-4', center ? 'items-center' : 'items-start pt-[5vh]')}>
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div ref={panel} className={clsx('relative z-10 bg-gray-900 border border-gray-700 rounded-xl w-full flex flex-col overflow-hidden', MODAL_WIDTH[size])}>
+      <div ref={panel} data-modal="" role="dialog" aria-modal="true" tabIndex={-1} className={clsx('relative z-10 outline-none bg-gray-900 border border-gray-700 rounded-xl w-full flex flex-col overflow-hidden', MODAL_WIDTH[size])}>
         <div ref={head} className="flex flex-shrink-0 items-center justify-between p-4 border-b border-gray-800">
           <h3 className="font-semibold text-gray-100">{title}</h3>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-300">✕</button>
@@ -945,16 +960,14 @@ export function Select({ value, onChange, disabled, className, children, title, 
     if (o.value !== cur) onChange?.({ target: { value: o.value }, currentTarget: { value: o.value } });
   };
 
+  useDismiss(open, byKey => { close(); if (byKey) btnRef.current?.focus(); }, btnRef, listRef);
   useLayoutEffect(() => { if (open) place(); }, [open, place]);
   useEffect(() => {
     if (!open) return;
-    const onDoc = e => { if (!btnRef.current?.contains(e.target) && !listRef.current?.contains(e.target)) close(); };
     const onMove = () => place();
-    document.addEventListener('mousedown', onDoc);
     window.addEventListener('resize', onMove);
     window.addEventListener('scroll', onMove, true);
     return () => {
-      document.removeEventListener('mousedown', onDoc);
       window.removeEventListener('resize', onMove);
       window.removeEventListener('scroll', onMove, true);
     };
@@ -981,7 +994,6 @@ export function Select({ value, onChange, disabled, className, children, title, 
     if (e.key === 'ArrowDown') { e.preventDefault(); step(1); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); step(-1); }
     else if (e.key === 'Enter' || (e.key === ' ' && !filter)) { e.preventDefault(); choose(opts[hi]); }
-    else if (e.key === 'Escape') { e.preventDefault(); close(); }
     else if (e.key === 'Tab') close();
   };
 

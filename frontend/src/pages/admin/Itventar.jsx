@@ -249,7 +249,7 @@ function DeleteForm({ slug, name, tenants, onDone, onClose }) {
   };
   const ready = text.trim() === base;
   return (
-    <div className="space-y-4" onKeyDown={e => { if (e.key === 'Enter' && ready && !busy) go(); }}>
+    <div className="space-y-4">
       {error && <Alert type="error" message={`${t('itventar.del.failed')} ${error}`} />}
       <p className="text-sm text-gray-300">{t(slug === base ? 'itventar.del.text' : 'itventar.del.textArchive', { name })}</p>
       {tenants.length > 0 && <p className="text-sm text-yellow-400">{t('itventar.del.tenants', { names: tenants.map(x => x.name).join(', ') })}</p>}

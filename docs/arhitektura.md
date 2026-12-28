@@ -239,6 +239,8 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
   Stablo mape uzima jednu vezu po uređaju, a ostale su `tree.loops` i crtaju se zasebno; uređaj koji ih ima ne ulazi u okvir.
 - **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`, `topo_devices`, `topo_links`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.
 - **Okvir** (pack) pravi `layout.js` kad je iza istog uređaja pet ili više krajnjih; uređaji iz iste grupe imaju svoj. Razdvojeni su u `topo_maps.split`.
+- Meniji i dijalozi (`KEYS_V1`): svaki meni koristi `useDismiss` iz `components/ui/dismiss.js` (sluša na `window` pre ostalih, jer mapa klik zadrži za sebe), a svaki dijalog `Modal`, koji Enter šalje na
+  poslednje `.btn-primary`/`.btn-danger` u `ModalFooter`. Dugme za prihvatanje zato mora da bude poslednje. Polje koje Enter koristi za sebe zove `preventDefault`.
 - **Frontend** (`pages/infra/topology/`): `layout.js` računa raspored i magnet, a `router.js` vodi linije oko kartica (`WIRE_ROUTER_V1`: prvo prost put, a kad ga nešto
   preseca, najkraći zaobilazni, uz izbor strane uređaja na kojoj ima najmanje skretanja; `WIRE_UNTANGLE_V1`: linije koje se ukrštaju ili poklapaju menjaju visinu preloma, mesta portova na ivici, pa tek onda put; `WIRE_CACHE_V1`: isti raspored se ne računa ponovo); React Flow (`@xyflow/react` v12) samo crta i prevlači.
   Verzija 13 traži zustand 5, pa se ostaje na 12. Pri promeni taba prvo klizi marker i stara mapa izbledi, pa se tek onda crta nova (`TAB_FIRST_V1`, kao u inventaru).

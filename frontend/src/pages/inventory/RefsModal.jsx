@@ -57,7 +57,8 @@ export default function RefsModal({ base, refs, codes, canManage, reload, onClos
 
   return (
     <Modal open onClose={onClose} title={t('inventory.refs.title')}>
-      <div className="space-y-3">
+      {/* Enter u poljima ovde dodaje ili potvrdjuje red, pa ne sme i da zatvori prozor */}
+      <div className="space-y-3" onKeyDown={e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); }}>
         <SlideGroup className="flex-wrap gap-1.5" value={kind} onChange={k => { setKind(k); setAct(null); setError(''); }}
           items={[...KINDS.map(k => [k, `${t(`inventory.refs.${k}`)} (${refs.filter(r => r.kind === k).length})`]), ...(codes ? [['codes', t('inventory.codes.title')]] : [])]}
           item="btn-secondary py-1 px-2.5 text-xs" on="!bg-transparent !border-transparent !text-white" marker="rounded-lg bg-brand-600" />

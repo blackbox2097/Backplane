@@ -64,8 +64,8 @@ export function DeviceFace({ dev, node, status, selected, onPick, small }) {
   const shown = useMemo(() => (off ? Object.fromEntries(Object.keys(states).map(k => [k, 'unknown'])) : states), [states, off]);
   const warn = useMemo(() => new Set(off ? [] : model.ports.filter(p => byPort[p.name]?.iface.warning).map(p => p.key)), [model, byPort, off]);
   // VLAN koji se prati: ostali portovi izblede, a uredjaj koji ne javlja VLAN-ove ostaje kakav jeste
-  const c = useContext(VlanContext), vp = c?.current && ['table', 'mac'].includes(c.vl?.devices[node]?.how) ? c.vl.devices[node].ports : null;
-  const faded = useMemo(() => (vp ? new Set(model.ports.filter(p => { const e = vp[byPort[p.name]?.iface.if_name]; return !e || !(e.u.includes(c.current) || e.t.includes(c.current)); }).map(p => p.key)) : undefined), [vp, c?.current, model, byPort]);
+  const c = useContext(VlanContext), own = c?.current && c.vl?.devices[node], vp = own && Object.keys(own.ports).length ? own.ports : null;
+  const faded = useMemo(() => (vp ? new Set(model.ports.filter(p => { const e = vp[byPort[p.name]?.iface.if_name]; return e ? !(e.u.includes(c.current) || e.t.includes(c.current)) : ['table', 'mac'].includes(own.how); }).map(p => p.key)) : undefined), [vp, own?.how, c?.current, model, byPort]);
   return <Faceplate model={model} faded={faded} bare numbersInside={!small} showNumbers={false} maxHeight="none" portState={shown} portInfo={info} highlight={warn} statusColor={STATUS_LED[status]}
     selected={selected} onPortClick={onPick ? p => { if (byPort[p.name]) onPick(selected === p.pkey ? null : p.pkey); } : undefined} />;
 }

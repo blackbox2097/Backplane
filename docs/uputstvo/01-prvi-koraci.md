@@ -105,3 +105,9 @@ Sve liste imaju isti raspored:
   ikonici.
 - Brisanje uvek traži potvrdu.
 - Podaci o stanju uređaja osvežavaju se sami, bez ponovnog učitavanja stranice.
+
+## Tastatura
+
+- **Enter** u dijalogu prihvata (isto što i glavno dugme), a **Esc** otkazuje. Važi i za potvrde brisanja.
+- U polju sa više redova Enter je nov red, a prihvata **Ctrl+Enter**.
+- **Esc** ili klik pored zatvara otvoren meni. Kad je meni u dijalogu, prvi Esc zatvara meni, a drugi dijalog.

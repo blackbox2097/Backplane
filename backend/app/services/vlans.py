@@ -5,6 +5,8 @@
 #   table -- upravljivi svicevi (Aruba, HPE, Allied Telesis) imaju celu Q-BRIDGE tabelu: tacno se zna koji VLAN prolazi kroz koji port i da li je oznacen
 #   mac   -- MikroTik sa VLAN filterom nema tabelu, ali MAC tabela kaze na kom je portu koji VLAN vidjen: pretpostavka
 #   open  -- MikroTik bez VLAN filtera (sve pod oznakom 0, PVID svuda 1) propusta sve
+#   split -- MikroTik sa vise bridge-eva (stari obrazac: svaki VLAN je interfejs vezan u svoj bridge). SNMP kaze da je port u nekom bridge-u, ali ne
+#            i u kom (VLAN_SPLIT_V1). VLAN porta se zakljucuje po MAC adresama, koje svicevi vide pod tacnim VLAN-om (guess)
 #   None  -- ne javlja nista (Grandstream, UniFi, SwOS)
 # VLAN na vezi i putanju racuna frontend (topology/vlans.js), jer zavise od rucnih izmena veza.
 Q = "1.3.6.1.2.1.17.7.1.4"
@@ -62,6 +64,53 @@ async def read(walk, text, raw, bports: dict[str, str], seen: dict[str, set[int]
         lag = {k: str(v) for k, v in (await walk(LAG)).items()}
         return summarize(bports, seen, mikrotik, egress, untagged, names, {}, lag)
     return summarize(bports, seen, mikrotik, {}, {}, {}, {k: str(v) for k, v in (await walk(PVID)).items()} if mikrotik else {}, {})
+
+
+def remember(v: dict | None, under: dict[int, set[str]]):
+    """Svic: koje MAC adrese vidi pod kojim VLAN-om. Samo ako je oznaka MAC tabele zaista broj VLAN-a."""
+    if not v or v["how"] != "table":
+        return
+    known = {x for p in v["ports"].values() for x in p["u"] + p["t"]}
+    if set(under) <= known:
+        v["macs"] = {str(i): sorted(m) for i, m in under.items()}
+
+
+def vlan_of_mac(reads: list[dict]) -> dict[str, int]:
+    """MAC -> VLAN prema svim svicevima tenanta. Adresa vidjena u vise VLAN-ova (ruter, hipervizor) ne govori nista."""
+    found: dict[str, set[int]] = {}
+    for v in reads:
+        for vid, macs in (v.get("macs") or {}).items():
+            for m in macs:
+                found.setdefault(m, set()).add(int(vid))
+    return {m: next(iter(s)) for m, s in found.items() if len(s) == 1}
+
+
+def guess(v: dict, fdb: dict[str, list[str]] | None, by_mac: dict[str, int]) -> dict:
+    """VLAN_BY_MAC_V1: port na uredjaju sa vise bridge-eva je u jednom od njih, dakle u jednom VLAN-u. To je onaj pod kojim svicevi vide
+    adrese sa tog porta. Kad se adrese ne slazu, ne zakljucuje se nista."""
+    if v["how"] != "split":
+        return v
+    ports = {}
+    for i, macs in (fdb or {}).items():
+        votes: dict[int, int] = {}
+        for m in macs:
+            if m in by_mac:
+                votes[by_mac[m]] = votes.get(by_mac[m], 0) + 1
+        if votes and max(votes.values()) >= 0.8 * sum(votes.values()):
+            ports[i] = {"u": [max(votes, key=votes.get)], "t": []}
+    return {**v, "ports": ports}
+
+
+BRIDGE, VLAN_IF = "209", "135"                                        # ifType: bridge, l2vlan
+
+
+def checked(v: dict, bports: dict[str, str] | None, types: dict[str, str]) -> dict:
+    """open vazi samo kad je sigurno da su svi portovi u istom bridge-u. types: ifIndex -> ifType. Racuna se pri citanju, pa ne trazi novo skeniranje."""
+    if v["how"] != "open":
+        return v
+    members, bridges = set((bports or {}).values()), sum(t == BRIDGE for t in types.values())
+    one = bridges == 1 or (not bridges and len(members) == 2)
+    return v if one and not any(types.get(i) == VLAN_IF for i in members) else {**v, "how": "split"}
 
 
 def by_name(v: dict | None, ifname) -> dict | None:

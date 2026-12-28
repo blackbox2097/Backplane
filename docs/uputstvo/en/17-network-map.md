@@ -75,8 +75,11 @@ The scan also reads which VLAN passes through which port. After the upgrade, sca
 - **Clicking a line** shows what passes at both ends and what is allowed at one end only.
 - A click on a VLAN number anywhere starts following it, and another click stops.
 
-It is enough for one end of a link to know its VLANs, so they also show towards an access point, a server or a router that does not report them. Managed switches (e.g. Aruba, HPE, Allied Telesis) give
-the exact list. MikroTik does not: with VLAN filtering only what is in its MAC table is seen, and without it everything passes, so the path through it is an assumption. Behind a device that reports
+It is enough for one end of a link to know its VLANs, so they also show towards an access point, a server or a router that does not report them, and on that port
+itself (e.g. a trunk on a MikroTik). Managed switches (e.g. Aruba, HPE, Allied Telesis) give
+the exact list. MikroTik does not: with VLAN filtering only what is in its MAC table is seen, and with one bridge without filtering everything passes, so the path through it is an assumption.
+With several bridges (e.g. every VLAN as an interface in its own bridge) it does not report which port is in which one. The VLAN of a port
+is then worked out from MAC addresses: switches see the same addresses under the right VLAN. A port without traffic, or with addresses that do not agree, stays unknown. Behind a device that reports
 nothing the link is pale, because it is not known. The state is from the last scan: after changing VLANs on a switch, scan again.
 
 ## Moving around the map

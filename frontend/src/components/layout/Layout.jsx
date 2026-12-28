@@ -228,6 +228,7 @@ export default function Layout({ children }) {
   const { t, i18n } = useTranslation();   // I18N_V1
 
   const [sideOpen,     setSideOpen]     = useState(false);
+  useDismiss(sideOpen, () => setSideOpen(false));
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef(null);
   const mainRef = useRef(null);

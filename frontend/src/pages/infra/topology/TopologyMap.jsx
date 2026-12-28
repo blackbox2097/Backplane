@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
 import ws from '../../../services/ws';
 import useAuthStore from '../../../store/authStore';
-import { Alert, ConfirmDialog, Empty, Modal, Select, formatNetSpeed, SlideGroup, Spinner, StatusBadge } from '../../../components/ui';
+import { Alert, ConfirmDialog, Empty, Modal, Select, formatNetSpeed, SlideGroup, Spinner, StatusBadge, useDismiss } from '../../../components/ui';
 import HelpBox from '../../../components/HelpBox';
 import msgT from '../../../utils/msgText';
 import { fmtDateTime } from '../../../utils/dates';
@@ -23,7 +23,7 @@ import { LinkPanel, monitored as polled, speedText, useDevice } from './Ports'; 
 import { CH, CW, Focus, focusLayout } from './Focus';   // MAP_FOCUS_V1
 import LocationsModal from '../../../components/LocationsModal';   // LOCATIONS_V1
 import { VlanBar, VlanContext, vlanTitle } from './Vlans';   // MAP_VLAN_V1
-import { carry, trace } from './vlans';
+import { carry, trace, withPeers } from './vlans';
 import { Flow } from './Flow';   // TOPOLOGY_FLOW_V1
 import './topology.css';
 
@@ -86,14 +86,14 @@ function Map() {
   const [linkForm, setLinkForm] = useState(null), [devForm, setDevForm] = useState(null), [listing, setListing] = useState(false), [dropDev, setDropDev] = useState(null);
   const [wire, setWire] = useState(null);         // veza izabrana u pregledu: { keys: [...] }, vise ih je kad dele jednu liniju
   const [details, setDetails] = useState(false), [noFace, setNoFace] = useState(null), [placed, setPlaced] = useState(null), home = useRef(null);   // rasiren uredjaj; home = pogled pre sirenja
-  const [vl, setVl] = useState(null), [vlan, setVlan] = useState(null);       // VLAN-ovi po portu, i onaj koji se prati
+  const [read, setVl] = useState(null), [vlan, setVlan] = useState(null);       // VLAN-ovi po portu, i onaj koji se prati
   const [picking, setPicking] = useState(null);   // biranje clanova grupe klikom: { group: id | null }
   const live = useRef({}), asked = useRef(0), dragRef = useRef(null), board = useRef(null), alt = useRef(false), queue = useRef(Promise.resolve());
   const count = useCallback(n => t('topology.ports', { count: n }), [t]);
   const fail = useCallback(e => { const d = e?.response?.data?.detail; setError(typeof d === 'string' ? d : t('topology.saveError')); }, [t]);
 
   // ── podaci ──
-  live.current = { tid, edit, dragging: !!drag, picking: !!picking };
+  live.current = { busy: sel.size > 0 || !!wire || !!picking, tid, edit, dragging: !!drag, picking: !!picking };
   const load = useCallback(async () => {
     if (!tid) return;
     try {
@@ -126,6 +126,8 @@ function Map() {
     api.get(`/tenants/${tid}/topology/vlans`).then(r => on && setVl(Object.keys(r.data.devices).length ? r.data : null)).catch(() => {});
     return () => { on = false; };
   }, [tid, scanned]);
+
+  const vl = useMemo(() => withPeers(read, data?.links || []), [read, data]);
 
   const maps = data?.maps || [];
   const where = loc !== null && maps.some(m => m.location === loc) ? loc : maps[0]?.location ?? '';
@@ -193,8 +195,10 @@ function Map() {
   const vlanCtx = useMemo(() => (vl && !edit ? { vl, names: vl.names, current: vlanOn, pick: setVlan } : null), [vl, vlanOn, edit]);
   // kartica druge lokacije nema svoj zapis: vazi stanje veze do nje
   const vlanAt = useCallback(id => { const s = traced.nodes[id]; if (s || !id.startsWith('e:')) return s; const k = traced.links[keyOf(tree.all[id].link || {})]; return k === 'yes' ? 'in' : k === 'maybe' || k === 'unknown' ? k : undefined; }, [traced, tree]);
+  const [listOpen, setListOpen] = useState(false), finder = useRef(null);         // klik na mapu zatvara spisak, a istaknuti uredjaji ostaju
   const query = q.trim().toLowerCase();
   const hits = useMemo(() => (query.length < 2 ? [] : (data?.nodes || []).filter(n => `${n.name} ${n.ip || ''}`.toLowerCase().includes(query))), [query, data]);
+  useDismiss(listOpen && hits.length > 0, byKey => { setListOpen(false); if (byKey) setQ(''); }, finder);
   const fold = useCallback(id => setClosed(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; }), []);
   const packed = useMemo(() => new Set(packs.flatMap(p => p.leaf)), [packs]);
   const cards = useMemo(() => {
@@ -281,7 +285,7 @@ function Map() {
     const key = e => {
       alt.current = e.altKey;
       if (e.type === 'keydown' && edit && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) { e.preventDefault(); undo(); }
-      if (e.type === 'keydown' && e.key === 'Escape') { setSel(new Set()); setPicking(null); setWire(null); }
+      if (e.type === 'keydown' && e.key === 'Escape') { if (!live.current.busy) setVlan(null); setSel(new Set()); setPicking(null); setWire(null); }      // prvo zatvara ono sto je otvoreno, pa prekida pracenje VLAN-a
     };
     window.addEventListener('keydown', key); window.addEventListener('keyup', key);
     return () => { window.removeEventListener('keydown', key); window.removeEventListener('keyup', key); };
@@ -468,11 +472,11 @@ function Map() {
             </Select>
           )}
           {ready && (
-            <div className="relative">
+            <div ref={finder} className="relative">
               <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-500 pointer-events-none" />
-              <input className={`input !pl-8 !py-1.5 ${edit ? 'w-52 lg:w-40' : 'w-52'}`} value={q} onChange={e => { setQ(e.target.value); setSel(new Set()); }} placeholder={t('topology.search')} aria-label={t('topology.search')}
+              <input className={`input !pl-8 !py-1.5 ${edit ? 'w-52 lg:w-40' : 'w-52'}`} value={q} onClick={() => setListOpen(true)} onChange={e => { setQ(e.target.value); setListOpen(true); setSel(new Set()); }} placeholder={t('topology.search')} aria-label={t('topology.search')}
                 onKeyDown={e => { if (e.key === 'Enter' && hits[0]) show(hits[0]); if (e.key === 'Escape') setQ(''); }} />
-              {hits.length > 0 && (
+              {hits.length > 0 && listOpen && (
                 <div className="topo-panel absolute right-0 top-full mt-1 z-30 w-80 max-w-[85vw] p-1">
                   {hits.slice(0, 9).map(n => { const [I, c] = KIND[kindOf(n)]; return (
                     <button key={n.id} type="button" className="flex items-center gap-2 w-full text-left text-sm px-2 py-1.5 rounded-lg hover:bg-gray-800" onClick={() => show(n)}>
@@ -613,7 +617,7 @@ function hush(el) {
 // home = { at, view, key, from }: pogled u kome je otvoren; from = kartica suseda na koju je kliknuto, pa sledeci raste iz nje
 const GROW = 280, EASE = 'cubic-bezier(.2, .8, .3, 1)';
 function FocusHost({ tid, node, board, home, live, card, name, links, at, details, onDetails, onPlace, onNoFace, onShow, onClose }) {
-  const ctx = useContext(VlanContext), follow = ctx?.current, tall = ['table', 'mac'].includes(ctx?.vl.devices[node.id]?.how);
+  const ctx = useContext(VlanContext), follow = ctx?.current, tall = Object.keys(ctx?.vl.devices[node.id]?.ports || {}).length > 0;
   const flow = useReactFlow(), dev = useDevice(tid, node), wide = useStore(s => s.width), high = useStore(s => s.height), narrow = wide < 1100, same = JSON.stringify(links.map(l => [l.node.id, l.port, l.far, l.link.speed, l.link.medium, l.link.proof, l.link.warning, l.node.status, l.name, l.flow]));
   const layout = useMemo(() => (dev.model ? focusLayout(dev, links, narrow, tall) : null), [dev, same, narrow, tall]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [view] = useState(() => home.current?.view || flow.getViewport()), root = useRef(null), start = useRef(null), ready = !!layout;

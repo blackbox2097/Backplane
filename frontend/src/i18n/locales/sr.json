@@ -3836,9 +3836,9 @@
       "untagged": "Neoznačen",
       "tagged": "Označeni",
       "guess": "(pretpostavljeno)",
-      "seen": "Viđeni VLAN-ovi",
-      "guessHint": "Uređaj ne daje spisak VLAN-ova, pa je ovo ono što je viđeno u MAC tabeli.",
-      "open": "Bez VLAN filtera: propušta sve VLAN-ove.",
+      "seen": "Verovatni VLAN-ovi",
+      "guessHint": "Uređaj ne daje spisak VLAN-ova, pa je ovo zaključeno po MAC adresama na portu.",
+      "open": "Jedan bridge bez VLAN filtera: propušta sve VLAN-ove.",
       "unknown": "Nijedan kraj ne javlja VLAN-ove.",
       "noneHere": "Nijedan VLAN ne prolazi na oba kraja.",
       "only": "Samo {{name}}",
@@ -3849,7 +3849,10 @@
         "half": "samo jedan kraj"
       },
       "empty": "Skeniraj lokaciju da se vide VLAN-ovi. Ako je već skenirana, uređaji na njoj ne javljaju VLAN-ove.",
-      "halfHint": "VLAN je dozvoljen samo na jednom kraju veze, pa tu staje. Klik na liniju pokazuje na kom."
+      "halfHint": "VLAN je dozvoljen samo na jednom kraju veze, pa tu staje. Klik na liniju pokazuje na kom.",
+      "split": "Više bridge-eva: ne zna se koji VLAN je na kom portu.",
+      "peer": "(sa sviča)",
+      "peerHint": "Uređaj ovo ne javlja; podatak je sa sviča na drugom kraju kabla."
     },
     "review": "Promene koje čekaju potvrdu",
     "reviewHint": "Skeniranje je našlo ovo drugačije od onoga što je na mapi. Mapa još nije menjana. Ako ima dosta pogrešnog, odbaci sve, a ono što je tačno dodaj ručno u režimu Uredi.",

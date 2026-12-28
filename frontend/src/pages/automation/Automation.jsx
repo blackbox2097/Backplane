@@ -753,7 +753,7 @@ function GroupForm({ tenantId, group, onSave, onClose }) {
       {error && <Alert type="error" message={error} />}
       <div className="flex gap-3 items-end">
         <div className="flex-1"><F label={t('automation.group.name')}>
-          <input className="input" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === 'Enter' && save()} />
+          <input className="input" value={name} onChange={e => setName(e.target.value)} />
         </F></div>
         <F label={t('automation.group.color')}>
           <input type="color" className="h-10 w-14 rounded-lg border border-gray-700 bg-gray-800 cursor-pointer px-1"

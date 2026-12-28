@@ -80,7 +80,7 @@ export default function MfaModal({ onClose }) {
   });
   const go = (x) => { reset(); setAct(x); };
   const ready = qr ? code : pw && (!s?.enabled || code);
-  const enter = (e) => { if (e.key === 'Enter' && ready && !busy) { if (qr) enable(); else confirm(); } };
+  const enter = (e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); if (!ready || busy) return; if (qr) enable(); else confirm(); } };
   return (
     <Modal open onClose={busy ? () => {} : onClose} title={t('mfa.title')}>
       <div className="space-y-4" onKeyDown={enter}>

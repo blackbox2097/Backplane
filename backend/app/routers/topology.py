@@ -137,13 +137,16 @@ async def get_map(tid: str, user=Depends(get_current_user)):
 async def get_vlans(tid: str, user=Depends(get_current_user)):
     """VLAN-ovi po portu, sa poslednjeg skeniranja (MAP_VLAN_V1). Odvojeno od mape, jer se menjaju samo skeniranjem."""
     await check_tenant_perm(tid, user)
-    rows = await fetch("""SELECT t.device_id, t.data->'vlans' AS vlans FROM topo_reads t JOIN network_devices d ON d.id=t.device_id
+    rows = await fetch("""SELECT t.device_id, t.data->'vlans' AS vlans, t.data->'bports' AS bports,
+                                 CASE WHEN t.data->'vlans'->>'how'='open' THEN t.data->'fdb' END AS fdb FROM topo_reads t JOIN network_devices d ON d.id=t.device_id
                            WHERE d.tenant_id=$1 AND d.active AND d.monitored AND jsonb_typeof(t.data->'vlans')='object'""", tid)
-    ports: dict = {}
-    for r in await fetch("""SELECT device_id, if_index, if_name FROM network_device_interfaces WHERE if_name IS NOT NULL AND device_id = ANY($1::uuid[])""", [r["device_id"] for r in rows]):
+    ports, types = {}, {}
+    for r in await fetch("""SELECT device_id, if_index, if_name, if_type FROM network_device_interfaces WHERE if_name IS NOT NULL AND device_id = ANY($1::uuid[])""", [r["device_id"] for r in rows]):
         ports[(r["device_id"], str(r["if_index"]))] = r["if_name"]
+        types.setdefault(r["device_id"], {})[str(r["if_index"])] = str(r["if_type"] or "")
+    by_mac = vlans.vlan_of_mac([r["vlans"] for r in rows])
     return {"names": vlans.names_of([r["vlans"] for r in rows]),
-            "devices": {f"n:{r['device_id']}": vlans.by_name(r["vlans"], lambda i, d=r["device_id"]: ports.get((d, i)) or (f"port {i[1:]}" if i.startswith("?") else f"if{i}")) for r in rows}}
+            "devices": {f"n:{r['device_id']}": vlans.by_name(vlans.guess(vlans.checked(r["vlans"], r["bports"], types.get(r["device_id"], {})), r["fdb"], by_mac), lambda i, d=r["device_id"]: ports.get((d, i)) or (f"port {i[1:]}" if i.startswith("?") else f"if{i}")) for r in rows}}
 
 
 class ScanIn(BaseModel):

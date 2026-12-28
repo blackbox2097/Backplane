@@ -80,8 +80,7 @@ function KeysModal({ base, licenses, onExport, onClose }) {
         </label>
         <div>
           <label className="label">{t('inventory.exp.password')}</label>
-          <input className="input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}
-            onKeyDown={e => e.key === 'Enter' && ready && save()} />
+          <input className="input" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} />
         </div>
       </div>
     </Modal>

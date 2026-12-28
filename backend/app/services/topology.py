@@ -80,7 +80,7 @@ def _caps(v) -> set[int]:
     return {i * 8 + bit for i, x in enumerate(_raw(v)) for bit in range(8) if x & (0x80 >> bit)}
 
 
-async def _walk(ctx, base: str) -> dict[str, object]:
+async def _walk(ctx, base: str, sec: int = WALK_SEC) -> dict[str, object]:
     """Sufiks OID-a -> vrednost. Tabela koje nema ili ne odgovara je prazna -- uredjaj zbog nje ne ispada."""
     eng, auth, tgt = ctx
     out, pre = {}, base + "."
@@ -101,7 +101,7 @@ async def _walk(ctx, base: str) -> dict[str, object]:
         finally:
             await gen.aclose()
     try:
-        await asyncio.wait_for(go(), WALK_SEC)
+        await asyncio.wait_for(go(), sec)
     except asyncio.TimeoutError:
         pass
     return out
@@ -174,8 +174,14 @@ async def read_device(d: dict) -> dict:
     r["apIf"] = {k.split(".")[0] for k in await _walk(ctx, MT_AP)} if nb else set()
 
     seen = defaultdict(set)                                       # ifIndex -> oznake VLAN tabela u kojima je port vidjen
+    under = defaultdict(set)                                      # oznaka VLAN tabele -> MAC adrese (VLAN_BY_MAC_V1)
     for oid in (FDB_Q, FDB_D):
-        for k, val in (await _walk(ctx, oid)).items():
+        table = await _walk(ctx, oid)
+        if not table and mikrotik and r["bports"] and oid == FDB_Q:
+            # veliki MikroTik tabelu sklapa duze nego sto se inace ceka na odgovor
+            slow = await UdpTransportTarget.create((str(d["ip_address"]), d["snmp_port"]), timeout=15, retries=1)
+            table = await _walk((eng, auth, slow), oid, 60)
+        for k, val in table.items():
             full = [int(x) for x in k.split(".")]
             p = full[-6:]
             m = _mac(bytes(p)) if len(p) == 6 and max(p) < 256 else None
@@ -184,6 +190,7 @@ async def read_device(d: dict) -> dict:
                 r["fdb"][port].add(m)
                 if len(full) == 7:
                     seen[port].add(full[0])
+                    under[full[0]].add(m)
         if r["fdb"]:
             break
     for k, val in (await _walk(ctx, ARP)).items():
@@ -191,6 +198,7 @@ async def read_device(d: dict) -> dict:
         if m:
             r["arp"][ip] = m
     r["vlans"] = await vlans.read(lambda oid: _walk(ctx, oid), _text, _raw, r["bports"], seen, mikrotik)
+    vlans.remember(r["vlans"], under)
     return r
 
 

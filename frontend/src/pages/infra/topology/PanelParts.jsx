@@ -1,5 +1,5 @@
 // src/pages/infra/topology/PanelParts.jsx -- MAP_PANEL_V1 (25.12.2026): delovi panela uredjaja na mapi (polje, veza, meni sa redjim akcijama)
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useId, useRef, useState } from 'react';
 import { MoreHorizontal, Pencil } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDismiss } from '../../../components/ui';
@@ -20,12 +20,6 @@ export function usePanelMenu(items) {
   const { t } = useTranslation();
   const id = useId(), [open, setOpen] = useState(false), button = useRef(null), list = useRef(null);
   useDismiss(open, () => setOpen(false), button, list);
-  useEffect(() => {                          // Esc zatvara samo meni, a tek sledeci i panel
-    if (!open) return undefined;
-    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
-    document.addEventListener('keydown', key, true);
-    return () => document.removeEventListener('keydown', key, true);
-  }, [open]);
   const rows = items.filter(Boolean);
   if (!rows.length) return [null, null];
   return [

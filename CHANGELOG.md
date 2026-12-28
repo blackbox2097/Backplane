@@ -22,6 +22,8 @@ napraviti git tag `vX.Y.Z`.
 - **Mapa mreže:** ponovno skeniranje više ne menja mapu samo. Nađene promene čekaju potvrdu, pa se prihvataju ili odbacuju, a VLAN-ovi se osveže odmah. Ručno povezan uređaj van nadzora skeniranje više ne
   premešta i ne pravi oko njega nepostojeće svičeve, a ručna veza ne nestaje kad skeniranje ne nađe njen drugi kraj. <!-- SCAN_REVIEW_V1 -->
 - Mapa mreže: upozorenje o uređajima koji nisu odgovorili ili nisu na mapi stoji samo 10 minuta posle skeniranja. <!-- SCAN_REVIEW_V1 -->
+- **Tastatura:** u svakom dijalogu Enter prihvata, a Esc otkazuje. Esc i klik pored zatvaraju svaki meni, i na mapi mreže. U polju sa više redova Enter je nov red, a prihvata Ctrl+Enter.
+  Dugme koje je u fokusu radi svoje, pa Enter na **Otkaži** otkazuje. <!-- KEYS_V1 -->
 - **VLAN-ovi na mapi mreže:** skeniranje čita i VLAN-ove po portu. Vide se na portu, na uređaju i na vezi, sa upozorenjem kad je VLAN dozvoljen samo na jednom kraju. **Prati VLAN** iznad mape
   ističe kuda VLAN prolazi i gde staje. Podaci se pojave posle prvog skeniranja lokacije. <!-- MAP_VLAN_V1 -->
 - **Bezbednost:** pri prvoj vezi se pamti otisak servera (SSH ključ, a za ESXi, Proxmox i WinRM preko HTTPS-a sertifikat). Ako se na istoj adresi javi drugi server, veza se

@@ -26,7 +26,7 @@ function Restore({ item, firm, onClose, onDone }) {
   const ready = f.password && (!other || f.passphrase);
   return (
     <Modal open onClose={busy ? () => {} : onClose} title={t('itvBackup.restoreTitle', { name: item.name })}>
-      <div className="space-y-4" onKeyDown={e => { if (e.key === 'Enter' && ready && !busy) go(); }}>
+      <div className="space-y-4">
         {error && <Alert type="error" message={error} />}
         <p className="text-sm text-gray-300">{t('itvBackup.from', { when: when(item.createdAt), version: item.version })}</p>
         <div className="flex gap-3 bg-red-900/20 border border-red-800/60 rounded-lg p-3 text-sm text-red-300">

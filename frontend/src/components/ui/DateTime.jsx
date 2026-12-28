@@ -9,6 +9,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, C
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import i18n, { nameLocale } from '../../i18n';
+import { useDismiss } from './dismiss';
 import { fmtDate, parseDay, parseTime, toDate, toYmd } from '../../utils/dates';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -36,19 +37,18 @@ function Field({ value, onChange, disabled, className, icon: Icon, show, parse, 
     const top = below + h <= window.innerHeight - 8 ? below : r.top - 4 - h >= 8 ? r.top - 4 - h : Math.max(8, window.innerHeight - h - 8);
     setPos({ top, left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) });
   }, []);
+  useDismiss(open, byKey => { if (byKey) setText(null); setOpen(false); }, wrap, box);
   useLayoutEffect(() => { if (open) place(); else setPos(null); }, [open, place]);
   useEffect(() => {
     if (!open) return;
-    const out = (e) => { if (!wrap.current?.contains(e.target) && !box.current?.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', out);
     window.addEventListener('resize', place);
     window.addEventListener('scroll', place, true);
-    return () => { document.removeEventListener('mousedown', out); window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
   }, [open, place]);
 
   const onKey = (e) => {
-    if (e.key === 'Enter') { commit(); setOpen(false); }
-    else if (e.key === 'Escape' && (open || text != null)) { e.preventDefault(); e.stopPropagation(); setText(null); setOpen(false); }
+    if (e.key === 'Enter') { if (open) e.preventDefault(); commit(); setOpen(false); }      // otvoren kalendar: Enter bira dan, a ne prihvata dijalog
+    else if (e.key === 'Escape' && text != null) { e.preventDefault(); e.stopPropagation(); setText(null); setOpen(false); }
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       e.preventDefault();
       const at = input.current.selectionStart;

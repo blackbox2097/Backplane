@@ -75,8 +75,11 @@ Skeniranje čita i koji VLAN prolazi kroz koji port. Posle nadogradnje skeniraj 
 - **Klik na liniju** pokazuje šta prolazi na oba kraja i šta je dozvoljeno samo na jednom.
 - Klik na broj VLAN-a bilo gde počinje praćenje, a drugi klik ga prekida.
 
-Dovoljno je da jedan kraj veze zna svoje VLAN-ove, pa se vide i ka access pointu, serveru ili ruteru koji ih ne javlja. Tačan spisak daju upravljivi svičevi (npr. Aruba, HPE, Allied Telesis).
-MikroTik ga ne daje: sa VLAN filterom se vidi samo ono što je u MAC tabeli, a bez filtera propušta sve, pa je putanja kroz njega pretpostavka. Iza uređaja koji ništa ne javlja veza je bleda, jer
+Dovoljno je da jedan kraj veze zna svoje VLAN-ove, pa se vide i ka access pointu, serveru ili ruteru koji ih ne javlja, i na samom njegovom portu (npr. trunk na
+MikroTik-u). Tačan spisak daju upravljivi svičevi (npr. Aruba, HPE, Allied Telesis).
+MikroTik ga ne daje: sa VLAN filterom se vidi samo ono što je u MAC tabeli, a kad ima jedan bridge bez filtera, propušta sve, pa je putanja kroz njega pretpostavka.
+Kad ima više bridge-eva (npr. svaki VLAN kao interfejs u svom bridge-u), ne javlja koji port je u kom. Tada se
+VLAN porta zaključuje po MAC adresama: svičevi iste adrese vide pod tačnim VLAN-om. Port bez saobraćaja, ili sa adresama koje se ne slažu, ostaje nepoznat. Iza uređaja koji ništa ne javlja veza je bleda, jer
 se ne zna. Stanje je sa poslednjeg skeniranja: kad promeniš VLAN-ove na sviču, skeniraj ponovo.
 
 ## Kretanje po mapi

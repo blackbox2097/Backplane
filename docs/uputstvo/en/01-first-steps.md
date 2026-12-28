@@ -107,3 +107,9 @@ All lists have the same layout:
   on the icon.
 - Deleting always asks for confirmation.
 - Device state data refreshes by itself, without reloading the page.
+
+## Keyboard
+
+- **Enter** in a dialog accepts (the same as the main button), and **Esc** cancels. This also applies to delete confirmations.
+- In a multi-line field Enter is a new line, and **Ctrl+Enter** accepts.
+- **Esc** or a click outside closes an open menu. When the menu is in a dialog, the first Esc closes the menu and the second one the dialog.

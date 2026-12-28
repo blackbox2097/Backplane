@@ -26,16 +26,17 @@ export function VlanList({ list, count }) {
 export function useVlanRows(node, port) {
   const { t } = useTranslation(), c = useContext(VlanContext), d = node && c?.vl?.devices[node], p = d?.ports[port];
   if (!p) return [];
-  if (d.how === 'mac') return [['VLAN', <><VlanList list={p.t} /> <span className="text-gray-500">{t('topology.vlan.guess')}</span></>]];
-  return [p.u.length > 0 && ['VLAN', <VlanList list={p.u} />], p.t.length > 0 && [t('topology.vlan.tagged'), <VlanList list={p.t} />]];
+  if (d.how !== 'table' && !p.peer) return [['VLAN', <><VlanList list={[...p.u, ...p.t]} /> <span className="text-gray-500">{t('topology.vlan.guess')}</span></>]];
+  const note = p.peer && <span className="text-gray-500" title={t('topology.vlan.peerHint')}> {t('topology.vlan.peer')}</span>;
+  return [p.u.length > 0 && ['VLAN', <><VlanList list={p.u} />{note}</>], p.t.length > 0 && [t('topology.vlan.tagged'), <><VlanList list={p.t} />{!p.u.length && note}</>]];
 }
 
 // VLAN-ovi celog uredjaja, u rasirenom uredjaju dok nije izabran port
 export function DeviceVlans({ node, ports }) {
   const { t } = useTranslation(), c = useContext(VlanContext), d = deviceVlans(c?.vl, node, ports);
-  if (!d || (!d.list.length && d.how !== 'open')) return null;
-  return <div className="mt-1.5 text-xs">{d.how === 'open' ? <span className="text-gray-500">{t('topology.vlan.open')}</span>
-    : <><span className="text-gray-500 mr-1.5" title={d.how === 'mac' ? t('topology.vlan.guessHint') : undefined}>{t(d.how === 'mac' ? 'topology.vlan.seen' : 'topology.vlan.title')}</span><VlanList list={d.list} count /></>}</div>;
+  if (!d || (!d.list.length && !['open', 'split'].includes(d.how))) return null;
+  return <div className="mt-1.5 text-xs">{!d.list.length ? <span className="text-gray-500">{t(`topology.vlan.${d.how}`)}</span>
+    : <><span className="text-gray-500 mr-1.5" title={d.sure ? undefined : t('topology.vlan.guessHint')}>{t(!d.sure ? 'topology.vlan.seen' : 'topology.vlan.title')}</span><VlanList list={d.list} count /></>}</div>;
 }
 
 export function LinkVlans({ link, ends }) {

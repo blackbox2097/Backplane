@@ -144,7 +144,7 @@ export function PortDetail({ tenantId, device, model, port, mapping, info, cable
             <input className="input py-1 text-sm" disabled={!canManage || busy} value={label} placeholder={canManage ? 'npr. kancelarija 12' : ''}
               onChange={e => setLabel(e.target.value)}
               onBlur={() => { if (label.trim() !== (info?.label || '')) saveInfo({ label: label.trim() || null }); }}
-              onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />
           </div>
         </div>
       )}

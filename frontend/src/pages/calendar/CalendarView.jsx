@@ -10,7 +10,7 @@ import clsx from 'clsx';
 import { useNavigate } from 'react-router-dom';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
-import { Spinner, usePhone, SlideGroup } from '../../components/ui';
+import { Spinner, useDismiss, usePhone, SlideGroup } from '../../components/ui';
 import { describeSchedule, DAYS, dayShort } from '../../utils/scheduleText';
 import { useTranslation } from 'react-i18next';   // I18N_V1
 import i18n, { nameLocale } from '../../i18n';
@@ -496,6 +496,7 @@ function DayPanel({ day, items, focusId, onClose, onNew, onEdit, onRunNow, canMa
   const [open, setOpen] = useState(focusId);
   const [busy, setBusy] = useState(null);
   useEffect(() => setOpen(focusId), [focusId, day]);
+  useDismiss(true, onClose);            // Esc; klik van table hvata pozadina
   return (
     <div className="fixed inset-0 z-40" onClick={onClose}>
       <div className="absolute right-0 top-0 h-full w-full max-w-md bg-gray-900 border-l border-gray-700 shadow-2xl flex flex-col"
