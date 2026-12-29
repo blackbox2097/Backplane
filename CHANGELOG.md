@@ -9,43 +9,49 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
-- **Grupe kablova na mapi mreže:** kablovi između ista dva uređaja koji rade kao jedna veza (npr. LAG) mogu da se grupišu. Na mapi i u PDF-u dobijaju zajednički prsten i naziv. <!-- LINK_BUNDLE_V1 -->
+## [1.6.0] — 2026-12-29
+
+Portovi, VLAN-ovi, nazivi veza, grupe kablova i PDF na mapi mreže; bezbednosne popravke posle pregleda celog koda; prikaz za tablet.
+Nadogradnja sa 1.5.0: `git pull`, pa `sudo bash install.sh` (baza i biblioteke se dopunjuju same). VLAN-ovi se pojave kad se lokacija ponovo skenira. Uz ovo izdanje ide
+ITventar 0.21.0: posle nadogradnje ažuriraj klijente u Admin → ITventar.
+
+- **Mapa mreže:** klik na mrežni uređaj ga raširi u samoj mapi, sa pravim rasporedom portova, i svaka veza ide do svog porta. Klik na port pokazuje stanje, brzinu, protok, greške i šta je na
+  njemu, a klik na suseda prelazi na njega. Klik na liniju otvara podatke o vezi i portovima na oba kraja. U biblioteku modela je dodat Grandstream GWN7625. <!-- MAP_FOCUS_V1, MAP_PORTS_V1 -->
+- **VLAN-ovi na mapi mreže:** skeniranje čita i VLAN-ove po portu. Vide se na portu, na uređaju i na vezi, sa upozorenjem kad je VLAN dozvoljen samo na jednom kraju. **Prati VLAN** iznad mape
+  ističe kuda VLAN prolazi i gde staje. Podaci se pojave posle prvog skeniranja lokacije. <!-- MAP_VLAN_V1 -->
 - **Nazivi veza na mapi mreže:** veza može da dobije naziv, npr. čemu služi. Vidi se u jezičku koji izrasta iz linije, u podacima o vezi i uređaju i u PDF-u, gde može i da se isključi. Upisuje se klikom na liniju, a naziv ostaje i
   posle novog skeniranja. Kablovi se razmaknu, a uređaj proširi koliko treba da svi nazivi stanu. <!-- LINK_NAME_V1, NAME_FLAG_V1, NAME_ROOM_V1 -->
+- **Grupe kablova na mapi mreže:** kablovi između ista dva uređaja koji rade kao jedna veza (npr. LAG) mogu da se grupišu. Na mapi i u PDF-u dobijaju zajednički prsten i naziv. <!-- LINK_BUNDLE_V1 -->
 - **Mapa mreže u PDF-u:** **Preuzmi PDF** iznad mape pravi dokument za klijente i saradnike: cela mapa jedne lokacije na beloj pozadini, sa portovima i legendom, na A4, A3 ili strani po meri mape. Bira se da li se
   vide proizvođač i model, a posebno IP adrese (podrazumevano isključene). Status uređaja, protok i VLAN-ovi ne ulaze. <!-- MAP_PDF_V1 -->
+- **Mapa mreže:** ponovno skeniranje više ne menja mapu samo. Nađene promene čekaju potvrdu, pa se prihvataju ili odbacuju, a VLAN-ovi se osveže odmah. Ručno povezan uređaj van nadzora skeniranje više ne
+  premešta i ne pravi oko njega nepostojeće svičeve, a ručna veza ne nestaje kad skeniranje ne nađe njen drugi kraj. <!-- SCAN_REVIEW_V1 -->
+- **Istorija veza na mapi mreže:** obrisana ili promenjena veza se pamti 90 dana, sa portovima, i kad se uređaj obriše. Spisak je iznad mape i u panelu uređaja, a **Poveži ponovo** je vraća. Pre brisanja mrežnog uređaja piše na šta je povezan. <!-- TOPOLOGY_HISTORY_V1 -->
+- **Mapa mreže:** panel uređaja je pregledniji. Mapa, grupa i vrsta su polja, svaka veza ima svoju olovku, a ređe akcije i brisanje su u meniju sa tri tačke. <!-- MAP_PANEL_V1 -->
+- Mapa mreže: duga lista uređaja u formama (**Povezan na** i sl.) ima pretragu na vrhu, po nazivu i lokaciji. <!-- SELECT_SEARCH_V1 -->
+- Mapa mreže: na kartici je pun naziv uređaja. Zajednički početak naziva (npr. „Zemun“) se izostavlja samo kad pun naziv ne staje. <!-- CARD_NAME_V1 -->
+- Mapa mreže: upozorenje o uređajima koji nisu odgovorili ili nisu na mapi stoji samo 10 minuta posle skeniranja. <!-- SCAN_REVIEW_V1 -->
 - **Bezbednost:** operater više ne može da pokrene proveru servera iz tuđeg tenanta, niti da serveru dodeli tuđi SSH ključ. Token prijave se u bazi čuva samo kao otisak.
   Blokada prijave važi po adresi, pa niko ne može da zaključa tuđ nalog. Otvoren terminal se zatvara najkasnije minut posle odjave ili ukidanja dozvole. Privremeni fajl
   sa sudo lozinkom na serveru od početka može da čita samo njegov vlasnik. Web proxy ne otvara servise samog Backplane servera. <!-- SECURITY_V1 -->
-- **Bezbednost:** backup i restore skripte, koje rade kao root, sada su u `/usr/local/lib/backplane` i aplikacija ne može da ih izmeni. Log restore-a je u
-  `/var/lib/backplane-restore/restore.log`. Token prijave se više ne upisuje u Nginx log. <!-- ROOT_SCRIPTS_V1 -->
-- Backup veće baze više ne prijavljuje neuspeh posle 30 sekundi iako je backup uspeo. Ni preuzimanje i otpremanje velikog fajla se više ne prekida. <!-- BACKUP_WAIT_V1 -->
-- **Bezbednost:** nove verzije svih biblioteka sa poznatim ranjivostima. Token prijave sada pravi PyJWT umesto napuštene biblioteke python-jose; postojeće prijave ostaju.
-  Uklonjeno je 15-ak biblioteka koje kod ne koristi. Uz ovo ide ITventar 0.20.3 ili noviji: ažuriraj klijente u Admin → ITventar. <!-- DEPS_V1 -->
-- **Mapa mreže:** klik na mrežni uređaj ga raširi u samoj mapi, sa pravim rasporedom portova, i svaka veza ide do svog porta. Klik na port pokazuje stanje, brzinu, protok, greške i šta je na
-  njemu, a klik na suseda prelazi na njega. Klik na liniju otvara podatke o vezi i portovima na oba kraja. U biblioteku modela je dodat Grandstream GWN7625. <!-- MAP_FOCUS_V1, MAP_PORTS_V1 -->
-- **Mapa mreže:** ponovno skeniranje više ne menja mapu samo. Nađene promene čekaju potvrdu, pa se prihvataju ili odbacuju, a VLAN-ovi se osveže odmah. Ručno povezan uređaj van nadzora skeniranje više ne
-  premešta i ne pravi oko njega nepostojeće svičeve, a ručna veza ne nestaje kad skeniranje ne nađe njen drugi kraj. <!-- SCAN_REVIEW_V1 -->
-- Mapa mreže: upozorenje o uređajima koji nisu odgovorili ili nisu na mapi stoji samo 10 minuta posle skeniranja. <!-- SCAN_REVIEW_V1 -->
-- **Tablet:** dugmad, polja i kalendar su veličine za prst, uspravno i položeno. U širokim tabelama dugmad stoje uz desnu ivicu, a sadržaj otvorenog reda staje na ekran. U inventaru su filteri iza
-  dugmeta **Filteri**, a kolone koje ne staju prelaze u otvoren red. Isto važi i za ITventar 0.21.0: ažuriraj klijente u Admin → ITventar. <!-- TABLET_V1 -->
-- Otvorena strana je u meniju uvek u vidnom polju, a ikonica lupe se vidi u svakoj pretrazi. <!-- TABLET_V1 -->
-- **Tastatura:** u svakom dijalogu Enter prihvata, a Esc otkazuje. Esc i klik pored zatvaraju svaki meni, i na mapi mreže. U polju sa više redova Enter je nov red, a prihvata Ctrl+Enter.
-  Dugme koje je u fokusu radi svoje, pa Enter na **Otkaži** otkazuje. <!-- KEYS_V1 -->
-- **VLAN-ovi na mapi mreže:** skeniranje čita i VLAN-ove po portu. Vide se na portu, na uređaju i na vezi, sa upozorenjem kad je VLAN dozvoljen samo na jednom kraju. **Prati VLAN** iznad mape
-  ističe kuda VLAN prolazi i gde staje. Podaci se pojave posle prvog skeniranja lokacije. <!-- MAP_VLAN_V1 -->
 - **Bezbednost:** pri prvoj vezi se pamti otisak servera (SSH ključ, a za ESXi, Proxmox i WinRM preko HTTPS-a sertifikat). Ako se na istoj adresi javi drugi server, veza se
   prekida pre slanja lozinke, a u listi piše **Server nije potvrđen**; klikom se vidi stari i novi otisak i prihvata nov. Kad se promeni adresa, sačuvana lozinka ne ide na nju dok
   server nije potvrđen: isti server radi odmah, a za drugi se lozinka unosi ponovo. Važi i za API ključ TrueNAS-a i lozinku UPS-a. <!-- SERVER_TRUST_V1 -->
 - Docker host koji se prijavljuje SSH ključem ponovo osvežava spisak kontejnera. <!-- SERVER_TRUST_V1 -->
+- **Bezbednost:** backup i restore skripte, koje rade kao root, sada su u `/usr/local/lib/backplane` i aplikacija ne može da ih izmeni. Log restore-a je u
+  `/var/lib/backplane-restore/restore.log`. Token prijave se više ne upisuje u Nginx log. <!-- ROOT_SCRIPTS_V1 -->
+- **Bezbednost:** nove verzije svih biblioteka sa poznatim ranjivostima. Token prijave sada pravi PyJWT umesto napuštene biblioteke python-jose; postojeće prijave ostaju.
+  Uklonjeno je 15-ak biblioteka koje kod ne koristi. Uz ovo ide ITventar 0.20.3 ili noviji: ažuriraj klijente u Admin → ITventar. <!-- DEPS_V1 -->
+- **Tablet:** dugmad, polja i kalendar su veličine za prst, uspravno i položeno. U širokim tabelama dugmad stoje uz desnu ivicu, a sadržaj otvorenog reda staje na ekran. U inventaru su filteri iza
+  dugmeta **Filteri**, a kolone koje ne staju prelaze u otvoren red. Isto važi i za ITventar 0.21.0: ažuriraj klijente u Admin → ITventar. <!-- TABLET_V1 -->
+- **Tastatura:** u svakom dijalogu Enter prihvata, a Esc otkazuje. Esc i klik pored zatvaraju svaki meni, i na mapi mreže. U polju sa više redova Enter je nov red, a prihvata Ctrl+Enter.
+  Dugme koje je u fokusu radi svoje, pa Enter na **Otkaži** otkazuje. <!-- KEYS_V1 -->
+- Četvrti izvor za NAS: **WD My Cloud** preko SNMP-a (volumeni, diskovi, temperature, istorija, web interfejs). WD ne javlja stanje RAID-a, pa se kvar vidi kad NAS prestane da prijavljuje disk ili volumen. <!-- NAS_WD_V1 -->
+- Kalendar zauzima ceo slobodan prostor na ekranu, i mesec i nedelja; u veći dan staje više zakazivanja. <!-- CAL_FILL_V1 -->
+- Backup veće baze više ne prijavljuje neuspeh posle 30 sekundi iako je backup uspeo. Ni preuzimanje i otpremanje velikog fajla se više ne prekida. <!-- BACKUP_WAIT_V1 -->
 - Patching se više ne prikazuje kao prazna stranica kad se otvori pre nego što je izabran tenant. Windows skripta se i preko WinRM-a uvek izvršava kao PowerShell, isto kao
   preko SSH-a (skripte koje počinju sa `@echo off` su tuda išle u cmd i nisu radile). Neispravan podatak u zahtevu daje poruku umesto greške servera. Uklonjen je kod koji se ne koristi. <!-- CLEANUP_V1 -->
-- Kalendar zauzima ceo slobodan prostor na ekranu, i mesec i nedelja; u veći dan staje više zakazivanja. <!-- CAL_FILL_V1 -->
-- **Istorija veza na mapi mreže:** obrisana ili promenjena veza se pamti 90 dana, sa portovima, i kad se uređaj obriše. Spisak je iznad mape i u panelu uređaja, a **Poveži ponovo** je vraća. Pre brisanja mrežnog uređaja piše na šta je povezan. <!-- TOPOLOGY_HISTORY_V1 -->
-- Mapa mreže: duga lista uređaja u formama (**Povezan na** i sl.) ima pretragu na vrhu, po nazivu i lokaciji. <!-- SELECT_SEARCH_V1 -->
-- Mapa mreže: na kartici je pun naziv uređaja. Zajednički početak naziva (npr. „Zemun“) se izostavlja samo kad pun naziv ne staje. <!-- CARD_NAME_V1 -->
-- Četvrti izvor za NAS: **WD My Cloud** preko SNMP-a (volumeni, diskovi, temperature, istorija, web interfejs). WD ne javlja stanje RAID-a, pa se kvar vidi kad NAS prestane da prijavljuje disk ili volumen. <!-- NAS_WD_V1 -->
-- **Mapa mreže:** panel uređaja je pregledniji. Mapa, grupa i vrsta su polja, svaka veza ima svoju olovku, a ređe akcije i brisanje su u meniju sa tri tačke. <!-- MAP_PANEL_V1 -->
+- Otvorena strana je u meniju uvek u vidnom polju, a ikonica lupe se vidi u svakoj pretrazi. <!-- TABLET_V1 -->
 
 ## [1.5.0] — 2026-12-25
 
