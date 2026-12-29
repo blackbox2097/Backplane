@@ -9,6 +9,8 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Mapa mreže u PDF-u:** **Preuzmi PDF** iznad mape pravi dokument za klijente i saradnike: cela mapa jedne lokacije na beloj pozadini, sa portovima i legendom, na A4, A3 ili strani po meri mape. Bira se da li se
+  vide proizvođač i model, a posebno IP adrese (podrazumevano isključene). Status uređaja, protok i VLAN-ovi ne ulaze. <!-- MAP_PDF_V1 -->
 - **Bezbednost:** operater više ne može da pokrene proveru servera iz tuđeg tenanta, niti da serveru dodeli tuđi SSH ključ. Token prijave se u bazi čuva samo kao otisak.
   Blokada prijave važi po adresi, pa niko ne može da zaključa tuđ nalog. Otvoren terminal se zatvara najkasnije minut posle odjave ili ukidanja dozvole. Privremeni fajl
   sa sudo lozinkom na serveru od početka može da čita samo njegov vlasnik. Web proxy ne otvara servise samog Backplane servera. <!-- SECURITY_V1 -->

@@ -240,6 +240,14 @@ function reach(w) {
   } else if (len >= 10) w.tries = [[a, [x1, y1 + (dir * len) / 2], [x2, y1 + (dir * len) / 2], z]];
 }
 
+// Podaci za izgled linije; zajednicka linija ima ono sto vazi za sve njene veze, a isprekidana je samo ako je bar jedna pretpostavljena
+export function linkOf(tree, v) {
+  if (v.link) return v.link;
+  const all = f => v.leaf.every(id => f(tree.all[id].link));
+  return { speed: all(k => k.speed >= 1e10) ? 1e10 : all(k => k.speed >= 1e9) ? 1e9 : null, fiber: all(k => k.fiber), wifi: all(k => k.wifi), vpn: all(k => k.vpn), medium: all(k => k.medium === 'dac') ? 'dac' : null,
+    warning: v.leaf.map(id => tree.all[id].link.warning).find(Boolean), proof: all(k => k.proof !== 'mac') ? 'lldp' : 'mac' };
+}
+
 const known = new Map();
 // -> [{ id, from, to, label, own, link, leaf, path, a: [x, y], z: [x, y] }]
 export function wires(tree, closed, pos, nw, count, groups, quick) {

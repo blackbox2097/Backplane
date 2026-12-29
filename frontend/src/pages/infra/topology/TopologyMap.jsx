@@ -5,7 +5,7 @@ import React, { useCallback, useContext, useEffect, useLayoutEffect, useMemo, us
 import { Link } from 'react-router-dom';
 import { ReactFlow, ReactFlowProvider, Background, MiniMap, SelectionMode, useReactFlow, useStore, useStoreApi, ViewportPortal } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Activity, AlertTriangle, Check, Equal, ExternalLink, EyeOff, Flag, GitBranch, Group, History, ListPlus, Magnet, MapPin, Network, Pencil, PencilRuler, Plus, RotateCcw, ScanSearch, Search, Trash2, Undo2, Ungroup, X } from 'lucide-react';
+import { Activity, AlertTriangle, Check, Equal, ExternalLink, EyeOff, FileDown, Flag, GitBranch, Group, History, ListPlus, Magnet, MapPin, Network, Pencil, PencilRuler, Plus, RotateCcw, ScanSearch, Search, Trash2, Undo2, Ungroup, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
 import ws from '../../../services/ws';
@@ -14,7 +14,7 @@ import { Alert, ConfirmDialog, Empty, Modal, Select, formatNetSpeed, SlideGroup,
 import HelpBox from '../../../components/HelpBox';
 import msgT from '../../../utils/msgText';
 import { fmtDateTime } from '../../../utils/dates';
-import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, mergeLayout, packBox, packable, packsOf, snap, visible, widths, wires } from './layout';
+import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, linkOf, mergeLayout, packBox, packable, packsOf, snap, visible, widths, wires } from './layout';
 import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Scrim, Wire, Zoom, kindOf } from './parts';
 import { ChangesList, DeviceForm, EditsList, LinkForm, ListForm, MANUAL_KINDS, NameEdit, SameForm, ScanDialog } from './EditForms';   // TOPOLOGY_EDIT_V1
 import { HistoryList, PastLinks } from './History';   // TOPOLOGY_HISTORY_V1
@@ -24,6 +24,8 @@ import { CH, CW, Focus, focusLayout } from './Focus';   // MAP_FOCUS_V1
 import LocationsModal from '../../../components/LocationsModal';   // LOCATIONS_V1
 import { VlanBar, VlanContext, vlanTitle } from './Vlans';   // MAP_VLAN_V1
 import { carry, trace, withPeers } from './vlans';
+import { mapScene } from './exportScene';   // MAP_PDF_V1
+import { PdfDialog } from './PdfDialog';
 import { Flow } from './Flow';   // TOPOLOGY_FLOW_V1
 import './topology.css';
 
@@ -81,7 +83,7 @@ function Map() {
   const [mine, setMine] = useState({}), [hist, setHist] = useState([]), [drag, setDrag] = useState(null), [guides, setGuides] = useState(null);
   const [q, setQ] = useState(''), [info, setInfo] = useState(false), [ask, setAsk] = useState(false), [scanAsk, setScanAsk] = useState(false);
   const [diff, setDiff] = useState(false), [mapsForm, setMapsForm] = useState(false), [sameFor, setSameFor] = useState(null);
-  const [pastOpen, setPastOpen] = useState(false);
+  const [pastOpen, setPastOpen] = useState(false), [pdf, setPdf] = useState(false);
   const [toList, setToList] = useState(null);      // uredjaji za upis u Mrezne uredjaje
   const [linkForm, setLinkForm] = useState(null), [devForm, setDevForm] = useState(null), [listing, setListing] = useState(false), [dropDev, setDropDev] = useState(null);
   const [wire, setWire] = useState(null);         // veza izabrana u pregledu: { keys: [...] }, vise ih je kad dele jednu liniju
@@ -102,7 +104,7 @@ function Map() {
       setData({ ...d, tid });
     } catch { if (live.current.tid === tid) setError(t('topology.loadError')); }
   }, [tid, t]);
-  useEffect(() => { setData(null); setLoc(() => { try { return sessionStorage.getItem(LOC_KEY + tid); } catch { return null; } }); setEdit(false); setError(''); setLinkForm(null); setDevForm(null); setListing(false); setDropDev(null); setPicking(null); setScanAsk(false); setDiff(false); setMapsForm(false); setSameFor(null); setQ(''); load(); }, [tid, load]);
+  useEffect(() => { setData(null); setLoc(() => { try { return sessionStorage.getItem(LOC_KEY + tid); } catch { return null; } }); setEdit(false); setError(''); setLinkForm(null); setDevForm(null); setListing(false); setDropDev(null); setPicking(null); setScanAsk(false); setDiff(false); setMapsForm(false); setSameFor(null); setPdf(false); setQ(''); load(); }, [tid, load]);
   const running = data?.scan.running;
   useEffect(() => { const i = setInterval(load, running ? 1500 : 30000); return () => clearInterval(i); }, [load, running]);
   useEffect(() => {
@@ -240,8 +242,7 @@ function Map() {
       const dim = query.length > 1 || (!!chain && !hot && v.from !== lit && !(v.loop && v.to === lit)), down = !v.loop && ends.every(id => ['offline', 'lost'].includes(cards[id]?.state));
       // VLAN: na zajednickoj liniji vazi najjace stanje medju njenim vezama
       const via = traced && query.length < 2 ? ['yes', 'maybe', 'half', 'unknown'].find(s => keys.some(k => traced.links[k] === s)) || 'none' : null;
-      const all = f => v.leaf.every(id => f(tree.all[id].link));
-      const l = v.link || { speed: all(k => k.speed >= 1e10) ? 1e10 : all(k => k.speed >= 1e9) ? 1e9 : null, fiber: all(k => k.fiber), wifi: all(k => k.wifi), vpn: all(k => k.vpn), medium: all(k => k.medium === 'dac') ? 'dac' : null, warning: v.leaf.map(id => tree.all[id].link.warning).find(Boolean), proof: all(k => k.proof !== 'mac') ? 'lldp' : 'mac' };   // isprekidana samo ako je bar jedna pretpostavljena
+      const l = linkOf(tree, v);
       // protok u smeru linije (ka uredjaju ispod) i nazad; zajednicka linija je zbir
       const flows = v.leaf ? v.leaf.map(id => flowOf(tree.all[id].link, v.from)) : [flowOf(l, v.from)], some = flows.filter(Boolean);
       const flow = some.length ? { down: some.reduce((a, f) => a + f.down, 0), up: some.reduce((a, f) => a + f.up, 0) } : null;
@@ -508,6 +509,7 @@ function Map() {
           {canEdit && loose.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setToList(loose)}><ListPlus size={12} /> {t('topology.toList')} ({loose.length})</button>}
           {edit && edits.length + over.length > 0 && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setListing(true)}><History size={12} /> {t('topology.edits')} ({edits.length + over.length})</button>}
           {ready && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" onClick={() => setPastOpen(true)}><History size={12} /> {t('topology.past.title')}</button>}
+          {ready && !edit && Object.keys(cards).length > 0 && <button type="button" className="inline-flex items-center gap-1 text-brand-400 hover:text-brand-300" title={t('topology.pdf.hint')} onClick={() => setPdf(true)}><FileDown size={12} /> {t('topology.pdf.go')}</button>}
           {edit ? <span className="text-gray-400">{t('topology.editHint')}</span> : <HelpBox topic="topology" />}
         </div>
         {(error || sc?.error) && <Alert type="error" message={error || msgT(sc.error)} onClose={error ? () => setError('') : undefined} />}
@@ -592,6 +594,7 @@ function Map() {
         setMapsForm(false); setMine({}); setHist([]); await load();
         if (added) setLoc(added.name); else if (renamed[where]) setLoc(renamed[where]);
       }} onClose={() => setMapsForm(false)} />}
+      {pdf && <PdfDialog tid={tid} tenant={activeTenant.name} location={locName(where)} scene={() => mapScene({ tree, saved: manual, groups, groupTop, count, label, kindText, portText: port => t('topology.portShort', { port }) })} onClose={() => setPdf(false)} />}
       {pastOpen && <HistoryList tid={tid} location={where} locName={locName} canEdit={canEdit} onReconnect={again} onClose={() => setPastOpen(false)} />}
       {toList && <ListForm tid={tid} nodes={toList} location={locName(where)} onDone={saved} onClose={() => setToList(null)} />}
       {sameFor && <SameForm tid={tid} node={sameFor} devices={monitored} onDone={saved} onClose={() => setSameFor(null)} />}

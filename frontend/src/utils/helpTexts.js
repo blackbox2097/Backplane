@@ -97,6 +97,7 @@ export const HELP = {
       'Klik na mrežni uređaj ga **raširi** sa pravim portovima i vezama do njih, a klik na liniju otvara podatke o vezi.',
       '**Prati VLAN** ističe kuda izabrani VLAN prolazi i gde staje. VLAN-ovi se čitaju pri skeniranju.',
       'Kad uređaj padne, crven je on, a sivi su uređaji iza njega.',
+      '**Preuzmi PDF** pravi dokument sa celom mapom lokacije, za klijente i saradnike. IP adrese ulaze samo ako se izaberu.',
     ],
   },
 };

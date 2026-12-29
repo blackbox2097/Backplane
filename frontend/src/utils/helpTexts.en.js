@@ -97,6 +97,7 @@ export const HELP_EN = {
       'Clicking a network device **expands** it with its real ports and the links going into them, and clicking a line opens the link details.',
       '**Follow a VLAN** highlights where the selected VLAN passes and where it stops. VLANs are read during a scan.',
       'When a device goes down it is red, and the devices behind it are gray.',
+      '**Download PDF** creates a document with the whole map of the location, for clients and partners. IP addresses are included only if selected.',
     ],
   },
 };

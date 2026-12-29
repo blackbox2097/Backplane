@@ -3476,6 +3476,27 @@
     }
   },
   "topology": {
+    "pdf": {
+      "title": "Map to PDF — {{location}}",
+      "hint": "Download the map of this location as a PDF",
+      "text": "The whole map of this location on a white background, with ports and a legend. Device status, traffic and VLANs are left out of the document.",
+      "paper": "Paper",
+      "a4": "A4",
+      "a3": "A3",
+      "fit": "Fit to map",
+      "good": "The whole map fits on one landscape sheet.",
+      "small": "The map is large for this paper, so the names will be small. On screen they stay sharp when zoomed.",
+      "fitHint": "The page is as large as the map needs for the names to be readable. For reading on screen or printing on a large format.",
+      "show": "On the cards",
+      "models": "Vendor and model",
+      "ips": "IP addresses",
+      "go": "Download PDF",
+      "error": "The PDF was not created. Try again.",
+      "docTitle": "Network map – {{location}}",
+      "file": "Network_map",
+      "clients": "number of other devices (computers, phones…)",
+      "slow": "below 1G or unknown speed"
+    },
     "focus": {
       "details": "Details and all links"
     },

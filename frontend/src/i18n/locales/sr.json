@@ -3542,6 +3542,27 @@
     }
   },
   "topology": {
+    "pdf": {
+      "title": "Mapa u PDF — {{location}}",
+      "hint": "Preuzmi mapu ove lokacije kao PDF",
+      "text": "Cela mapa ove lokacije na beloj pozadini, sa portovima i legendom. Status uređaja, protok i VLAN-ovi ne ulaze u dokument.",
+      "paper": "Papir",
+      "a4": "A4",
+      "a3": "A3",
+      "fit": "Prema mapi",
+      "good": "Cela mapa staje na jedan položen list.",
+      "small": "Mapa je velika za ovaj papir, pa će nazivi biti sitni. Na ekranu ostaju oštri i kad se uvećaju.",
+      "fitHint": "Strana je onolika koliko mapa traži da nazivi budu čitljivi. Za čitanje na ekranu ili štampu na velikom formatu.",
+      "show": "Na karticama",
+      "models": "Proizvođač i model",
+      "ips": "IP adrese",
+      "go": "Preuzmi PDF",
+      "error": "PDF nije napravljen. Pokušaj ponovo.",
+      "docTitle": "Mapa mreže – {{location}}",
+      "file": "Mapa_mreze",
+      "clients": "broj ostalih uređaja (računari, telefoni…)",
+      "slow": "ispod 1G ili nepoznata brzina"
+    },
     "focus": {
       "details": "Detalji i sve veze"
     },

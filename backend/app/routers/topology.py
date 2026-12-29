@@ -1,6 +1,7 @@
 # app/routers/topology.py -- TOPOLOGY_V1 (24.12.2026)
 # Mapa mreze: poslednje skeniranje spojeno sa trenutnim stanjem iz nadzora i onim sto je korisnik podesio.
 # Gledanje: svako ko vidi tenant; skeniranje i izmene: perm_network_manage.
+import asyncio
 import ipaddress
 import math
 from collections import Counter
@@ -8,7 +9,7 @@ from typing import Literal
 from uuid import UUID
 
 from asyncpg import UniqueViolationError
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from app.config import get_settings
@@ -16,6 +17,7 @@ from app.database import execute, fetch, fetchrow, fetchval, get_pool
 from app.services import locations
 from app.services import topology as topo
 from app.services import topology_history as history
+from app.services import topology_pdf
 from app.services import vlans
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user
@@ -131,6 +133,13 @@ async def get_map(tid: str, user=Depends(get_current_user)):
         # serveri, NAS i UPS kojima skeniranje nije naslo mesto
         "unplaced": sorted(({"id": n, "name": o["name"], "kind": o["kind"], "status": o["status"]} for n, o in objects.items() if n not in loc and n not in hidden), key=lambda v: v["name"].lower()),
     }
+
+
+@router.post("/{tid}/topology/pdf")
+async def map_pdf(tid: str, body: topology_pdf.Scene, user=Depends(get_current_user)):
+    """MAP_PDF_V1: crta ono sto je pregledac rasporedio; iz baze se nista ne cita."""
+    await check_tenant_perm(tid, user)
+    return Response(await asyncio.to_thread(topology_pdf.render, body), media_type="application/pdf")
 
 
 @router.get("/{tid}/topology/vlans")

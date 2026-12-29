@@ -237,6 +237,8 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
 - **Više veza** (`TOPOLOGY_MULTI_V1`): ključ u `topo_links` je par i redni broj kabla `n`. `n = 0` je glavna veza i zamenjuje skeniranu, a ostale postoje samo uz nju (kad se
   glavna obriše, sledeća dobija `n = 0`). Server, NAS i UPS imaju jedno mesto, pa ručna veza potiskuje skeniranu; `extra` znači da je veza dodata uz postojeću i da skenirana ostaje.
   Stablo mape uzima jednu vezu po uređaju, a ostale su `tree.loops` i crtaju se zasebno; uređaj koji ih ima ne ulazi u okvir.
+- **PDF** (`MAP_PDF_V1`, `POST …/topology/pdf`): raspored i linije računa pregledač (`exportScene.js`, isti `layout.js` kao na ekranu), a `services/topology_pdf.py` ih crta kroz fpdf2, bez čitanja baze. Oblici su SVG u slojevima, a
+  tekst je pravi tekst. IP adrese se bez izbora u dijalogu ne šalju ni serveru. Mere strane stoje na dva mesta: `topology_pdf.py` i `nameSize()`. Nova vrsta uređaja ili veze mora da se doda i u `KIND`/`ICON`/`_pen` tamo.
 - **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`, `topo_devices`, `topo_links`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.
 - **Okvir** (pack) pravi `layout.js` kad je iza istog uređaja pet ili više krajnjih; uređaji iz iste grupe imaju svoj. Razdvojeni su u `topo_maps.split`.
 - Meniji i dijalozi (`KEYS_V1`): svaki meni koristi `useDismiss` iz `components/ui/dismiss.js` (sluša na `window` pre ostalih, jer mapa klik zadrži za sebe), a svaki dijalog `Modal`, koji Enter šalje na

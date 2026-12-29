@@ -98,6 +98,17 @@ se ne zna. Stanje je sa poslednjeg skeniranja: kad promeniš VLAN-ove na sviču,
 - **Klik na liniju** otvara podatke o vezi: brzinu, medijum, protok i port na oba kraja. Kad više veza deli jednu liniju, prvo se bira koja. Olovka otvara izmenu.
 - Strelica na ivici kartice skuplja sve što je iza tog uređaja.
 
+## Mapa u PDF-u
+
+**Preuzmi PDF** iznad mape pravi dokument koji može da se da klijentu ili saradniku: celu mapu otvorene lokacije na beloj pozadini, sa nazivom tenanta i lokacije, datumom, portovima i legendom.
+Može da ga preuzme svako ko vidi mapu.
+
+- **Papir:** A4, A3 ili **Prema mapi**, gde je strana onolika koliko treba da nazivi budu čitljivi. Aplikacija sama predloži najmanji papir na kome se nazivi čitaju, a upozori kad će biti sitni.
+  Tekst ostaje oštar na svakom uvećanju i može da se pretražuje.
+- **Na karticama** se bira da li se vide **proizvođač i model** i **IP adrese**. IP adrese su isključene svaki put kad se prozor otvori.
+- Raspored je isti kao na ekranu. Skupljene grane se u dokumentu otvaraju. Status uređaja, protok i VLAN-ovi ne ulaze.
+- Nazivi uređaja, grupa i portova i kartice drugih lokacija uvek ulaze, pa pre slanja pogledaj dokument.
+
 ## Uređivanje
 
 Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća poslednje pomeranje.

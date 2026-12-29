@@ -99,6 +99,17 @@ nothing the link is pale, because it is not known. The state is from the last sc
 - **Clicking a line** opens the link: speed, medium, traffic and the port at both ends. When several links share one line, first choose which one. The pencil opens the edit form.
 - The arrow on the edge of a card collapses everything behind that device.
 
+## Map as a PDF
+
+**Download PDF** above the map creates a document you can give to a client or partner: the whole map of the open location on a white background, with the tenant and location name, date, ports and a legend.
+Anyone who can see the map can download it.
+
+- **Paper:** A4, A3 or **Fit to map**, where the page is as large as needed for the names to be readable. The application suggests the smallest paper on which the names are readable and warns when they will be small.
+  The text stays sharp at any zoom and can be searched.
+- **On the cards** you choose whether to show the **vendor and model** and the **IP addresses**. IP addresses are off every time the dialog opens.
+- The layout is the same as on screen. Collapsed branches are expanded in the document. Device status, traffic and VLANs are left out.
+- Device, group and port names and the cards of other locations are always included, so look at the document before sending it.
+
 ## Editing
 
 Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back the last move.
