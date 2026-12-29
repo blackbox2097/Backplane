@@ -91,7 +91,9 @@
     "webServices": "Sites and services",
     "domains": "Domains",
     "topology": "Network map",
-    "outages": "Outages"
+    "outages": "Outages",
+    "reports": "Reports",
+    "monthlyReport": "Monthly report"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -646,8 +648,13 @@
       "reqVp": "Name, ViewPower computer and portName are required",
       "reqSnmp": "Name and device address are required",
       "reqNut": "Name, NUT server and UPS name are required",
-      "saveError": "Error while saving"
-    }
+      "saveError": "Error while saving",
+      "batteryOn": "Battery replaced",
+      "batteryOnHint": "Shows the battery age; after 4 years a replacement is recommended in the report. Can be left empty."
+    },
+    "batteryOn": "Battery replaced {{date}}",
+    "ageYears": "{{n}} yr",
+    "ageMonths": "{{n}} mo"
   },
   "nas": {
     "title": "NAS",
@@ -1656,7 +1663,8 @@
       "services": "Services",
       "domains": "Domains",
       "topology": "Network map",
-      "outages": "Outages"
+      "outages": "Outages",
+      "reports": "Reports"
     },
     "scriptStatus": {
       "cancelled": "Script cancelled",
@@ -1972,6 +1980,10 @@
       },
       "outage": {
         "note": "Outage reason saved"
+      },
+      "report": {
+        "monthly": "Monthly report created",
+        "logo": "Report logo changed"
       }
     }
   },
@@ -3907,6 +3919,58 @@
       "hh": "{{h}} h",
       "h": "{{h}} h {{m}} min",
       "d": "{{d}} d {{h}} h"
+    }
+  },
+  "reports": {
+    "monthly": "Monthly report",
+    "logo": "Logo",
+    "lang": "Report language",
+    "month": "Month",
+    "download": "Download PDF",
+    "loadError": "The report could not be loaded",
+    "pdfError": "The PDF was not created. Try again.",
+    "logoText": "Your company's logo, in the report header for all tenants. PNG or JPEG, up to 2 MB. A PNG with a transparent background works best.",
+    "noLogo": "No logo added",
+    "removeLogo": "Remove",
+    "pickLogo": "Choose image",
+    "logoError": "The logo was not saved",
+    "partial": "The month is not over yet, so the report covers the period so far.",
+    "late": "Data for this month only starts on {{date}}.",
+    "noLogoYet": "No logo has been added, so that place in the report will be empty.",
+    "availability": "System availability",
+    "incidents": "Incidents",
+    "total": "Total duration",
+    "longest": "longest: {{v}}",
+    "works": "Planned work",
+    "worksTotal": "{{v}} in total",
+    "advice": "Recommendations",
+    "adviceHint": "Suggested from the current state of the equipment. Edit or delete them before creating the PDF.",
+    "adviceSaved": "These are the recommendations from the last PDF created for this month.",
+    "reset": "Suggest again",
+    "resetHint": "Replace all recommendations with suggestions from the current state",
+    "add": "Add",
+    "titlePh": "Title",
+    "textPh": "Explanation or suggestion",
+    "noAdvice": "No recommendations. That section will be left out.",
+    "withList": "Add the list of all incidents to the PDF",
+    "withListHint": "Without it the client only sees the number of incidents and the days they happened.",
+    "bare": "Without a reason: {{n}}.",
+    "toOutages": "Add it in Outages",
+    "noReason": "no reason given",
+    "noIncidents": "There were no incidents in this month.",
+    "months": {
+      "1": "January",
+      "2": "February",
+      "3": "March",
+      "4": "April",
+      "5": "May",
+      "6": "June",
+      "7": "July",
+      "8": "August",
+      "9": "September",
+      "10": "October",
+      "11": "November",
+      "12": "December"
     }
   }
 }

@@ -32,6 +32,7 @@ import UpsDevices from './pages/ups/UpsDevices';
 import NasDevices from './pages/nas/NasDevices';   // NAS_V1
 import Services from './pages/services/Services';   // SERVICES_V1
 import Outages from './pages/servers/Outages';   // OUTAGES_V1
+import MonthlyReport from './pages/reports/MonthlyReport';   // REPORTS_V1
 import Domains from './pages/services/Domains';   // DOMAINS_V1
 import Calendar from './pages/calendar/Calendar';   // GLOBAL_CAL_V1
 import Inventory from './pages/inventory/Inventory';   // INVENTORY_V1
@@ -91,6 +92,7 @@ export default function App() {
       <Route path="/ssh-keys"      element={<Page component={SshKeys}    />} />
       <Route path="/alerts"        element={<Page component={Alerts}     />} />
       <Route path="/outages"       element={<Page component={Outages}    />} />
+      <Route path="/reports/monthly" element={<Page component={MonthlyReport} />} />
       <Route path="/logs"          element={<Page component={Logs}       />} />
       <Route path="/scripts"       element={<Page component={Scripts}    />} />
       <Route path="/schedules"     element={<Page component={Schedules}  />} />

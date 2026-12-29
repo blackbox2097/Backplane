@@ -186,6 +186,8 @@ app.include_router(alerts.router)
 app.include_router(logs.router)
 from app.routers import outages as outages_router   # OUTAGES_V1
 app.include_router(outages_router.router)
+from app.routers import reports as reports_router   # REPORTS_V1
+app.include_router(reports_router.router)
 app.include_router(backup.router)
 app.include_router(automation.router)
 app.include_router(dashboard.router)

@@ -91,7 +91,9 @@
     "webServices": "Sajtovi i servisi",
     "domains": "Domeni",
     "topology": "Mapa mreže",
-    "outages": "Prekidi"
+    "outages": "Prekidi",
+    "reports": "Izveštaji",
+    "monthlyReport": "Mesečni izveštaj"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -660,8 +662,13 @@
       "reqVp": "Naziv, ViewPower računar i portName su obavezni",
       "reqSnmp": "Naziv i adresa uređaja su obavezni",
       "reqNut": "Naziv, NUT server i ime UPS-a su obavezni",
-      "saveError": "Greška pri čuvanju"
-    }
+      "saveError": "Greška pri čuvanju",
+      "batteryOn": "Baterija zamenjena",
+      "batteryOnHint": "Po ovom datumu se vidi starost, a posle 4 godine zamena se predlaže u izveštaju. Može da ostane prazno."
+    },
+    "batteryOn": "Baterija zamenjena {{date}}",
+    "ageYears": "{{n}} god.",
+    "ageMonths": "{{n}} mes."
   },
   "nas": {
     "title": "NAS",
@@ -1691,7 +1698,8 @@
       "services": "Servisi",
       "domains": "Domeni",
       "topology": "Mapa mreže",
-      "outages": "Prekidi"
+      "outages": "Prekidi",
+      "reports": "Izveštaji"
     },
     "scriptStatus": {
       "cancelled": "Skripta otkazana",
@@ -2008,6 +2016,10 @@
       },
       "outage": {
         "note": "Upisan razlog prekida"
+      },
+      "report": {
+        "monthly": "Napravljen mesečni izveštaj",
+        "logo": "Promenjen logo za izveštaje"
       }
     }
   },
@@ -3985,6 +3997,58 @@
       "hh": "{{h}} h",
       "h": "{{h}} h {{m}} min",
       "d": "{{d}} d {{h}} h"
+    }
+  },
+  "reports": {
+    "monthly": "Mesečni izveštaj",
+    "logo": "Logo",
+    "lang": "Jezik izveštaja",
+    "month": "Mesec",
+    "download": "Preuzmi PDF",
+    "loadError": "Izveštaj nije učitan",
+    "pdfError": "PDF nije napravljen. Probaj ponovo.",
+    "logoText": "Logo tvoje firme, u zaglavlju izveštaja za sve tenante. PNG ili JPEG, do 2 MB. Najbolje je PNG sa providnom pozadinom.",
+    "noLogo": "Logo nije dodat",
+    "removeLogo": "Ukloni",
+    "pickLogo": "Izaberi sliku",
+    "logoError": "Logo nije sačuvan",
+    "partial": "Mesec još traje, pa izveštaj pokriva period do sada.",
+    "late": "Podaci za ovaj mesec postoje tek od {{date}}.",
+    "noLogoYet": "Logo nije dodat, pa će to mesto u izveštaju biti prazno.",
+    "availability": "Dostupnost sistema",
+    "incidents": "Incidenti",
+    "total": "Ukupno trajanje",
+    "longest": "najduži: {{v}}",
+    "works": "Planirani radovi",
+    "worksTotal": "ukupno {{v}}",
+    "advice": "Preporuke",
+    "adviceHint": "Predložene su iz trenutnog stanja opreme. Izmeni ih ili obriši pre nego što napraviš PDF.",
+    "adviceSaved": "Ovo su preporuke iz poslednjeg napravljenog PDF-a za ovaj mesec.",
+    "reset": "Predloži ponovo",
+    "resetHint": "Zameni sve preporuke predloženim iz trenutnog stanja",
+    "add": "Dodaj",
+    "titlePh": "Naslov",
+    "textPh": "Objašnjenje ili predlog",
+    "noAdvice": "Nema preporuka. Taj deo se tada izostavlja.",
+    "withList": "Dodaj spisak svih incidenata u PDF",
+    "withListHint": "Bez toga klijent vidi samo broj incidenata i dane kad ih je bilo.",
+    "bare": "Bez upisanog razloga: {{n}}.",
+    "toOutages": "Upiši u Prekidima",
+    "noReason": "razlog nije upisan",
+    "noIncidents": "U ovom mesecu nije bilo incidenata.",
+    "months": {
+      "1": "Januar",
+      "2": "Februar",
+      "3": "Mart",
+      "4": "April",
+      "5": "Maj",
+      "6": "Jun",
+      "7": "Jul",
+      "8": "Avgust",
+      "9": "Septembar",
+      "10": "Oktobar",
+      "11": "Novembar",
+      "12": "Decembar"
     }
   }
 }

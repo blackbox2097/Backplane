@@ -49,21 +49,6 @@ bio bez interneta (poglavlje 15).
 Za vreme patchinga server i servisi na njemu ne šalju mejlove o promeni statusa; ako problem ostane, mejl stiže posle (poglavlje 6). Zakazani rasporedi
 imaju sopstveno podešavanje mejla (poglavlje 7), ali koriste iste primaoce i isti glavni prekidač.
 
-## Prekidi
-
-Stranica **Prekidi** pamti šta je palo, kada i koliko je trajalo: serveri, mrežni uređaji, NAS, UPS, sajtovi i
-servisi. Za UPS se beleži i rad na bateriji. Evidencija se ne briše posle 30 dana kao Logovi, a prekid
-ostaje u njoj i kad se uređaj obriše.
-
-- **Period, vrsta uređaja i pretraga** su iznad liste. Vide se i prekidi koji su počeli ranije, a trajali su u tom periodu.
-- **Početak** je poslednja uspešna provera pre pada. Upozorenja (npr. pun disk) nisu prekid.
-- **Planirano:** pad tokom patchinga ili restarta sam dobija tu oznaku. Ako uređaj ostane nedostupan i
-  posle toga, oznaka je žuta i na njoj piše do kada je bilo planirano. Može da se uključi i isključi ručno.
-- **Razlog** (npr. „nestanak struje“) se upisuje dugmetom u redu. Za više prekida odjednom ih štikliraj, pa izaberi **Upiši razlog**.
-- **Nadzor nije radio:** periodi kad je sama aplikacija bila ugašena ili bez interneta, pa se za to vreme o uređajima ne zna.
-
-Pri prvoj nadogradnji preneti su prekidi iz Logova, dakle najviše 30 dana unazad.
-
 ## Logovi
 
 Stranica **Logovi** prikazuje sve što se desilo u tenantu: akcije korisnika (prijave, izmene,

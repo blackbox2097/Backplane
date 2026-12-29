@@ -11,9 +11,10 @@ import api from '../../services/api';
 import ws from '../../services/ws';
 import useLiveList from '../../utils/useLiveList';   // LIVE_LIST_V1
 import useAuthStore from '../../store/authStore';
-import { Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, MeterBar, Select, useClosing, ExpandPanel,
+import { DateInput, Modal, ModalFooter, ConfirmDialog, Alert, Spinner, Empty, MeterBar, Select, useClosing, ExpandPanel,
   useColumnWidths, ResizeTh, ColumnsResetButton, COL_SPACER, useRowFocus } from '../../components/ui';
 import { useTranslation } from 'react-i18next';   // I18N_V1
+import { fmtDate } from '../../utils/dates';
 import msgT from '../../utils/msgText';   // I18N_V1
 
 // I18N_V1: label je kljuc prevoda (ups.status.*)
@@ -56,6 +57,14 @@ function fmtRuntime(sec) {
 
 // MeterBar (isti gradijent), ali OBRNUTE boje: kod baterije je visoka vrednost
 // dobra, niska losa (GREEN_V1)
+// UPS_BATTERY_V1: starost baterije po upisanom datumu zamene; od 4 godine zuto (isti prag kao preporuka u izvestaju, reports.py)
+function BatteryAge({ on }) {
+  const { t } = useTranslation();
+  if (!on) return <span></span>;
+  const m = Math.max(0, Math.floor((Date.now() - new Date(on)) / 86400000 / 30.4375)), y = Math.floor(m / 12);
+  return <span className={`text-xs whitespace-nowrap ${y >= 4 ? 'text-yellow-400' : 'text-gray-500'}`} title={t('ups.batteryOn', { date: fmtDate(on) })}>{y ? t('ups.ageYears', { n: y }) : t('ups.ageMonths', { n: m })}</span>;
+}
+
 function BatteryBar({ value }) {
   return <MeterBar value={Math.max(0, value || 0)} status={value < 20 ? 'bad' : value < 50 ? 'warn' : 'ok'} />;
 }
@@ -73,14 +82,14 @@ const UpsForm = memo(function UpsForm({ upsRef, tenantId, onSave, onClose }) {
   const { t } = useTranslation();   // I18N_V1
 
   const [form, setForm] = useState(() => ({
-    name: '', description: '', location: '', source: 'nut', host: '', port: 3493, deviceName: 'ups',
+    name: '', description: '', location: '', batteryOn: '', source: 'nut', host: '', port: 3493, deviceName: 'ups',
     username: '', password: '',
     snmpVersion: 'v2c', community: '',
     v3Username: '', v3SecurityLevel: 'authPriv', v3AuthProtocol: 'SHA', v3AuthPassword: '',
     v3PrivProtocol: 'AES', v3PrivPassword: '',
     pollIntervalSec: 15, rawRetentionHours: 72, rollupBucketMinutes: 5, rollupRetentionDays: 90,
     ...(isEdit ? {
-      name: ups.name, description: ups.description || '', location: ups.location || '',
+      name: ups.name, description: ups.description || '', location: ups.location || '', batteryOn: ups.battery_on || '',
       source: ups.source || 'nut', host: ups.host, port: ups.port, deviceName: ups.device_name,
       username: ups.username || '',
       snmpVersion: ups.snmp_version || 'v2c',
@@ -207,6 +216,10 @@ const UpsForm = memo(function UpsForm({ upsRef, tenantId, onSave, onClose }) {
       </div>
       <F label={t('ups.form.description')}>
         <input className="input" value={form.description} onChange={e => set('description', e.target.value)} />
+      </F>
+      <F label={t('ups.form.batteryOn')}>
+        <DateInput value={form.batteryOn} onChange={e => set('batteryOn', e.target.value)} />
+        <p className="text-xs text-gray-500 mt-1">{t('ups.form.batteryOnHint')}</p>
       </F>
       <F label={t('ups.form.pollInterval')}>
         <input className="input" type="number" min={10} value={form.pollIntervalSec}
@@ -571,9 +584,9 @@ export default function UpsDevices() {
                         )}
                       </td>
                       <td className="py-2.5 px-3">
-                        {num(u.battery_charge) === null ? <span className="text-gray-600">—</span> : (
+                        {num(u.battery_charge) === null ? (u.battery_on ? <BatteryAge on={u.battery_on} /> : <span className="text-gray-600">—</span>) : (
                           <div data-cw-fill="battery" className="min-w-[96px]">
-                            <div className="flex justify-between text-xs text-gray-500 mb-1"><span></span><span>{Math.round(num(u.battery_charge))}%</span></div>
+                            <div className="flex justify-between text-xs text-gray-500 mb-1"><BatteryAge on={u.battery_on} /><span>{Math.round(num(u.battery_charge))}%</span></div>
                             <BatteryBar value={num(u.battery_charge)} />
                           </div>
                         )}

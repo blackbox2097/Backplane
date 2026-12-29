@@ -394,6 +394,15 @@ kolone `tenant_id`, `name`, `status`, `last_seen_at`, `last_error`.
 - Greška u trigeru se samo upiše u log baze i nikad ne zaustavlja upis statusa.
 - `services/outages.py` dodaje ono što baza ne vidi: kratak nestanak struje iz dnevnika UPS-a i `monitor_gaps` (aplikacija ugašena, prema `monitor_heartbeat`; server bez interneta).
 
+### Mesečni izveštaj
+
+`REPORTS_V1`. `services/reports.py` računa podatke, `services/report_pdf.py` crta (fpdf2, bez čitanja baze), `routers/reports.py` je API. PDF se ne čuva, pravi se svaki put iz evidencije prekida.
+
+- Mesec je po vremenu servera. Podaci postoje od uvođenja evidencije minus `log_retention_days` (`since()`), jer su prekidi tada preneti iz Logova; raniji meseci se ne nude.
+- Dostupnost po uređaju: neplanirani `offline` ∩ vreme nadzora / vreme nadzora, gde vreme nadzora ide od `created_at` bez `monitor_gaps`. Zaokružuje se naniže (`percent()`).
+- `group()` spaja prekide u incidente: početak u razmaku od 5 min, ili isti uređaj ponovo do 10 min po povratku. Kod planiranih se gleda 30 min od kraja prethodnog.
+- `advice()` predlaže preporuke iz sadašnjeg stanja. Rast diska se procenjuje samo za glavni disk, jer `metrics_rollup` čuva samo njega, i samo ako rast traje bar 21 dan.
+
 ## 7. Obaveštenja
 
 - Potvrđena promena statusa upisuje red u `pending_notifications`.
@@ -614,6 +623,7 @@ Grupe tabela:
 | Obaveštenja i automatizacija | `alert_recipients`, `smtp_settings`, `pending_notifications`, `automation_rules`, `automation_groups`, `automation_events`, `automation_pending`, `automation_last_run`, `automation_fires` |
 | Infrastruktura (rack) | `infra_sites`, `infra_rooms`, `infra_racks`, `infra_devices`, `infra_port_info`, `infra_cables`, `infra_cable_ends`, `infra_device_nics` |
 | Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja), `inv_documents` (reversi i razduženja), `inv_company` (zaglavlje dokumenata, oznake vrsta), `inv_parts` i `inv_part_moves` (rezervni delovi i promene stanja), `inv_licenses` i `inv_license_assignments` (licence i dodele), `inv_purchases` i `inv_purchase_files` (nabavke i računi) |
+| Izveštaji | `report_settings` (logo naše firme), `report_months` (preporuke kako su sačuvane) |
 | Prekidi | `outages`, `monitor_gaps`, `monitor_heartbeat` |
 | Ostalo | `audit_log`, `dashboard_dismissals`, `web_proxy_sessions`, `backup_settings`, `schema_versions` |
 

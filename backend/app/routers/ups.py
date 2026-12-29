@@ -2,6 +2,8 @@
 # UPS uredjaji -- sopstvena kategorija (odluka 9.11.2026). Izvori: NUT,
 # ViewPower, SNMP (7.12.2026). Obrazac preslikan iz network_devices.py;
 # dozvola perm_ups_manage.
+from datetime import date
+
 from fastapi import APIRouter, HTTPException, Depends, Request
 from pydantic import BaseModel, field_validator
 from app.database import fetch, fetchrow
@@ -24,6 +26,7 @@ class UpsIn(BaseModel):
     source: str = "nut"
     description: str | None = None
     location: str | None = None
+    batteryOn: date | None = None                     # UPS_BATTERY_V1: kad je baterija zamenjena
     port: int = 3493
     deviceName: str = "ups"
     username: str | None = None
@@ -48,6 +51,18 @@ class UpsIn(BaseModel):
         if not v or not v.strip():
             raise ValueError("Polje je obavezno")
         return v.strip()
+
+    @field_validator("batteryOn", mode="before")
+    @classmethod
+    def empty_date(cls, v):
+        return v or None
+
+    @field_validator("batteryOn")
+    @classmethod
+    def check_battery(cls, v):
+        if v and v > date.today():
+            raise ValueError("Datum zamene baterije ne moze biti u buducnosti")
+        return v
 
     @field_validator("port")
     @classmethod
@@ -115,7 +130,7 @@ _LIST_SELECT = """
            u.username, (u.password_enc IS NOT NULL) AS has_password,
            u.snmp_version, (u.community_enc IS NOT NULL) AS has_community,
            u.v3_username, u.v3_security_level, u.v3_auth_protocol, u.v3_priv_protocol,
-           u.poll_interval_sec, u.status, u.ups_status_raw, u.replace_battery,
+           u.poll_interval_sec, u.status, u.ups_status_raw, u.replace_battery, u.battery_on,
            u.manufacturer, u.model, u.firmware, u.ups_type,
            u.last_seen_at, u.last_error, u.created_at,
            m.battery_charge, m.battery_runtime_sec, m.battery_voltage, m.load_percent,
@@ -236,15 +251,15 @@ async def create_ups(tid: str, req: Request, body: UpsIn, user=Depends(get_curre
               username, password_enc, poll_interval_sec, raw_retention_hours,
               rollup_bucket_minutes, rollup_retention_days, created_by, source,
               snmp_version, community_enc, v3_username, v3_security_level,
-              v3_auth_protocol, v3_auth_password_enc, v3_priv_protocol, v3_priv_password_enc)
+              v3_auth_protocol, v3_auth_password_enc, v3_priv_protocol, v3_priv_password_enc, battery_on)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,
-                   $16,$17,$18,$19,$20,$21,$22,$23)
+                   $16,$17,$18,$19,$20,$21,$22,$23,$24)
            RETURNING id, name, host, status, created_at""",
         tid, body.name, _n(body.description), _n(body.location), body.host, body.port,
         body.deviceName, _n(body.username),
         encrypt(body.password) if body.password else None,
         body.pollIntervalSec, body.rawRetentionHours, body.rollupBucketMinutes,
-        body.rollupRetentionDays, user["id"], body.source, *_snmp_cols(body))
+        body.rollupRetentionDays, user["id"], body.source, *_snmp_cols(body), body.batteryOn)
     await log_event("ups.create", user_id=user["id"], username=user.get("username"),
                     tenant_id=tid, ip_address=_ip(req), resource_type="ups",
                     resource_id=str(row["id"]), details={"name": body.name, "host": body.host})
@@ -271,14 +286,14 @@ async def update_ups(tid: str, uid: str, req: Request, body: UpsIn, user=Depends
              v3_auth_password_enc = COALESCE($21, v3_auth_password_enc),
              v3_priv_protocol=$22,
              v3_priv_password_enc = COALESCE($23, v3_priv_password_enc),
-             updated_at=NOW()
+             battery_on=$24, updated_at=NOW()
            WHERE id=$13 AND tenant_id=$14 AND active=true
            RETURNING id, name, host, status""",
         body.name, _n(body.description), _n(body.location), body.host, body.port,
         body.deviceName, _n(body.username),
         encrypt(body.password) if body.password else None,
         body.pollIntervalSec, body.rawRetentionHours, body.rollupBucketMinutes,
-        body.rollupRetentionDays, uid, tid, body.source, *_snmp_cols(body))
+        body.rollupRetentionDays, uid, tid, body.source, *_snmp_cols(body), body.batteryOn)
     if not row:
         raise HTTPException(404, "UPS nije pronadjen")
     await log_event("ups.update", user_id=user["id"], username=user.get("username"),

@@ -23,6 +23,7 @@ project root. The Serbian version of this manual is in `docs/uputstvo/`.
 15. [Sites and services](15-services.md) — sites, ports and DNS records, SSL certificates, availability
 16. [Domains](16-domains.md) — registration expiry, mail records, DNS changes
 17. [Network map](17-network-map.md) — scanning, map per location, manual links and devices, ports and VLANs, link names and LAG, PDF
+18. [Reports](18-reports.md) — monthly client report, outage record
 
 ## Who sees what
 

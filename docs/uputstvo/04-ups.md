@@ -42,6 +42,9 @@ Kolone: Naziv, Izvor, Status, Opterećenje, Baterija, Napon baterije, Autonomija
 bateriji pri trenutnom opterećenju), Ulaz / Izlaz (napon), Temperatura, Model. Oznaka **Zameni
 bateriju** se pojavljuje kada je UPS javi.
 
+U izmeni UPS-a može da se upiše **Baterija zamenjena**. Tada se u koloni Baterija vidi njena starost, a posle 4 godine
+požuti i zamena se predlaže u mesečnom izveštaju. UPS sam ne šalje taj datum.
+
 Klik na UPS otvara sve podatke koje izvor daje. Dugme „Osveži odmah“ odmah čita stanje.
 
 ## Statusi

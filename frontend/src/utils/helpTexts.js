@@ -3,6 +3,15 @@
 // **tekst** = podebljano. Osnova i za korisnicku dokumentaciju.
 
 export const HELP = {
+  reports: {   // REPORTS_V1
+    title: 'Kako se računa mesečni izveštaj?',
+    items: [
+      '**Dostupnost** je vreme bez prekida u odnosu na vreme kad je nadzor radio. Planirani radovi je ne spuštaju, a zaokružuje se naniže.',
+      '**Incident** je jedan događaj: uređaji koji padnu u razmaku od 5 minuta broje se zajedno, npr. kad nestane struje. Rad UPS-a na bateriji nije incident.',
+      'Klijent podrazumevano vidi samo **broj incidenata**. Spisak sa razlozima ide u PDF samo ako ga uključiš.',
+      '**Preporuke** aplikacija predlaže iz trenutnog stanja: pun disk (85 %) ili NAS (80 %), baterija UPS-a, domen koji ističe za 60 dana. Menjaš ih po želji, a sačuvaju se kad preuzmeš PDF.',
+    ],
+  },
   outages: {   // OUTAGES_V1
     title: 'Kako radi evidencija prekida?',
     items: [

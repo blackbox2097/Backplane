@@ -9,6 +9,9 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Izveštaji:** nova grupa u meniju sa **mesečnim izveštajem za klijenta** u PDF-u: dostupnost, broj incidenata, planirani radovi, održavanje i preporuke, na srpskom ili engleskom, sa logom naše
+  firme. Spisak svih incidenata ide samo kad se izabere. Preporuke se predlažu iz stanja opreme i menjaju pre pravljenja. <!-- REPORTS_V1 -->
+- **UPS:** može da se upiše kad je baterija zamenjena, pa se vidi njena starost, a posle 4 godine zamena se predlaže u izveštaju. <!-- UPS_BATTERY_V1 -->
 - **Prekidi:** nova stranica sa trajnom evidencijom: šta je palo, kada i koliko je trajalo, za servere, mrežne uređaje, NAS, UPS (i rad na bateriji), sajtove i servise. Ostaje i kad se
   uređaj obriše ili Logovi očiste. Pad tokom patchinga ili restarta sam dobija oznaku „planirano“, a razlog može da se upiše za jedan ili više prekida odjednom. Prekidi iz poslednjih 30 dana
   su preneti iz Logova. Beleži se i kad sam nadzor nije radio. Ovo je osnova za izveštaje. <!-- OUTAGES_V1 -->

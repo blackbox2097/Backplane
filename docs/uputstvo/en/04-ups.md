@@ -43,6 +43,9 @@ Columns: Name, Source, Status, Load, Battery, Battery voltage, Runtime (an estim
 battery at the current load), Input / Output (voltage), Temperature, Model. The **Replace battery**
 label appears when the UPS reports it.
 
+When editing a UPS you can enter **Battery replaced**. The Battery column then shows its age; after 4 years it turns
+yellow and a replacement is recommended in the monthly report. The UPS does not send this date itself.
+
 Clicking a UPS opens all data the source provides. The “Refresh now” button reads the state right
 away.
 

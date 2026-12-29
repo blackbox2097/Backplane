@@ -3,6 +3,15 @@
 // helpTexts.js (srpski) -- prevodi se zajedno sa modulom kome pripada. **tekst** = podebljano.
 
 export const HELP_EN = {
+  reports: {   // REPORTS_V1
+    title: 'How is the monthly report calculated?',
+    items: [
+      '**Availability** is the time without outages relative to the time monitoring was running. Planned work does not lower it, and it is rounded down.',
+      'An **incident** is one event: devices that go down within 5 minutes of each other are counted together, e.g. in a power failure. A UPS running on battery is not an incident.',
+      'By default the client only sees the **number of incidents**. The list with reasons goes into the PDF only if you turn it on.',
+      '**Recommendations** are suggested from the current state: a full disk (85%) or NAS (80%), the UPS battery, a domain expiring within 60 days. Edit them as you like; they are saved when you download the PDF.',
+    ],
+  },
   outages: {   // OUTAGES_V1
     title: 'How does the outage record work?',
     items: [

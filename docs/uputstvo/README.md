@@ -23,6 +23,7 @@ korenu projekta. Uputstvo na engleskom je u `docs/uputstvo/en/`.
 15. [Sajtovi i servisi](15-servisi.md) — sajtovi, portovi i DNS zapisi, SSL sertifikati, dostupnost
 16. [Domeni](16-domeni.md) — istek registracije, mejl zapisi, promene DNS-a
 17. [Mapa mreže](17-mapa-mreze.md) — skeniranje, mapa po lokaciji, ručne veze i uređaji, portovi i VLAN-ovi, nazivi veza i LAG, PDF
+18. [Izveštaji](18-izvestaji.md) — mesečni izveštaj za klijenta, evidencija prekida
 
 ## Ko šta vidi
 

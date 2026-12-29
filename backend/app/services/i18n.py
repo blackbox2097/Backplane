@@ -184,6 +184,9 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Izaberi dva razlicita uredjaja sa mape": ("Izaberi dva različita uređaja sa mape", "Choose two different devices from the map"),
     "Vrsta se menja samo uredjaju van nadzora": ("Vrsta se menja samo uređaju van nadzora", "The type can be changed only for an unmonitored device"),
     "Izaberi uredjaj iz nadzora": ("Izaberi uređaj iz nadzora", "Choose a monitored device"),
+    "Neispravan mesec": (None, "Invalid month"),   # REPORTS_V1
+    "Za taj mesec nema podataka": (None, "There is no data for that month"),
+    "Datum zamene baterije ne moze biti u buducnosti": ("Datum zamene baterije ne može biti u budućnosti", "The battery replacement date cannot be in the future"),   # UPS_BATTERY_V1
     "Prekid nije pronadjen": ("Prekid nije pronađen", "Outage not found"),   # OUTAGES_V1
     "Veza nije pronadjena": ("Veza nije pronađena", "Link not found"),
     "Grupa mora imati bar dva uredjaja": ("Grupa mora imati bar dva uređaja", "A group needs at least two devices"),

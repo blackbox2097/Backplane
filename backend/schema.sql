@@ -2452,3 +2452,21 @@ BEGIN
     ON CONFLICT DO NOTHING;
     INSERT INTO schema_versions (version, description) VALUES (130, 'OUTAGES_V1: evidencija prekida, preneti prekidi iz Logova');
 END $$;
+
+-- ── REPORTS_V1 (29.12.2026): izvestaji za klijente ──
+ALTER TABLE ups_devices ADD COLUMN IF NOT EXISTS battery_on DATE;       -- UPS_BATTERY_V1: kad je baterija zamenjena, upisuje korisnik
+CREATE TABLE IF NOT EXISTS report_settings (
+    id          INTEGER     PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    logo        BYTEA,                                                  -- logo nase firme, za sve tenante
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE TABLE IF NOT EXISTS report_months (
+    tenant_id   UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    month       DATE        NOT NULL,
+    lang        TEXT        NOT NULL CHECK (lang IN ('sr', 'en')),
+    advice      JSONB       NOT NULL DEFAULT '[]',                      -- preporuke kako ih je korisnik sredio
+    saved_by    TEXT,
+    saved_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (tenant_id, month, lang)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON report_settings, report_months TO backplane;
