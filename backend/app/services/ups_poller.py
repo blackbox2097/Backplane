@@ -110,6 +110,7 @@ async def _process_events(ups: dict, events: list[dict]):
     uzivo kao on_battery, pa tada failure i recovery stizu u razlicitim serijama."""
     from app.services.audit import log_event
     from app.services.notify import notify_ups_power_blip
+    from app.services.outages import add_blip
     if not events:
         return
     uid, last = ups["id"], ups.get("last_event_id")
@@ -145,6 +146,7 @@ async def _process_events(ups: dict, events: list[dict]):
                 success=False,
                 error_message=f"Kratak prekid napajanja ({dur} s)" if dur is not None else "Kratak prekid napajanja",
             ))
+            create_bg_task(add_blip(ups, st, en, dur))          # OUTAGES_V1
             create_bg_task(notify_ups_power_blip(ups, _fmt_at(pending_fail), _fmt_at(e), dur))
             pending_fail = None
     await execute("UPDATE ups_devices SET last_event_id=$1 WHERE id=$2", new[-1]["id"], uid)

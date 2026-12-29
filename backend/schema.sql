@@ -2323,3 +2323,132 @@ CREATE TABLE IF NOT EXISTS topo_link_history (
 CREATE INDEX IF NOT EXISTS idx_topo_link_history ON topo_link_history (tenant_id, ended);
 GRANT SELECT, INSERT, UPDATE, DELETE ON topo_link_history TO backplane;
 GRANT USAGE, SELECT ON SEQUENCE topo_link_history_id_seq TO backplane;
+
+-- ── OUTAGES_V1 (29.12.2026): trajna evidencija prekida, osnova za izvestaje ──
+-- Logovi (audit_log) se brisu posle 30 dana, a ovo ostaje. Upisuje baza na svaku promenu statusa, pa nijedan put u kodu ne moze da se zaboravi.
+-- Naziv i lokacija su prepisani, da ostanu i kad se uredjaj obrise. state: offline | battery (UPS na bateriji). ended_at IS NULL = jos traje.
+CREATE TABLE IF NOT EXISTS outages (
+    id             BIGSERIAL   PRIMARY KEY,
+    tenant_id      UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    kind           TEXT        NOT NULL,                      -- server | network_device | ups | nas | service, kao resource_type u audit_log
+    resource_id    UUID        NOT NULL,
+    name           TEXT        NOT NULL,
+    location       TEXT,
+    state          TEXT        NOT NULL CHECK (state IN ('offline', 'battery')),
+    started_at     TIMESTAMPTZ NOT NULL,
+    ended_at       TIMESTAMPTZ,
+    error          TEXT,                                      -- sta je provera javila
+    planned        BOOLEAN     NOT NULL DEFAULT FALSE,        -- u toku patchinga ili restarta, ili je tako oznaceno rucno
+    planned_until  TIMESTAMPTZ,                               -- planirani deo; NULL uz planned = ceo prekid
+    note           TEXT,                                      -- razlog, upisuje korisnik
+    note_by        TEXT,
+    CHECK (ended_at IS NULL OR ended_at >= started_at)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_outages_open ON outages (resource_id) WHERE ended_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_outages_tenant ON outages (tenant_id, started_at DESC);
+GRANT SELECT, INSERT, UPDATE, DELETE ON outages TO backplane;
+GRANT USAGE, SELECT ON SEQUENCE outages_id_seq TO backplane;
+
+-- Kad sam nadzor nije radio (app = aplikacija ugasena, internet = server bez interneta), za to vreme se o uredjajima ne zna nista
+CREATE TABLE IF NOT EXISTS monitor_gaps (
+    id          BIGSERIAL   PRIMARY KEY,
+    kind        TEXT        NOT NULL CHECK (kind IN ('app', 'internet')),
+    started_at  TIMESTAMPTZ NOT NULL,
+    ended_at    TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_monitor_gaps ON monitor_gaps (started_at);
+CREATE TABLE IF NOT EXISTS monitor_heartbeat (
+    id   INTEGER     PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    at   TIMESTAMPTZ NOT NULL
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON monitor_gaps, monitor_heartbeat TO backplane;
+GRANT USAGE, SELECT ON SEQUENCE monitor_gaps_id_seq TO backplane;
+
+CREATE OR REPLACE FUNCTION outage_state(st TEXT) RETURNS TEXT LANGUAGE sql IMMUTABLE AS $$
+    SELECT CASE WHEN st = 'offline' THEN 'offline' WHEN st IN ('on_battery', 'low_battery') THEN 'battery' END;
+$$;
+
+-- TG_ARGV[0] = kind. Greska ovde nikad ne sme da zaustavi nadzor.
+CREATE OR REPLACE FUNCTION track_outage() RETURNS TRIGGER LANGUAGE plpgsql AS $$
+DECLARE
+    d JSONB; seen TIMESTAMPTZ; mute TIMESTAMPTZ; was TEXT := outage_state(OLD.status); st TEXT;
+BEGIN
+    IF TG_OP = 'UPDATE' THEN st := outage_state(NEW.status); END IF;
+    IF was IS NOT DISTINCT FROM st THEN RETURN NULL; END IF;
+    BEGIN
+        UPDATE outages SET ended_at = GREATEST(NOW(), started_at) WHERE resource_id = OLD.id AND ended_at IS NULL;
+        IF st IS NOT NULL THEN
+            d := to_jsonb(NEW);
+            seen := (d->>'last_seen_at')::timestamptz;
+            IF seen IS NOT NULL THEN                          -- uredjaj koji nikad nije radio nije "pao"
+                IF TG_ARGV[0] = 'server' THEN
+                    mute := (d->>'patch_mute_until')::timestamptz;
+                ELSIF TG_ARGV[0] = 'service' THEN
+                    SELECT max(patch_mute_until) INTO mute FROM servers
+                     WHERE id IN (SELECT x::uuid FROM jsonb_array_elements_text(COALESCE(NULLIF(d->'server_ids', 'null'::jsonb), '[]'::jsonb)) x);
+                END IF;
+                IF mute <= NOW() THEN mute := NULL; END IF;
+                -- izmena uredjaja vraca status na 'unknown': isti prekid se nastavlja ako se u medjuvremenu nije javio
+                IF st = 'offline' AND OLD.status = 'unknown' THEN
+                    UPDATE outages SET ended_at = NULL WHERE id = (SELECT id FROM outages WHERE resource_id = NEW.id ORDER BY started_at DESC, id DESC LIMIT 1)
+                       AND state = 'offline' AND started_at >= seen;
+                    IF FOUND THEN RETURN NULL; END IF;
+                END IF;
+                -- pad se potvrdi tek posle vise provera, pa pocetak je poslednja uspesna provera, ako je skorasnja
+                INSERT INTO outages (tenant_id, kind, resource_id, name, location, state, started_at, error, planned, planned_until)
+                VALUES (NEW.tenant_id, TG_ARGV[0], NEW.id, NEW.name, NULLIF(d->>'location', ''), st,
+                        CASE WHEN st = 'offline' AND seen > NOW() - interval '30 minutes' AND seen <= NOW() THEN seen ELSE NOW() END,
+                        CASE WHEN st = 'offline' THEN left(d->>'last_error', 500) END, mute IS NOT NULL, mute)
+                ON CONFLICT DO NOTHING;
+            END IF;
+        END IF;
+    EXCEPTION WHEN OTHERS THEN
+        RAISE WARNING 'Evidencija prekida (% %): %', TG_ARGV[0], OLD.id, SQLERRM;
+    END;
+    RETURN NULL;
+END $$;
+
+DO $$
+DECLARE r RECORD;
+BEGIN
+    FOR r IN SELECT * FROM (VALUES ('servers', 'server'), ('network_devices', 'network_device'), ('ups_devices', 'ups'), ('nas_devices', 'nas'), ('service_checks', 'service')) v(t, k) LOOP
+        EXECUTE format('DROP TRIGGER IF EXISTS trg_outage ON %I', r.t);
+        EXECUTE format('CREATE TRIGGER trg_outage AFTER UPDATE OF status ON %I FOR EACH ROW WHEN (OLD.status IS DISTINCT FROM NEW.status) EXECUTE FUNCTION track_outage(%L)', r.t, r.k);
+        EXECUTE format('DROP TRIGGER IF EXISTS trg_outage_del ON %I', r.t);
+        EXECUTE format('CREATE TRIGGER trg_outage_del AFTER DELETE ON %I FOR EACH ROW EXECUTE FUNCTION track_outage(%L)', r.t, r.k);
+    END LOOP;
+END $$;
+
+-- Jednom: prekidi iz Logova (poslednjih 30 dana) i oni koji traju
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM schema_versions WHERE version = 130) THEN RETURN; END IF;
+    CREATE TEMP TABLE now_st ON COMMIT DROP AS
+        SELECT id, tenant_id, 'server' AS kind, name, NULL::text AS location, status, last_seen_at, last_error FROM servers
+        UNION ALL SELECT id, tenant_id, 'network_device', name, location, status, last_seen_at, last_error FROM network_devices
+        UNION ALL SELECT id, tenant_id, 'ups', name, location, status, last_seen_at, last_error FROM ups_devices
+        UNION ALL SELECT id, tenant_id, 'nas', name, location, status, last_seen_at, last_error FROM nas_devices
+        UNION ALL SELECT id, tenant_id, 'service', name, NULL, status, last_seen_at, last_error FROM service_checks;
+    INSERT INTO outages (tenant_id, kind, resource_id, name, location, state, started_at, ended_at, error, planned)
+    SELECT e.tenant_id, e.resource_type, e.rid, COALESCE(n.name, e.name, '?'), n.location, e.st, e.at, e.till, left(e.err, 500), e.patching
+      FROM (SELECT *, lead(at) OVER (PARTITION BY rid ORDER BY at, id) AS till
+              FROM (SELECT a.id, a.tenant_id, a.resource_type, a.resource_id::uuid AS rid, a.occurred_at AS at, a.error_message AS err, a.details->>'name' AS name,
+                           COALESCE((a.details->>'patching')::boolean, FALSE) AS patching, outage_state(a.details->>'to') AS st,
+                           lag(outage_state(a.details->>'to')) OVER (PARTITION BY a.resource_id ORDER BY a.occurred_at, a.id) AS prev
+                      FROM audit_log a
+                     WHERE a.resource_type IN ('server', 'network_device', 'ups', 'nas', 'service') AND a.details ? 'to' AND a.tenant_id IS NOT NULL
+                       AND a.action ~ '^(server|networkdevice|ups|nas|service)\.(status_|recovery$)' AND a.resource_id ~ '^[0-9a-f-]{36}$') q
+             WHERE st IS DISTINCT FROM prev) e
+      LEFT JOIN now_st n ON n.id = e.rid
+     WHERE e.st IS NOT NULL AND (e.till IS NOT NULL OR outage_state(n.status) = e.st) AND e.tenant_id IN (SELECT id FROM tenants)
+    ON CONFLICT DO NOTHING;
+    -- kratki prekidi napajanja iz dnevnika UPS-a
+    INSERT INTO outages (tenant_id, kind, resource_id, name, state, started_at, ended_at)
+    SELECT a.tenant_id, 'ups', a.resource_id::uuid, COALESCE(a.details->>'name', '?'), 'battery', a.occurred_at - make_interval(secs => (a.details->>'duration')::int), a.occurred_at
+      FROM audit_log a WHERE a.action = 'ups.power_blip' AND a.details->>'duration' ~ '^\d{1,6}$' AND a.tenant_id IN (SELECT id FROM tenants);
+    INSERT INTO outages (tenant_id, kind, resource_id, name, location, state, started_at, error)
+    SELECT tenant_id, kind, id, name, location, outage_state(status), last_seen_at, CASE WHEN status = 'offline' THEN left(last_error, 500) END
+      FROM now_st WHERE outage_state(status) IS NOT NULL AND last_seen_at IS NOT NULL
+    ON CONFLICT DO NOTHING;
+    INSERT INTO schema_versions (version, description) VALUES (130, 'OUTAGES_V1: evidencija prekida, preneti prekidi iz Logova');
+END $$;

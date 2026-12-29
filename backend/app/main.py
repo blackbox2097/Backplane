@@ -54,6 +54,8 @@ async def lifespan(app: FastAPI):
     logger.info("Baza dostupna")
     from app.services.monitor import start
     start()
+    from app.services import outages   # OUTAGES_V1
+    await outages.start()
     from app.services.retention import start as start_retention
     start_retention()
     from app.services.snmp import start as start_snmp
@@ -182,6 +184,8 @@ from app.routers import calendar as calendar_router   # GLOBAL_CAL_V1
 app.include_router(calendar_router.router)
 app.include_router(alerts.router)
 app.include_router(logs.router)
+from app.routers import outages as outages_router   # OUTAGES_V1
+app.include_router(outages_router.router)
 app.include_router(backup.router)
 app.include_router(automation.router)
 app.include_router(dashboard.router)

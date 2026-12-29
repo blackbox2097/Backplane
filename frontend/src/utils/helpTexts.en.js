@@ -3,6 +3,16 @@
 // helpTexts.js (srpski) -- prevodi se zajedno sa modulom kome pripada. **tekst** = podebljano.
 
 export const HELP_EN = {
+  outages: {   // OUTAGES_V1
+    title: 'How does the outage record work?',
+    items: [
+      'This keeps **what went down, when and for how long**, even after a device is deleted. Unlike Logs, it is not removed after 30 days.',
+      'The start is the last successful check before the failure, so the time needed to confirm it counts as outage. Warnings (e.g. a full disk) are not outages.',
+      'A failure during patching or a restart is marked **planned** automatically. You can also turn that on or off by hand.',
+      'Add a **reason** with the button in the row, or tick several outages and add it to all of them at once, e.g. after a power failure.',
+      'While the application itself is stopped, nothing is known about the devices. Those periods are listed above the table.',
+    ],
+  },
   domains: {   // DOMAINS_V1
     title: 'How does domain monitoring work?',
     items: [

@@ -87,6 +87,8 @@ async def _internet_back(since: datetime, paused: dict[str, str]):
     until = datetime.now(timezone.utc)
     await log_event("service.internet_back", resource_type="service",
                     details={"since": since.isoformat(), "until": until.isoformat(), "count": len(paused)})
+    from app.services.outages import add_gap   # OUTAGES_V1
+    await add_gap("internet", since, until)
     if (until - since).total_seconds() >= MAIL_MIN_SEC:      # krace od toga ne bi ni dovelo do offline
         await notify_internet_back(since, until, paused)
 

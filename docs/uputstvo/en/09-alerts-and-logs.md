@@ -50,12 +50,27 @@ power outage (chapter 4), and a pool problem on a NAS and its recovery (chapter 
 During patching a server and the services on it do not send status change emails; if the problem remains, the email arrives afterwards (chapter 6). Scheduled jobs have their
 own email settings (chapter 7), but use the same recipients and the same main switch.
 
+## Outages
+
+The **Outages** page keeps what went down, when and for how long: servers, network devices, NAS, UPS, websites
+and services. For a UPS it also records time on battery. The record is not removed after 30 days like Logs,
+and an outage stays in it even after the device is deleted.
+
+- **Period, device kind and search** are above the list. Outages that started earlier but lasted into the period are shown too.
+- **Started** is the last successful check before the failure. Warnings (e.g. a full disk) are not outages.
+- **Planned:** a failure during patching or a restart is marked automatically. If the device stays unavailable
+  afterwards, the mark is yellow and shows until when it was planned. It can also be turned on and off by hand.
+- **Reason** (e.g. "power failure") is added with the button in the row. For several outages at once, tick them and choose **Add reason**.
+- **Monitoring was not running:** periods when the application itself was stopped or without internet, so nothing is known about the devices.
+
+On the first upgrade, outages are taken over from Logs, so at most 30 days back.
+
 ## Logs
 
 The **Logs** page shows everything that happened in the tenant: user actions (sign-ins, changes,
 runs, deletions) and system events (status changes, alerts, scheduled executions, patching).
 
-- **Category filters:** All, Servers, Network devices, Network map, UPS, NAS, Services, Patching, Scripts, Scheduling,
+- **Category filters:** All, Servers, Network devices, Network map, UPS, NAS, Services, Outages, Patching, Scripts, Scheduling,
   Sign-ins, Terminal, SSH keys, Tenant/Users.
 - **Search** (user, ID, text), **Status** (successful / failed), **From date** and **To date**.
 - Clicking a row opens the details: who, from which IP address, on what and with what result (e.g. a

@@ -90,7 +90,8 @@
     "services": "Servisi",
     "webServices": "Sajtovi i servisi",
     "domains": "Domeni",
-    "topology": "Mapa mreže"
+    "topology": "Mapa mreže",
+    "outages": "Prekidi"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1689,7 +1690,8 @@
       "calendar": "Kalendar",
       "services": "Servisi",
       "domains": "Domeni",
-      "topology": "Mapa mreže"
+      "topology": "Mapa mreže",
+      "outages": "Prekidi"
     },
     "scriptStatus": {
       "cancelled": "Skripta otkazana",
@@ -1751,7 +1753,8 @@
       "byRule": "pravilo „{{rule}}“",
       "invImport": "dodato {{added}}, izmenjeno {{updated}}",
       "service": "Servis",
-      "domain": "Domen"
+      "domain": "Domen",
+      "outages": "Prekida {{n}}"
     },
     "action": {
       "auth": {
@@ -2002,6 +2005,9 @@
         "same": "Uređaj na mapi prepoznat",
         "kind": "Vrsta uređaja na mapi promenjena",
         "list_add": "Uređaji sa mape upisani u Mrežne uređaje"
+      },
+      "outage": {
+        "note": "Upisan razlog prekida"
       }
     }
   },
@@ -3916,5 +3922,69 @@
     "loadError": "Lokacije nisu učitane",
     "saveError": "Lokacije nisu sačuvane",
     "titleOf": "Lokacije — {{name}}"
+  },
+  "outages": {
+    "title": "Prekidi",
+    "reason": "Razlog",
+    "reasonPh": "npr. nestanak struje na lokaciji",
+    "plannedLabel": "Planirani radovi",
+    "plannedHint": "Planirani prekidi se u izveštaju broje odvojeno.",
+    "planned": "planirano",
+    "plannedOver": "Planirano do {{at}}, trajalo je duže",
+    "write": "Upiši razlog",
+    "writeFor": "Upiši razlog ({{n}})",
+    "all": "Izaberi sve",
+    "ongoing": "još traje",
+    "saveError": "Razlog nije sačuvan",
+    "loadError": "Prekidi nisu učitani",
+    "none": "Nema prekida u ovom periodu",
+    "noMatch": "Nijedan prekid ne odgovara pretrazi",
+    "since": "Evidencija počinje {{date}}",
+    "more": "Prikazano je poslednjih {{n}} prekida. Izaberi kraći period da vidiš sve.",
+    "gaps": "Nadzor nije radio:",
+    "gapsMore": "i još {{n}}",
+    "gap": {
+      "app": "aplikacija ugašena",
+      "internet": "server bez interneta, samo javne adrese"
+    },
+    "allKinds": "Svi uređaji",
+    "days": {
+      "7": "7 dana",
+      "30": "30 dana",
+      "90": "90 dana",
+      "365": "Godinu dana"
+    },
+    "kind": {
+      "server": "Server",
+      "network_device": "Mrežni uređaj",
+      "nas": "NAS",
+      "ups": "UPS",
+      "service": "Sajt/servis"
+    },
+    "kinds": {
+      "server": "Serveri",
+      "network_device": "Mrežni uređaji",
+      "nas": "NAS",
+      "ups": "UPS",
+      "service": "Sajtovi i servisi"
+    },
+    "state": {
+      "offline": "nedostupan",
+      "battery": "na bateriji"
+    },
+    "col": {
+      "name": "Uređaj",
+      "state": "Šta",
+      "start": "Počelo",
+      "end": "Završeno",
+      "lasted": "Trajalo"
+    },
+    "span": {
+      "s": "{{s}} s",
+      "m": "{{m}} min",
+      "hh": "{{h}} h",
+      "h": "{{h}} h {{m}} min",
+      "d": "{{d}} d {{h}} h"
+    }
   }
 }

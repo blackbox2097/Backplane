@@ -27,6 +27,7 @@ const CATEGORIES = [
   { label: 'ups',       prefix: 'ups.'           },
   { label: 'nas',       prefix: 'nas.'           },
   { label: 'services',  prefix: 'service.'       },   // SERVICES_V1
+  { label: 'outages',   prefix: 'outage.'        },   // OUTAGES_V1
   { label: 'topology',  prefix: 'topology.'      },   // TOPOLOGY_V1
   { label: 'domains',   prefix: 'domain.'        },   // DOMAINS_V1
   { label: 'inventory', prefix: 'inventory.'     },
@@ -145,6 +146,7 @@ function detailsSummary(log) {
     const txt = d.changes ? d.changes.map(c => msgT(`${c.what}: ${c.old} -> ${c.new}`)).join(' | ') : msgT(d.reason);
     return <div className="truncate" title={txt || ''}>{d.name}{d.from ? ` (${st(d.from)} → ${st(d.to)})` : ''}{txt ? ` — ${txt}` : ''}</div>;
   }
+  if (log.action === 'outage.note') return <div className="truncate">{t('logs.d.outages', { n: d.count })}: {d.note || '—'}</div>;   // OUTAGES_V1
   if (log.action.startsWith('topology.')) {   // TOPOLOGY_V1
     if (log.action === 'topology.scan' && d.devices != null) return <div className="truncate">{d.location ? `${d.location}: ` : ''}{t('topology.logScan', { devices: d.devices, links: d.links, failed: d.failed })}</div>;
     return <div className="truncate">{d.name || '—'}</div>;

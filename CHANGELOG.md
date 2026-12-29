@@ -9,6 +9,10 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Prekidi:** nova stranica sa trajnom evidencijom: šta je palo, kada i koliko je trajalo, za servere, mrežne uređaje, NAS, UPS (i rad na bateriji), sajtove i servise. Ostaje i kad se
+  uređaj obriše ili Logovi očiste. Pad tokom patchinga ili restarta sam dobija oznaku „planirano“, a razlog može da se upiše za jedan ili više prekida odjednom. Prekidi iz poslednjih 30 dana
+  su preneti iz Logova. Beleži se i kad sam nadzor nije radio. Ovo je osnova za izveštaje. <!-- OUTAGES_V1 -->
+
 ## [1.6.0] — 2026-12-29
 
 Portovi, VLAN-ovi, nazivi veza, grupe kablova i PDF na mapi mreže; bezbednosne popravke posle pregleda celog koda; prikaz za tablet.

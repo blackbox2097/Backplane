@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';   // MENU_DISMISS_V1
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   AtSign, CalendarDays, Server, Activity, Terminal, BookOpen, Users,
-  ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages, Globe, MonitorCheck, Waypoints,
+  ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages, Globe, MonitorCheck, Waypoints, Unplug
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -43,6 +43,7 @@ const nav = [
     { to: '/automation', icon: Zap,          label: 'nav.automation' },
   ]},
   { to: '/alerts', icon: Bell,     label: 'nav.alerts' },
+  { to: '/outages', icon: Unplug,  label: 'nav.outages' },   // OUTAGES_V1
   { to: '/logs',   icon: FileText, label: 'nav.logs' },
   { id: 'Infrastruktura', label: 'nav.infrastructure', icon: Building2, items: [
     { to: '/topology', icon: Waypoints, label: 'nav.topology' },   // TOPOLOGY_V1

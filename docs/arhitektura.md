@@ -122,6 +122,7 @@ Postoji **jedan** `AsyncIOScheduler` (`monitor.scheduler`). Svi moduli dodaju po
 | `service_poll` — sajtovi i servisi | tik 5 s, neblokirajući (semafor 10) | `service_poller.py` |
 | `domain_poll` — domeni | tik 60 s; DNS na 1 h, registracija na 24 h | `domains.py` |
 | `domain_daily` — pragovi isteka | svaki dan u 08:00 | `domains.py` |
+| `monitor_heartbeat` — otkucaj, za rupe u nadzoru | 60 s | `outages.py` |
 | `retention` — raw → rollup | 300 s (`retention_tick_sec`) | `retention.py` |
 | `notify_digest` — zbirni mejlovi | 300 s (`notification_digest_interval_sec`) | `notify.py` |
 | `sched_<id>` — korisnički rasporedi | cron ili jednom | `schedules.py` |
@@ -380,6 +381,19 @@ kao `snmp.py`).
 - Novi izvor (TrueNAS SCALE preko WebSocket JSON-RPC) je novi adapter u `_adapters()`, nova
   vrednost u `nas_devices_source_check` i opcija u formi.
 
+### Evidencija prekida
+
+`OUTAGES_V1`. `outages` je trajna evidencija i osnova za izveštaje. Upisuje je **baza**: triger `track_outage()` na promenu kolone `status` u `servers`, `network_devices`, `ups_devices`,
+`nas_devices` i `service_checks` (i na brisanje, koje zatvara prekid). Zato poller ne poziva ništa, a nova vrsta uređaja traži samo red u spisku trigera u `schema.sql`. Uređaj mora da ima
+kolone `tenant_id`, `name`, `status`, `last_seen_at`, `last_error`.
+
+- `state`: `offline` ili `battery` (UPS `on_battery`/`low_battery`). `warning` i `unknown` nisu prekid. Najviše jedan otvoren prekid po uređaju (`uq_outages_open`).
+- Početak je `last_seen_at` ako nije stariji od 30 min, jer se pad potvrdi tek posle više provera. Uređaj koji nikad nije radio se ne beleži.
+- offline → unknown → offline (izmena servisa) nastavlja isti prekid ako se u međuvremenu nije javio.
+- `planned`: u trenutku pada je važio `patch_mute_until` (kod servisa: nekog od njegovih servera); `planned_until` je kraj planiranog dela. Ručna promena oznake važi za ceo prekid.
+- Greška u trigeru se samo upiše u log baze i nikad ne zaustavlja upis statusa.
+- `services/outages.py` dodaje ono što baza ne vidi: kratak nestanak struje iz dnevnika UPS-a i `monitor_gaps` (aplikacija ugašena, prema `monitor_heartbeat`; server bez interneta).
+
 ## 7. Obaveštenja
 
 - Potvrđena promena statusa upisuje red u `pending_notifications`.
@@ -600,6 +614,7 @@ Grupe tabela:
 | Obaveštenja i automatizacija | `alert_recipients`, `smtp_settings`, `pending_notifications`, `automation_rules`, `automation_groups`, `automation_events`, `automation_pending`, `automation_last_run`, `automation_fires` |
 | Infrastruktura (rack) | `infra_sites`, `infra_rooms`, `infra_racks`, `infra_devices`, `infra_port_info`, `infra_cables`, `infra_cable_ends`, `infra_device_nics` |
 | Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja), `inv_documents` (reversi i razduženja), `inv_company` (zaglavlje dokumenata, oznake vrsta), `inv_parts` i `inv_part_moves` (rezervni delovi i promene stanja), `inv_licenses` i `inv_license_assignments` (licence i dodele), `inv_purchases` i `inv_purchase_files` (nabavke i računi) |
+| Prekidi | `outages`, `monitor_gaps`, `monitor_heartbeat` |
 | Ostalo | `audit_log`, `dashboard_dismissals`, `web_proxy_sessions`, `backup_settings`, `schema_versions` |
 
 **Čuvanje metrika (`retention.py`).** Sirove metrike se čuvaju `raw_retention_hours` (podešava se

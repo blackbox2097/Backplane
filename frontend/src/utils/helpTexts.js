@@ -3,6 +3,16 @@
 // **tekst** = podebljano. Osnova i za korisnicku dokumentaciju.
 
 export const HELP = {
+  outages: {   // OUTAGES_V1
+    title: 'Kako radi evidencija prekida?',
+    items: [
+      'Ovde ostaje zapisano **šta je palo, kada i koliko je trajalo**, i kad se uređaj kasnije obriše. Za razliku od Logova, ne briše se posle 30 dana.',
+      'Početak je poslednja uspešna provera pre pada, pa se vreme potvrde ubraja u prekid. Upozorenja (npr. pun disk) nisu prekid.',
+      'Pad tokom patchinga ili restarta sam dobija oznaku **planirano**. Možeš i ručno da je uključiš ili isključiš.',
+      '**Razlog** se upisuje dugmetom u redu, ili za više prekida odjednom kad ih štikliraš, npr. posle nestanka struje.',
+      'Dok sama aplikacija ne radi, o uređajima se ništa ne zna. Ti periodi su navedeni iznad liste.',
+    ],
+  },
   domains: {   // DOMAINS_V1
     title: 'Kako radi nadzor domena?',
     items: [
