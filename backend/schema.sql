@@ -2344,6 +2344,10 @@ CREATE TABLE IF NOT EXISTS outages (
     note_by        TEXT,
     CHECK (ended_at IS NULL OR ended_at >= started_at)
 );
+-- OUTAGE_UPTIME_V1: ran = da li je uredjaj radio za vreme prekida, po uptime-u koji javi po povratku. TRUE = radio, pukla je samo veza; FALSE = bio je ugasen
+-- ili restartovan; NULL = ne zna se. counts = rucna odluka da li ulazi u izvestaj; NULL = po uptime-u.
+ALTER TABLE outages ADD COLUMN IF NOT EXISTS ran BOOLEAN;
+ALTER TABLE outages ADD COLUMN IF NOT EXISTS counts BOOLEAN;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_outages_open ON outages (resource_id) WHERE ended_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_outages_tenant ON outages (tenant_id, started_at DESC);
 GRANT SELECT, INSERT, UPDATE, DELETE ON outages TO backplane;
@@ -2368,6 +2372,19 @@ CREATE OR REPLACE FUNCTION outage_state(st TEXT) RETURNS TEXT LANGUAGE sql IMMUT
     SELECT CASE WHEN st = 'offline' THEN 'offline' WHEN st IN ('on_battery', 'low_battery') THEN 'battery' END;
 $$;
 
+-- OUTAGE_UPTIME_V1: kad je uredjaj poslednji put pokrenut i kad je to izmereno; bez reda = ne javlja uptime (UPS, servisi). d = red uredjaja.
+CREATE OR REPLACE FUNCTION device_boot(kind TEXT, d JSONB) RETURNS TABLE (boot TIMESTAMPTZ, at TIMESTAMPTZ) LANGUAGE plpgsql STABLE AS $$
+BEGIN
+    IF kind = 'server' THEN
+        RETURN QUERY SELECT m.collected_at - make_interval(secs => m.uptime_seconds), m.collected_at FROM metrics m
+                      WHERE m.server_id = (d->>'id')::uuid AND m.uptime_seconds > 0 ORDER BY m.collected_at DESC LIMIT 1;
+    ELSIF kind = 'network_device' AND (d->>'sys_uptime_ticks')::bigint > 0 THEN
+        RETURN QUERY SELECT (d->>'last_seen_at')::timestamptz - make_interval(secs => (d->>'sys_uptime_ticks')::bigint / 100.0), (d->>'last_seen_at')::timestamptz;
+    ELSIF kind = 'nas' AND (d->>'uptime_sec')::bigint > 0 THEN
+        RETURN QUERY SELECT (d->>'last_seen_at')::timestamptz - make_interval(secs => (d->>'uptime_sec')::bigint), (d->>'last_seen_at')::timestamptz;
+    END IF;
+END $$;
+
 -- TG_ARGV[0] = kind. Greska ovde nikad ne sme da zaustavi nadzor.
 CREATE OR REPLACE FUNCTION track_outage() RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
@@ -2376,6 +2393,12 @@ BEGIN
     IF TG_OP = 'UPDATE' THEN st := outage_state(NEW.status); END IF;
     IF was IS NOT DISTINCT FROM st THEN RETURN NULL; END IF;
     BEGIN
+        IF was = 'offline' AND TG_OP = 'UPDATE' THEN
+            IF NEW.status IN ('online', 'warning') THEN
+                UPDATE outages o SET ran = b.boot <= o.started_at FROM device_boot(TG_ARGV[0], to_jsonb(NEW)) b
+                 WHERE o.resource_id = NEW.id AND o.ended_at IS NULL AND b.at > o.started_at;
+            END IF;
+        END IF;
         UPDATE outages SET ended_at = GREATEST(NOW(), started_at) WHERE resource_id = OLD.id AND ended_at IS NULL;
         IF st IS NOT NULL THEN
             d := to_jsonb(NEW);
@@ -2470,3 +2493,15 @@ CREATE TABLE IF NOT EXISTS report_months (
     PRIMARY KEY (tenant_id, month, lang)
 );
 GRANT SELECT, INSERT, UPDATE, DELETE ON report_settings, report_months TO backplane;
+
+-- OUTAGE_UPTIME_V1, jednom: raniji prekidi po sadasnjem uptime-u. Pokrenut pre prekida = radio je sve vreme; pokrenut u toku prekida = bio je ugasen;
+-- pokrenut kasnije = za taj prekid se vise ne zna.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM schema_versions WHERE version = 131) THEN RETURN; END IF;
+    UPDATE outages o SET ran = b.boot <= o.started_at
+      FROM (SELECT id, 'server' AS kind, to_jsonb(s) AS d FROM servers s UNION ALL SELECT id, 'network_device', to_jsonb(n) FROM network_devices n UNION ALL SELECT id, 'nas', to_jsonb(a) FROM nas_devices a) x
+           CROSS JOIN LATERAL device_boot(x.kind, x.d) b
+     WHERE o.resource_id = x.id AND o.state = 'offline' AND o.ran IS NULL AND o.ended_at IS NOT NULL AND b.at > o.started_at AND b.boot <= o.ended_at;
+    INSERT INTO schema_versions (version, description) VALUES (131, 'OUTAGE_UPTIME_V1: raniji prekidi provereni po uptime-u');
+END $$;

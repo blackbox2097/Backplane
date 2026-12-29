@@ -15,6 +15,9 @@ A one-page PDF for the selected tenant: system availability, number of incidents
 
 - **Availability** is the time without outages relative to the time monitoring was running, for equipment that is monitored now. Planned work does not lower it. It is rounded down, so 100.00% means there
   really were no outages.
+- **Uptime decides whether an outage counts.** When a device comes back, its uptime is checked. If it was running all along, only the connection was lost, so the outage does not lower availability and is
+  not an incident. Servers, network devices and NAS report uptime. A UPS does not, so the equipment that disappeared and came back together with it decides. Websites and services always count.
+  Connection losses are listed below the incidents on the report page and do not go into the PDF.
 - An **incident** is one event. Devices that go down within 5 minutes of each other are counted together, and so is a device that goes down again within 10 minutes of coming back.
 - If planned work takes longer than planned, the rest counts as an incident. You can change that in Outages.
 - **Running on UPS** is not an incident; it is shown under Maintenance.
@@ -33,6 +36,8 @@ and an outage stays in it even after the device is deleted.
 - **Started** is the last successful check before the failure. Warnings (e.g. a full disk) are not outages.
 - **Planned:** a failure during patching or a restart is marked automatically. If the device stays unavailable
   afterwards, the mark is yellow and shows until when it was planned. It can also be turned on and off by hand.
+- **What happened:** "no connection" (by its uptime the device kept running, it just could not be seen), "was off" (it really was off or restarted) or "unavailable" (not known).
+- **In the monthly report:** in the same window as the reason you can decide by hand whether an outage counts, e.g. when a link failure really stopped the client's work.
 - **Reason** (e.g. "power failure") is added with the button in the row. For several outages at once, tick them and choose **Add reason**.
 - **Monitoring was not running:** periods when the application itself was stopped or without internet, so nothing is known about the devices.
 

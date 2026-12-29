@@ -11,6 +11,8 @@ napraviti git tag `vX.Y.Z`.
 
 - **Izveštaji:** nova grupa u meniju sa **mesečnim izveštajem za klijenta** u PDF-u: dostupnost, broj incidenata, planirani radovi, održavanje i preporuke, na srpskom ili engleskom, sa logom naše
   firme. Spisak svih incidenata ide samo kad se izabere. Preporuke se predlažu iz stanja opreme i menjaju pre pravljenja. <!-- REPORTS_V1 -->
+- **Prekid veze nije pad opreme:** kad se uređaj vrati, po uptime-u se utvrdi da li je radio sve vreme. Ako jeste, prekid se vodi kao „bez veze“ i ne ulazi u dostupnost ni u incidente. Raniji
+  prekidi su provereni unazad, a odluka može i ručno da se promeni. <!-- OUTAGE_UPTIME_V1 -->
 - **UPS:** može da se upiše kad je baterija zamenjena, pa se vidi njena starost, a posle 4 godine zamena se predlaže u izveštaju. <!-- UPS_BATTERY_V1 -->
 - **Prekidi:** nova stranica sa trajnom evidencijom: šta je palo, kada i koliko je trajalo, za servere, mrežne uređaje, NAS, UPS (i rad na bateriji), sajtove i servise. Ostaje i kad se
   uređaj obriše ili Logovi očiste. Pad tokom patchinga ili restarta sam dobija oznaku „planirano“, a razlog može da se upiše za jedan ili više prekida odjednom. Prekidi iz poslednjih 30 dana

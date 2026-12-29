@@ -1,5 +1,6 @@
 # app/services/reports.py -- REPORTS_V1 (29.12.2026): podaci za mesecni izvestaj klijentu (crtanje je u report_pdf.py)
-# Izvor je trajna evidencija prekida (OUTAGES_V1). Dostupnost = vreme bez neplaniranog prekida / vreme kad je nadzor radio. Planirani radovi je ne spustaju.
+# Izvor je trajna evidencija prekida (OUTAGES_V1). Dostupnost = vreme bez neplaniranog prekida / vreme kad je nadzor radio. Planirani radovi je ne spustaju,
+# kao ni prekid veze za koji uptime kaze da je oprema radila (running()).
 import math
 from datetime import date, datetime, timedelta
 
@@ -82,6 +83,19 @@ def group(rows: list[dict], near: timedelta, again: timedelta = timedelta(0), ch
     return out
 
 
+def running(rows: list[dict]) -> set[int]:
+    """OUTAGE_UPTIME_V1: prekidi u kojima je oprema radila, a pukla je samo veza do nje. Ne ulaze ni u dostupnost ni u incidente.
+    Presudjuje rucni izbor, pa uptime. Ko ga ne javlja (UPS) ili je posle toga restartovan, deli sudbinu onih koji su nestali i vratili se zajedno s njim."""
+    ran = {r["id"]: r["ran"] if r["counts"] is None else not r["counts"] for r in rows}
+    sure = [r for r in rows if r["ran"] is not None]
+    for r in rows:
+        if ran[r["id"]] is None and r["kind"] != "service" and not r["open"]:
+            near = [x for x in sure if abs(x["started_at"] - r["started_at"]) <= SAME]
+            up = [x for x in near if x["ran"]]
+            ran[r["id"]] = len(near) >= 3 and len(up) >= 0.8 * len(near) and r["ended_at"] <= max(x["ended_at"] for x in up) + AGAIN
+    return {i for i, v in ran.items() if v}
+
+
 def bounds(month: date) -> tuple[datetime, datetime]:
     """Mesec po vremenu servera (i letnje racunanje), kao i svi datumi u aplikaciji."""
     nxt = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
@@ -124,9 +138,10 @@ async def core(tid: str, month: date, first: datetime, lang: str) -> dict:
     gaps = await fetch("SELECT kind, started_at, ended_at FROM monitor_gaps WHERE ended_at > $1 AND started_at < $2", start, cut)
     off = {k: merge([(g["started_at"], g["ended_at"]) for g in gaps if g["kind"] == "app" or (k == "service" and g["kind"] == "internet")]) for k in KINDS}
     rows = [dict(r) for r in await fetch(
-        """SELECT id, kind, resource_id, name, location, state, started_at, COALESCE(ended_at, $3) AS ended_at, ended_at IS NULL AS open, planned, planned_until, note
+        """SELECT id, kind, resource_id, name, location, state, started_at, COALESCE(ended_at, $3) AS ended_at, ended_at IS NULL AS open, planned, planned_until, note, ran, counts
              FROM outages WHERE tenant_id=$1 AND started_at < $3 AND COALESCE(ended_at, $3) > $2 ORDER BY started_at, id""", tid, start, cut)]
-    down, work, batt = [], [], []
+    down, work, batt, link = [], [], [], []
+    up = running([r for r in rows if r["state"] == "offline"])
     for r in rows:
         a, b = max(r["started_at"], start), min(r["ended_at"], cut)
         until = (r["planned_until"] or b) if r["planned"] else a
@@ -137,7 +152,7 @@ async def core(tid: str, month: date, first: datetime, lang: str) -> dict:
         if r["planned"] and min(b, until) > a:
             work.append({**r, "a": a, "b": min(b, until)})
         if b > max(a, until):
-            down.append({**r, "a": max(a, until), "b": b})
+            (link if r["id"] in up else down).append({**r, "a": max(a, until), "b": b})
 
     devs = await _devices(tid)
     kinds, known_all, bad_all = [], 0.0, 0.0
@@ -169,7 +184,7 @@ async def core(tid: str, month: date, first: datetime, lang: str) -> dict:
         w["reason"] = w["reason"] or t["patch" if any(r["planned_until"] for r in g["rows"]) else "work"]
     power = [secs(merge([(r["a"], r["b"]) for r in g["rows"]])) for g in group(batt, SAME, AGAIN)]
     return {"start": start, "end": cut, "full": end <= now, "late": start > bounds(month)[0], "availability": percent(bad_all, known_all), "devices": len(devs), "kinds": kinds,
-            "incidents": incidents, "works": works, "seconds": sum(i["seconds"] for i in incidents), "longest": max((i["seconds"] for i in incidents), default=0),
+            "incidents": incidents, "works": works, "links": [what(g) for g in group(link, SAME, AGAIN)], "seconds": sum(i["seconds"] for i in incidents), "longest": max((i["seconds"] for i in incidents), default=0),
             "workSeconds": sum(w["seconds"] for w in works), "power": {"count": len(power), "longest": round(max(power, default=0))}}
 
 

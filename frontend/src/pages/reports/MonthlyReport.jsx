@@ -14,6 +14,7 @@ import { span } from '../servers/Outages';
 
 const file = s => s.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
 let key = 0;
+const LANG_KEY = 'bp-report-lang';
 const withKeys = list => list.map(a => ({ ...a, k: ++key }));
 
 function LogoModal({ onClose, onSaved }) {
@@ -60,7 +61,10 @@ export default function MonthlyReport() {
   const { activeTenant, user } = useAuthStore();
   const tenantId = activeTenant?.id;
   const [month, setMonth] = useState('');
-  const [lang, setLang] = useState(i18n.language?.startsWith('en') ? 'en' : 'sr');
+  // jezik izvestaja: poslednji izabran (pamti se), a dok nije biran prati jezik aplikacije
+  const [picked, setPicked] = useState(() => { try { return localStorage.getItem(LANG_KEY); } catch { return null; } });
+  const lang = LANGUAGES.some(l => l.code === picked) ? picked : i18n.language?.startsWith('en') ? 'en' : 'sr';
+  const setLang = v => { setPicked(v); try { localStorage.setItem(LANG_KEY, v); } catch {} };
   const [data, setData] = useState(null);
   const [tips, setTips] = useState([]);
   const [list, setList] = useState(false);            // spisak svih incidenata ide klijentu samo kad se izabere
@@ -105,6 +109,13 @@ export default function MonthlyReport() {
   };
   const edit = (k, f, v) => setTips(x => x.map(a => (a.k === k ? { ...a, [f]: v } : a)));
   const bare = data?.incidents.filter(i => !i.reason).length || 0;
+  const row = i => (
+    <li key={i.ids[0]} className="py-2 flex gap-3">
+      <span className="text-gray-500 whitespace-nowrap w-28 flex-shrink-0">{fmtDateTime(i.start)}</span>
+      <span className="flex-1 min-w-0 break-words">{i.location ? `${i.location}: ` : ''}{i.what}<span className="block text-xs text-gray-500">{i.reason || t('reports.noReason')}</span></span>
+      <span className="text-gray-400 whitespace-nowrap">{i.ongoing ? t('outages.ongoing') : span(t, i.seconds * 1000)}</span>
+    </li>
+  );
   const tile = (label, value, sub) => <div className="card p-4 min-w-0"><div className="text-xs text-gray-500">{label}</div><div className="text-2xl font-semibold mt-1 truncate">{value}</div><div className="text-xs text-gray-500 mt-1">{sub || '\u00a0'}</div></div>;
 
   return (
@@ -159,15 +170,16 @@ export default function MonthlyReport() {
             </label>
             {bare > 0 && <p className="text-xs text-yellow-400">{t('reports.bare', { n: bare })} <Link className="text-brand-400 hover:text-brand-300" to="/outages">{t('reports.toOutages')}</Link></p>}
             <ul className="divide-y divide-gray-800/60 text-sm max-h-[28rem] overflow-y-auto">
-              {data.incidents.map(i => (
-                <li key={i.ids[0]} className="py-2 flex gap-3">
-                  <span className="text-gray-500 whitespace-nowrap w-28 flex-shrink-0">{fmtDateTime(i.start)}</span>
-                  <span className="flex-1 min-w-0 break-words">{i.location ? `${i.location}: ` : ''}{i.what}<span className="block text-xs text-gray-500">{i.reason || t('reports.noReason')}</span></span>
-                  <span className="text-gray-400 whitespace-nowrap">{i.ongoing ? t('outages.ongoing') : span(t, i.seconds * 1000)}</span>
-                </li>
-              ))}
+              {data.incidents.map(row)}
             </ul>
             {!data.incidents.length && <p className="text-sm text-gray-500">{t('reports.noIncidents')}</p>}
+            {data.links.length > 0 && (
+              <details className="text-sm">
+                <summary className="cursor-pointer text-gray-400">{t('reports.links', { n: data.links.length })}</summary>
+                <p className="text-xs text-gray-500 mt-2">{t('reports.linksHint')}</p>
+                <ul className="divide-y divide-gray-800/60 max-h-72 overflow-y-auto mt-1">{data.links.map(row)}</ul>
+              </details>
+            )}
           </section>
         </div>
       </>}

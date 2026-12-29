@@ -391,6 +391,8 @@ kolone `tenant_id`, `name`, `status`, `last_seen_at`, `last_error`.
 - Početak je `last_seen_at` ako nije stariji od 30 min, jer se pad potvrdi tek posle više provera. Uređaj koji nikad nije radio se ne beleži.
 - offline → unknown → offline (izmena servisa) nastavlja isti prekid ako se u međuvremenu nije javio.
 - `planned`: u trenutku pada je važio `patch_mute_until` (kod servisa: nekog od njegovih servera); `planned_until` je kraj planiranog dela. Ručna promena oznake važi za ceo prekid.
+- `ran` (`OUTAGE_UPTIME_V1`): po povratku se `device_boot()` (serveri iz `metrics`, mreža iz `sys_uptime_ticks`, NAS iz `uptime_sec`) poredi sa početkom prekida. TRUE = pokrenut pre prekida, dakle
+  radio; FALSE = pokrenut u toku; NULL = ne zna se. SNMP brojač se vrti na 497 dana, pa jednom u tom periodu prekid može pogrešno da izgleda kao restart. `counts` je ručna odluka i ima prednost.
 - Greška u trigeru se samo upiše u log baze i nikad ne zaustavlja upis statusa.
 - `services/outages.py` dodaje ono što baza ne vidi: kratak nestanak struje iz dnevnika UPS-a i `monitor_gaps` (aplikacija ugašena, prema `monitor_heartbeat`; server bez interneta).
 
@@ -400,6 +402,7 @@ kolone `tenant_id`, `name`, `status`, `last_seen_at`, `last_error`.
 
 - Mesec je po vremenu servera. Podaci postoje od uvođenja evidencije minus `log_retention_days` (`since()`), jer su prekidi tada preneti iz Logova; raniji meseci se ne nude.
 - Dostupnost po uređaju: neplanirani `offline` ∩ vreme nadzora / vreme nadzora, gde vreme nadzora ide od `created_at` bez `monitor_gaps`. Zaokružuje se naniže (`percent()`).
+- `running()` izdvaja prekide veze (`ran`, `counts`). Ko ne javlja uptime, deli sudbinu bar 3 uređaja koji su nestali u razmaku od 5 min, ako ih je 80 % radilo i ako se vratio kad i oni.
 - `group()` spaja prekide u incidente: početak u razmaku od 5 min, ili isti uređaj ponovo do 10 min po povratku. Kod planiranih se gleda 30 min od kraja prethodnog.
 - `advice()` predlaže preporuke iz sadašnjeg stanja. Rast diska se procenjuje samo za glavni disk, jer `metrics_rollup` čuva samo njega, i samo ako rast traje bar 21 dan.
 

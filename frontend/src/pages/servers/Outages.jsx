@@ -13,6 +13,8 @@ import { fmtDate, fmtDateTime } from '../../utils/dates';
 const DAYS = [7, 30, 90, 365];
 const KINDS = ['server', 'network_device', 'nas', 'ups', 'service'];
 const DAY = 86400000;
+// OUTAGE_UPTIME_V1: ran = da li je uredjaj radio za vreme prekida, po uptime-u
+const kindOf = r => (r.state === 'battery' ? 'battery' : r.ran === true ? 'link' : r.ran === false ? 'restart' : 'offline');
 const lasted = (r, now) => (r.endedAt ? new Date(r.endedAt) : now) - new Date(r.startedAt);
 
 export function span(t, ms) {
@@ -28,12 +30,14 @@ function NoteForm({ rows, tenantId, onSave, onClose }) {
   const same = f => rows.every(r => r[f] === rows[0][f]);
   const [note, setNote] = useState(same('note') ? rows[0].note || '' : '');
   const [planned, setPlanned] = useState(same('planned') ? rows[0].planned : null);
+  const mode = r => (r.counts == null ? 'auto' : r.counts ? 'yes' : 'no');
+  const [counts, setCounts] = useState(rows.every(r => mode(r) === mode(rows[0])) ? mode(rows[0]) : '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const save = async e => {
     e.preventDefault();
     setSaving(true); setError('');
-    try { await api.put(`/tenants/${tenantId}/outages/note`, { ids: rows.map(r => r.id), note, planned }); onSave(); }
+    try { await api.put(`/tenants/${tenantId}/outages/note`, { ids: rows.map(r => r.id), note, planned, counts: counts || null }); onSave(); }
     catch (x) { const d = x.response?.data?.detail; setError(typeof d === 'string' ? d : t('outages.saveError')); setSaving(false); }
   };
   return (
@@ -51,6 +55,14 @@ function NoteForm({ rows, tenantId, onSave, onClose }) {
         </label>
         <p className="text-xs text-gray-500 mt-1 ml-6">{t('outages.plannedHint')}</p>
       </div>
+      <div>
+        <label className="label">{t('outages.inReport')}</label>
+        <Select className="input" value={counts} onChange={e => setCounts(e.target.value)}>
+          {!counts && <option value="">{t('outages.counts.mixed')}</option>}
+          {['auto', 'yes', 'no'].map(k => <option key={k} value={k}>{t(`outages.counts.${k}`)}</option>)}
+        </Select>
+        <p className="text-xs text-gray-500 mt-1">{t('outages.countsHint')}</p>
+      </div>
       <ModalFooter>
         <button type="button" className="btn btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
         <button form="outage-note" className="btn btn-primary" disabled={saving}>{saving ? <Spinner size={14} /> : t('common.saveChanges')}</button>
@@ -64,6 +76,7 @@ export default function Outages() {
   const tenantId = useAuthStore(s => s.activeTenant?.id);
   const [days, setDays] = useState(30);
   const [kind, setKind] = useState('');
+  const [what, setWhat] = useState('');
   const [query, setQuery] = useState('');
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
@@ -84,7 +97,7 @@ export default function Outages() {
   useEffect(() => { setData(null); }, [tenantId]);
 
   const q = query.trim().toLowerCase();
-  const rows = useMemo(() => (data?.items || []).filter(r => (!kind || r.kind === kind) && (!q || [r.name, r.location, r.note].some(v => v && v.toLowerCase().includes(q)))), [data, kind, q]);
+  const rows = useMemo(() => (data?.items || []).filter(r => (!kind || r.kind === kind) && (!what || kindOf(r) === what) && (!q || [r.name, r.location, r.note].some(v => v && v.toLowerCase().includes(q)))), [data, kind, what, q]);
   if (!data) return error ? <Alert type="error" message={t('outages.loadError')} /> : <Spinner />;
 
   const now = new Date();
@@ -92,7 +105,7 @@ export default function Outages() {
   const all = rows.length > 0 && chosen.length === rows.length;
   const pick = id => setPicked(s => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const box = (on, change, label) => <input type="checkbox" className="accent-brand-500 w-4 h-4 align-middle" checked={on} onChange={change} aria-label={label} />;
-  const stateBadge = r => <Badge color={r.state === 'battery' ? 'yellow' : 'red'}>{t(`outages.state.${r.state}`)}</Badge>;
+  const stateBadge = r => <span title={['link', 'restart'].includes(kindOf(r)) ? t(`outages.why.${kindOf(r)}`) : undefined}><Badge color={{ battery: 'yellow', link: 'blue' }[kindOf(r)] || 'red'}>{t(`outages.state.${kindOf(r)}`)}</Badge></span>;
   const partly = r => r.planned && r.plannedUntil && (r.endedAt ? new Date(r.endedAt) : now) > new Date(r.plannedUntil);
   const planned = r => r.planned && <span title={partly(r) ? t('outages.plannedOver', { at: fmtDateTime(r.plannedUntil) }) : undefined}><Badge color={partly(r) ? 'yellow' : 'gray'}>{t('outages.planned')}</Badge></span>;
   const end = r => (r.endedAt ? fmtDateTime(r.endedAt) : <span className="text-red-400">{t('outages.ongoing')}</span>);
@@ -100,7 +113,7 @@ export default function Outages() {
   const columns = [
     { key: 'pick', label: '', sortable: false, width: 34, render: r => box(picked.has(r.id), () => pick(r.id), r.name) },
     { key: 'name', label: t('outages.col.name'), render: r => <div className="min-w-0"><div className="truncate" title={r.name}>{r.name}</div><div className="text-xs text-gray-500 truncate">{t(`outages.kind.${r.kind}`)}{r.location ? ` · ${r.location}` : ''}</div></div> },
-    { key: 'state', label: t('outages.col.state'), render: r => <div className="flex gap-1.5" title={r.error ? msgT(r.error) : undefined}>{stateBadge(r)}{planned(r)}</div> },
+    { key: 'state', label: t('outages.col.state'), render: r => <div className="flex gap-1.5" title={r.error ? msgT(r.error) : undefined}>{stateBadge(r)}{planned(r)}{r.counts != null && <Badge color="gray">{t(r.counts ? 'outages.inYes' : 'outages.inNo')}</Badge>}</div> },
     { key: 'startedAt', label: t('outages.col.start'), render: r => <span className="whitespace-nowrap">{fmtDateTime(r.startedAt)}</span> },
     { key: 'endedAt', label: t('outages.col.end'), sortValue: r => r.endedAt || '9', render: r => <span className="whitespace-nowrap">{end(r)}</span> },
     { key: 'lasted', label: t('outages.col.lasted'), sortValue: r => lasted(r, now), render: r => <span className="whitespace-nowrap">{span(t, lasted(r, now))}</span> },
@@ -121,6 +134,10 @@ export default function Outages() {
           <Select className="input py-1.5 text-sm w-44 flex-shrink-0 glass" value={kind} onChange={e => setKind(e.target.value)}>
             <option value="">{t('outages.allKinds')}</option>
             {KINDS.map(k => <option key={k} value={k}>{t(`outages.kinds.${k}`)}</option>)}
+          </Select>
+          <Select className="input py-1.5 text-sm w-44 flex-shrink-0 glass" value={what} onChange={e => setWhat(e.target.value)}>
+            <option value="">{t('outages.allStates')}</option>
+            {['restart', 'link', 'offline', 'battery'].map(k => <option key={k} value={k}>{t(`outages.state.${k}`)}</option>)}
           </Select>
           <div className="relative">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 z-[1] pointer-events-none text-gray-500" />

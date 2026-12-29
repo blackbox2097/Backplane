@@ -3904,7 +3904,9 @@
     },
     "state": {
       "offline": "unavailable",
-      "battery": "on battery"
+      "battery": "on battery",
+      "link": "no connection",
+      "restart": "was off"
     },
     "col": {
       "name": "Device",
@@ -3919,7 +3921,22 @@
       "hh": "{{h}} h",
       "h": "{{h}} h {{m}} min",
       "d": "{{d}} d {{h}} h"
-    }
+    },
+    "why": {
+      "link": "Uptime shows the device kept running, only the connection to it was lost",
+      "restart": "Uptime shows the device was off or restarted"
+    },
+    "allStates": "All outages",
+    "inReport": "In the monthly report",
+    "counts": {
+      "auto": "By uptime",
+      "yes": "Counted",
+      "no": "Not counted",
+      "mixed": "Different, leave as is"
+    },
+    "countsHint": "By uptime: if the device kept running and only the connection was lost, the outage is not counted.",
+    "inYes": "in report",
+    "inNo": "not in report"
   },
   "reports": {
     "monthly": "Monthly report",
@@ -3971,6 +3988,8 @@
       "10": "October",
       "11": "November",
       "12": "December"
-    }
+    },
+    "links": "Connection losses, equipment kept running: {{n}}",
+    "linksHint": "By uptime the devices were running all the time, so this is not in the PDF. If one should count, change it in Outages."
   }
 }

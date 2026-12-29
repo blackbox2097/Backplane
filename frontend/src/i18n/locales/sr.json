@@ -3982,7 +3982,9 @@
     },
     "state": {
       "offline": "nedostupan",
-      "battery": "na bateriji"
+      "battery": "na bateriji",
+      "link": "bez veze",
+      "restart": "ugašen"
     },
     "col": {
       "name": "Uređaj",
@@ -3997,7 +3999,22 @@
       "hh": "{{h}} h",
       "h": "{{h}} h {{m}} min",
       "d": "{{d}} d {{h}} h"
-    }
+    },
+    "why": {
+      "link": "Uptime kaže da je uređaj radio sve vreme, pukla je samo veza do njega",
+      "restart": "Uptime kaže da je uređaj bio ugašen ili restartovan"
+    },
+    "allStates": "Svi prekidi",
+    "inReport": "U mesečnom izveštaju",
+    "counts": {
+      "auto": "Po uptime-u",
+      "yes": "Računa se",
+      "no": "Ne računa se",
+      "mixed": "Različito, ne menja se"
+    },
+    "countsHint": "Po uptime-u: ako je uređaj radio, a pukla je samo veza, prekid se ne računa.",
+    "inYes": "u izveštaju",
+    "inNo": "van izveštaja"
   },
   "reports": {
     "monthly": "Mesečni izveštaj",
@@ -4049,6 +4066,8 @@
       "10": "Oktobar",
       "11": "Novembar",
       "12": "Decembar"
-    }
+    },
+    "links": "Prekidi veze, oprema je radila: {{n}}",
+    "linksHint": "Po uptime-u uređaji su radili sve vreme, pa ovo ne ulazi u PDF. Ako neki treba da se računa, promeni ga u Prekidima."
   }
 }
