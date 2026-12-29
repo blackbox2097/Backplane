@@ -1,6 +1,6 @@
 // src/pages/infra/topology/EditForms.jsx -- TOPOLOGY_EDIT_V1 (24.12.2026): forme za rucne izmene mape (veza, uredjaj, spisak izmena)
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { AlertTriangle, ArrowLeftRight, Check, Equal, EyeOff, Link2, Minus, Pencil, Plus, RotateCcw, ScanSearch, Trash2, X } from 'lucide-react';
+import { AlertTriangle, ArrowLeftRight, Check, Equal, EyeOff, Link2, Minus, Pencil, Plus, RotateCcw, ScanSearch, Trash2, Ungroup, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
 import { Alert, Empty, Modal, ModalFooter, Select, SlideGroup, Spinner } from '../../../components/ui';
@@ -164,6 +164,33 @@ export function DeviceForm({ tid, location, form, targets, free, onDone, onClose
 }
 
 // Naziv uredjaja u panelu, menja se na mestu
+// LINK_BUNDLE_V1: koji kablovi izmedju ova dva uredjaja rade zajedno
+export function BundleForm({ tid, form, nameOf, onDone, onClose }) {
+  const { t } = useTranslation();
+  const [name, setName] = useState(form.name), [n, setN] = useState(() => new Set(form.n));
+  const { busy, error, setError, send } = useSend(onDone);
+  const base = `/tenants/${tid}/topology/links/bundle`;
+  const save = () => { if (n.size < 2) { setError(t('topology.bundle.two')); return; } send(async () => { await api.put(base, { id: form.id || null, a: form.a, b: form.b, n: [...n], name: name.trim() }); }); };
+  return (
+    <Modal open onClose={onClose} title={t(form.id ? 'topology.bundle.edit' : 'topology.bundle.make')}>
+      <div className="space-y-4 text-sm">
+        {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+        <p className="text-gray-400">{t('topology.bundle.text', { a: nameOf(form.a), b: nameOf(form.b) })}</p>
+        <div><label className="label" htmlFor="topo-bundle-name">{t('topology.bundle.name')}</label><input id="topo-bundle-name" className="input" maxLength={80} value={name} onChange={e => setName(e.target.value)} placeholder={t('topology.bundle.namePh')} autoComplete="off" /></div>
+        <div className="space-y-2"><span className="label">{t('topology.bundle.which')}</span>
+          {form.cables.map(c => { const k = c.n || 0; return (
+            <label key={k} className="flex items-start gap-2 text-gray-300 cursor-pointer"><input type="checkbox" className="mt-0.5" checked={n.has(k)} onChange={e => setN(p => { const s = new Set(p); if (e.target.checked) s.add(k); else s.delete(k); return s; })} />
+              <span>{`${t('topology.d.port')} ${c.pa || '?'} – ${c.pb || '?'}`}{c.name && <span className="text-gray-500"> · {c.name}</span>}</span></label>); })}</div>
+        <ModalFooter>
+          {form.id && <button type="button" className="btn-secondary mr-auto" disabled={busy} title={t('topology.bundle.dropHint')} onClick={() => send(async () => { await api.delete(`${base}/${form.id}`); })}><Ungroup size={16} /> {t('topology.ungroup')}</button>}
+          <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button type="button" className="btn-primary" disabled={busy} onClick={save}>{busy && <Spinner size={14} />} {t('common.save')}</button>
+        </ModalFooter>
+      </div>
+    </Modal>
+  );
+}
+
 export function NameEdit({ name, onSave }) {
   const { t } = useTranslation();
   const [v, setV] = useState(null), [busy, setBusy] = useState(false);

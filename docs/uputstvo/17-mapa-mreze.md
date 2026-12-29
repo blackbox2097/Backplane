@@ -132,10 +132,19 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
 
 Veza može da ima naziv koji kaže čemu služi, npr. „Uplink ka server sali“ ili „Kamere“. Klikni na liniju, pa **Dodaj naziv** (ili olovku, ako naziv već postoji). Prazno polje briše naziv.
 
-- Naziv stoji na liniji, a kad je mapa mnogo umanjena, sakrije se kao i portovi. Vidi se i u podacima o vezi i o uređaju, i u PDF-u.
+- Naziv je u jezičku koji izrasta iz linije: kod uspravne ide u stranu, a kod vodoravne iznad ili ispod nje. Klik na jezičak otvara vezu. Kad više kablova ide između ista dva uređaja, nazivi se sami razmaknu, a srednji stoji na samoj liniji, sa krilcima na obe strane. Kad je mapa mnogo umanjena, sakrije se kao i portovi. Vidi se i u podacima o vezi i o uređaju, i u PDF-u.
+- Kad nazivima treba mesta, kablovi se sami razmaknu. Kabl ka uređaju sa strane tada pređe na bok kartice, a ako ni to nije dovoljno, kartica se proširi. Sačuvan položaj se ne menja. Ako je susedni uređaj preblizu, kartica ne može da se širi: razmakni ih.
 - Kad više uređaja u okviru deli jednu liniju, naziv veze je na kartici uređaja, pored porta.
 - Naziv ne menja vezu: ona koju je našlo skeniranje i dalje prati skeniranje, a naziv ostaje. Važi za par uređaja, pa ostaje i kad se kabl prebaci na drugi port. Ako se veza obriše, briše se i naziv.
 - Veza ka pretpostavljenom sviču može da izgubi naziv kad se posle skeniranja taj svič drugačije prepozna. Upiši ga prvo kao uređaj.
+
+### Grupa kablova (LAG)
+
+Kad dva ili više kablova između ista dva uređaja rade kao jedna veza, npr. LAG, klikni na jedan od njih, pa **Grupiši kablove (LAG)**. Izaberi kablove i po želji upiši naziv grupe. Oko njih se pojavi prsten.
+
+- Klik na prsten otvara spisak kablova u grupi, a olovka izmenu. **Rasturi grupu** sklanja samo prsten, a kablovi ostaju.
+- Kabl može da bude u jednoj grupi. Kad u grupi ostane samo jedan kabl, grupa nestaje.
+- Grupa je samo oznaka na mapi: ne čita se sa uređaja i ništa se na njima ne menja. Grupišu se samo kablovi između ista dva uređaja.
 
 ### Veze
 

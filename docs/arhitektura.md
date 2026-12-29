@@ -238,7 +238,9 @@ interfejsa. Rezultat je `topo_scans.graph`; stanje uređaja i portova se u njega
   glavna obriše, sledeća dobija `n = 0`). Server, NAS i UPS imaju jedno mesto, pa ručna veza potiskuje skeniranu; `extra` znači da je veza dodata uz postojeću i da skenirana ostaje.
   Stablo mape uzima jednu vezu po uređaju, a ostale su `tree.loops` i crtaju se zasebno; uređaj koji ih ima ne ulazi u okvir.
 - **Nazivi veza** (`LINK_NAME_V1`, `topo_link_names`): ključ je kao u `topo_links` (par i `n`), ali odvojeno, da naziv ne pretvori skeniranu vezu u ručnu. `PUT …/topology/links/name` menja samo naziv. `_cut()` i `_drop_link()` paze na naziv kad kabl
-  nestane, a kad uređaj dobije drugu oznaku, `topo_move_names()` ga prenosi. Mesto na liniji bira `nameTags()` u `layout.js`, isto za ekran i PDF.
+  nestane, a kad uređaj dobije drugu oznaku, `topo_move_names()` ga prenosi. Mesto i oblik jezička bira `nameTags()` u `layout.js` (`NAME_FLAG_V1`), isto za ekran i PDF; Mesto prave `roomy()` i `spread()` (`NAME_ROOM_V1`): prvo se kablovi koji smetaju presele na bok (`aside()`), pa se kartica proširi. To je samo prikaz: u `TopologyMap.jsx` je `raw` ono što se čuva, a `pos` i `nw` ono što se crta.
+- **Grupe kablova** (`LINK_BUNDLE_V1`, `topo_link_groups`): par uređaja i redni brojevi kablova. `_unbundle()` ih održava kad kabl nestane ili promeni broj, a `topo_move_names()` kad uređaj promeni oznaku. Prsten i njegov naziv računa `linkRings()` pre
+  `nameTags()`, da nazivi kablova izbegnu prsten. Crta ga `Rings` u `parts.jsx`, van React Flow linija.
 - **PDF** (`MAP_PDF_V1`, `POST …/topology/pdf`): raspored i linije računa pregledač (`exportScene.js`, isti `layout.js` kao na ekranu), a `services/topology_pdf.py` ih crta kroz fpdf2, bez čitanja baze. Oblici su SVG u slojevima, a
   tekst je pravi tekst. IP adrese se bez izbora u dijalogu ne šalju ni serveru. Mere strane stoje na dva mesta: `topology_pdf.py` i `nameSize()`. Nova vrsta uređaja ili veze mora da se doda i u `KIND`/`ICON`/`_pen` tamo.
 - **Ručne izmene** (`topo_maps`, `topo_positions`, `topo_groups`, `topo_devices`, `topo_links`) su odvojene od skeniranja i skeniranje ih ne dira. Uređaj je u najviše jednoj grupi.
@@ -588,7 +590,7 @@ Grupe tabela:
 | Korisnici i pristup | `tenants`, `users`, `operator_tenants`, `user_sessions`, `ldap_configs` |
 | Serveri (`/monitoring/{id}/history?minutes=` = raw + rollup za period, svedeno na ~300 tačaka u SQL-u; stari `?limit=` = poslednjih N merenja) | `servers`, `ssh_keys`, `metrics`, `metrics_rollup`, `virtual_machines`, `docker_stack_monitoring`, `server_nics`, `server_sysinfo` |
 | Mrežni uređaji | `network_devices`, `network_locations`, `network_device_interfaces`, `network_device_interface_metrics`, `…_rollup` |
-| Mapa mreže | `topo_scans` (poslednje skeniranje), `topo_maps` (početna tačka), `topo_positions`, `topo_groups`, `topo_devices` (ručno dodati uređaji), `topo_links` (ručne i obrisane veze), `topo_link_names` (nazivi veza), `topo_reads` (pročitano sa uređaja), `topo_names` (nazivi uređaja van nadzora), `topo_nodes` (prebačeni, sakriveni i prepoznati uređaji) |
+| Mapa mreže | `topo_scans` (poslednje skeniranje), `topo_maps` (početna tačka), `topo_positions`, `topo_groups`, `topo_devices` (ručno dodati uređaji), `topo_links` (ručne i obrisane veze), `topo_link_names` (nazivi veza), `topo_link_groups` (grupe kablova), `topo_reads` (pročitano sa uređaja), `topo_names` (nazivi uređaja van nadzora), `topo_nodes` (prebačeni, sakriveni i prepoznati uređaji) |
 | UPS | `ups_devices`, `ups_metrics`, `ups_metrics_rollup` |
 | Sajtovi i servisi | `service_checks`, `service_metrics`, `service_metrics_rollup` |
 | Domeni | `domains` (promene su u `audit_log`) |

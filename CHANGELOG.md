@@ -9,8 +9,9 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
-- **Nazivi veza na mapi mreže:** veza može da dobije naziv, npr. čemu služi. Vidi se na samoj liniji, u podacima o vezi i uređaju i u PDF-u, gde može i da se isključi. Upisuje se klikom na liniju, a naziv ostaje i
-  posle novog skeniranja. <!-- LINK_NAME_V1 -->
+- **Grupe kablova na mapi mreže:** kablovi između ista dva uređaja koji rade kao jedna veza (npr. LAG) mogu da se grupišu. Na mapi i u PDF-u dobijaju zajednički prsten i naziv. <!-- LINK_BUNDLE_V1 -->
+- **Nazivi veza na mapi mreže:** veza može da dobije naziv, npr. čemu služi. Vidi se u jezičku koji izrasta iz linije, u podacima o vezi i uređaju i u PDF-u, gde može i da se isključi. Upisuje se klikom na liniju, a naziv ostaje i
+  posle novog skeniranja. Kablovi se razmaknu, a uređaj proširi koliko treba da svi nazivi stanu. <!-- LINK_NAME_V1, NAME_FLAG_V1, NAME_ROOM_V1 -->
 - **Mapa mreže u PDF-u:** **Preuzmi PDF** iznad mape pravi dokument za klijente i saradnike: cela mapa jedne lokacije na beloj pozadini, sa portovima i legendom, na A4, A3 ili strani po meri mape. Bira se da li se
   vide proizvođač i model, a posebno IP adrese (podrazumevano isključene). Status uređaja, protok i VLAN-ovi ne ulaze. <!-- MAP_PDF_V1 -->
 - **Bezbednost:** operater više ne može da pokrene proveru servera iz tuđeg tenanta, niti da serveru dodeli tuđi SSH ključ. Token prijave se u bazi čuva samo kao otisak.

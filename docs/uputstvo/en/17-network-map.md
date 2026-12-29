@@ -133,10 +133,19 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
 
 A link can have a name that says what it is for, e.g. "Uplink to the server room" or "Cameras". Click the line, then **Add a name** (or the pencil, if there already is one). An empty field removes the name.
 
-- The name is on the line and, like the ports, is hidden when the map is zoomed far out. It is also in the link and device details and in the PDF.
+- The name is in a tab growing out of the line: to the side of a vertical line, above or below a horizontal one. Clicking the tab opens the link. When several cables connect the same two devices, the names spread out by themselves. Like the ports, names are hidden when the map is zoomed far out. It is also in the link and device details and in the PDF.
+- When names need room, the cables spread out by themselves. A cable to a device at the side then moves to the side of the card, and if that is not enough, the card gets wider. The saved position does not change. If the next device is too close, the card cannot grow: move them apart.
 - When several devices in a frame share one line, the link name is on the device card, next to the port.
 - The name does not change the link: one found by scanning keeps following the scans, and the name stays. It belongs to the pair of devices, so it stays when the cable moves to another port. Deleting the link deletes the name.
 - A link to an assumed switch can lose its name when that switch is recognised differently after a scan. Enter it as a device first.
+
+### Cable group (LAG)
+
+When two or more cables between the same two devices work as one link, e.g. a LAG, click one of them, then **Group cables (LAG)**. Select the cables and, if you want, enter a group name. A ring appears around them.
+
+- Clicking the ring opens the list of cables in the group, and the pencil opens the edit form. **Ungroup** removes only the ring; the cables stay.
+- A cable can be in one group. When only one cable is left in a group, the group disappears.
+- The group is only a mark on the map: it is not read from the devices and nothing on them is changed. Only cables between the same two devices can be grouped.
 
 ### Links
 

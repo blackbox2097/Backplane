@@ -5,7 +5,7 @@ import asyncio
 import ipaddress
 import math
 from collections import Counter
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from asyncpg import UniqueViolationError
@@ -98,6 +98,14 @@ async def get_map(tid: str, user=Depends(get_current_user)):
     titles = {(r["a"], r["b"], r["n"]): r["name"] for r in await fetch("SELECT a, b, n, name FROM topo_link_names WHERE tenant_id=$1", tid)}      # LINK_NAME_V1
     for ln in links:
         ln["name"] = titles.get((ln["a"], ln["b"], ln.get("n", 0)))
+    have = {(ln["a"], ln["b"], ln.get("n", 0)): ln for ln in links}
+    bundles = []                                           # LINK_BUNDLE_V1
+    for r in await fetch("SELECT id, a, b, n, name FROM topo_link_groups WHERE tenant_id=$1 ORDER BY id", tid):
+        mine = [have[k] for n in r["n"] if (k := (r["a"], r["b"], n)) in have]
+        if len(mine) > 1:                                  # kabl moze da bude privremeno sakriven sa uredjajem
+            bundles.append({**dict(r), "id": str(r["id"])})
+            for ln in mine:
+                ln["bundle"], ln["bundleName"] = str(r["id"]), r["name"]
     await _flow(tid, links, objects)
     nodes = []
     for n, where in sorted(loc.items()):
@@ -126,7 +134,7 @@ async def get_map(tid: str, user=Depends(get_current_user)):
         "scan": {"running": topo.running(tid), "done": done, "total": total, "finishedAt": scan["finished_at"] if scan else None, "startedBy": scan["started_by"] if scan else None,
                  "error": scan["error"] if scan else None, "failed": scan["failed"] if scan else []},
         "maps": [{"location": x, **maps.get(x, blank)} for x in sorted({n["location"] for n in nodes} | set(listed), key=order)],
-        "nodes": nodes, "links": links,
+        "nodes": nodes, "links": links, "bundles": bundles,
         "edits": [{k: r[k] for k in ("a", "b", "n", "pa", "pb", "speed", "medium", "hidden")} for r in rows],
         "overrides": changed,
         # skenirana veza za svaki par koji je korisnik menjao, da moze da se vidi i vrati
@@ -365,6 +373,14 @@ class LinkNameIn(PairIn):
     name: str = Field("", max_length=80)                  # prazno = bez naziva
 
 
+class BundleIn(BaseModel):
+    id: UUID | None = None                                # null = nova grupa
+    a: str = Field(max_length=200)
+    b: str = Field(max_length=200)
+    n: list[Annotated[int, Field(ge=0, le=1000)]] = Field(min_length=2, max_length=64)
+    name: str = Field("", max_length=80)
+
+
 class DeviceIn(BaseModel):
     location: str = Field("", max_length=200)
     name: str = Field(max_length=100)
@@ -398,15 +414,24 @@ async def _name_link(con, tid: str, k: tuple[str, str], n: int, name: str | None
         await con.execute("DELETE FROM topo_link_names WHERE tenant_id=$1 AND a=$2 AND b=$3 AND n=$4", tid, *k, n)
 
 
+async def _unbundle(con, tid: str, k: tuple[str, str], gone: list[int], keep=None):
+    """Kablovi izlaze iz grupa (osim iz grupe keep); grupa od jednog kabla ne postoji."""
+    await con.execute("""UPDATE topo_link_groups SET n=ARRAY(SELECT x FROM unnest(n) x WHERE x <> ALL($4::smallint[]))
+                          WHERE tenant_id=$1 AND a=$2 AND b=$3 AND id IS DISTINCT FROM $5""", tid, *k, gone, keep)
+    await con.execute("DELETE FROM topo_link_groups WHERE tenant_id=$1 AND a=$2 AND b=$3 AND cardinality(n) < 2", tid, *k)
+
+
 async def _cut(con, tid: str, k: tuple[str, str], n: int) -> str:
     """Uklanja jedan kabl. Glavni (n = 0) uvek postoji dok ima ijednog, pa ga po potrebi zamenjuje sledeci."""
     done = await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3 AND n=$4", tid, *k, n)
+    await _unbundle(con, tid, k, [n])
     if n:
         await _name_link(con, tid, k, n, None)
     elif (m := await con.fetchval("SELECT min(n) FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3", tid, *k)):
         await con.execute("UPDATE topo_links SET n=0 WHERE tenant_id=$1 AND a=$2 AND b=$3 AND n=$4", tid, *k, m)
         await _name_link(con, tid, k, 0, None)             # i naziv prelazi sa kablom
         await con.execute("UPDATE topo_link_names SET n=0 WHERE tenant_id=$1 AND a=$2 AND b=$3 AND n=$4", tid, *k, m)
+        await con.execute("UPDATE topo_link_groups SET n=array_replace(n, $4::smallint, 0::smallint) WHERE tenant_id=$1 AND a=$2 AND b=$3", tid, *k, m)
     return done
 
 
@@ -491,6 +516,37 @@ async def name_link(tid: str, body: LinkNameIn, req: Request, user=Depends(get_c
     return {"ok": True}
 
 
+@router.put("/{tid}/topology/links/bundle")
+async def save_bundle(tid: str, body: BundleIn, req: Request, user=Depends(get_current_user)):
+    """LINK_BUNDLE_V1: kablovi izmedju ista dva uredjaja koji rade zajedno (LAG)."""
+    await check_tenant_perm(tid, user, "perm_network_manage")
+    names, graph, rows = await _now(tid)
+    k, ns = pair(body.a, body.b), sorted(set(body.n))
+    if len(ns) < 2 or not {(*k, n) for n in ns} <= {(ln["a"], ln["b"], ln.get("n", 0)) for ln in apply(graph["links"], rows)}:
+        raise HTTPException(404, "Veza nije pronadjena")
+    name = " ".join(body.name.split())
+    async with (await get_pool()).acquire() as con, con.transaction():
+        if body.id:
+            if await con.execute("UPDATE topo_link_groups SET n=$5, name=$6 WHERE id=$1 AND tenant_id=$2 AND a=$3 AND b=$4", body.id, tid, *k, ns, name) == "UPDATE 0":
+                raise HTTPException(404, "Grupa nije pronadjena")
+        gid = body.id or await con.fetchval("INSERT INTO topo_link_groups (tenant_id, a, b, n, name) VALUES ($1,$2,$3,$4,$5) RETURNING id", tid, *k, ns, name)
+        await _unbundle(con, tid, k, ns, gid)
+    await _log("topology.bundle_set", tid, user, req, name=f"{names[body.a]} – {names[body.b]}{': ' + name if name else ''}", cables=len(ns))
+    return {"id": str(gid)}
+
+
+@router.delete("/{tid}/topology/links/bundle/{gid}")
+async def delete_bundle(tid: str, gid: UUID, req: Request, user=Depends(get_current_user)):
+    """Kablovi ostaju, samo vise nisu grupisani."""
+    await check_tenant_perm(tid, user, "perm_network_manage")
+    r = await fetchrow("DELETE FROM topo_link_groups WHERE id=$1 AND tenant_id=$2 RETURNING a, b, name", gid, tid)
+    if not r:
+        raise HTTPException(404, "Grupa nije pronadjena")
+    names, _graph, _rows = await _now(tid)
+    await _log("topology.bundle_delete", tid, user, req, name=f"{names.get(r['a'], '?')} – {names.get(r['b'], '?')}{': ' + r['name'] if r['name'] else ''}")
+    return {"ok": True}
+
+
 @router.post("/{tid}/topology/links/delete")
 async def delete_link(tid: str, body: PairIn, req: Request, user=Depends(get_current_user)):
     await check_tenant_perm(tid, user, "perm_network_manage")
@@ -525,6 +581,8 @@ async def reset_link(tid: str, body: PairIn, req: Request, user=Depends(get_curr
     names, _graph, _rows = await _now(tid)
     k = pair(body.a, body.b)
     async with (await get_pool()).acquire() as con, con.transaction():
+        if body.n is None:
+            await con.execute("DELETE FROM topo_link_groups WHERE tenant_id=$1 AND a=$2 AND b=$3", tid, *k)
         done = await _cut(con, tid, k, body.n) if body.n is not None else await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3", tid, *k)
     if done == "DELETE 0":
         raise HTTPException(404, "Veza nije pronadjena")
@@ -746,6 +804,7 @@ async def delete_device(tid: str, did: UUID, req: Request, user=Depends(get_curr
             raise HTTPException(404, "Uredjaj nije pronadjen")
         await con.execute("DELETE FROM topo_links WHERE tenant_id=$1 AND $2 IN (a, b)", tid, n)
         await con.execute("DELETE FROM topo_link_names WHERE tenant_id=$1 AND $2 IN (a, b)", tid, n)
+        await con.execute("DELETE FROM topo_link_groups WHERE tenant_id=$1 AND $2 IN (a, b)", tid, n)
         # uredjaj koji je bio premesten iza ovoga vraca se tamo gde ga je naslo skeniranje
         near = {m for r in rows if n in (r["a"], r["b"]) for m in (r["a"], r["b"])} - {n}
         rest = [r for r in rows if n not in (r["a"], r["b"])]

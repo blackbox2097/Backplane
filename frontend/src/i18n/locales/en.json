@@ -1950,6 +1950,8 @@
         "scan": "Network map scanned",
         "group_create": "Map group created",
         "group_delete": "Map group deleted",
+        "bundle_set": "Cables on the map grouped",
+        "bundle_delete": "Cable group on the map deleted",
         "link_name": "Link on the map named",
         "link_set": "Map link changed",
         "link_delete": "Map link deleted",
@@ -3477,6 +3479,19 @@
     }
   },
   "topology": {
+    "bundle": {
+      "title": "Cable group",
+      "make": "Group cables (LAG)",
+      "edit": "Edit cable group",
+      "name": "Group name",
+      "namePh": "e.g. LAG 1",
+      "which": "Cables in the group",
+      "text": "Cables between {{a}} and {{b}} that work as one link, e.g. a LAG. On the map they get a shared ring and name.",
+      "two": "Select at least two cables",
+      "dropHint": "The cables stay, they are just no longer grouped",
+      "cables_one": "{{count}} cable",
+      "cables_other": "{{count}} cables"
+    },
     "pdf": {
       "title": "Map to PDF — {{location}}",
       "hint": "Download the map of this location as a PDF",

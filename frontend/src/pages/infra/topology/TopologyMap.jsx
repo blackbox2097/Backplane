@@ -14,9 +14,9 @@ import { Alert, ConfirmDialog, Empty, Modal, Select, formatNetSpeed, SlideGroup,
 import HelpBox from '../../../components/HelpBox';
 import msgT from '../../../utils/msgText';
 import { fmtDateTime } from '../../../utils/dates';
-import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, linkOf, mergeLayout, nameTags, packBox, packable, packsOf, snap, visible, widths, wires } from './layout';
-import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Scrim, tagWidth, Wire, Zoom, kindOf } from './parts';
-import { ChangesList, DeviceForm, EditsList, LinkForm, ListForm, MANUAL_KINDS, NameEdit, SameForm, ScanDialog } from './EditForms';   // TOPOLOGY_EDIT_V1
+import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, linkOf, linkRings, mergeLayout, nameTags, packBox, packable, packsOf, ringBoxes, roomy, snap, visible, widths, wires } from './layout';
+import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Rings, Scrim, tagWidth, Wire, Zoom, kindOf } from './parts';
+import { BundleForm, ChangesList, DeviceForm, EditsList, LinkForm, ListForm, MANUAL_KINDS, NameEdit, SameForm, ScanDialog } from './EditForms';   // TOPOLOGY_EDIT_V1
 import { HistoryList, PastLinks } from './History';   // TOPOLOGY_HISTORY_V1
 import { IconButton, LinkRow, Section, usePanelMenu } from './PanelParts';   // MAP_PANEL_V1
 import { LinkPanel, monitored as polled, speedText, useDevice } from './Ports';   // MAP_PORTS_V1
@@ -85,7 +85,7 @@ function Map() {
   const [diff, setDiff] = useState(false), [mapsForm, setMapsForm] = useState(false), [sameFor, setSameFor] = useState(null);
   const [pastOpen, setPastOpen] = useState(false), [pdf, setPdf] = useState(false);
   const [toList, setToList] = useState(null);      // uredjaji za upis u Mrezne uredjaje
-  const [linkForm, setLinkForm] = useState(null), [devForm, setDevForm] = useState(null), [listing, setListing] = useState(false), [dropDev, setDropDev] = useState(null);
+  const [bundleForm, setBundleForm] = useState(null), [linkForm, setLinkForm] = useState(null), [devForm, setDevForm] = useState(null), [listing, setListing] = useState(false), [dropDev, setDropDev] = useState(null);
   const [wire, setWire] = useState(null);         // veza izabrana u pregledu: { keys: [...] }, vise ih je kad dele jednu liniju
   const [details, setDetails] = useState(false), [noFace, setNoFace] = useState(null), [placed, setPlaced] = useState(null), home = useRef(null);   // rasiren uredjaj; home = pogled pre sirenja
   const [read, setVl] = useState(null), [vlan, setVlan] = useState(null);       // VLAN-ovi po portu, i onaj koji se prati
@@ -104,7 +104,7 @@ function Map() {
       setData({ ...d, tid });
     } catch { if (live.current.tid === tid) setError(t('topology.loadError')); }
   }, [tid, t]);
-  useEffect(() => { setData(null); setLoc(() => { try { return sessionStorage.getItem(LOC_KEY + tid); } catch { return null; } }); setEdit(false); setError(''); setLinkForm(null); setDevForm(null); setListing(false); setDropDev(null); setPicking(null); setScanAsk(false); setDiff(false); setMapsForm(false); setSameFor(null); setPdf(false); setQ(''); load(); }, [tid, load]);
+  useEffect(() => { setData(null); setLoc(() => { try { return sessionStorage.getItem(LOC_KEY + tid); } catch { return null; } }); setEdit(false); setError(''); setLinkForm(null); setBundleForm(null); setDevForm(null); setListing(false); setDropDev(null); setPicking(null); setScanAsk(false); setDiff(false); setMapsForm(false); setSameFor(null); setPdf(false); setQ(''); load(); }, [tid, load]);
   const running = data?.scan.running;
   useEffect(() => { const i = setInterval(load, running ? 1500 : 30000); return () => clearInterval(i); }, [load, running]);
   useEffect(() => {
@@ -173,9 +173,11 @@ function Map() {
   useEffect(() => { if (data && !live.current.edit) setMine({}); }, [data]);
   useEffect(() => { setPicking(null); setWire(null); setClosed(none); setSel(none); setHist(h => (h.length ? [] : h)); setDrag(null); }, [where, tid]);
 
-  const nw = useMemo(() => widths(tree, closed, count), [tree, closed, count]);
+  const plain = useMemo(() => widths(tree, closed, count), [tree, closed, count]);
   const base = useMemo(() => (manual ? mergeLayout(tree, closed, manual, count) : autoLayout(tree, closed, count)), [tree, closed, manual, count]);
-  const pos = useMemo(() => (drag ? { ...base, ...drag } : base), [base, drag]);
+  // raw je ono sto se cuva; pos i nw su prikaz, sa karticama prosirenim da stanu nazivi veza (NAME_ROOM_V1)
+  const raw = useMemo(() => (drag ? { ...base, ...drag } : base), [base, drag]);
+  const { pos, nw, room } = useMemo(() => roomy(tree, closed, raw, plain, count), [tree, closed, raw, plain, count]);
   const packs = useMemo(() => packsOf(tree, closed), [tree, closed]);
   const groups = useMemo(() => (data?.groups || []).filter(g => g.location === where && g.nodes.some(n => tree.all[n])), [data, where, tree]);
   const label = useCallback(n => (n.kind === 'shared' ? (n.names?.length ? n.names.join(' / ') : t(n.port ? 'topology.sharedPort' : 'topology.hiddenSwitch')) : name(n)), [name, t]);
@@ -219,8 +221,10 @@ function Map() {
   }, [tree, closed, hits, query, chain, lit, packed, nw, label, kindText, fold, traced, vlanAt]);
 
   const handles = (w, h) => [{ type: 'target', position: 'top', x: w / 2, y: 0, width: 1, height: 1 }, { type: 'source', position: 'bottom', x: w / 2, y: h, width: 1, height: 1 }, { type: 'source', id: 'link', position: 'left', x: -10, y: h / 2 - 10, width: 20, height: 20 }];
-  const lines = useMemo(() => wires(tree, closed, pos, nw, count, groups.map(g => ({ nodes: new Set(g.nodes), ...boundsOf(g.nodes, pos, nw, 24) })).filter(g => g.width), !!drag), [tree, closed, pos, nw, count, groups, drag]);
-  const tags = useMemo(() => nameTags(lines, Object.keys(cards).map(id => ({ ...pos[id], width: nw[id], height: H })), tagWidth), [lines, cards, pos, nw]);     // LINK_NAME_V1
+  const lines = useMemo(() => wires(tree, closed, pos, nw, count, groups.map(g => ({ nodes: new Set(g.nodes), ...boundsOf(g.nodes, pos, nw, 24) })).filter(g => g.width), !!drag, room), [tree, closed, pos, nw, room, count, groups, drag]);
+  const boxes = useMemo(() => Object.keys(cards).map(id => ({ ...pos[id], width: nw[id], height: H })), [cards, pos, nw]);
+  const rings = useMemo(() => linkRings(lines, data?.bundles, boxes, tagWidth), [lines, data, boxes]);      // LINK_BUNDLE_V1
+  const tags = useMemo(() => nameTags(lines, [...boxes, ...ringBoxes(rings)], tagWidth), [lines, boxes, rings]);     // LINK_NAME_V1
   const nodes = useMemo(() => {
     const box = (id, type, b, zIndex, extra) => ({ id, type, position: { x: b.x, y: b.y }, width: b.width, height: b.height, measured: { width: b.width, height: b.height }, handles: handles(b.width, b.height), zIndex, ...extra });
     const g = groups.map(v => {
@@ -251,6 +255,7 @@ function Map() {
     });
   }, [tree, lines, tags, chain, lit, query, cards, edit, wire, traced]);
 
+  const hoops = useMemo(() => { const by = Object.fromEntries(edges.map(e => [e.id, e.data])); return rings.map(r => ({ ...r, cls: by[r.lines[0]].cls, keys: r.lines.flatMap(id => by[id].keys) })); }, [rings, edges]);
   // ── zoom na celu mapu pri otvaranju ──
   const scannedAt = maps.find(m => m.location === where)?.scannedAt;
   const fitKey = ready ? `${tid}|${where}|${scannedAt}` : null;
@@ -300,7 +305,7 @@ function Map() {
       else (n.type === 'pack' ? packs.find(p => p.id === n.id)?.leaf : groups.find(g => `g:${g.id}` === n.id || `gn:${g.id}` === n.id)?.nodes)?.forEach(x => pos[x] && ids.add(x));
     }
     const list = [...ids];
-    dragRef.current = { lead: node.id, start: { ...node.position }, ids: list, origin: Object.fromEntries(list.map(id => [id, pos[id]])), box: boundsOf(list, pos, nw, 0),
+    dragRef.current = { lead: node.id, start: { ...node.position }, ids: list, origin: Object.fromEntries(list.map(id => [id, raw[id]])), box: boundsOf(list, pos, nw, 0),
       others: Object.keys(pos).filter(id => !ids.has(id)).map(id => ({ ...pos[id], width: nw[id], height: H })) };
   };
   const onNodesChange = useCallback(changes => {
@@ -370,6 +375,10 @@ function Map() {
     const row = data.edits.find(r => !r.hidden && r.n === (v.n || 0) && ((r.a === v.a && r.b === v.b) || (r.a === v.b && r.b === v.a)));
     setLinkForm({ up: flip ? v.b : v.a, port: flip ? v.pb : v.pa, down: dn, own: flip ? v.pa : v.pb, speed: row?.speed, medium: row?.medium, name: v.name || '', old: [v.a, v.b], n: v.n || 0, edited: !!row });
   };
+  // LINK_BUNDLE_V1: svi kablovi izmedju ista dva uredjaja; portovi uvek redom a, b
+  const cablesOf = l => (data?.links || []).filter(x => x.a === l.a && x.b === l.b);
+  const openBundle = (l, id) => { const g = data.bundles?.find(x => x.id === id); setBundleForm({ a: l.a, b: l.b, id, name: g?.name || '', n: g ? g.n : cablesOf(l).filter(x => !x.bundle).map(x => x.n || 0), cables: cablesOf(l) }); };
+  const pickRing = r => { const l = data.links.find(x => x.bundle === r.id); if (picking || !l) return; if (edit) openBundle(l, r.id); else { setSel(none); setWire({ keys: r.keys, bundle: r.id }); } };
   const linkedTo = id => (data?.links || []).filter(l => l.a === id || l.b === id).map(l => (l.a === id ? l.b : l.a));
   const again = f => { setPastOpen(false); setLinkForm({ ...f, linked: linkedTo(f.down) }); };
   const addLink = id => setLinkForm({ up: '', down: id, linked: linkedTo(id) });
@@ -382,7 +391,7 @@ function Map() {
     const other = src && (src.a === down ? src.b : src.a);
     setLinkForm({ up, down, linked: linkedTo(down), move: src ? [src.a, src.b] : null, moveN: src?.n || 0, moveName: src && nameOf(other) });
   };
-  const saved = async r => { setLinkForm(null); setDevForm(null); setSameFor(null); setToList(null); await load(); if (r?.id) setSel(new Set([r.id])); };
+  const saved = async r => { setLinkForm(null); setBundleForm(null); setDevForm(null); setSameFor(null); setToList(null); await load(); if (r?.id) setSel(new Set([r.id])); };
   const removeDevice = n => { setDropDev(null); call(() => api.delete(`/tenants/${tid}/topology/devices/${n.id.slice(2)}`)).then(() => setSel(new Set())); };
   // ── grupe i okviri ──
   const clickNode = (_, n) => {
@@ -437,6 +446,12 @@ function Map() {
     const f = flowOf(all[0].link, all[0].ends[0].node.id);
     return { ends: all[0].ends, link: all[0].link, facts: infoOf(all[0].link), warning: all[0].link.warning, flow: f && <FlowText flow={f} speed={all[0].link.speed} /> };
   }, [wire, edit, one, data, byId, tree, label, t]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // sta panel veze nudi za grupu: pregled, izmenu ili pravljenje
+  const bundleOf = l => {
+    const cables = l ? cablesOf(l) : [], g = l?.bundle && data.bundles.find(x => x.id === l.bundle), whole = !!wire?.bundle && wire.keys.length > 1;
+    if (cables.length < 2 || (!g && !canEdit)) return null;
+    return { name: g?.name, count: g?.n.length, whole, grouped: !!g, onOpen: g && !whole ? () => setWire({ keys: cables.filter(x => x.bundle === g.id).map(keyOf), bundle: g.id }) : null, onEdit: canEdit ? () => openBundle(l, g?.id) : null };
+  };
   const portsOf = id => {
     const at = {};
     (data?.links || []).forEach(l => { for (const [x, y] of [['a', 'b'], ['b', 'a']]) if (l[x] === id && l[`p${x}`] && byId[l[y]]) (at[l[`p${x}`]] ||= []).push({ node: byId[l[y]], name: byId[l[y]].name || label(byId[l[y]]) }); });
@@ -527,6 +542,7 @@ function Map() {
             elevateNodesOnSelect={false} zoomOnDoubleClick={false}>
             <Background gap={26} size={edit ? 1.8 : 1.2} color={edit ? '#26355a' : '#172033'} />
             {flowOn && !edit && <Flow edges={spread ? placed?.edges || EMPTY : edges} place={spread ? placed : null} />}
+            <ViewportPortal><Rings rings={hoops} onPick={pickRing} /></ViewportPortal>
             {!edit && <ViewportPortal><Scrim /></ViewportPortal>}
             {spread && <FocusHost key={one} tid={tid} node={cur.node} board={board} home={home} live={live} onPlace={setPlaced} onNoFace={setNoFace} details={details} onDetails={() => setDetails(d => !d)} card={{ x: pos[one].x + nw[one] / 2, y: pos[one].y + H / 2, w: nw[one] }} name={cur.node.name}
               links={(data.links || []).filter(l => l.a === one || l.b === one).map(l => { const s = l.a === one ? 'a' : 'b', o = s === 'a' ? 'b' : 'a', v = byId[l[o]]; return v && { link: l, port: l[`p${s}`], far: l[`p${o}`], node: v, name: v.name || label(v), place: v.location !== where ? locName(v.location) : null, up: tree.all[one].up === l[o], flow: flowOf(l, one) }; }).filter(Boolean)}
@@ -573,7 +589,7 @@ function Map() {
           {group && <GroupPanel key={group.id} group={group} onMembers={() => startPicking(group)} lines={[...new Set(group.nodes.map(id => tree.all[id]?.up).filter(Boolean))].flatMap(up => packable(tree, up)).filter(p => p.group === group.id)}
             onLines={(id, single) => setSplit(id, !single)} onSave={ch => patchGroup(group, ch)} onDrop={() => dropGroup(group)} onClose={() => setSel(new Set())} />}
 
-          {wired && <LinkPanel key={wire.keys.join()} tid={tid} view={wired} onShow={n => { setWire(null); show(n); }} onPick={k => setWire({ keys: [k] })} onEdit={canEdit && wired.link ? () => openLink(wired.link) : undefined} onClose={() => setWire(null)} />}
+          {wired && <LinkPanel key={wire.keys.join()} tid={tid} view={wired} bundle={bundleOf(data?.links.find(l => wire.keys.includes(keyOf(l))))} onShow={n => { setWire(null); show(n); }} onPick={k => setWire({ keys: [k] })} onEdit={canEdit && wired.link ? () => openLink(wired.link) : undefined} onClose={() => setWire(null)} />}
           {cur && (!spread || details || noFace === one) && <DevicePanel key={one} v={{ cur, one, edit, tree, groups, packs, maps, where, tid, canEdit, loose, pos }} go={go} label={label} locName={locName} nameOf={nameOf} canName={canName} canMove={canMove}
             act={{ call, again, addLink, openLink, setDevForm, setDropDev, setNode, setSel, setSplit, setRoot, setSameFor, setToList, patchGroup, restore, scannedOf }} />}
         </div>
@@ -588,6 +604,7 @@ function Map() {
         </div>
       </Modal>
       {linkForm && <LinkForm key={`${linkForm.up}|${linkForm.down}|${linkForm.n ?? ''}`} tid={tid} form={linkForm} targets={targets} nameOf={nameOf} onDone={saved} onClose={() => setLinkForm(null)} />}
+      {bundleForm && <BundleForm tid={tid} form={bundleForm} nameOf={nameOf} onDone={saved} onClose={() => setBundleForm(null)} />}
       {devForm && <DeviceForm tid={tid} location={where} form={devForm} targets={targets} free={data.unplaced} onDone={saved} onClose={() => setDevForm(null)} />}
       {diff && <ChangesList rows={waiting.length ? waiting : news} waits={waiting.length > 0} onSettle={accept => call(() => api.post(`/tenants/${tid}/topology/scan/review`, { location: where, accept }))} canShow={id => !!byId[id]} onShow={id => { setDiff(false); show(byId[id]); }} onClose={() => setDiff(false)} />}
       {mapsForm && <LocationsModal tid={tid} onDone={async (list, renamed) => {
@@ -595,7 +612,7 @@ function Map() {
         setMapsForm(false); setMine({}); setHist([]); await load();
         if (added) setLoc(added.name); else if (renamed[where]) setLoc(renamed[where]);
       }} onClose={() => setMapsForm(false)} />}
-      {pdf && <PdfDialog tid={tid} tenant={activeTenant.name} location={locName(where)} scene={() => mapScene({ tree, saved: manual, groups, groupTop, count, label, kindText, portText: port => t('topology.portShort', { port }) })} onClose={() => setPdf(false)} />}
+      {pdf && <PdfDialog tid={tid} tenant={activeTenant.name} location={locName(where)} scene={() => mapScene({ tree, saved: manual, groups, bundles: data.bundles, groupTop, count, label, kindText, portText: port => t('topology.portShort', { port }) })} onClose={() => setPdf(false)} />}
       {pastOpen && <HistoryList tid={tid} location={where} locName={locName} canEdit={canEdit} onReconnect={again} onClose={() => setPastOpen(false)} />}
       {toList && <ListForm tid={tid} nodes={toList} location={locName(where)} onDone={saved} onClose={() => setToList(null)} />}
       {sameFor && <SameForm tid={tid} node={sameFor} devices={monitored} onDone={saved} onClose={() => setSameFor(null)} />}

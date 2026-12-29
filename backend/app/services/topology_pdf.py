@@ -36,7 +36,8 @@ ICON = {
     "other": '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
 }
 _N = r"-?\d+(?:\.\d+)?(?:e-?\d+)?"
-_PATH = rf"^M{_N} {_N}(?:[VH]{_N}|Q{_N} {_N} {_N} {_N}|C{_N} {_N} {_N} {_N} {_N} {_N})*$"
+_PART = rf"M{_N} {_N}(?:[VH]{_N}|Q{_N} {_N} {_N} {_N}|C{_N} {_N} {_N} {_N} {_N} {_N})*"
+_PATH, _PATHS = f"^{_PART}$", f"^(?:{_PART}){{1,2}}$"
 
 Num = Annotated[float, Field(ge=-1e6, le=1e6, allow_inf_nan=False)]
 Size = Annotated[float, Field(gt=0, le=1e6, allow_inf_nan=False)]
@@ -86,7 +87,16 @@ class Group(Box):
 
 
 class Tag(Box):
-    rows: list[Text] = Field(min_length=1, max_length=2)      # x, y je sredina; mesto i prelom bira layout.js
+    rows: list[Text] = Field(min_length=1, max_length=2)      # x, y je sredina; mesto, prelom i oblik bira layout.js
+    shape: str | None = Field(None, max_length=2000, pattern=_PATHS)     # jezicak koji izrasta iz linije
+    over: bool = False                                        # tekst je na samoj liniji, pa je prekida
+    wire: Wire = "none"
+
+
+class Ring(BaseModel):
+    """LINK_BUNDLE_V1: prsten oko grupisanih kablova."""
+    path: str = Field(max_length=2000, pattern=_PATH)
+    wire: Wire = "none"
 
 
 class LegendItem(BaseModel):
@@ -102,6 +112,7 @@ class Scene(BaseModel):
     clientsHint: Text = ""
     nodes: list[Node] = Field(min_length=1, max_length=1000)
     lines: list[Line] = Field([], max_length=3000)
+    rings: list[Ring] = Field([], max_length=1000)
     tags: list[Tag] = Field([], max_length=3000)
     packs: list[Box] = Field([], max_length=500)
     groups: list[Group] = Field([], max_length=500)
@@ -222,7 +233,10 @@ def render(s: Scene) -> bytes:
     # ── pozadine i linije ──
     under = [_rect(g.x, g.y, g.w, g.h, 30, _mix(GROUP.get(g.color, GROUP["indigo"]), .10), _mix(GROUP.get(g.color, GROUP["indigo"]), .55)) for g in s.groups]
     under += [_rect(b.x, b.y, b.w, b.h, 18, "#f8fafc", "#cbd5e1") for b in s.packs]
+    under += [f'<path d="{g.shape}" fill="#ffffff" stroke="{_pen(g.wire, False, False)[0]}" stroke-width="1.2"/>' for g in s.tags if g.shape]
     under += [f'<path d="{ln.path}" {_stroke(ln.wire, ln.fast, ln.guess)}/>' for ln in s.lines]
+    # prsten preko linija, bez ispune, da se kablovi vide kroz njega
+    under += [f'<path d="{r.path}" fill="none" stroke="{_pen(r.wire, False, False)[0]}" stroke-width="1.8"/>' for r in s.rings]
     layer(under)
 
     # ── kartice ──
@@ -272,9 +286,9 @@ def render(s: Scene) -> bytes:
             w = min(92.0, pdf.get_string_width(text) / k + 14)
             chips.append(_rect(x - w / 2, y - 8, w, 16, 8, "#ffffff", color))
             labels.append((x - w / 2 + 6, y, w - 12, text, 10, "#1f2937"))
-    # nazivi veza: bela podloga prekida liniju ispod teksta
     for g in s.tags:
-        chips.append(_rect(g.x - g.w / 2, g.y - g.h / 2, g.w, g.h, 5, "#ffffff", "#ffffff", 0))
+        if g.over:                              # bela podloga prekida liniju ispod teksta
+            chips.append(_rect(g.x - g.w / 2 + 1, g.y - g.h / 2 + 1, g.w - 2, g.h - 2, 4, "#ffffff", "#ffffff", 0))
         labels += [(g.x - g.w / 2 + 3, g.y + (i - (len(g.rows) - 1) / 2) * 12, g.w - 6, r, 10, "#111827") for i, r in enumerate(g.rows)]
     layer(chips)
     for a in labels:

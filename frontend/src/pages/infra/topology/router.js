@@ -118,7 +118,7 @@ export function pickSides(list, boxes, groups = [], sideY = 34) {
   list.forEach(w => add(w, 1));
   let changed = false;
   for (const w of list) {
-    if (simple(w, boxes)) continue;
+    if (w.turned || simple(w, boxes)) continue;           // turned: bok je vec izabran, da nazivi veza imaju mesta
     const { me, box } = w, cx = b => b.x + b.width / 2, cy = b => b.y + b.height / 2, right = cx(box) > cx(me), down = cy(box) > cy(me);
     const at = (b, s) => (s === 'b' ? [cx(b), b.y + b.height] : s === 't' ? [cx(b), b.y] : [s === 'l' ? b.x : b.x + b.width, b.y + Math.min(sideY, b.height / 2)]);
     const near = boxes.filter(b => hitsBox(cx(me), cy(me), cx(box), cy(box), b, 260)), soft = foreign(w, groups);

@@ -3,6 +3,7 @@ import React, { useMemo, memo } from 'react';
 import { BaseEdge, EdgeLabelRenderer, Handle, Position, useReactFlow, useStore } from '@xyflow/react';
 import { BatteryCharging, ChevronRight, ChevronUp, Globe, HardDrive, HelpCircle, Layers, MapPin, Maximize, Minus, Network, Plus, Router, Server, Share2, Users, Wifi } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { setMeasure } from './layout';
 
 export const KIND = {
   router: [Router, '#818cf8'], switch: [Network, '#38bdf8'], ap: [Wifi, '#34d399'], server: [Server, '#c084fc'], hyper: [Layers, '#e879f9'],
@@ -46,6 +47,8 @@ export function tagWidth(text) {
   }
   return w;
 }
+
+setMeasure(tagWidth);
 
 export const DeviceNode = memo(function DeviceNode({ data, selected }) {
   const { n, name: short, sub, port, note, state, folded, hidden, onFold, width, height } = data;
@@ -100,10 +103,11 @@ export const Wire = memo(function Wire({ data }) {
   const chip = ([x, y], text, title) => <span className={`topo-chip nodrag nopan ${data.cls}`} style={{ transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` }} title={`${title}: ${text}${data.warn ? ` (${t(`topology.warn.${data.warn}`)})` : ''}`}>{data.warn && '! '}{text}</span>;
   return (
     <>
+      {data.tag?.shape && <path d={data.tag.shape} className={`react-flow__edge-path wire topo-flag ${data.cls}`} />}
       <BaseEdge path={data.path} interactionWidth={data.hit || 0} className={`wire ${data.cls}`} />
       {!far && (data.label || data.own || data.tag) && (
         <EdgeLabelRenderer>
-          {data.tag && <span className={`topo-tag ${data.cls}`} style={{ width: data.tag.w, height: data.tag.h, transform: `translate(${data.tag.x}px, ${data.tag.y}px) translate(-50%, -50%)` }}>{data.tag.rows.map((r, i) => <span key={i}>{r}</span>)}</span>}
+          {data.tag && <span className={`topo-tag ${data.tag.over ? 'over' : ''} ${data.cls}`} style={{ width: data.tag.w, height: data.tag.h, transform: `translate(${data.tag.x}px, ${data.tag.y}px) translate(-50%, -50%)` }}>{data.tag.rows.map((r, i) => <span key={i}>{r}</span>)}</span>}
           {data.label && chip(data.a, data.label, t('topology.portOf', { name: data.fromName }))}
           {data.own && chip(data.z, data.own, t('topology.portOf', { name: data.toName }))}
         </EdgeLabelRenderer>
@@ -111,6 +115,22 @@ export const Wire = memo(function Wire({ data }) {
     </>
   );
 });
+
+// LINK_BUNDLE_V1: prsten oko grupisanih kablova i naziv grupe; cls je izgled linija, pa se i on prigusi ili istakne sa njima
+export function Rings({ rings, onPick }) {
+  const far = useFar();
+  if (!rings.length) return null;
+  return (
+    <div className="topo-rings">
+      <svg className="absolute overflow-visible" width="1" height="1">
+        {rings.map(r => <g key={r.id} className={r.cls} onClick={e => { e.stopPropagation(); onPick(r); }}>
+          {r.tag && !far && <path d={r.tag.shape} className="react-flow__edge-path wire topo-flag" />}
+          <path d={r.path} className="react-flow__edge-path wire topo-ring" /></g>)}
+      </svg>
+      {!far && rings.filter(r => r.tag).map(r => <span key={r.id} className={`topo-tag ${r.cls}`} style={{ width: r.tag.w, height: r.tag.h, transform: `translate(${r.tag.x}px, ${r.tag.y}px) translate(-50%, -50%)` }}>{r.tag.rows.map((x, i) => <span key={i}>{x}</span>)}</span>)}
+    </div>
+  );
+}
 
 // scale, onFit: dok je uredjaj rasiren, procenat je njegov, a dugme za celu mapu vraca njega na sredinu
 export function Zoom({ scale = 1, onFit }) {

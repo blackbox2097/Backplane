@@ -93,8 +93,19 @@
 .topo-chip.vpn { border-color: #7c3aed; color: #ddd6fe; }
 .topo-chip.warn { border-color: #fb923c; background: #7c2d12; color: #ffedd5; }
 .topo-chip.dim { opacity: .15; }
-/* LINK_NAME_V1: naziv veze; klik prolazi do linije ispod */
-.topo-tag { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; line-height: 12px; white-space: nowrap; border-radius: 5px; background: #0b1220; color: #e5e7eb; pointer-events: none; }
+/* LINK_NAME_V1: naziv veze. NAME_FLAG_V1: jezicak iste boje kao linija iz koje izrasta; klik na njega bira vezu */
+.topo .react-flow__edge-path.wire.topo-flag { fill: #0b1220; stroke-width: 1.2; stroke-dasharray: none; filter: none; pointer-events: all; cursor: pointer; }
+.topo-tag { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; line-height: 12px; white-space: nowrap; border-radius: 5px; color: #e5e7eb; pointer-events: none; }
+/* natpis na sredini prekida liniju, ali ne i ivicu jezicka */
+.topo-tag.over { background: #0b1220 content-box; padding: 1px; box-sizing: border-box; }
+/* LINK_BUNDLE_V1 */
+.topo-rings { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; }
+.topo-rings g { pointer-events: all; cursor: pointer; }
+.topo-rings g.g10 .wire { stroke: #38bdf8; } .topo-rings g.g1 .wire { stroke: #8b9bb8; } .topo-rings g.fiber .wire { stroke: #facc15; } .topo-rings g.dac .wire { stroke: #f472b6; }
+.topo-rings g.hot .wire { stroke: #a5b4fc; } .topo-rings g.dim { opacity: .18; } .topo-rings g.down .wire { stroke: #ef4444; }
+.topo .react-flow__edge-path.wire.topo-ring { fill: rgb(148 163 184 / .1); stroke-width: 1.8; stroke-dasharray: none; filter: none; pointer-events: all; }
+.topo-rings g:hover .wire { stroke: #c7d2fe; }
+.topo-board[data-focus] .topo-rings * { pointer-events: none !important; }
 .topo-tag.dim { opacity: .15; }
 .topo-tag.hot { color: #c7d2fe; }
 .topo-tag.warn { color: #ffedd5; }

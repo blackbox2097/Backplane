@@ -1,7 +1,7 @@
 // src/pages/infra/topology/Ports.jsx -- MAP_PORTS_V1 (28.12.2026): prednja strana uredjaja u kartici na mapi i panel veze (klik na liniju u pregledu)
 // Izgled i raspored portova su iz biblioteke modela (components/rack, ista kao u rackovima), a stanje iz redovnog nadzora (na oko 5 minuta).
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { Pencil, X } from 'lucide-react';
+import { Cable, Pencil, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../../services/api';
 import { formatNetSpeed, Spinner } from '../../../components/ui';
@@ -115,17 +115,18 @@ function End({ tid, node, name, port, onShow }) {
 }
 
 // ends: [gornji, donji] = { node, name, port }; items: vise veza na istoj liniji, pa se prvo bira koja
-export function LinkPanel({ tid, view, onShow, onPick, onEdit, onClose }) {
+export function LinkPanel({ tid, view, bundle, onShow, onPick, onEdit, onClose }) {
   const { t } = useTranslation(), { items, ends, link, facts, flow, warning } = view;
   return (
     <aside className="topo-panel absolute right-3 top-3 z-20 w-96 max-w-[calc(100%-1.5rem)] max-h-[calc(100%-1.5rem)] md:max-h-[calc(100%-190px)] overflow-y-auto p-4 text-sm" aria-label={t('topology.port.link')}>
-      <div className="flex items-center -mt-1 -mr-1.5"><h3 className="font-semibold flex-1">{t(items ? 'topology.port.lines' : 'topology.port.link', { count: items?.length })}</h3>
-        {onEdit && <IconButton icon={Pencil} label={t('topology.linkEdit')} onClick={onEdit} />}<IconButton icon={X} label={t('common.close')} onClick={onClose} /></div>
+      <div className="flex items-center -mt-1 -mr-1.5"><h3 className="font-semibold flex-1">{bundle?.whole && items ? bundle.name || t('topology.bundle.title') : t(items ? 'topology.port.lines' : 'topology.port.link', { count: items?.length })}</h3>
+        {(items ? bundle?.whole && bundle.onEdit : onEdit) && <IconButton icon={Pencil} label={t(items ? 'topology.bundle.edit' : 'topology.linkEdit')} onClick={items ? bundle.onEdit : onEdit} />}<IconButton icon={X} label={t('common.close')} onClick={onClose} /></div>
       {items ? <><p className="text-xs text-gray-500 mt-1">{t('topology.port.pickLine')}</p><ul className="mt-2">{items.map(x => { const [I, c] = KIND[kindOf(x.node)]; return <LinkRow key={x.key} icon={I} color={c} name={x.name} port={x.port} facts={x.facts} onShow={() => onPick(x.key)} />; })}</ul></> : <>
         {link.name ? <div className="mt-2 text-gray-100 break-words">{link.name}</div> : onEdit && <button type="button" className="mt-2 text-xs text-brand-400 hover:text-brand-300" onClick={onEdit}>{t('topology.linkNameAdd')}</button>}
         <div className="mt-2 text-xs text-gray-400 break-words">{facts.join(' · ')}</div>
         {flow && <div className="text-xs text-gray-300 mt-1">{flow}</div>}
         {warning && <div className="text-xs text-orange-400 mt-1">{t(`topology.warn.${warning}`)}</div>}
+        {bundle && <div className="mt-2 text-xs"><button type="button" className="inline-flex items-center gap-1.5 text-left text-brand-400 hover:text-brand-300" onClick={bundle.onOpen || bundle.onEdit}><Cable size={13} className="flex-shrink-0" />{bundle.grouped ? `${bundle.name || t('topology.bundle.title')} (${t('topology.bundle.cables', { count: bundle.count })})` : t('topology.bundle.make')}</button></div>}
         <LinkVlans link={link} ends={ends} />
         {ends.map((e, i) => <End key={`${e.node.id}|${i}`} tid={tid} {...e} onShow={onShow} />)}
       </>}

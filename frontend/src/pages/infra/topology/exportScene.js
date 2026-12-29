@@ -1,16 +1,16 @@
 // src/pages/infra/topology/exportScene.js -- MAP_PDF_V1 (29.12.2026): mapa kao spisak kartica i linija, koji services/topology_pdf.py crta u PDF
 // Uvek je cela mapa jedne lokacije, sa sacuvanim rasporedom: skupljene grane se otvaraju, a stanje, protok i VLAN-ovi ne ulaze.
-import { GROUP_PAD, H, autoLayout, boundsOf, labelX, linkOf, mergeLayout, nameTags, packBox, packsOf, visible, widths, wires } from './layout';
+import { GROUP_PAD, H, autoLayout, boundsOf, labelX, linkOf, linkRings, mergeLayout, nameTags, packBox, packsOf, ringBoxes, roomy, visible, widths, wires } from './layout';
 import { kindOf, nameWidth, tagWidth } from './parts';
 
 const NONE = new Set();
 const cut = v => (v ? String(v).slice(0, 300) : null);
 const wireOf = l => (l.wifi ? 'wifi' : l.vpn ? 'vpn' : l.medium === 'dac' ? 'dac' : l.fiber ? 'fiber' : l.speed >= 1e10 ? 'g10' : l.speed >= 1e9 ? 'g1' : 'none');
 
-export function mapScene({ tree, saved, groups, groupTop, count, label, kindText, portText }) {
-  const pos = saved ? mergeLayout(tree, NONE, saved, count) : autoLayout(tree, NONE, count), nw = widths(tree, NONE, count), packs = packsOf(tree, NONE), packed = new Set(packs.flatMap(p => p.leaf));
-  const lines = wires(tree, NONE, pos, nw, count, groups.map(g => ({ nodes: new Set(g.nodes), ...boundsOf(g.nodes, pos, nw, 24) })).filter(g => g.width), false);
-  const tags = nameTags(lines, visible(tree, NONE).map(id => ({ ...pos[id], width: nw[id], height: H })), tagWidth);
+export function mapScene({ tree, saved, groups, bundles, groupTop, count, label, kindText, portText }) {
+  const { pos, nw, room } = roomy(tree, NONE, saved ? mergeLayout(tree, NONE, saved, count) : autoLayout(tree, NONE, count), widths(tree, NONE, count), count), packs = packsOf(tree, NONE), packed = new Set(packs.flatMap(p => p.leaf));
+  const lines = wires(tree, NONE, pos, nw, count, groups.map(g => ({ nodes: new Set(g.nodes), ...boundsOf(g.nodes, pos, nw, 24) })).filter(g => g.width), false, room);
+  const boxes = visible(tree, NONE).map(id => ({ ...pos[id], width: nw[id], height: H })), rings = linkRings(lines, bundles, boxes, tagWidth), tags = nameTags(lines, [...boxes, ...ringBoxes(rings)], tagWidth), at = Object.fromEntries(lines.map(v => [v.id, v]));
   const box = b => ({ x: b.x, y: b.y, w: b.width, h: b.height });
   return {
     nodes: visible(tree, NONE).map(id => {
@@ -19,7 +19,8 @@ export function mapScene({ tree, saved, groups, groupTop, count, label, kindText
         model: cut([n.vendor, n.model].filter(Boolean).join(' ')), ip: cut(n.ip), ext: !!n.ext || n.kind === 'shared', clients: n.clients || 0 };
     }),
     lines: lines.map(v => { const l = linkOf(tree, v); return { path: v.path, wire: wireOf(l), fast: l.speed >= 1e10, guess: !l.wifi && !l.vpn && l.proof === 'mac', label: cut(v.label), own: cut(v.own), a: v.a, z: v.z }; }),
-    tags: Object.values(tags),
+    rings: rings.map(r => ({ path: r.path, wire: wireOf(at[r.lines[0]].link) })),
+    tags: [...lines.filter(v => tags[v.id]).map(v => ({ ...tags[v.id], wire: wireOf(linkOf(tree, v)) })), ...rings.filter(r => r.tag).map(r => ({ ...r.tag, over: true, wire: wireOf(at[r.lines[0]].link) }))],
     packs: packs.filter(p => !p.whole).map(p => box(packBox(p, pos, nw))),
     groups: groups.map(g => {
       const b = boundsOf(g.nodes, pos, nw, GROUP_PAD, groupTop(g));

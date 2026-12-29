@@ -1986,6 +1986,8 @@
         "scan": "Mapa mreže skenirana",
         "group_create": "Grupa na mapi napravljena",
         "group_delete": "Grupa na mapi obrisana",
+        "bundle_set": "Kablovi na mapi grupisani",
+        "bundle_delete": "Grupa kablova na mapi obrisana",
         "link_name": "Veza na mapi imenovana",
         "link_set": "Veza na mapi izmenjena",
         "link_delete": "Veza na mapi obrisana",
@@ -3543,6 +3545,20 @@
     }
   },
   "topology": {
+    "bundle": {
+      "title": "Grupa kablova",
+      "make": "Grupiši kablove (LAG)",
+      "edit": "Izmeni grupu kablova",
+      "name": "Naziv grupe",
+      "namePh": "npr. LAG 1",
+      "which": "Kablovi u grupi",
+      "text": "Kablovi između {{a}} i {{b}} koji rade kao jedna veza, npr. LAG. Na mapi dobijaju zajednički prsten i naziv.",
+      "two": "Izaberi bar dva kabla",
+      "dropHint": "Kablovi ostaju, samo više nisu grupisani",
+      "cables_one": "{{count}} kabl",
+      "cables_few": "{{count}} kabla",
+      "cables_other": "{{count}} kablova"
+    },
     "pdf": {
       "title": "Mapa u PDF — {{location}}",
       "hint": "Preuzmi mapu ove lokacije kao PDF",

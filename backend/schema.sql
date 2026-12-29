@@ -2234,12 +2234,26 @@ CREATE TABLE IF NOT EXISTS topo_link_names (
     PRIMARY KEY (tenant_id, a, b, n)
 );
 GRANT SELECT, INSERT, UPDATE, DELETE ON topo_link_names TO backplane;
--- uredjaj na mapi je dobio drugu oznaku: nazivi njegovih veza idu sa njim
+-- LINK_BUNDLE_V1 (29.12.2026): vise kablova izmedju ista dva uredjaja koji rade zajedno (LAG i slicno); n = redni brojevi kablova, kao u topo_links
+CREATE TABLE IF NOT EXISTS topo_link_groups (
+    id            UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    a             TEXT        NOT NULL,
+    b             TEXT        NOT NULL,
+    n             SMALLINT[]  NOT NULL,
+    name          TEXT        NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_topo_link_groups ON topo_link_groups (tenant_id, a, b);
+GRANT SELECT, INSERT, UPDATE, DELETE ON topo_link_groups TO backplane;
+-- uredjaj na mapi je dobio drugu oznaku: nazivi i grupe njegovih veza idu sa njim
 CREATE OR REPLACE FUNCTION topo_move_names(tid UUID, was TEXT, now_id TEXT) RETURNS VOID LANGUAGE sql AS $$
     INSERT INTO topo_link_names (tenant_id, a, b, n, name)
         SELECT tenant_id, LEAST(x COLLATE "C", now_id COLLATE "C"), GREATEST(x COLLATE "C", now_id COLLATE "C"), n, name
           FROM (SELECT *, CASE WHEN a = was THEN b ELSE a END AS x FROM topo_link_names WHERE tenant_id = tid AND was IN (a, b)) q WHERE x <> now_id ON CONFLICT DO NOTHING;
     DELETE FROM topo_link_names WHERE tenant_id = tid AND was IN (a, b);
+    UPDATE topo_link_groups g SET a = LEAST(q.x COLLATE "C", now_id COLLATE "C"), b = GREATEST(q.x COLLATE "C", now_id COLLATE "C")
+      FROM (SELECT id, CASE WHEN a = was THEN b ELSE a END AS x FROM topo_link_groups WHERE tenant_id = tid AND was IN (a, b)) q WHERE g.id = q.id AND q.x <> now_id;
+    DELETE FROM topo_link_groups WHERE tenant_id = tid AND was IN (a, b);
 $$;
 
 -- Uredjaj dodat na mapi (topo_devices, m:<id>) prelazi u network_devices bez nadzora (n:<id>, isti id), sa vezama, mestom i grupom.

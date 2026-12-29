@@ -581,6 +581,7 @@ async def _store(tid: str, username, location: str, force: bool, new: dict, targ
         if force:
             await con.executemany("DELETE FROM topo_links WHERE tenant_id=$1 AND a=$2 AND b=$3", [(tid, r["a"], r["b"]) for r in drop_links])
             await con.executemany("DELETE FROM topo_link_names WHERE tenant_id=$1 AND a=$2 AND b=$3 AND n > 0", [(tid, r["a"], r["b"]) for r in drop_links])     # dodatni kabl nestaje sa nazivom
+            await con.executemany("DELETE FROM topo_link_groups WHERE tenant_id=$1 AND a=$2 AND b=$3", [(tid, r["a"], r["b"]) for r in drop_links])
             await con.execute("DELETE FROM topo_devices WHERE tenant_id=$1 AND 'm:' || id = ANY($2)", tid, drop_dev)
             await con.execute("UPDATE topo_groups SET nodes = ARRAY(SELECT n FROM unnest(nodes) n WHERE NOT n = ANY($2::text[])) WHERE tenant_id=$1 AND nodes && $2::text[]", tid, drop_dev)
             await con.execute("DELETE FROM topo_groups WHERE tenant_id=$1 AND cardinality(nodes) < 2", tid)
