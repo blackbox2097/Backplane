@@ -305,6 +305,59 @@ export function labelX(box, width, lines) {
   return from;
 }
 
+// ── nazivi veza (LINK_NAME_V1) ────────────────────────────────────────────────
+// Naziv stoji na liniji, sto blize sredini, tamo gde ne pokriva karticu, oznaku porta, drugi naziv ni tudju liniju. Najvise dva reda.
+export const TAG = { size: 10, row: 12, pad: 8 };
+const WIDE = 170;
+function tagRows(text, max, measure) {
+  const rows = [];
+  for (const w of text.split(/\s+/)) {
+    const i = rows.length - 1;
+    if (i >= 0 && (measure(`${rows[i]} ${w}`) <= max || i === 1)) rows[i] += ` ${w}`; else rows.push(w);
+  }
+  return rows.map(r => { if (measure(r) <= max) return r; let v = r; while (v && measure(`${v}…`) > max) v = v.slice(0, -1); return `${v.trimEnd()}…`; });
+}
+// Delovi puta: [x1, y1, x2, y2]; krivina je dovoljno tacna kao prava
+function pieces(path) {
+  const n = path.match(/[MVHQC]|-?[\d.]+(?:e-?\d+)?/g), out = [];
+  let c = '', x = 0, y = 0;
+  for (let i = 0; i < n.length;) {
+    if (/[A-Z]/.test(n[i])) { c = n[i]; i += 1; }
+    const px = x, py = y;
+    if (c === 'V') y = +n[i++]; else if (c === 'H') x = +n[i++];
+    else { i += { M: 0, Q: 2, C: 4 }[c]; x = +n[i++]; y = +n[i++]; }
+    if (c !== 'M') out.push([px, py, x, y]);
+  }
+  return out;
+}
+/** boxes: [{ x, y, width, height }] kartice i nazivi grupa. -> { id linije: { x, y, w, h, rows } }; x, y je sredina */
+export function nameTags(lines, boxes, measure) {
+  const mine = lines.filter(v => v.link?.name), out = {};
+  if (!mine.length) return out;
+  const segs = lines.map(v => [v.id, pieces(v.path)]);
+  const solid = [...boxes.map(b => [b.x, b.y, b.x + b.width, b.y + b.height, 30]), ...lines.flatMap(v => [[v.label, v.a], [v.own, v.z]].filter(([t]) => t).map(([t, [x, y]]) => [x - chipW(t) / 2, y - 9, x + chipW(t) / 2, y + 9, 60]))];
+  for (const v of mine) {
+    const rows = tagRows(v.link.name, WIDE - TAG.pad * 2, measure), w = Math.max(...rows.map(measure)) + TAG.pad * 2, h = rows.length * TAG.row + 5, own = pieces(v.path), len = own.reduce((s, [a, b, c, d]) => s + Math.hypot(c - a, d - b), 0);
+    let at = 0, best = null;
+    for (const [a, b, c, d] of own) {
+      const l = Math.hypot(c - a, d - b);
+      for (let k = 0, m = Math.max(1, Math.ceil(l / 6)); k <= m; k++) {
+        const x = a + ((c - a) * k) / m, y = b + ((d - b) * k) / m, L = x - w / 2, T = y - h / 2, R = x + w / 2, B = y + h / 2;
+        let cost = Math.abs(at + (l * k) / m - len / 2) / 12;
+        for (const [p, q, r, s, price] of solid) { const ox = Math.min(R, r) - Math.max(L, p), oy = Math.min(B, s) - Math.max(T, q); if (ox > -3 && oy > -3) cost += price + (Math.max(0, ox) * Math.max(0, oy)) / 8; }
+        for (const [id, list] of segs) if (id !== v.id) for (const [p, q, r, s] of list) if (Math.min(p, r) < R + 2 && Math.max(p, r) > L - 2 && Math.min(q, s) < B + 2 && Math.max(q, s) > T - 2) cost += 22;
+        // da ne sakrije ugao na kome linija skrece
+        for (const s of own) if (s[0] !== s[2] && s[1] !== s[3] && Math.min(s[0], s[2]) < R && Math.max(s[0], s[2]) > L && Math.min(s[1], s[3]) < B && Math.max(s[1], s[3]) > T) cost += 14;
+        if (!best || cost < best.cost) best = { cost, x, y };
+      }
+      at += l;
+    }
+    out[v.id] = { x: best.x, y: best.y, w, h, rows };
+    solid.push([best.x - w / 2, best.y - h / 2, best.x + w / 2, best.y + h / 2, 60]);
+  }
+  return out;
+}
+
 // ── magnet ────────────────────────────────────────────────────────────────────
 // Kutija koja se prevlaci lepi se za ivice i sredine ostalih, pa tek onda za mrezu. -> { dx, dy, v: [x], h: [y] } (v, h = pomocne linije)
 export const GRID = 13;

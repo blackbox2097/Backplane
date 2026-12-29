@@ -105,7 +105,7 @@ export function Focus({ dev, node, name, layout, at, place, root, details, onDet
         <React.Fragment key={v.i}>
           <button type="button" className={`topo-fcard ${st || ''} ${dim(v) ? 'dim' : ''} ${v.node.ext ? 'ext' : ''}`} style={{ left: v.x, top: v.y, width: CW, height: CH, '--c': c }} onMouseMove={e => (e.movementX || e.movementY) && setOver(v.i)} onMouseLeave={() => setOver(null)} onClick={() => onShow(v.node, v)} title={v.name}>
             <I size={19} color={st === 'offline' ? '#f87171' : c} className="flex-shrink-0" />
-            <span className="min-w-0 flex-1"><b className="topo-fname">{v.name}</b><small>{[v.link.speed && speedText(v.link.speed), v.place || v.node.ip].filter(Boolean).join(' · ')}</small></span>
+            <span className="min-w-0 flex-1"><b className="topo-fname">{v.name}</b><small title={v.link.name || undefined}>{[v.link.name, v.link.speed && speedText(v.link.speed), v.place || v.node.ip].filter(Boolean).join(' · ')}</small></span>
             {st && <i className={`topo-dot ${st}`} />}
           </button>
           {v.far && <span className={`topo-chip ${v.cls} ${dim(v) ? 'dim' : ''}`} style={{ transform: `translate(${v.side === 'right' ? v.x : v.tx}px, ${v.cy}px) translate(-50%, -50%)` }}>{v.far}</span>}

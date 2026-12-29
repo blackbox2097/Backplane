@@ -2223,6 +2223,25 @@ CREATE OR REPLACE FUNCTION network_device_label(d network_devices) RETURNS TEXT 
         THEN ' (' || btrim(d.location) || ')' ELSE '' END
 $$;
 
+-- LINK_NAME_V1 (29.12.2026): naziv veze (cemu sluzi). Odvojeno od topo_links, jer naziv ne sme da pretvori skeniranu vezu u rucnu.
+-- Kljuc je kao u topo_links: a < b (po bajtovima, kao pair() u topology_edit.py) i redni broj kabla
+CREATE TABLE IF NOT EXISTS topo_link_names (
+    tenant_id     UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    a             TEXT        NOT NULL,
+    b             TEXT        NOT NULL,
+    n             SMALLINT    NOT NULL DEFAULT 0,
+    name          TEXT        NOT NULL,
+    PRIMARY KEY (tenant_id, a, b, n)
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON topo_link_names TO backplane;
+-- uredjaj na mapi je dobio drugu oznaku: nazivi njegovih veza idu sa njim
+CREATE OR REPLACE FUNCTION topo_move_names(tid UUID, was TEXT, now_id TEXT) RETURNS VOID LANGUAGE sql AS $$
+    INSERT INTO topo_link_names (tenant_id, a, b, n, name)
+        SELECT tenant_id, LEAST(x COLLATE "C", now_id COLLATE "C"), GREATEST(x COLLATE "C", now_id COLLATE "C"), n, name
+          FROM (SELECT *, CASE WHEN a = was THEN b ELSE a END AS x FROM topo_link_names WHERE tenant_id = tid AND was IN (a, b)) q WHERE x <> now_id ON CONFLICT DO NOTHING;
+    DELETE FROM topo_link_names WHERE tenant_id = tid AND was IN (a, b);
+$$;
+
 -- Uredjaj dodat na mapi (topo_devices, m:<id>) prelazi u network_devices bez nadzora (n:<id>, isti id), sa vezama, mestom i grupom.
 -- false = u listi vec postoji uredjaj sa tim nazivom na istoj lokaciji, nista nije menjano.
 CREATE OR REPLACE FUNCTION topo_to_list(dev UUID) RETURNS BOOLEAN LANGUAGE plpgsql AS $$
@@ -2240,6 +2259,7 @@ BEGIN
           FROM (SELECT l.*, CASE WHEN l.a = was THEN l.b ELSE l.a END AS x, CASE WHEN l.a = was THEN l.pb ELSE l.pa END AS px, CASE WHEN l.a = was THEN l.pa ELSE l.pb END AS pn
                   FROM topo_links l WHERE l.tenant_id = d.tenant_id AND was IN (l.a, l.b)) q;
     DELETE FROM topo_links l WHERE l.tenant_id = d.tenant_id AND was IN (l.a, l.b);
+    PERFORM topo_move_names(d.tenant_id, was, now_id);
     UPDATE topo_positions SET node = now_id WHERE tenant_id = d.tenant_id AND node = was;
     UPDATE topo_groups SET nodes = array_replace(nodes, was, now_id) WHERE tenant_id = d.tenant_id AND was = ANY(nodes);
     UPDATE topo_maps SET root = now_id WHERE tenant_id = d.tenant_id AND root = was;

@@ -105,7 +105,7 @@ Može da ga preuzme svako ko vidi mapu.
 
 - **Papir:** A4, A3 ili **Prema mapi**, gde je strana onolika koliko treba da nazivi budu čitljivi. Aplikacija sama predloži najmanji papir na kome se nazivi čitaju, a upozori kad će biti sitni.
   Tekst ostaje oštar na svakom uvećanju i može da se pretražuje.
-- **Na karticama** se bira da li se vide **proizvođač i model** i **IP adrese**. IP adrese su isključene svaki put kad se prozor otvori.
+- Bira se da li se vide **proizvođač i model**, **IP adrese** i **nazivi veza**. IP adrese su isključene svaki put kad se prozor otvori.
 - Raspored je isti kao na ekranu. Skupljene grane se u dokumentu otvaraju. Status uređaja, protok i VLAN-ovi ne ulaze.
 - Nazivi uređaja, grupa i portova i kartice drugih lokacija uvek ulaze, pa pre slanja pogledaj dokument.
 
@@ -127,6 +127,15 @@ Klikni **Uredi**. Izmene se čuvaju odmah, a **Poništi** (Ctrl+Z) vraća posled
   Razdvojen okvir se vraća sa **Složi u okvir**, u meniju sa tri tačke u panelu uređaja iza kog su.
 - **Početna tačka** je uređaj od kog mapa kreće. Aplikacija ga bira sama, a može da se izabere i drugi. Tada se raspored slaže iz početka.
 - **Dugme sa strelicom ukrug** (Složi ponovo) vraća automatski raspored. Grupe ostaju.
+
+### Nazivi veza
+
+Veza može da ima naziv koji kaže čemu služi, npr. „Uplink ka server sali“ ili „Kamere“. Klikni na liniju, pa **Dodaj naziv** (ili olovku, ako naziv već postoji). Prazno polje briše naziv.
+
+- Naziv stoji na liniji, a kad je mapa mnogo umanjena, sakrije se kao i portovi. Vidi se i u podacima o vezi i o uređaju, i u PDF-u.
+- Kad više uređaja u okviru deli jednu liniju, naziv veze je na kartici uređaja, pored porta.
+- Naziv ne menja vezu: ona koju je našlo skeniranje i dalje prati skeniranje, a naziv ostaje. Važi za par uređaja, pa ostaje i kad se kabl prebaci na drugi port. Ako se veza obriše, briše se i naziv.
+- Veza ka pretpostavljenom sviču može da izgubi naziv kad se posle skeniranja taj svič drugačije prepozna. Upiši ga prvo kao uređaj.
 
 ### Veze
 

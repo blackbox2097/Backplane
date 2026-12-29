@@ -34,12 +34,25 @@ export const fits = (name, width, size, weight = 500) => {
   return rows <= 2;
 };
 
+// Sirina naziva veze (LINK_NAME_V1): sira od dve, jer isti raspored vazi i za PDF, a tamo je slovo kao Arial
+const seen = new Map();
+export function tagWidth(text) {
+  if (!pen) return text.length * 5.6;
+  let w = seen.get(text);
+  if (w === undefined) {
+    w = Math.max(...[getComputedStyle(document.body).fontFamily, 'Arial, "Liberation Sans"'].map(f => { pen.font = `500 10px ${f}`; return pen.measureText(text).width; })) + 1;
+    if (seen.size > 5000) seen.clear();
+    seen.set(text, w);
+  }
+  return w;
+}
+
 export const DeviceNode = memo(function DeviceNode({ data, selected }) {
-  const { n, name: short, sub, port, state, folded, hidden, onFold, width, height } = data;
+  const { n, name: short, sub, port, note, state, folded, hidden, onFold, width, height } = data;
   const { t } = useTranslation();
   const far = useFar();
   const name = useMemo(() => (n.name && n.name !== short && fits(n.name, width, far ? 18 : 12) ? n.name : short), [n.name, short, width, far]);
-  const [Icon, color] = KIND[kindOf(n)], tight = !far && !!(port || sub) && twoLines(name, width);
+  const [Icon, color] = KIND[kindOf(n)], tight = !far && !!(port || note || sub) && twoLines(name, width);
   const net = n.kind === 'internet';
   const ext = (n.ext && !net) || n.kind === 'shared' || n.kind === 'exit';
   return (
@@ -47,7 +60,7 @@ export const DeviceNode = memo(function DeviceNode({ data, selected }) {
       <Handle type="target" position={Position.Top} />
       <span className="topo-ico"><Icon size={far ? 28 : tight ? 17 : net ? 26 : 20} strokeWidth={net ? 1.5 : 1.8} /></span>
       <b>{name}</b>
-      {!far && (port || sub) && <small>{port ? <em>{t('topology.portShort', { port })}</em> : sub}</small>}
+      {!far && (port || note || sub) && <small title={note || undefined}>{port || note ? <em>{[port && t('topology.portShort', { port }), note].filter(Boolean).join(' · ')}</em> : sub}</small>}
       {!ext && !n.ext && <i className={`topo-dot ${n.status || ''}`} />}
       {n.clients > 0 && !far && <span className="topo-clients" title={t('topology.clientsHint', { count: n.clients })}><Users size={10} />{n.clients}</span>}
       {(folded || hidden > 0) && (
@@ -88,8 +101,9 @@ export const Wire = memo(function Wire({ data }) {
   return (
     <>
       <BaseEdge path={data.path} interactionWidth={data.hit || 0} className={`wire ${data.cls}`} />
-      {!far && (data.label || data.own) && (
+      {!far && (data.label || data.own || data.tag) && (
         <EdgeLabelRenderer>
+          {data.tag && <span className={`topo-tag ${data.cls}`} style={{ width: data.tag.w, height: data.tag.h, transform: `translate(${data.tag.x}px, ${data.tag.y}px) translate(-50%, -50%)` }}>{data.tag.rows.map((r, i) => <span key={i}>{r}</span>)}</span>}
           {data.label && chip(data.a, data.label, t('topology.portOf', { name: data.fromName }))}
           {data.own && chip(data.z, data.own, t('topology.portOf', { name: data.toName }))}
         </EdgeLabelRenderer>

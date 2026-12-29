@@ -122,6 +122,7 @@ export function LinkPanel({ tid, view, onShow, onPick, onEdit, onClose }) {
       <div className="flex items-center -mt-1 -mr-1.5"><h3 className="font-semibold flex-1">{t(items ? 'topology.port.lines' : 'topology.port.link', { count: items?.length })}</h3>
         {onEdit && <IconButton icon={Pencil} label={t('topology.linkEdit')} onClick={onEdit} />}<IconButton icon={X} label={t('common.close')} onClick={onClose} /></div>
       {items ? <><p className="text-xs text-gray-500 mt-1">{t('topology.port.pickLine')}</p><ul className="mt-2">{items.map(x => { const [I, c] = KIND[kindOf(x.node)]; return <LinkRow key={x.key} icon={I} color={c} name={x.name} port={x.port} facts={x.facts} onShow={() => onPick(x.key)} />; })}</ul></> : <>
+        {link.name ? <div className="mt-2 text-gray-100 break-words">{link.name}</div> : onEdit && <button type="button" className="mt-2 text-xs text-brand-400 hover:text-brand-300" onClick={onEdit}>{t('topology.linkNameAdd')}</button>}
         <div className="mt-2 text-xs text-gray-400 break-words">{facts.join(' · ')}</div>
         {flow && <div className="text-xs text-gray-300 mt-1">{flow}</div>}
         {warning && <div className="text-xs text-orange-400 mt-1">{t(`topology.warn.${warning}`)}</div>}

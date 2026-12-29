@@ -10,7 +10,7 @@ import { bestPaper, legendOf, nameSize } from './exportScene';
 export function PdfDialog({ tid, tenant, location, scene: make, onClose }) {
   const { t } = useTranslation();
   const [scene] = useState(make), best = useMemo(() => bestPaper(scene), [scene]);
-  const [paper, setPaper] = useState(best), [models, setModels] = useState(true), [ips, setIps] = useState(false);       // IP adrese idu napolje samo kad se to izabere
+  const [paper, setPaper] = useState(best), [models, setModels] = useState(true), [ips, setIps] = useState(false), [names, setNames] = useState(true), named = scene.tags.length > 0 || scene.nodes.some(n => n.note);       // IP adrese idu napolje samo kad se to izabere
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const small = paper !== 'fit' && nameSize(scene, paper) < 5.5;
   const pick = k => { setPaper(k); document.activeElement?.closest('[data-modal]')?.focus({ preventScroll: true }); };      // da Enter posle izbora papira preuzme PDF
@@ -20,7 +20,7 @@ export function PdfDialog({ tid, tenant, location, scene: make, onClose }) {
     try {
       const now = new Date();
       const { data } = await api.post(`/tenants/${tid}/topology/pdf`, { ...scene, paper, title: t('topology.pdf.docTitle', { location }), subtitle: tenant, date: fmtDate(now), clientsHint: t('topology.pdf.clients'), legend: legendOf(scene, t),
-        nodes: scene.nodes.map(n => ({ ...n, model: models ? n.model : null, ip: ips ? n.ip : null })) }, { responseType: 'blob', timeout: 60000 });
+        tags: names ? scene.tags : [], nodes: scene.nodes.map(n => ({ ...n, note: names ? n.note : null, model: models ? n.model : null, ip: ips ? n.ip : null })) }, { responseType: 'blob', timeout: 60000 });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(data);
       a.download = `${[t('topology.pdf.file'), tenant, location].map(x => x.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '')).join('_')}_${toYmd(now)}.pdf`;
@@ -45,6 +45,7 @@ export function PdfDialog({ tid, tenant, location, scene: make, onClose }) {
           <span className="label">{t('topology.pdf.show')}</span>
           {check(models, setModels, t('topology.pdf.models'))}
           {check(ips, setIps, t('topology.pdf.ips'))}
+          {named && check(names, setNames, t('topology.pdf.linkNames'))}
         </div>
         <ModalFooter>
           <button type="button" className="btn-secondary" onClick={onClose}>{t('common.cancel')}</button>

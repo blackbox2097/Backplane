@@ -63,23 +63,26 @@ function deviceOptions(targets, skip) {
 // up je gornji uredjaj i moze da se promeni, down je uredjaj cija je veza
 export function LinkForm({ tid, form, targets, nameOf, onDone, onClose }) {
   const { t } = useTranslation();
-  const [f, setF] = useState({ up: form.up || '', port: form.port || '', own: form.own || '', speed: form.speed ? String(form.speed) : '', medium: form.medium || '', move: false });
+  const [f, setF] = useState({ up: form.up || '', port: form.port || '', own: form.own || '', speed: form.speed ? String(form.speed) : '', medium: form.medium || '', move: false, name: form.name || '' }), touched = useRef(false);
   const { busy, error, setError, send } = useSend(onDone);
-  const set = k => v => setF(p => ({ ...p, [k]: v }));
+  const set = k => v => { if (k !== 'name') touched.current = true; setF(p => ({ ...p, [k]: v })); };
   const base = `/tenants/${tid}/topology/links`;
   const twin = !!f.up && !form.old && (form.linked || []).includes(f.up);          // jos jedan kabl: portove zna samo korisnik
   usePorts(tid, twin ? '' : f.up, form.down, p => setF(q => (q.up === f.up ? { ...q, port: q.port || p.a || '', own: q.own || p.b || '' } : q)));
   const save = () => {
     if (!f.up) { setError(t('topology.pickTarget')); return; }
-    send(() => api.put(base, { a: f.up, b: form.down, pa: f.port.trim() || null, pb: f.own.trim() || null, speed: f.speed ? Number(f.speed) : null, medium: f.medium || null, old: form.old || (f.move ? form.move : null), n: (form.old ? form.n : f.move ? form.moveN : 0) || 0 }));
+    // promenjen je samo naziv: skenirana veza ostaje skenirana (LINK_NAME_V1)
+    if (form.old && !touched.current) { send(() => api.put(`${base}/name`, { a: form.old[0], b: form.old[1], n: form.n || 0, name: f.name.trim() })); return; }
+    send(() => api.put(base, { a: f.up, b: form.down, pa: f.port.trim() || null, pb: f.own.trim() || null, speed: f.speed ? Number(f.speed) : null, medium: f.medium || null, old: form.old || (f.move ? form.move : null), n: (form.old ? form.n : f.move ? form.moveN : 0) || 0, name: f.move && !f.name.trim() ? undefined : f.name.trim() }));
   };
   return (
     <Modal open onClose={onClose} title={t(form.old ? 'topology.linkEdit' : 'topology.linkAdd')}>
       <form className="space-y-4" onSubmit={e => { e.preventDefault(); save(); }}>
         {error && <Alert type="error" message={error} onClose={() => setError('')} />}
+        <div><label className="label" htmlFor="topo-link-name">{t('topology.linkName')}</label><input id="topo-link-name" className="input" maxLength={80} value={f.name} onChange={e => set('name')(e.target.value)} placeholder={t('topology.linkNamePh')} autoComplete="off" /></div>
         <div className="grid sm:grid-cols-[1fr_9rem] gap-3">
           <div><label className="label">{t('topology.connectedTo')}</label>
-            <Select search className="input" value={f.up} onChange={e => setF(p => ({ ...p, up: e.target.value, port: e.target.value === form.up ? form.port || '' : '' }))}><option value="">{t('topology.pickDevice')}</option>{deviceOptions(targets, form.down)}</Select></div>
+            <Select search className="input" value={f.up} onChange={e => { touched.current = true; setF(p => ({ ...p, up: e.target.value, port: e.target.value === form.up ? form.port || '' : '' })); }}><option value="">{t('topology.pickDevice')}</option>{deviceOptions(targets, form.down)}</Select></div>
           <PortInput tid={tid} node={f.up} value={f.port} onChange={set('port')} label={t('topology.d.port')} virtual={f.medium === 'vpn'} />
           <div className="min-w-0"><span className="label">{t('topology.device')}</span><div className="input bg-transparent truncate" title={nameOf(form.down)}>{nameOf(form.down)}</div></div>
           <PortInput tid={tid} node={form.down} value={f.own} onChange={set('own')} label={t('topology.d.port')} virtual={f.medium === 'vpn'} />

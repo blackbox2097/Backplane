@@ -93,6 +93,11 @@
 .topo-chip.vpn { border-color: #7c3aed; color: #ddd6fe; }
 .topo-chip.warn { border-color: #fb923c; background: #7c2d12; color: #ffedd5; }
 .topo-chip.dim { opacity: .15; }
+/* LINK_NAME_V1: naziv veze; klik prolazi do linije ispod */
+.topo-tag { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; line-height: 12px; white-space: nowrap; border-radius: 5px; background: #0b1220; color: #e5e7eb; pointer-events: none; }
+.topo-tag.dim { opacity: .15; }
+.topo-tag.hot { color: #c7d2fe; }
+.topo-tag.warn { color: #ffedd5; }
 .topo-guide { position: absolute; background: #f472b6; pointer-events: none; z-index: 4; }
 /* MAP_FOCUS_V1: rasiren uredjaj u mapi */
 .topo-focus { position: absolute; left: 0; top: 0; z-index: 10; pointer-events: all; transform-origin: 0 0; }

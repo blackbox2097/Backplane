@@ -14,8 +14,8 @@ import { Alert, ConfirmDialog, Empty, Modal, Select, formatNetSpeed, SlideGroup,
 import HelpBox from '../../../components/HelpBox';
 import msgT from '../../../utils/msgText';
 import { fmtDateTime } from '../../../utils/dates';
-import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, linkOf, mergeLayout, packBox, packable, packsOf, snap, visible, widths, wires } from './layout';
-import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Scrim, Wire, Zoom, kindOf } from './parts';
+import { H, GROUP_PAD, W, autoLayout, below, boundsOf, buildTree, labelX, linkOf, mergeLayout, nameTags, packBox, packable, packsOf, snap, visible, widths, wires } from './layout';
+import { DeviceNode, FIT, GROUP_COLORS, GroupName, GroupNode, Guides, KIND, NAME_H, nameWidth, PackNode, Scrim, tagWidth, Wire, Zoom, kindOf } from './parts';
 import { ChangesList, DeviceForm, EditsList, LinkForm, ListForm, MANUAL_KINDS, NameEdit, SameForm, ScanDialog } from './EditForms';   // TOPOLOGY_EDIT_V1
 import { HistoryList, PastLinks } from './History';   // TOPOLOGY_HISTORY_V1
 import { IconButton, LinkRow, Section, usePanelMenu } from './PanelParts';   // MAP_PANEL_V1
@@ -212,7 +212,7 @@ function Map() {
       if (lost && (tree.extra[id] || []).some(e => ['online', 'warning'].includes(tree.all[e.to].node.status))) lost = false;   // ima i drugi put, pa je pao on sam
       const dim = query.length > 1 ? !hit.has(id) : !!chain && !chain.has(id) && v.up !== lit && !(tree.extra[lit] || []).some(e => e.to === id);
       const at = traced && query.length < 2 ? vlanAt(id) || 'none' : null;
-      out[id] = { n, name: label(n), sub: kindText(n), port: packed.has(id) ? v.port : null, state: lost ? 'lost' : n.status === 'offline' || n.status === 'warning' ? n.status : '',
+      out[id] = { n, name: label(n), sub: kindText(n), port: packed.has(id) ? v.port : null, note: packed.has(id) ? v.link?.name : null, state: lost ? 'lost' : n.status === 'offline' || n.status === 'warning' ? n.status : '',
         flags: `${dim || (at && at === 'none') ? 'dim' : ''} ${at ? `v-${at}` : ''} ${query.length > 1 && hit.has(id) ? 'hit' : ''}`, folded: closed.has(id), hidden: closed.has(id) ? below(tree, id).length : v.kids.length, onFold: fold, width: nw[id], height: H };
     }
     return out;
@@ -220,6 +220,7 @@ function Map() {
 
   const handles = (w, h) => [{ type: 'target', position: 'top', x: w / 2, y: 0, width: 1, height: 1 }, { type: 'source', position: 'bottom', x: w / 2, y: h, width: 1, height: 1 }, { type: 'source', id: 'link', position: 'left', x: -10, y: h / 2 - 10, width: 20, height: 20 }];
   const lines = useMemo(() => wires(tree, closed, pos, nw, count, groups.map(g => ({ nodes: new Set(g.nodes), ...boundsOf(g.nodes, pos, nw, 24) })).filter(g => g.width), !!drag), [tree, closed, pos, nw, count, groups, drag]);
+  const tags = useMemo(() => nameTags(lines, Object.keys(cards).map(id => ({ ...pos[id], width: nw[id], height: H })), tagWidth), [lines, cards, pos, nw]);     // LINK_NAME_V1
   const nodes = useMemo(() => {
     const box = (id, type, b, zIndex, extra) => ({ id, type, position: { x: b.x, y: b.y }, width: b.width, height: b.height, measured: { width: b.width, height: b.height }, handles: handles(b.width, b.height), zIndex, ...extra });
     const g = groups.map(v => {
@@ -246,9 +247,9 @@ function Map() {
       // protok u smeru linije (ka uredjaju ispod) i nazad; zajednicka linija je zbir
       const flows = v.leaf ? v.leaf.map(id => flowOf(tree.all[id].link, v.from)) : [flowOf(l, v.from)], some = flows.filter(Boolean);
       const flow = some.length ? { down: some.reduce((a, f) => a + f.down, 0), up: some.reduce((a, f) => a + f.up, 0) } : null;
-      return { id: v.id, source: v.from, target: v.to, type: 'wire', zIndex: hot || mark || via === 'yes' || via === 'half' ? 3 : 0, data: { ...v, flow, speed: v.leaf ? null : l.speed, keys, hit: edit ? !v.leaf && 10 : keys.length > 0 && REACH, fiber: l.fiber, warn: l.warning, cls: `${cls(l, hot || mark, (dim || via === 'none') && !mark, down)}${via ? ` v-${via}` : ''}`, fromName: nm(v.from), toName: nm(v.to) } };
+      return { id: v.id, source: v.from, target: v.to, type: 'wire', zIndex: hot || mark || via === 'yes' || via === 'half' ? 3 : 0, data: { ...v, flow, tag: tags[v.id], speed: v.leaf ? null : l.speed, keys, hit: edit ? !v.leaf && 10 : keys.length > 0 && REACH, fiber: l.fiber, warn: l.warning, cls: `${cls(l, hot || mark, (dim || via === 'none') && !mark, down)}${via ? ` v-${via}` : ''}`, fromName: nm(v.from), toName: nm(v.to) } };
     });
-  }, [tree, lines, chain, lit, query, cards, edit, wire, traced]);
+  }, [tree, lines, tags, chain, lit, query, cards, edit, wire, traced]);
 
   // ── zoom na celu mapu pri otvaranju ──
   const scannedAt = maps.find(m => m.location === where)?.scannedAt;
@@ -367,7 +368,7 @@ function Map() {
   const openLink = (l, down) => {
     const v = l.src || l, d = down || (tree.all[l.b]?.up === l.a ? l.b : tree.all[l.a]?.up === l.b ? l.a : l.b), dn = d === l.a ? v.a : v.b, flip = dn === v.a;
     const row = data.edits.find(r => !r.hidden && r.n === (v.n || 0) && ((r.a === v.a && r.b === v.b) || (r.a === v.b && r.b === v.a)));
-    setLinkForm({ up: flip ? v.b : v.a, port: flip ? v.pb : v.pa, down: dn, own: flip ? v.pa : v.pb, speed: row?.speed, medium: row?.medium, old: [v.a, v.b], n: v.n || 0, edited: !!row });
+    setLinkForm({ up: flip ? v.b : v.a, port: flip ? v.pb : v.pa, down: dn, own: flip ? v.pa : v.pb, speed: row?.speed, medium: row?.medium, name: v.name || '', old: [v.a, v.b], n: v.n || 0, edited: !!row });
   };
   const linkedTo = id => (data?.links || []).filter(l => l.a === id || l.b === id).map(l => (l.a === id ? l.b : l.a));
   const again = f => { setPastOpen(false); setLinkForm({ ...f, linked: linkedTo(f.down) }); };
@@ -432,7 +433,7 @@ function Map() {
       return { key: keyOf(l), link: l, ends: [end(up), end(down)] };
     });
     if (!all.length) return null;
-    if (all.length > 1) return { items: all.map(v => ({ key: v.key, node: v.ends[1].node, name: v.ends[1].name, port: v.ends[0].port, facts: infoOf(v.link) })).sort((a, b) => (a.port || '~').localeCompare(b.port || '~', undefined, { numeric: true }) || a.name.localeCompare(b.name)) };
+    if (all.length > 1) return { items: all.map(v => ({ key: v.key, node: v.ends[1].node, name: v.ends[1].name, port: v.ends[0].port, facts: [v.link.name, ...infoOf(v.link)] })).sort((a, b) => (a.port || '~').localeCompare(b.port || '~', undefined, { numeric: true }) || a.name.localeCompare(b.name)) };
     const f = flowOf(all[0].link, all[0].ends[0].node.id);
     return { ends: all[0].ends, link: all[0].link, facts: infoOf(all[0].link), warning: all[0].link.warning, flow: f && <FlowText flow={f} speed={all[0].link.speed} /> };
   }, [wire, edit, one, data, byId, tree, label, t]);   // eslint-disable-line react-hooks/exhaustive-deps
@@ -726,7 +727,7 @@ function DevicePanel({ v: { cur, one, edit, tree, groups, packs, maps, where, ti
       {(links.length > 0 || (edit && !exit)) && <Section title={t('topology.links')} action={edit && !exit && <button type="button" className="inline-flex items-center gap-1 text-xs text-brand-400 hover:text-brand-300" onClick={() => act.addLink(one)}><Plus size={13} /> {t('topology.linkAdd')}</button>}>
         <ul>{links.map((l, i) => { const x = tree.all[l.to], [I, c] = KIND[kindOf(x.node)], k = l.link, f = flowOf(k, l.to), proof = k.wifi ? 'wifi' : k.proof; return (
           <LinkRow key={i} icon={I} color={c} name={x.node.name || label(x.node)} port={l.port} onShow={() => go(x.node)} onEdit={edit ? () => act.openLink(k, one) : undefined}
-            facts={[l.own && `${t('topology.d.port')} ${l.own}`, k.speed && speedText(k.speed), (k.medium || k.fiber) && k.medium !== 'wifi' && t(`topology.medium.${k.medium || 'fiber'}`), t(`topology.proof.${proof}`)]}
+            facts={[k.name, l.own && `${t('topology.d.port')} ${l.own}`, k.speed && speedText(k.speed), (k.medium || k.fiber) && k.medium !== 'wifi' && t(`topology.medium.${k.medium || 'fiber'}`), t(`topology.proof.${proof}`)]}
             flow={f && <FlowText flow={f} speed={k.speed} />} warning={k.warning && t(`topology.warn.${k.warning}`)} />); })}</ul>
         {!links.length && <p className="text-xs text-gray-500">{t(cur.kids.length ? 'topology.linksBehind' : 'topology.linksNone')}</p>}
         {edit && act.scannedOf(one).map(s => (

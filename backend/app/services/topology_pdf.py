@@ -53,6 +53,7 @@ class Node(BaseModel):
     short: Text = ""
     sub: Text | None = None
     port: Text | None = None
+    note: Text | None = None                    # naziv veze (LINK_NAME_V1), kad je uredjaj u okviru sa jednom linijom
     model: Text | None = None
     ip: Text | None = None
     ext: bool = False
@@ -84,6 +85,10 @@ class Group(Box):
     nw: Num = 0
 
 
+class Tag(Box):
+    rows: list[Text] = Field(min_length=1, max_length=2)      # x, y je sredina; mesto i prelom bira layout.js
+
+
 class LegendItem(BaseModel):
     wire: Wire | Literal["mac", "ext"]
     text: Text
@@ -97,6 +102,7 @@ class Scene(BaseModel):
     clientsHint: Text = ""
     nodes: list[Node] = Field(min_length=1, max_length=1000)
     lines: list[Line] = Field([], max_length=3000)
+    tags: list[Tag] = Field([], max_length=3000)
     packs: list[Box] = Field([], max_length=500)
     groups: list[Group] = Field([], max_length=500)
     legend: list[LegendItem] = Field([], max_length=12)
@@ -131,7 +137,7 @@ def _rect(x, y, w, h, r, fill, stroke, width=1.0, extra="") -> str:
 def bounds(s: Scene) -> tuple[float, float, float, float]:
     """Sve sto se crta, i linije koje zaobilaze kartice."""
     xs, ys = [], []
-    for x, y, w, h in [(n.x, n.y, n.w, CARD_H) for n in s.nodes] + [(b.x, b.y, b.w, b.h) for b in [*s.packs, *s.groups]]:
+    for x, y, w, h in [(n.x, n.y, n.w, CARD_H) for n in s.nodes] + [(b.x, b.y, b.w, b.h) for b in [*s.packs, *s.groups]] + [(g.x - g.w / 2, g.y - g.h / 2, g.w, g.h) for g in s.tags]:
         xs += [x, x + w]
         ys += [y, y + h]
     for ln in s.lines:
@@ -230,7 +236,7 @@ def render(s: Scene) -> bytes:
                            "#a16207" if dashed else _mix(c, .6), 1.2, 'stroke-dasharray="5 4"' if dashed else ""))
         inner = n.w - 18
         name = rows(n.name, inner, 12) or rows(n.short, inner, 12) or [n.short or n.name]
-        small = [(x, col) for x, col in ((n.port, "#4338ca"), (n.sub, "#64748b"), (n.model, "#475569"), (n.ip, "#111827")) if x]
+        small = [(x, col) for x, col in ((" · ".join(filter(None, (n.port, n.note))), "#4338ca"), (n.sub, "#64748b"), (n.model, "#475569"), (n.ip, "#111827")) if x]
         icon = 34 if len(small) + len(name) <= 2 else 26 if len(small) + len(name) == 3 else 20     # mesta i za oznake portova na ivici
         gap = 6 if icon > 20 else 4
         y = n.y + (CARD_H - (icon + gap + len(name) * 14 + (2 if small else 0) + len(small) * 11.5)) / 2
@@ -266,6 +272,10 @@ def render(s: Scene) -> bytes:
             w = min(92.0, pdf.get_string_width(text) / k + 14)
             chips.append(_rect(x - w / 2, y - 8, w, 16, 8, "#ffffff", color))
             labels.append((x - w / 2 + 6, y, w - 12, text, 10, "#1f2937"))
+    # nazivi veza: bela podloga prekida liniju ispod teksta
+    for g in s.tags:
+        chips.append(_rect(g.x - g.w / 2, g.y - g.h / 2, g.w, g.h, 5, "#ffffff", "#ffffff", 0))
+        labels += [(g.x - g.w / 2 + 3, g.y + (i - (len(g.rows) - 1) / 2) * 12, g.w - 6, r, 10, "#111827") for i, r in enumerate(g.rows)]
     layer(chips)
     for a in labels:
         put(*a)

@@ -106,7 +106,7 @@ Anyone who can see the map can download it.
 
 - **Paper:** A4, A3 or **Fit to map**, where the page is as large as needed for the names to be readable. The application suggests the smallest paper on which the names are readable and warns when they will be small.
   The text stays sharp at any zoom and can be searched.
-- **On the cards** you choose whether to show the **vendor and model** and the **IP addresses**. IP addresses are off every time the dialog opens.
+- You choose whether to show the **vendor and model**, the **IP addresses** and the **link names**. IP addresses are off every time the dialog opens.
 - The layout is the same as on screen. Collapsed branches are expanded in the document. Device status, traffic and VLANs are left out.
 - Device, group and port names and the cards of other locations are always included, so look at the document before sending it.
 
@@ -128,6 +128,15 @@ Click **Edit**. Changes are saved right away, and **Undo** (Ctrl+Z) takes back t
   **Turn into a group**. A split frame is brought back with **Put in a frame**, in the three-dot menu in the panel of the device they are behind.
 - **Starting point** is the device the map starts from. The application picks it, and another one can be chosen. The layout is then arranged from scratch.
 - **The circular arrow button** (Arrange again) brings back the automatic layout. Groups stay.
+
+### Link names
+
+A link can have a name that says what it is for, e.g. "Uplink to the server room" or "Cameras". Click the line, then **Add a name** (or the pencil, if there already is one). An empty field removes the name.
+
+- The name is on the line and, like the ports, is hidden when the map is zoomed far out. It is also in the link and device details and in the PDF.
+- When several devices in a frame share one line, the link name is on the device card, next to the port.
+- The name does not change the link: one found by scanning keeps following the scans, and the name stays. It belongs to the pair of devices, so it stays when the cable moves to another port. Deleting the link deletes the name.
+- A link to an assumed switch can lose its name when that switch is recognised differently after a scan. Enter it as a device first.
 
 ### Links
 
