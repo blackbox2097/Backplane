@@ -56,6 +56,8 @@ async def lifespan(app: FastAPI):
     start()
     from app.services import outages   # OUTAGES_V1
     await outages.start()
+    from app.services import error_logs   # ERRORLOG_V1
+    await error_logs.start()
     from app.services.retention import start as start_retention
     start_retention()
     from app.services.snmp import start as start_snmp
@@ -186,6 +188,8 @@ app.include_router(alerts.router)
 app.include_router(logs.router)
 from app.routers import outages as outages_router   # OUTAGES_V1
 app.include_router(outages_router.router)
+from app.routers import error_logs as error_logs_router   # ERRORLOG_V1
+app.include_router(error_logs_router.router)
 from app.routers import reports as reports_router   # REPORTS_V1
 app.include_router(reports_router.router)
 app.include_router(backup.router)

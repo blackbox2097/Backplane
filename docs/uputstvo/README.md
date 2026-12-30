@@ -24,6 +24,7 @@ korenu projekta. Uputstvo na engleskom je u `docs/uputstvo/en/`.
 16. [Domeni](16-domeni.md) — istek registracije, mejl zapisi, promene DNS-a
 17. [Mapa mreže](17-mapa-mreze.md) — skeniranje, mapa po lokaciji, ručne veze i uređaji, portovi i VLAN-ovi, nazivi veza i LAG, PDF
 18. [Izveštaji](18-izvestaji.md) — mesečni izveštaj za klijenta, evidencija prekida
+19. [Logovi grešaka](19-logovi-gresaka.md) — greške iz logova Linux i Windows servera, hitnost, utišavanje
 
 ## Ko šta vidi
 

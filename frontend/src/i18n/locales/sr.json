@@ -93,7 +93,8 @@
     "topology": "Mapa mreže",
     "outages": "Prekidi",
     "reports": "Izveštaji",
-    "monthlyReport": "Mesečni izveštaj"
+    "monthlyReport": "Mesečni izveštaj",
+    "errorLogs": "Logovi grešaka"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1699,7 +1700,8 @@
       "domains": "Domeni",
       "topology": "Mapa mreže",
       "outages": "Prekidi",
-      "reports": "Izveštaji"
+      "reports": "Izveštaji",
+      "errorlogs": "Logovi grešaka"
     },
     "scriptStatus": {
       "cancelled": "Skripta otkazana",
@@ -2020,6 +2022,10 @@
       "report": {
         "monthly": "Napravljen mesečni izveštaj",
         "logo": "Promenjen logo za izveštaje"
+      },
+      "errorlog": {
+        "level": "Promenjena hitnost greške iz loga",
+        "server": "Promenjeno čitanje logova grešaka"
       }
     }
   },
@@ -4092,5 +4098,119 @@
     },
     "links": "Prekidi veze, oprema je radila: {{n}}",
     "linksHint": "Po uptime-u uređaji su radili sve vreme, pa ovo ne spušta dostupnost i ne ide u PDF. Ako upišeš razlog, klijent ga vidi, a dostupnost se ne menja."
+  },
+  "errorLogs": {
+    "title": "Logovi grešaka",
+    "read": "Pročitaj sada",
+    "reading": "Čitam…",
+    "loadError": "Logovi grešaka nisu učitani",
+    "saveError": "Izmena nije sačuvana",
+    "tab": {
+      "open": "Za pažnju",
+      "noise": "Šum",
+      "resolved": "Rešeno"
+    },
+    "allServers": "Svi serveri",
+    "allCategories": "Sve kategorije",
+    "level": {
+      "critical": "Hitno",
+      "important": "Važno",
+      "watch": "Pratiti",
+      "noise": "Šum"
+    },
+    "auto": "automatski",
+    "category": {
+      "disk": "Diskovi",
+      "hardware": "Hardver",
+      "memory": "Memorija",
+      "service": "Servisi",
+      "login": "Prijave",
+      "app": "Aplikacije",
+      "other": "Ostalo"
+    },
+    "unknown": "Neprepoznato",
+    "scope": {
+      "server": "samo ovaj server",
+      "tenant": "svi serveri ovog tenanta",
+      "all": "svi serveri svih tenanata"
+    },
+    "col": {
+      "level": "Hitnost",
+      "problem": "Problem",
+      "server": "Server",
+      "category": "Kategorija",
+      "count": "Puta",
+      "last": "Poslednji put"
+    },
+    "new": "novo",
+    "again": "ponovo",
+    "recent": "od juče: {{n}}",
+    "first": "prvi put {{at}}",
+    "quiet": "Od toga oko gašenja i podizanja servera: {{n}}",
+    "samples": "Poslednji zapisi",
+    "context": "Log oko tog vremena",
+    "contextTitle": "Log oko {{at}}",
+    "contextHint": "Ceo log servera, 2 minuta pre i posle. Čita se sa servera i ne čuva se.",
+    "contextNone": "U tom periodu nema drugih zapisa.",
+    "seen": "Viđeno",
+    "resolve": "Rešeno",
+    "reopen": "Vrati u otvorene",
+    "change": "Promeni hitnost",
+    "mute": "Utišaj",
+    "levelHint": "Važi i za ranije i za buduće zapise iste vrste. „Šum“ ih sklanja iz liste, ali se i dalje broje.",
+    "levelAuto": "Automatski ({{level}})",
+    "forWhat": "Važi za",
+    "changed": "hitnost odredio korisnik ({{scope}})",
+    "none": "Nema grešaka",
+    "noneSub": "Backplane na 5 minuta čita greške i upozorenja sa Linux i Windows servera",
+    "noMatch": "Ništa ne odgovara izboru",
+    "waiting": "Prvo čitanje je u toku, obično traje nekoliko minuta",
+    "servers": "Čitanje po serverima",
+    "serversBad": "nije pročitano: {{n}}",
+    "never": "još nije čitan",
+    "readAt": "pročitan {{at}}",
+    "limited": "Korisnik na serveru ne vidi ceo log. Upiši sudo lozinku ili ga dodaj u grupu systemd-journal.",
+    "skipped": "Preskočeno zapisa, bilo ih je previše: {{n}}",
+    "on": "čita se",
+    "off": "ne čita se",
+    "offline": "server nije dostupan",
+    "badge": "Novih hitnih i važnih grešaka u logu: {{n}}",
+    "badgeShort": "greške {{n}}",
+    "rule": {
+      "disk_error": "Disk ne može da pročita ili upiše podatke",
+      "fs_damaged": "Oštećen fajl sistem",
+      "smart": "Disk najavljuje kvar (SMART)",
+      "disk_slow": "Disk ne odgovara na vreme",
+      "hw_error": "Hardverska greška",
+      "hw_corrected": "Ispravljene hardverske greške",
+      "overheat": "Procesor se pregreva ili usporava",
+      "oom": "Ponestalo je memorije",
+      "bluescreen": "Sistem je pukao",
+      "lockout": "Zaključan nalog",
+      "log_cleared": "Obrisan Security log",
+      "sudo_denied": "Sudo je odbijen",
+      "login_failed": "Neuspele prijave",
+      "service_crash": "Servis je pukao",
+      "service_start": "Servis nije pokrenut",
+      "app_crash": "Program je pukao"
+    },
+    "tip": {
+      "disk_error": "Disk verovatno otkazuje. Proveri njegovo stanje (SMART) i da li je backup svež.",
+      "fs_damaged": "Proveri disk, pa pokreni proveru fajl sistema (fsck ili chkdsk) kad server sme da stane.",
+      "smart": "Planiraj zamenu diska i proveri backup.",
+      "disk_slow": "Disk ili storage na hostu je preopterećen ili ima problem sa vezom. Pogledaj šta je tada radilo, npr. backup.",
+      "hw_error": "Proveri memoriju, procesor i kontroler. Na fizičkom serveru pogledaj i iLO/iDRAC.",
+      "hw_corrected": "Pojedinačne nisu opasne, ali kad se množe, obično najavljuju kvar memorije.",
+      "overheat": "Proveri ventilatore, prašinu i temperaturu u prostoriji.",
+      "oom": "Sistem je ugasio program da bi oslobodio memoriju. Proveri šta je troši ili dodaj RAM.",
+      "bluescreen": "Pogledaj log oko tog vremena; često je uzrok drajver ili memorija.",
+      "lockout": "Proveri da li je korisnik pogrešio lozinku ili neko pokušava da uđe.",
+      "log_cleared": "Ako to nije uradio neko od vas, proveri ko se tada prijavio.",
+      "sudo_denied": "Korisnik nema sudo prava za tu komandu. Ako je to nalog kojim se Backplane povezuje, patching i skripte na tom serveru ne rade: dodaj ga u grupu sudo.",
+      "login_failed": "Kad ih je mnogo, neko verovatno pogađa lozinku. Pogledaj sa koje adrese dolaze.",
+      "service_crash": "Ako se ponavlja, pogledaj log oko tog vremena.",
+      "service_start": "Proveri podešavanja servisa i da li mu je potreban.",
+      "app_crash": "Ako se ponavlja, proveri verziju programa i log oko tog vremena."
+    }
   }
 }

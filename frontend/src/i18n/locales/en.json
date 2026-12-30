@@ -93,7 +93,8 @@
     "topology": "Network map",
     "outages": "Outages",
     "reports": "Reports",
-    "monthlyReport": "Monthly report"
+    "monthlyReport": "Monthly report",
+    "errorLogs": "Error logs"
   },
   "user": {
     "superadmin": "Superadmin",
@@ -1664,7 +1665,8 @@
       "domains": "Domains",
       "topology": "Network map",
       "outages": "Outages",
-      "reports": "Reports"
+      "reports": "Reports",
+      "errorlogs": "Error logs"
     },
     "scriptStatus": {
       "cancelled": "Script cancelled",
@@ -1984,6 +1986,10 @@
       "report": {
         "monthly": "Monthly report created",
         "logo": "Report logo changed"
+      },
+      "errorlog": {
+        "level": "Log error urgency changed",
+        "server": "Error log reading changed"
       }
     }
   },
@@ -4014,5 +4020,119 @@
     },
     "links": "Connection losses, equipment kept running: {{n}}",
     "linksHint": "By uptime the devices were running all the time, so this does not lower availability and is not in the PDF. If you add a reason the client sees it, and availability stays the same."
+  },
+  "errorLogs": {
+    "title": "Error logs",
+    "read": "Read now",
+    "reading": "Reading…",
+    "loadError": "Error logs could not be loaded",
+    "saveError": "The change was not saved",
+    "tab": {
+      "open": "Needs attention",
+      "noise": "Noise",
+      "resolved": "Resolved"
+    },
+    "allServers": "All servers",
+    "allCategories": "All categories",
+    "level": {
+      "critical": "Urgent",
+      "important": "Important",
+      "watch": "Watch",
+      "noise": "Noise"
+    },
+    "auto": "automatic",
+    "category": {
+      "disk": "Disks",
+      "hardware": "Hardware",
+      "memory": "Memory",
+      "service": "Services",
+      "login": "Logins",
+      "app": "Applications",
+      "other": "Other"
+    },
+    "unknown": "Unrecognized",
+    "scope": {
+      "server": "this server only",
+      "tenant": "all servers of this tenant",
+      "all": "all servers of all tenants"
+    },
+    "col": {
+      "level": "Urgency",
+      "problem": "Problem",
+      "server": "Server",
+      "category": "Category",
+      "count": "Times",
+      "last": "Last seen"
+    },
+    "new": "new",
+    "again": "again",
+    "recent": "since yesterday: {{n}}",
+    "first": "first seen {{at}}",
+    "quiet": "Of those, around server shutdown and startup: {{n}}",
+    "samples": "Latest entries",
+    "context": "Log around that time",
+    "contextTitle": "Log around {{at}}",
+    "contextHint": "The whole server log, 2 minutes before and after. It is read from the server and not stored.",
+    "contextNone": "There are no other entries in that period.",
+    "seen": "Seen",
+    "resolve": "Resolved",
+    "reopen": "Move back to open",
+    "change": "Change urgency",
+    "mute": "Mute",
+    "levelHint": "Applies to earlier and future entries of the same kind. “Noise” removes them from the list, but they are still counted.",
+    "levelAuto": "Automatic ({{level}})",
+    "forWhat": "Applies to",
+    "changed": "urgency set by a user ({{scope}})",
+    "none": "No errors",
+    "noneSub": "Backplane reads errors and warnings from Linux and Windows servers every 5 minutes",
+    "noMatch": "Nothing matches the selection",
+    "waiting": "The first reading is in progress, it usually takes a few minutes",
+    "servers": "Reading by server",
+    "serversBad": "not read: {{n}}",
+    "never": "not read yet",
+    "readAt": "read {{at}}",
+    "limited": "The user on the server cannot see the whole log. Enter the sudo password or add the user to the systemd-journal group.",
+    "skipped": "Entries skipped because there were too many: {{n}}",
+    "on": "is read",
+    "off": "is not read",
+    "offline": "server is not available",
+    "badge": "New urgent and important errors in the log: {{n}}",
+    "badgeShort": "errors {{n}}",
+    "rule": {
+      "disk_error": "The disk cannot read or write data",
+      "fs_damaged": "Damaged file system",
+      "smart": "The disk predicts a failure (SMART)",
+      "disk_slow": "The disk does not respond in time",
+      "hw_error": "Hardware error",
+      "hw_corrected": "Corrected hardware errors",
+      "overheat": "The processor is overheating or slowing down",
+      "oom": "Out of memory",
+      "bluescreen": "The system crashed",
+      "lockout": "Account locked out",
+      "log_cleared": "Security log cleared",
+      "sudo_denied": "Sudo was denied",
+      "login_failed": "Failed logins",
+      "service_crash": "A service crashed",
+      "service_start": "A service did not start",
+      "app_crash": "A program crashed"
+    },
+    "tip": {
+      "disk_error": "The disk is probably failing. Check its health (SMART) and that the backup is recent.",
+      "fs_damaged": "Check the disk, then run a file system check (fsck or chkdsk) when the server can be stopped.",
+      "smart": "Plan a disk replacement and check the backup.",
+      "disk_slow": "The disk or the host storage is overloaded or has a connection problem. See what was running then, e.g. a backup.",
+      "hw_error": "Check the memory, processor and controller. On a physical server also look at iLO/iDRAC.",
+      "hw_corrected": "Single ones are not dangerous, but when they multiply they usually announce a memory failure.",
+      "overheat": "Check the fans, dust and room temperature.",
+      "oom": "The system stopped a program to free memory. Check what uses it or add RAM.",
+      "bluescreen": "Look at the log around that time; the cause is often a driver or memory.",
+      "lockout": "Check whether the user mistyped the password or someone is trying to get in.",
+      "log_cleared": "If none of you did this, check who was logged in then.",
+      "sudo_denied": "The user has no sudo rights for that command. If it is the account Backplane connects with, patching and scripts do not work on that server: add it to the sudo group.",
+      "login_failed": "Many of them usually mean someone is guessing a password. See which address they come from.",
+      "service_crash": "If it repeats, look at the log around that time.",
+      "service_start": "Check the service settings and whether it is needed.",
+      "app_crash": "If it repeats, check the program version and the log around that time."
+    }
   }
 }

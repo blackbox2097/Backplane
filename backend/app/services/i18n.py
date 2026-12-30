@@ -188,6 +188,8 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Za taj mesec nema podataka": (None, "There is no data for that month"),
     "Datum zamene baterije ne moze biti u buducnosti": ("Datum zamene baterije ne može biti u budućnosti", "The battery replacement date cannot be in the future"),   # UPS_BATTERY_V1
     "Prekid nije pronadjen": ("Prekid nije pronađen", "Outage not found"),   # OUTAGES_V1
+    "Zapis nije pronadjen": ("Zapis nije pronađen", "Entry not found"),   # ERRORLOG_V1
+    "Pravilo za sve tenante menja samo superadmin": (None, "Only a superadmin can change a rule for all tenants"),
     "Veza nije pronadjena": ("Veza nije pronađena", "Link not found"),
     "Grupa mora imati bar dva uredjaja": ("Grupa mora imati bar dva uređaja", "A group needs at least two devices"),
     "Neispravan DKIM selektor": (None, "Invalid DKIM selector"),

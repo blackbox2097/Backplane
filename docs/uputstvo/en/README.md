@@ -24,6 +24,7 @@ project root. The Serbian version of this manual is in `docs/uputstvo/`.
 16. [Domains](16-domains.md) — registration expiry, mail records, DNS changes
 17. [Network map](17-network-map.md) — scanning, map per location, manual links and devices, ports and VLANs, link names and LAG, PDF
 18. [Reports](18-reports.md) — monthly client report, outage record
+19. [Error logs](19-error-logs.md) — errors from Linux and Windows server logs, urgency, muting
 
 ## Who sees what
 

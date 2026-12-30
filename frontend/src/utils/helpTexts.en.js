@@ -15,6 +15,17 @@ export const HELP_EN = {
       '**Recommendations** are suggested from the current state: a full disk (85%) or NAS (80%), the UPS battery, a domain expiring within 60 days. Edit them as you like; they are saved when you download the PDF.',
     ],
   },
+  errorLogs: {   // ERRORLOG_V1
+    title: 'How do Error logs work?',
+    items: [
+      'Every 5 minutes **errors, warnings and failed logins** are read from Linux and Windows servers, and on Docker hosts also errors from containers. The whole log stays on the server.',
+      'Identical messages are **one row** with a repeat count. Click a row to see the latest entries and the log around that time.',
+      'The **urgency** comes from our rules, not from the level in the log, because Windows also writes harmless things as errors. Unrecognized entries are “Watch” and are never hidden on their own.',
+      'Entries around server shutdown and startup do not raise a problem, except urgent ones.',
+      '**Mute** or **Change urgency** applies to that server, the tenant or everything. “Resolved” returns to the list if it happens again, and a row closes on its own after 7 days without repeats.',
+      'A full disk, high RAM, RAID, patching, websites and server outages are **not here**, because they have their own place.',
+    ],
+  },
   outages: {   // OUTAGES_V1
     title: 'How does the outage record work?',
     items: [

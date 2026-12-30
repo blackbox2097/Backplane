@@ -2529,3 +2529,67 @@ BEGIN
        AND (note_by IS NOT NULL OR started_at >= (SELECT applied_at FROM schema_versions WHERE version = 130));
     INSERT INTO schema_versions (version, description) VALUES (133, 'PLANNED_PROOF_V1: planirani radovi se proveravaju');
 END $$;
+
+-- ERRORLOG_V1 (30.12.2026): Logovi gresaka (services/error_logs.py). Red = isti problem na istom serveru; ceo log ostaje na serveru.
+ALTER TABLE servers ADD COLUMN IF NOT EXISTS error_logs BOOLEAN NOT NULL DEFAULT TRUE;       -- da li se cita
+CREATE TABLE IF NOT EXISTS error_logs (
+    id          BIGSERIAL   PRIMARY KEY,
+    tenant_id   UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    server_id   UUID        NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+    key         TEXT        NOT NULL,                      -- md5 izvora i poruke bez promenljivih delova; isti na svim serverima
+    source      TEXT        NOT NULL,                      -- program, "Provider ID" ili docker:<kontejner>
+    msg         TEXT        NOT NULL,                      -- poruka bez promenljivih delova; rule:<id> = zbirni red
+    rule        TEXT        NOT NULL DEFAULT '',           -- id iz error_rules.py; prazno = neprepoznato
+    category    TEXT        NOT NULL,
+    auto_level  TEXT        NOT NULL CHECK (auto_level IN ('critical', 'important', 'watch', 'noise')),
+    many        INTEGER,                                   -- watch postaje important kad ih je toliko od juce
+    count       BIGINT      NOT NULL,
+    quiet       BIGINT      NOT NULL DEFAULT 0,            -- od toga oko gasenja i podizanja servera
+    first_at    TIMESTAMPTZ NOT NULL,
+    last_at     TIMESTAMPTZ NOT NULL,
+    samples     JSONB       NOT NULL DEFAULT '[]',         -- poslednjih nekoliko: at (epoch), text, source
+    state       TEXT        NOT NULL DEFAULT 'new' CHECK (state IN ('new', 'seen', 'resolved')),
+    reopened    BOOLEAN     NOT NULL DEFAULT FALSE,        -- ponovilo se posle "reseno"
+    resolved_at TIMESTAMPTZ,
+    UNIQUE (server_id, key)
+);
+CREATE INDEX IF NOT EXISTS idx_error_logs_tenant ON error_logs (tenant_id, last_at DESC);
+CREATE TABLE IF NOT EXISTS error_log_days (
+    problem_id  BIGINT      NOT NULL REFERENCES error_logs(id) ON DELETE CASCADE,
+    day         DATE        NOT NULL,
+    n           INTEGER     NOT NULL,
+    PRIMARY KEY (problem_id, day)
+);
+CREATE TABLE IF NOT EXISTS error_log_reads (
+    server_id   UUID        PRIMARY KEY REFERENCES servers(id) ON DELETE CASCADE,
+    read_to     BIGINT,                                    -- dokle je procitano, po satu servera (epoch)
+    read_at     TIMESTAMPTZ,
+    error       TEXT,
+    error_at    TIMESTAMPTZ,
+    limited     BOOLEAN     NOT NULL DEFAULT FALSE,        -- korisnik na serveru ne vidi ceo journal
+    skipped     INTEGER     NOT NULL DEFAULT 0             -- unosa preko granice u poslednjem citanju
+);
+-- odluka korisnika o hitnosti: jedan server, ceo tenant (server_id NULL) ili svi (oba NULL). Uze pravilo ima prednost
+CREATE TABLE IF NOT EXISTS error_log_rules (
+    id          BIGSERIAL   PRIMARY KEY,
+    key         TEXT        NOT NULL,
+    tenant_id   UUID        REFERENCES tenants(id) ON DELETE CASCADE,
+    server_id   UUID        REFERENCES servers(id) ON DELETE CASCADE,
+    level       TEXT        NOT NULL CHECK (level IN ('critical', 'important', 'watch', 'noise')),
+    created_by  TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (server_id IS NULL OR tenant_id IS NOT NULL)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_error_log_rules ON error_log_rules (key, COALESCE(tenant_id::text, ''), COALESCE(server_id::text, ''));
+DROP VIEW IF EXISTS error_log_view;
+CREATE VIEW error_log_view AS
+SELECT p.*, COALESCE(d.n, 0)::int AS recent, r.level AS user_level, r.scope,
+       COALESCE(r.level, CASE WHEN p.count = p.quiet THEN 'noise' WHEN p.auto_level = 'watch' AND d.n >= p.many THEN 'important' ELSE p.auto_level END) AS level
+  FROM error_logs p
+  LEFT JOIN LATERAL (SELECT sum(n) AS n FROM error_log_days WHERE problem_id = p.id AND day >= CURRENT_DATE - 1) d ON TRUE
+  LEFT JOIN LATERAL (SELECT u.level, CASE WHEN u.server_id IS NOT NULL THEN 'server' WHEN u.tenant_id IS NOT NULL THEN 'tenant' ELSE 'all' END AS scope
+                       FROM error_log_rules u WHERE u.key = p.key AND (u.server_id = p.server_id OR (u.server_id IS NULL AND (u.tenant_id = p.tenant_id OR u.tenant_id IS NULL)))
+                      ORDER BY u.server_id NULLS LAST, u.tenant_id NULLS LAST LIMIT 1) r ON TRUE;
+GRANT SELECT, INSERT, UPDATE, DELETE ON error_logs, error_log_days, error_log_reads, error_log_rules TO backplane;
+GRANT SELECT ON error_log_view TO backplane;
+GRANT USAGE, SELECT ON SEQUENCE error_logs_id_seq, error_log_rules_id_seq TO backplane;

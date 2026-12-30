@@ -31,6 +31,7 @@ import NetworkDevices from './pages/network/NetworkDevices';
 import UpsDevices from './pages/ups/UpsDevices';
 import NasDevices from './pages/nas/NasDevices';   // NAS_V1
 import Services from './pages/services/Services';   // SERVICES_V1
+import ErrorLogs from './pages/servers/ErrorLogs';   // ERRORLOG_V1
 import Outages from './pages/servers/Outages';   // OUTAGES_V1
 import MonthlyReport from './pages/reports/MonthlyReport';   // REPORTS_V1
 import Domains from './pages/services/Domains';   // DOMAINS_V1
@@ -89,6 +90,7 @@ export default function App() {
       <Route path="/servers"       element={<Page component={Servers}    />} />
       <Route path="/servers/:serverId/terminal" element={<Page component={TerminalPage} />} />
       <Route path="/servers/:serverId/vms" element={<Page component={VmList} />} />
+      <Route path="/error-logs"    element={<Page component={ErrorLogs}  />} />
       <Route path="/ssh-keys"      element={<Page component={SshKeys}    />} />
       <Route path="/alerts"        element={<Page component={Alerts}     />} />
       <Route path="/outages"       element={<Page component={Outages}    />} />

@@ -9,6 +9,8 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
+- **Logovi grešaka:** nova stavka pod Serverima. Na 5 minuta se sa Linux i Windows servera čitaju greške, upozorenja i neuspele prijave, a na Docker hostovima i greške iz kontejnera. Iste poruke su jedan red sa brojem
+  ponavljanja, kategorijom i hitnošću, uz savet i ceo log oko tog vremena. Poznata buka je sklonjena, a hitnost može da se promeni ili utiša za server, tenant ili sve. <!-- ERRORLOG_V1 -->
 - **Izveštaji:** nova grupa u meniju sa **mesečnim izveštajem za klijenta** u PDF-u: dostupnost ukupno i po danima, značajni prekidi, planirani radovi, održavanje i preporuke, na srpskom ili engleskom, sa logom naše
   firme. Opis prekida se sam sastavlja (npr. „Nestanak struje“ kad je UPS bio na bateriji), a upisan razlog ima prednost i upisuje se na stranici izveštaja, jednom za sve uređaje iz prekida. Spisak svih prekida ide samo kad se izabere. Preporuke se predlažu iz stanja opreme i menjaju pre pravljenja. Kad odjednom nestane skoro sve, a oprema je radila, to se vodi kao
   pad nadzora, a ne opreme. Osim za mesec, može i za poslednje dve nedelje. Planirani radovi su samo oni

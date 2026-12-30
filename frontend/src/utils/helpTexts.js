@@ -15,6 +15,17 @@ export const HELP = {
       '**Preporuke** aplikacija predlaže iz trenutnog stanja: pun disk (85 %) ili NAS (80 %), baterija UPS-a, domen koji ističe za 60 dana. Menjaš ih po želji, a sačuvaju se kad preuzmeš PDF.',
     ],
   },
+  errorLogs: {   // ERRORLOG_V1
+    title: 'Kako rade Logovi grešaka?',
+    items: [
+      'Na 5 minuta se sa Linux i Windows servera čitaju **greške, upozorenja i neuspele prijave**, a na Docker hostovima i greške iz kontejnera. Ceo log ostaje na serveru.',
+      'Iste poruke su **jedan red** sa brojem ponavljanja. Klik na red pokazuje poslednje zapise i log oko tog vremena.',
+      '**Hitnost** određuju naša pravila, a ne nivo iz loga, jer Windows kao grešku upisuje i bezazlene stvari. Neprepoznato je „Pratiti“ i nikad se ne sakriva samo.',
+      'Zapisi oko gašenja i podizanja servera ne prave problem, osim hitnih.',
+      '**Utišaj** ili **Promeni hitnost** važi za taj server, tenant ili sve. „Rešeno“ se samo vrati u listu ako se ponovi, a posle 7 dana bez ponavljanja red se sam zatvara.',
+      'Pun disk, visok RAM, RAID, patching, sajtovi i padovi servera **nisu ovde**, jer imaju svoje mesto.',
+    ],
+  },
   outages: {   // OUTAGES_V1
     title: 'Kako radi evidencija prekida?',
     items: [

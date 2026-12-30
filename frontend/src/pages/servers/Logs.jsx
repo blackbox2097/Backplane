@@ -28,6 +28,7 @@ const CATEGORIES = [
   { label: 'nas',       prefix: 'nas.'           },
   { label: 'services',  prefix: 'service.'       },   // SERVICES_V1
   { label: 'reports',   prefix: 'report.'        },   // REPORTS_V1
+  { label: 'errorlogs', prefix: 'errorlog.'      },   // ERRORLOG_V1
   { label: 'outages',   prefix: 'outage.'        },   // OUTAGES_V1
   { label: 'topology',  prefix: 'topology.'      },   // TOPOLOGY_V1
   { label: 'domains',   prefix: 'domain.'        },   // DOMAINS_V1
@@ -148,6 +149,8 @@ function detailsSummary(log) {
     return <div className="truncate" title={txt || ''}>{d.name}{d.from ? ` (${st(d.from)} → ${st(d.to)})` : ''}{txt ? ` — ${txt}` : ''}</div>;
   }
   if (log.action === 'report.monthly') return <div className="truncate">{d.month === '2w' ? t('reports.lastTwo') : d.month?.split('-').reverse().join('.')}</div>;   // REPORTS_V1
+  if (log.action === 'errorlog.level') return <div className="truncate">{d.name}: {d.source} → {t(d.level ? `errorLogs.level.${d.level}` : 'errorLogs.auto')} ({t(`errorLogs.scope.${d.scope}`)})</div>;   // ERRORLOG_V1
+  if (log.action === 'errorlog.server') return <div className="truncate">{d.name}: {t(d.enabled ? 'errorLogs.on' : 'errorLogs.off')}</div>;
   if (log.action === 'outage.note') return <div className="truncate">{t('logs.d.outages', { n: d.count })}: {d.note || '—'}</div>;   // OUTAGES_V1
   if (log.action.startsWith('topology.')) {   // TOPOLOGY_V1
     if (log.action === 'topology.scan' && d.devices != null) return <div className="truncate">{d.location ? `${d.location}: ` : ''}{t('topology.logScan', { devices: d.devices, links: d.links, failed: d.failed })}</div>;

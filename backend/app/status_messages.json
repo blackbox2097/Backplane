@@ -1,6 +1,10 @@
 {
  "_opis": "I18N_V1: tekstovi stanja i upozorenja koje backend upisuje (last_error, razlog u logu, mejl). Kljuc je tekst kako ga kod pravi (srpski); vrednost [srpski sa kvacicama ili null = isti, engleski]. Patterns: [regex nad celim segmentom, srpski sablon, engleski sablon]; {0} = grupa, {w0} = grupa prevedena kroz words, {t0} = grupa prevedena celim katalogom. Koriste ga backend (app/services/i18n.py) i frontend (utils/msgText.js, ucitava se pri build-u).",
  "exact": {
+  "Sudo lozinka upisana za ovaj server nije ispravna": [null, "The sudo password saved for this server is not correct"],
+  "Citanje loga nije zavrseno": ["Čitanje loga nije završeno", "Reading the log did not finish"],
+  "Server nema systemd journal": [null, "The server has no systemd journal"],
+  "Isteklo vreme": [null, "Timed out"],
   "Server nije potvrdjen: predstavlja se drugacije nego ranije. Lozinka nije poslata.": ["Server nije potvrđen: predstavlja se drugačije nego ranije. Lozinka nije poslata.", "Server not verified: it identifies itself differently than before. No password was sent."],
   "neocekivan izlaz /proc citanja": [
    "Neočekivan izlaz čitanja /proc",
@@ -722,6 +726,7 @@
   ]
  },
  "patterns": [
+  ["Skripta je prekinuta: (.+)", "Skripta je prekinuta: {0}", "The script was interrupted: {0}"],
   ["Proxmox API konekcija neuspesna: (Server nije potvrdjen.*)", "{t0}", "{t0}"],
   [
    "Server se nije ugasio za (\\d+) min",

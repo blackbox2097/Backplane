@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';   // MENU_DISMISS_V1
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   AtSign, CalendarDays, Server, Activity, Terminal, BookOpen, Users,
-  ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages, Globe, MonitorCheck, Waypoints, Unplug, BarChart3
+  ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages, Globe, MonitorCheck, Waypoints, Unplug, BarChart3, ScrollText
 } from 'lucide-react';
 import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';   // I18N_V1
@@ -25,6 +25,7 @@ const nav = [
   { id: 'Serveri', label: 'nav.servers', icon: Server, items: [
     { to: '/servers',    icon: List,     label: 'nav.serverList' },
     { to: '/monitoring', icon: Activity, label: 'nav.monitoring' },
+    { to: '/error-logs', icon: ScrollText, label: 'nav.errorLogs' },   // ERRORLOG_V1
     { to: '/ssh-keys',   icon: Key,      label: 'nav.sshKeys' },
   ] },
   { to: '/network-devices', icon: Router, label: 'nav.networkDevices' },

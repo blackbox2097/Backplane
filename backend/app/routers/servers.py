@@ -245,6 +245,7 @@ async def list_servers(tid: str, user=Depends(get_current_user)):
                   (s.sudo_password IS NOT NULL) AS has_sudo_password,
                   (s.hv_secret_enc IS NOT NULL) AS has_hv_secret,
                   (SELECT COUNT(*) FROM virtual_machines vm WHERE vm.hypervisor_id=s.id AND vm.vm_type='vm') AS vm_count,
+                  (SELECT count(*) FROM error_log_view e WHERE e.server_id=s.id AND e.state='new' AND e.level IN ('critical', 'important')) AS error_count,      -- ERRORLOG_V1
                   (SELECT COUNT(*) FROM virtual_machines vm WHERE vm.hypervisor_id=s.id AND vm.vm_type='container') AS container_count,
                   m.cpu_percent, m.ram_percent, m.disk_percent, m.disks, m.uptime_seconds, m.collected_at,
                   m.net_rx_kbps, m.net_tx_kbps, m.process_count

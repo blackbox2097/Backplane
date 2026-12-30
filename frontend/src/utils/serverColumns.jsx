@@ -51,6 +51,12 @@ export function getServerColumns({
           {!['proxmox', 'hyperv', 'esxi'].includes(s.os_type) && s.virt_type && s.virt_type !== 'none' && (
             <Badge color={VIRT_COLORS[s.virt_type] || 'gray'}>{t(VIRT_LABELS[s.virt_type] || s.virt_type)}</Badge>
           )}
+          {/* ERRORLOG_V1: nove hitne i vazne greske iz loga */}
+          {navigate && s.error_count > 0 && (
+            <button type="button" title={t('errorLogs.badge', { n: s.error_count })} onClick={e => { e.stopPropagation(); navigate(`/error-logs?server=${s.id}`); }}>
+              <Badge color="yellow">{t('errorLogs.badgeShort', { n: s.error_count })}</Badge>
+            </button>
+          )}
           {/* VMLINK_V1: hipervizor na kom server radi (rucno povezivanje u formi servera) */}
           {s.vm_host_name && (
             <span title={t('servers.vmOnHost', { vm: s.vm_link_name, host: s.vm_host_name })}

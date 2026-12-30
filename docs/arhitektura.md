@@ -123,6 +123,8 @@ Postoji **jedan** `AsyncIOScheduler` (`monitor.scheduler`). Svi moduli dodaju po
 | `domain_poll` — domeni | tik 60 s; DNS na 1 h, registracija na 24 h | `domains.py` |
 | `domain_daily` — pragovi isteka | svaki dan u 08:00 | `domains.py` |
 | `monitor_heartbeat` — otkucaj, za rupe u nadzoru | 60 s | `outages.py` |
+| `error_logs` — bira servere za čitanje loga (svaki na 5 min, najviše 5 odjednom) | 20 s | `error_logs.py` |
+| `error_logs_cleanup` | 6 h | `error_logs.py` |
 | `retention` — raw → rollup | 300 s (`retention_tick_sec`) | `retention.py` |
 | `notify_digest` — zbirni mejlovi | 300 s (`notification_digest_interval_sec`) | `notify.py` |
 | `sched_<id>` — korisnički rasporedi | cron ili jednom | `schedules.py` |
@@ -398,6 +400,19 @@ kolone `tenant_id`, `name`, `status`, `last_seen_at`, `last_error`.
 - Greška u trigeru se samo upiše u log baze i nikad ne zaustavlja upis statusa.
 - `services/outages.py` dodaje ono što baza ne vidi: kratak nestanak struje iz dnevnika UPS-a i `monitor_gaps` (aplikacija ugašena, prema `monitor_heartbeat`; server bez interneta).
 
+### Logovi grešaka
+
+`ERRORLOG_V1`. `services/error_logs.py` na 5 min čita greške sa `linux`, `windows` i `hyperv` servera (`conn_dispatch.execute_script`), a `services/error_rules.py` je katalog pravila.
+
+- Čita se po satu servera, `(read_to, sada − 5/10 s]`. `read_to` se pomera u istoj transakciji sa upisom, a izlaz bez `@@end` se odbacuje, pa se unos ne upiše dvaput niti preskoči. Prvi put, i posle dužeg prekida, najviše 24 h unazad.
+- Windows skripta mora da stane u WinRM granicu (oko 3000 znakova).
+- `base()` izbacuje promenljive delove i ime servera; md5 izvora i osnove je `key`, isti na svim serverima, pa pravilo korisnika može da važi za tenant ili sve. Pravilo sa `one` spaja različite poruke u red `rule:<id>`.
+- `skip` u katalogu: prikazuje ga drugi deo aplikacije (pun disk, patching, pad servera) ili je čista buka. Isti podatak ne treba da stoji na dva mesta.
+- `quiet`: unosi oko gašenja i podizanja. Računaju se, ali ne prave i ne vraćaju problem.
+- Konačnu hitnost računa pogled `error_log_view` (korisnik → samo `quiet` = šum → `many` → katalog). Promena kataloga se na stare redove primenjuje pri pokretanju (`recheck()`).
+- `_bad_sudo`: odbijena sudo lozinka se ne pokušava sama dok se ne promeni, da se nalog na serveru ne zaključa.
+- `context()` čita ceo log oko trenutka i ne čuva ga.
+
 ### Mesečni izveštaj
 
 `REPORTS_V1`. `services/reports.py` računa podatke, `services/report_pdf.py` crta (fpdf2, bez čitanja baze), `routers/reports.py` je API. PDF se ne čuva, pravi se svaki put iz evidencije prekida.
@@ -635,6 +650,7 @@ Grupe tabela:
 | Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja), `inv_documents` (reversi i razduženja), `inv_company` (zaglavlje dokumenata, oznake vrsta), `inv_parts` i `inv_part_moves` (rezervni delovi i promene stanja), `inv_licenses` i `inv_license_assignments` (licence i dodele), `inv_purchases` i `inv_purchase_files` (nabavke i računi) |
 | Izveštaji | `report_settings` (logo naše firme), `report_months` (preporuke kako su sačuvane) |
 | Prekidi | `outages`, `monitor_gaps`, `monitor_heartbeat` |
+| Logovi grešaka | `error_logs`, `error_log_days` (broj po danu), `error_log_reads` (dokle je pročitano), `error_log_rules` (odluke korisnika), pogled `error_log_view` |
 | Ostalo | `audit_log`, `dashboard_dismissals`, `web_proxy_sessions`, `backup_settings`, `schema_versions` |
 
 **Čuvanje metrika (`retention.py`).** Sirove metrike se čuvaju `raw_retention_hours` (podešava se
