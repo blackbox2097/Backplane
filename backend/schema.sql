@@ -2348,6 +2348,10 @@ CREATE TABLE IF NOT EXISTS outages (
 -- ili restartovan; NULL = ne zna se. counts = rucna odluka da li ulazi u izvestaj; NULL = po uptime-u.
 ALTER TABLE outages ADD COLUMN IF NOT EXISTS ran BOOLEAN;
 ALTER TABLE outages ADD COLUMN IF NOT EXISTS counts BOOLEAN;
+-- OUTAGE_BOOT_V1: kad je ugasen uredjaj ponovo pokrenut. Veza do njega moze da se vrati mnogo kasnije (ended_at), a izvestaj racuna samo do pokretanja.
+ALTER TABLE outages ADD COLUMN IF NOT EXISTS booted_at TIMESTAMPTZ;
+-- PLANNED_PROOF_V1: 'manual' = korisnik je rucno ukljucio ili iskljucio "planirano", pa se to ne proverava dalje (services/planned.py)
+ALTER TABLE outages ADD COLUMN IF NOT EXISTS planned_by TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_outages_open ON outages (resource_id) WHERE ended_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_outages_tenant ON outages (tenant_id, started_at DESC);
 GRANT SELECT, INSERT, UPDATE, DELETE ON outages TO backplane;
@@ -2395,7 +2399,7 @@ BEGIN
     BEGIN
         IF was = 'offline' AND TG_OP = 'UPDATE' THEN
             IF NEW.status IN ('online', 'warning') THEN
-                UPDATE outages o SET ran = b.boot <= o.started_at FROM device_boot(TG_ARGV[0], to_jsonb(NEW)) b
+                UPDATE outages o SET ran = b.boot <= o.started_at, booted_at = CASE WHEN b.boot > o.started_at THEN b.boot END FROM device_boot(TG_ARGV[0], to_jsonb(NEW)) b
                  WHERE o.resource_id = NEW.id AND o.ended_at IS NULL AND b.at > o.started_at;
             END IF;
         END IF;
@@ -2504,4 +2508,24 @@ BEGIN
            CROSS JOIN LATERAL device_boot(x.kind, x.d) b
      WHERE o.resource_id = x.id AND o.state = 'offline' AND o.ran IS NULL AND o.ended_at IS NOT NULL AND b.at > o.started_at AND b.boot <= o.ended_at;
     INSERT INTO schema_versions (version, description) VALUES (131, 'OUTAGE_UPTIME_V1: raniji prekidi provereni po uptime-u');
+END $$;
+
+-- OUTAGE_BOOT_V1, jednom: vreme pokretanja za ranije prekide, gde se jos zna (uredjaj posle toga nije ponovo pokretan).
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM schema_versions WHERE version = 132) THEN RETURN; END IF;
+    UPDATE outages o SET booted_at = b.boot
+      FROM (SELECT id, 'server' AS kind, to_jsonb(s) AS d FROM servers s UNION ALL SELECT id, 'network_device', to_jsonb(n) FROM network_devices n UNION ALL SELECT id, 'nas', to_jsonb(a) FROM nas_devices a) x
+           CROSS JOIN LATERAL device_boot(x.kind, x.d) b
+     WHERE o.resource_id = x.id AND o.state = 'offline' AND o.ran = FALSE AND o.booted_at IS NULL AND b.boot > o.started_at AND b.boot <= o.ended_at;
+    INSERT INTO schema_versions (version, description) VALUES (132, 'OUTAGE_BOOT_V1: ugasen uredjaj se racuna do ponovnog pokretanja');
+END $$;
+
+-- PLANNED_PROOF_V1, jednom: rucne oznake od ranije. Triger uvek upise planned_until, a prekidi preneti iz Logova su stariji od evidencije (130).
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM schema_versions WHERE version = 133) THEN RETURN; END IF;
+    UPDATE outages SET planned_by = 'manual' WHERE planned AND planned_until IS NULL AND planned_by IS NULL
+       AND (note_by IS NOT NULL OR started_at >= (SELECT applied_at FROM schema_versions WHERE version = 130));
+    INSERT INTO schema_versions (version, description) VALUES (133, 'PLANNED_PROOF_V1: planirani radovi se proveravaju');
 END $$;

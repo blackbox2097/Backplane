@@ -9,14 +9,18 @@ napraviti git tag `vX.Y.Z`.
 
 ## [Neobjavljeno]
 
-- **Izveštaji:** nova grupa u meniju sa **mesečnim izveštajem za klijenta** u PDF-u: dostupnost, broj incidenata, planirani radovi, održavanje i preporuke, na srpskom ili engleskom, sa logom naše
-  firme. Spisak svih incidenata ide samo kad se izabere. Preporuke se predlažu iz stanja opreme i menjaju pre pravljenja. <!-- REPORTS_V1 -->
-- **Prekid veze nije pad opreme:** kad se uređaj vrati, po uptime-u se utvrdi da li je radio sve vreme. Ako jeste, prekid se vodi kao „bez veze“ i ne ulazi u dostupnost ni u incidente. Raniji
-  prekidi su provereni unazad, a odluka može i ručno da se promeni. <!-- OUTAGE_UPTIME_V1 -->
+- **Izveštaji:** nova grupa u meniju sa **mesečnim izveštajem za klijenta** u PDF-u: dostupnost ukupno i po danima, značajni prekidi, planirani radovi, održavanje i preporuke, na srpskom ili engleskom, sa logom naše
+  firme. Opis prekida se sam sastavlja (npr. „Nestanak struje“ kad je UPS bio na bateriji), a upisan razlog ima prednost i upisuje se na stranici izveštaja, jednom za sve uređaje iz prekida. Spisak svih prekida ide samo kad se izabere. Preporuke se predlažu iz stanja opreme i menjaju pre pravljenja. Kad odjednom nestane skoro sve, a oprema je radila, to se vodi kao
+  pad nadzora, a ne opreme. Osim za mesec, može i za poslednje dve nedelje. Planirani radovi su samo oni
+  koje potvrđuje zadatak u Kalendaru ili ažuriranje i restart servera. <!-- REPORTS_V1, REPORT_EVENTS_V1, PLANNED_PROOF_V1, REPORT_2W_V1, REPORT_NOTE_V1, BLIND_V1 -->
+- **Prekid veze nije pad opreme:** kad se uređaj vrati, po uptime-u se utvrdi da li je radio sve vreme. Ako jeste, prekid se vodi kao „bez veze“ i ne ulazi u dostupnost ni u broj prekida. Raniji
+  prekidi su provereni unazad, a odluka može i ručno da se promeni. Ugašen uređaj se računa do ponovnog pokretanja,
+  a ne do povratka veze. <!-- OUTAGE_UPTIME_V1, OUTAGE_BOOT_V1 -->
 - **UPS:** može da se upiše kad je baterija zamenjena, pa se vidi njena starost, a posle 4 godine zamena se predlaže u izveštaju. <!-- UPS_BATTERY_V1 -->
 - **Prekidi:** nova stranica sa trajnom evidencijom: šta je palo, kada i koliko je trajalo, za servere, mrežne uređaje, NAS, UPS (i rad na bateriji), sajtove i servise. Ostaje i kad se
   uređaj obriše ili Logovi očiste. Pad tokom patchinga ili restarta sam dobija oznaku „planirano“, a razlog može da se upiše za jedan ili više prekida odjednom. Prekidi iz poslednjih 30 dana
-  su preneti iz Logova. Beleži se i kad sam nadzor nije radio. Ovo je osnova za izveštaje. <!-- OUTAGES_V1 -->
+  su preneti iz Logova. Beleži se i kad sam nadzor nije radio. Prekidi sa iste lokacije koji su se desili zajedno
+  stoje u jednom redu, a razlog se upisuje za celu grupu. Ovo je osnova za izveštaje. <!-- OUTAGES_V1, OUTAGE_GROUPS_V1 -->
 
 ## [1.6.0] — 2026-12-29
 

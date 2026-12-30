@@ -3858,6 +3858,12 @@
     "titleOf": "Locations — {{name}}"
   },
   "outages": {
+    "group": "Group",
+    "groupHint": "Outages at the same location that happened together are shown in one row",
+    "devices": "devices: {{n}}",
+    "times": "outages: {{n}}",
+    "andMore": "{{names}} and {{n}} more",
+    "mixedPh": "Different reasons; an empty field keeps them",
     "title": "Outages",
     "reason": "Reason",
     "reasonPh": "e.g. power failure on site",
@@ -3939,10 +3945,34 @@
     "inNo": "not in report"
   },
   "reports": {
+    "blind": "Monitoring was down: {{n}}",
+    "blindHint": "Almost everything disappeared at once, while by uptime most of the equipment kept running. It does not affect availability. The client sees it, as one row, only if you add a reason.",
+    "blindNoReason": "no reason, not shown to the client",
+    "restarted": "Started again meanwhile, downtime not known: {{names}}",
+    "twoWeeks": "Two-week report",
+    "lastTwo": "Last 2 weeks",
+    "before": "previous 2 weeks: {{v}}",
+    "twoPeriod": "Period: {{from}} – {{to}}. The PDF is calculated up to the moment you download it.",
+    "majors": "Major outages",
+    "minor": "Minor outages",
+    "brief": "(other devices, briefly: {{n}})",
+    "auto": "automatic",
+    "autoHint": "The description is put together from the data. If you know what happened, add a reason with the pencil in the row and it is used instead.",
+    "reasonHint": "It is added to all devices in this outage and the client sees it instead of the automatic description. An empty field brings the automatic description back.",
+    "noMajors": "There were no major outages in this period.",
+    "workList": "Planned work: {{n}}",
+    "workHint": "Only what a Calendar task or a server update and restart confirms is planned. If something is missing, add a task to the Calendar, even afterwards, or mark the outage in Outages.",
+    "workBy": {
+      "patch": "Updates or restart",
+      "calendar": "Calendar",
+      "manual": "Marked by hand in Outages"
+    },
+    "minorList": "Minor outages: {{n}}",
+    "minorHint": "The client only sees how many there were, and they count towards availability. A major outage lasts over 15 min and affects a server, NAS, website or service, or at least 5 devices, or anything that was down for 8 h.",
     "monthly": "Monthly report",
     "logo": "Logo",
     "lang": "Report language",
-    "month": "Month",
+    "month": "Period",
     "download": "Download PDF",
     "loadError": "The report could not be loaded",
     "pdfError": "The PDF was not created. Try again.",
@@ -3952,12 +3982,9 @@
     "pickLogo": "Choose image",
     "logoError": "The logo was not saved",
     "partial": "The month is not over yet, so the report covers the period so far.",
-    "late": "Data for this month only starts on {{date}}.",
+    "late": "Data for this period only starts on {{date}}.",
     "noLogoYet": "No logo has been added, so that place in the report will be empty.",
     "availability": "System availability",
-    "incidents": "Incidents",
-    "total": "Total duration",
-    "longest": "longest: {{v}}",
     "works": "Planned work",
     "worksTotal": "{{v}} in total",
     "advice": "Recommendations",
@@ -3969,12 +3996,8 @@
     "titlePh": "Title",
     "textPh": "Explanation or suggestion",
     "noAdvice": "No recommendations. That section will be left out.",
-    "withList": "Add the list of all incidents to the PDF",
-    "withListHint": "Without it the client only sees the number of incidents and the days they happened.",
-    "bare": "Without a reason: {{n}}.",
-    "toOutages": "Add it in Outages",
-    "noReason": "no reason given",
-    "noIncidents": "There were no incidents in this month.",
+    "withList": "Add the list of all outages to the PDF",
+    "withListHint": "Without it the client only sees major outages by name.",
     "months": {
       "1": "January",
       "2": "February",
@@ -3990,6 +4013,6 @@
       "12": "December"
     },
     "links": "Connection losses, equipment kept running: {{n}}",
-    "linksHint": "By uptime the devices were running all the time, so this is not in the PDF. If one should count, change it in Outages."
+    "linksHint": "By uptime the devices were running all the time, so this does not lower availability and is not in the PDF. If you add a reason the client sees it, and availability stays the same."
   }
 }

@@ -20,9 +20,11 @@ router = APIRouter(prefix="/api", tags=["reports"])
 Lang = Literal["sr", "en"]
 
 
-def _month(v: str | None) -> date | None:
+def _month(v: str | None) -> date | str | None:
     if not v:
         return None
+    if v == reports.WEEKS:
+        return v
     if not re.fullmatch(r"20\d\d-(0[1-9]|1[0-2])", v):
         raise HTTPException(400, "Neispravan mesec")
     return date(int(v[:4]), int(v[5:]), 1)
@@ -40,10 +42,12 @@ async def monthly(tid: str, month: str | None = None, lang: Lang = "sr", user=De
     """Podaci za pregled pre pravljenja. saved = preporuke sacuvane kad je PDF poslednji put napravljen."""
     await check_tenant_perm(tid, user)
     r = await _data(tid, month, lang)
-    saved = await fetchrow("SELECT advice FROM report_months WHERE tenant_id=$1 AND month=$2 AND lang=$3", tid, r["month"], lang)
+    two = r["month"] == reports.WEEKS                  # period se pomera svakog dana, pa se preporuke za njega ne cuvaju
+    name = lambda m: m if m == reports.WEEKS else m.strftime("%Y-%m")
+    saved = None if two else await fetchrow("SELECT advice FROM report_months WHERE tenant_id=$1 AND month=$2 AND lang=$3", tid, r["month"], lang)
     logo = await fetchrow("SELECT logo IS NOT NULL AS has FROM report_settings WHERE id=1")
-    return {**r, "month": r["month"].strftime("%Y-%m"), "months": [m.strftime("%Y-%m") for m in r["months"]],
-            "previous": r["previous"] and {**r["previous"], "month": r["previous"]["month"].strftime("%Y-%m")},
+    return {**r, "month": name(r["month"]), "months": [m.strftime("%Y-%m") for m in r["months"]],
+            "previous": r["previous"] and {**r["previous"], "month": name(r["previous"]["month"])},
             "suggested": await reports.advice(tid, lang), "saved": saved["advice"] if saved else None, "hasLogo": bool(logo and logo["has"])}
 
 
@@ -68,8 +72,9 @@ async def monthly_pdf(tid: str, body: MonthlyIn, req: Request, user=Depends(get_
     tenant = await fetchrow("SELECT name FROM tenants WHERE id=$1", tid)
     logo = await fetchrow("SELECT logo FROM report_settings WHERE id=1")
     pdf = await asyncio.to_thread(report_pdf.render, r, tenant["name"], bytes(logo["logo"]) if logo and logo["logo"] else None, tips, body.incidents, body.lang)
-    await execute("""INSERT INTO report_months (tenant_id, month, lang, advice, saved_by) VALUES ($1,$2,$3,$4::jsonb,$5)
-                     ON CONFLICT (tenant_id, month, lang) DO UPDATE SET advice=EXCLUDED.advice, saved_by=EXCLUDED.saved_by, saved_at=NOW()""", tid, r["month"], body.lang, tips, user["username"])
+    if r["month"] != reports.WEEKS:
+        await execute("""INSERT INTO report_months (tenant_id, month, lang, advice, saved_by) VALUES ($1,$2,$3,$4::jsonb,$5)
+                         ON CONFLICT (tenant_id, month, lang) DO UPDATE SET advice=EXCLUDED.advice, saved_by=EXCLUDED.saved_by, saved_at=NOW()""", tid, r["month"], body.lang, tips, user["username"])
     await log_event("report.monthly", user_id=str(user["id"]), username=user["username"], tenant_id=tid, ip_address=req.client.host if req.client else None,
                     resource_type="report", details={"month": body.month})
     return Response(pdf, media_type="application/pdf")

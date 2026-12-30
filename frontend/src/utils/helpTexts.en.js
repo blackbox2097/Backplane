@@ -4,12 +4,14 @@
 
 export const HELP_EN = {
   reports: {   // REPORTS_V1
-    title: 'How is the monthly report calculated?',
+    title: 'How is the report calculated?',
     items: [
       '**Availability** is the time without outages relative to the time monitoring was running. Planned work does not lower it, and it is rounded down.',
       'When a device comes back, its **uptime** is checked. If it kept running, only the connection was lost and the outage is not counted. UPS devices and services do not report uptime.',
-      'An **incident** is one event: devices that go down within 5 minutes of each other are counted together, e.g. in a power failure. A UPS running on battery is not an incident.',
-      'By default the client only sees the **number of incidents**. The list with reasons goes into the PDF only if you turn it on.',
+      'An **outage** in the report is one event: devices that go down within 5 minutes of each other are counted together, e.g. in a power failure. A UPS running on battery is not an outage.',
+      'A **major outage** lasts over 15 minutes and affects a server, NAS, website or service, or at least 5 devices, or anything that was down for 8 hours. The client sees these by name, and only the number of minor ones.',
+      'The **description** is put together automatically: “Power failure” when a UPS at the same location was running on battery, “The equipment had no power” when several devices were off together. A reason entered in Outages takes precedence.',
+      '**Planned work** is only what a Calendar task or a server update and restart confirms. An all-day task has to mention the device or location.',
       '**Recommendations** are suggested from the current state: a full disk (85%) or NAS (80%), the UPS battery, a domain expiring within 60 days. Edit them as you like; they are saved when you download the PDF.',
     ],
   },
@@ -20,6 +22,7 @@ export const HELP_EN = {
       'The start is the last successful check before the failure, so the time needed to confirm it counts as outage. Warnings (e.g. a full disk) are not outages.',
       'A failure during patching or a restart is marked **planned** automatically. You can also turn that on or off by hand.',
       '**No connection** means that by its uptime the device kept running and just could not be seen. **Was off** means it really was off or restarted. **Unavailable**: not known.',
+      'Outages at the **same location** that happened together are in one row. Click it to see the individual devices; a reason goes to the whole group.',
       'Add a **reason** with the button in the row, or tick several outages and add it to all of them at once, e.g. after a power failure.',
       'While the application itself is stopped, nothing is known about the devices. Those periods are listed above the table.',
     ],

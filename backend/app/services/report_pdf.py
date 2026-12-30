@@ -4,22 +4,27 @@ from datetime import timedelta
 from pathlib import Path
 
 FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
-INK, SUB, LINE, SOFT, ACC, BAD, PLAN, OK, NONE = "#111827", "#6b7280", "#e5e7eb", "#f6f7f9", "#4f46e5", "#dc2626", "#94a3b8", "#d1fae5", "#f3f4f6"
+INK, SUB, LINE, SOFT, ACC, OK, NONE = "#111827", "#6b7280", "#e5e7eb", "#f6f7f9", "#4f46e5", "#6ee7b7", "#f3f4f6"
+MID, REST = "#fbbf24", "#e5e7eb"             # REPORT_EVENTS_V1: dan sa znacajnim prekidom; deo dana koji nije bio dostupan
 LEFT, WIDTH, BOTTOM = 16, 178, 281
 
 T = {
-    "sr": {"title": "Mesečni izveštaj", "sofar": "do {d}", "avail": "Dostupnost sistema", "inc": "Incidenata", "total": "Ukupno trajanje", "longest": "najduži: {v}", "none": "bez incidenata", "work": "Planirani radovi",
-           "all": "ukupno {v}", "no": "nije ih bilo", "kinds": "Dostupnost po vrsti opreme", "kind": "Vrsta", "watched": "Pod nadzorom", "av": "Dostupnost", "days": "Pregled po danima",
-           "l_ok": "bez incidenata", "l_bad": "incident (broj)", "l_work": "planirani radovi", "l_none": "nema podataka", "care": "Održavanje", "srv": "Ažurirano servera", "of": "{a} od {b}", "upd": "Instalirano ispravki",
-           "sec": "{n}, od toga bezbednosnih: {s}", "power": "Nestanci struje, rad na UPS-u", "pw": "{n}, najduži {v}", "rec": "Preporuke", "list": "Spisak incidenata", "date": "Datum", "time": "Vreme",
-           "lasted": "Trajanje", "what": "Šta", "why": "Razlog", "gear": "Oprema", "about": "Opis", "page": "Strana {a} od {b}", "since": "Podaci postoje od {d}", "ongoing": "još traje",
+    "sr": {"title": "Mesečni izveštaj", "title2": "Dvonedeljni izveštaj", "before": "pre toga: ", "avail": "Dostupnost sistema", "longest": "najduži: {v}", "work": "Planirani radovi",
+           "all": "ukupno {v}", "no": "nije ih bilo", "kinds": "Dostupnost po vrsti opreme", "kind": "Vrsta", "watched": "Pod nadzorom", "av": "Dostupnost", "days": "Dostupnost po danima",
+           "l_ok": "bez značajnih prekida", "l_mid": "dan sa značajnim prekidom", "scale": "visina stupca = dostupnost tog dana", "calm": "Bez značajnih prekida", "dd": "dana", "majors": "Značajnih prekida",
+           "events": "Značajni prekidi", "quiet": "U ovom periodu nije bilo značajnih prekida.", "minor": "Manjih prekida: {n}. Kratki ili na pojedinačnim uređajima, uračunati u dostupnost.",
+           "care": "Održavanje", "of": "{a} od {b}", "upd": "Instalirano ispravki na serverima",
+           "sec": "{n}, od toga bezbednosnih: {s}", "rec": "Preporuke", "list": "Svi prekidi", "date": "Datum", "time": "Vreme",
+           "lasted": "Trajanje", "what": "Šta", "why": "Opis", "gear": "Oprema", "about": "Opis", "page": "Strana {a} od {b}", "since": "Podaci postoje od {d}", "ongoing": "još traje",
            "server": "Serveri", "network_device": "Mrežni uređaji", "nas": "NAS uređaji", "ups": "UPS uređaji", "service": "Sajtovi i servisi", "dec": ",", "pct": " %", "devs": "uređaja: {n}",
            "m": "januar februar mart april maj jun jul avgust septembar oktobar novembar decembar"},
-    "en": {"title": "Monthly report", "sofar": "until {d}", "avail": "System availability", "inc": "Incidents", "total": "Total duration", "longest": "longest: {v}", "none": "no incidents", "work": "Planned work",
-           "all": "{v} in total", "no": "none", "kinds": "Availability by equipment type", "kind": "Type", "watched": "Monitored", "av": "Availability", "days": "Day by day",
-           "l_ok": "no incidents", "l_bad": "incident (count)", "l_work": "planned work", "l_none": "no data", "care": "Maintenance", "srv": "Servers updated", "of": "{a} of {b}", "upd": "Updates installed",
-           "sec": "{n}, of which security: {s}", "power": "Power failures, running on UPS", "pw": "{n}, longest {v}", "rec": "Recommendations", "list": "Incident list", "date": "Date", "time": "Time",
-           "lasted": "Duration", "what": "What", "why": "Reason", "gear": "Equipment", "about": "Description", "page": "Page {a} of {b}", "since": "Data is available from {d}", "ongoing": "still down",
+    "en": {"title": "Monthly report", "title2": "Two-week report", "before": "before that: ", "avail": "System availability", "longest": "longest: {v}", "work": "Planned work",
+           "all": "{v} in total", "no": "none", "kinds": "Availability by equipment type", "kind": "Type", "watched": "Monitored", "av": "Availability", "days": "Availability by day",
+           "l_ok": "no major outages", "l_mid": "day with a major outage", "scale": "bar height = availability that day", "calm": "No major outages", "dd": "days", "majors": "Major outages",
+           "events": "Major outages", "quiet": "There were no major outages in this period.", "minor": "Minor outages: {n}. Brief or on single devices, included in availability.",
+           "care": "Maintenance", "of": "{a} of {b}", "upd": "Updates installed on servers",
+           "sec": "{n}, of which security: {s}", "rec": "Recommendations", "list": "All outages", "date": "Date", "time": "Time",
+           "lasted": "Duration", "what": "What", "why": "Description", "gear": "Equipment", "about": "Description", "page": "Page {a} of {b}", "since": "Data is available from {d}", "ongoing": "still down",
            "server": "Servers", "network_device": "Network devices", "nas": "NAS devices", "ups": "UPS devices", "service": "Websites and services", "dec": ".", "pct": "%", "devs": "devices: {n}",
            "m": "January February March April May June July August September October November December"},
 }
@@ -46,13 +51,16 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
     day = lambda d: d.astimezone().strftime("%d.%m.%Y")
     pct = lambda v: "–" if v is None else f"{v:.2f}".replace(".", t["dec"]) + t["pct"]
     month = t["m"].split()
+    two = r["month"] == "2w"                                # REPORT_2W_V1: poslednje dve nedelje umesto meseca
+    title = t["title2"] if two else t["title"]
+    thing = lambda i: f"{i['location']}, {t['devs'].format(n=i['devices'])}" if i["location"] else i["what"]
 
     class Doc(FPDF):
         def footer(self):
             self.set_draw_color(*_rgb(LINE))
             self.set_line_width(.2)
             self.line(LEFT, 284, LEFT + WIDTH, 284)
-            put(LEFT, 285.5, 120, 5, f"{tenant}, {month[r['month'].month - 1]} {r['month'].year}", 8, SUB)
+            put(LEFT, 285.5, 120, 5, f"{tenant}, " + (f"{r['start']:%d.%m} – {r['end']:%d.%m.%Y}." if two else f"{month[r['month'].month - 1]} {r['month'].year}"), 8, SUB)
             if self.done:                                   # broj strana se zna tek na kraju
                 put(LEFT + 118, 285.5, 60, 5, t["page"].format(a=self.page_no(), b=self.done), 8, SUB, al="R")
 
@@ -124,21 +132,29 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
             im = _trim(logo)
             k = min(60 / im.width, 18 / im.height)
             pdf.image(im, x=LEFT, y=13 + (18 - im.height * k) / 2, w=im.width * k, h=im.height * k)
-        put(94, 13.5, 100, 8, t["title"], 18, INK, True, "R")
+        put(94, 13.5, 100, 8, title, 18, INK, True, "R")
         put(94, 22, 100, 5, tenant, 11, INK, al="R")
         last = r["end"] - timedelta(seconds=1) if r["full"] else r["end"]
         put(94, 27, 100, 5, f"{r['start'].strftime('%d.%m')} – {day(last)}.", 10, SUB, al="R")
 
         y, inc, p = 38, r["incidents"], r["previous"]
-        prev = f"{month[p['month'].month - 1]}: " if p else ""
+        prev = (t["before"] if two else f"{month[p['month'].month - 1]}: ") if p else ""
         box(LEFT, y, 62, 31, "#eef2ff")
         put(21, y + 4, 55, 5, t["avail"], 9.5, SUB)
         put(21, y + 10, 55, 11, pct(r["availability"]), 25, INK, True)
         put(21, y + 23, 55, 5, prev + pct(p["availability"]) if p else "", 9, SUB)
         x = 80.0
-        for w, lab, val, sub in ((31, t["inc"], str(len(inc)), prev + str(p["incidents"]) if p else ""),
-                                 (40, t["total"], dur(r["seconds"]) if inc else "–", t["longest"].format(v=dur(r["longest"])) if inc else t["none"]),
-                                 (40, t["work"], str(len(r["works"])), t["all"].format(v=dur(r["workSeconds"])) if r["works"] else t["no"])):
+        major = [i for i in inc if i["major"]]
+        hit = set()
+        for i in major:
+            a, z = i["start"].astimezone().date(), (i["end"] - timedelta(seconds=1)).astimezone().date()
+            while a <= z:
+                hit.add(a)
+                a += timedelta(days=1)
+        total = len(r["days"])
+        for w, lab, val, sub in ((44, t["calm"], t["of"].format(a=total - len(hit), b=total), t["dd"]),
+                                 (34, t["majors"], str(len(major)), prev + str(p["majors"]) if p else t["longest"].format(v=dur(max(i["seconds"] for i in major))) if major else t["no"]),
+                                 (33, t["work"], str(len(r["works"])), t["all"].format(v=dur(r["workSeconds"])) if r["works"] else t["no"])):
             box(x, y, w, 31, SOFT)
             put(x + 4, y + 4, w - 6, 5, lab, 9.5, SUB)
             put(x + 4, y + 11, w - 5, 9, val, 17, INK, True)
@@ -149,42 +165,54 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
             put(LEFT, 70.5, WIDTH, 5, t["since"].format(d=day(r["start"])), 8.5, SUB)
             y += 3
         y = h2(y, t["kinds"])
-        y = table(y, [(t["kind"], 62, "L"), (t["watched"], 30, "R"), (t["inc"], 28, "R"), (t["av"], 58, "R")],
-                  [(t[k["kind"]], str(k["devices"]), str(k["incidents"] or "–"), (pct(k["availability"]),)) for k in r["kinds"]])
+        y = table(y, [(t["kind"], 62, "L"), (t["watched"], 30, "R"), (t["av"], 86, "R")],
+                  [(t[k["kind"]], str(k["devices"]), (pct(k["availability"]),)) for k in r["kinds"]])
 
-        # dani
+        # dani: visina stupca je dostupnost tog dana, od 0 do 100 %
         y = h2(y + 7, t["days"], 28)
-        n = ((r["month"].replace(day=28) + timedelta(days=4)).replace(day=1) - r["month"]).days
-        bad, work, during = {}, set(), set()        # during = prekid iz prethodnog dana jos traje
-        for i in inc:
-            d = i["start"].astimezone().day
-            bad[d] = bad.get(d, 0) + 1
-            z = (i["end"] - timedelta(seconds=1)).astimezone()
-            during.update(range(d + 1, (z.day if (z.year, z.month) == (r["month"].year, r["month"].month) else n) + 1))
-        for i in r["works"]:
-            work.add(i["start"].astimezone().day)
-        first, end = r["start"].astimezone().day, last.astimezone().day
-        w = (WIDTH - (n - 1)) / n
-        for d in range(1, n + 1):
-            x = LEFT + (d - 1) * (w + 1)
-            box(x, y, w, 10, BAD if d in bad or d in during else PLAN if d in work else OK if first <= d <= end else NONE, 1)
-            if d in bad:
-                put(x, y, w, 10, str(bad[d]), 9, "#ffffff", True, "C")
-            if d == 1 or d % 5 == 0:
-                put(x - 2, y + 10.5, w + 4, 4, str(d), 8, SUB, al="C")
-        y += 16.5
+        share = {d["date"]: d["availability"] for d in r["days"]}
+        if two:
+            dates = list(share)
+        else:
+            n = ((r["month"].replace(day=28) + timedelta(days=4)).replace(day=1) - r["month"]).days
+            dates = [r["month"] + timedelta(days=i) for i in range(n)]
+        w, H = (WIDTH - (len(dates) - 1) * 1.4) / len(dates), 16
+        for k, d in enumerate(dates):
+            x = LEFT + k * (w + 1.4)
+            box(x, y, w, H, NONE if share.get(d) is None else REST, .8)
+            if share.get(d) is not None:
+                h = H * share[d] / 100
+                if h > .1:
+                    box(x, y + H - h, w, h, MID if d in hit else OK, min(.8, h / 2))
+            if two or d.day == 1 or d.day % 5 == 0:
+                put(x - 2, y + H + .5, w + 4, 4, f"{d:%d.%m.}" if two else str(d.day), 8, SUB, al="C")
+        y += H + 6.5
         x = LEFT
-        for c, lab in ((OK, "l_ok"), (BAD, "l_bad"), (PLAN, "l_work")) + (((NONE, "l_none"),) if first > 1 or end < n else ()):
+        for c, lab, lw in ((OK, "l_ok", 48), (MID, "l_mid", 50)):
             box(x, y + .7, 3, 3, c, .6)
-            put(x + 4.5, y, 40, 4.4, t[lab], 8.5, SUB)
-            x += 36
+            put(x + 4.5, y, lw - 5, 4.4, t[lab], 8.5, SUB)
+            x += lw
+        put(x, y, 80, 4.4, t["scale"], 8.5, SUB)
+        y += 4
+
+        if r["days"]:
+            y = h2(y + 6, t["events"], 14)
+            if major:
+                y = table(y, [(t["date"], 18, "L"), (t["what"], 72, "L"), (t["lasted"], 26, "L"), (t["why"], 62, "L")],
+                          [(f"{i['start'].astimezone():%d.%m.}", thing(i), dur(i["seconds"]) + (f", {t['ongoing']}" if i["ongoing"] else ""), i["reason"] or i["auto"]) for i in major])
+            else:
+                put(LEFT, y, WIDTH, 5, t["quiet"], 10, INK)
+                y += 5
+            if len(inc) > len(major):
+                y = need(y + 1.5, 5)
+                put(LEFT, y, WIDTH, 5, t["minor"].format(n=len(inc) - len(major)), 9, SUB)
+                y += 5
+            y -= 5
 
         care = []
-        if r["patching"]["servers"]:
-            c = r["patching"]
-            care += [(t["srv"], t["of"].format(a=c["servers"], b=c["of"])), (t["upd"], t["sec"].format(n=c["updates"], s=c["security"]) if c["security"] else str(c["updates"]))]
-        if r["power"]["count"]:
-            care.append((t["power"], t["pw"].format(n=r["power"]["count"], v=dur(r["power"]["longest"]))))
+        c = r["patching"]
+        if c["updates"]:                                    # bez broja azuriranih servera: klijentu bi samo otvorio pitanje zasto neki nije
+            care.append((t["upd"], t["sec"].format(n=c["updates"], s=c["security"]) if c["security"] else str(c["updates"])))
         y += 5
         if care:
             y = h2(y + 6, t["care"], 6.6 * len(care))
@@ -215,11 +243,10 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
             def span(i):
                 a, b = when(i)
                 return f"{a:%H:%M} – " + (t["ongoing"] if i.get("ongoing") else f"{b:%H:%M}" if a.date() == b.date() else f"{b:%d.%m. %H:%M}")
-            thing = lambda i: f"{i['location']}, {t['devs'].format(n=i['devices'])}" if i["location"] else i["what"]
             if inc:
                 put(LEFT, 14, WIDTH, 8, t["list"], 16, INK, True)
                 y = table(28, [(t["date"], 17, "L"), (t["time"], 29, "L"), (t["lasted"], 25, "L"), (t["what"], 52, "L"), (t["why"], 55, "L")],
-                          [(f"{when(i)[0]:%d.%m.}", span(i), dur(i["seconds"]), thing(i), i["reason"] or "–") for i in inc], 1.7) + 9
+                          [(f"{when(i)[0]:%d.%m.}", span(i), dur(i["seconds"]), thing(i), i["reason"] or i["auto"]) for i in inc], 1.7) + 9
             if r["works"]:
                 y = h2(y, t["work"])
                 table(y, [(t["date"], 17, "L"), (t["time"], 29, "L"), (t["lasted"], 25, "L"), (t["gear"], 52, "L"), (t["about"], 55, "L")],
@@ -234,7 +261,7 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
         pdf.c_margin = 0
         pdf.add_font("C", "", FONTS / "LiberationSans-Regular.ttf")
         pdf.add_font("C", "B", FONTS / "LiberationSans-Bold.ttf")
-        pdf.set_title(f"{t['title']} - {tenant} - {r['month']:%m.%Y}")
+        pdf.set_title(f"{title} - {tenant} - " + (f"{r['end']:%d.%m.%Y}" if two else f"{r['month']:%m.%Y}"))
         draw()
         pages = pdf.page_no()
     out = io.BytesIO()

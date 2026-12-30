@@ -621,7 +621,7 @@ function useFillHeight(on) {
   return ref;
 }
 
-export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resizeKey, resizeWrap = [], renderExpanded, card, fill }) {
+export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resizeKey, resizeWrap = [], renderExpanded, canExpand, card, fill }) {
   const [whole, setWhole] = useState(false);
   const cutRows = !!fill && !whole && rows.length > FIRST_ROWS;
   useEffect(() => {
@@ -634,12 +634,14 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
   const [hidden, setHidden] = useState([]);
   const tableCols = folds ? baseCols.filter(c => !hidden.includes(c.key) && !(renderExpanded && c.key === 'actions')) : baseCols;
   const opens = !!renderExpanded || (folds && hidden.length > 0);
+  const inner = r => (!canExpand || canExpand(r) ? renderExpanded?.(r) : null);                  // canExpand: samo neki redovi imaju sta da pokazu (OUTAGE_GROUPS_V1)
+  const can = r => !canExpand || canExpand(r) || (folds && (hidden.length > 0 || baseCols.some(c => c.key === 'actions')));
   const fillRef = useFillHeight(!!fill && !(phone && card));
   const [open, setOpen] = useState(() => new Set());
   const [closing, closeRow] = useClosing();
   const cols = opens ? [{
     key: 'expand', label: '', sortable: false, width: folds ? 38 : 34,
-    render: r => (open.has(r.id) && !closing.has(r.id)
+    render: r => (!can(r) ? null : open.has(r.id) && !closing.has(r.id)
       ? <ChevronDown size={14} className="text-gray-500" /> : <ChevronRight size={14} className="text-gray-500" />),
   }, ...tableCols] : tableCols;
   const toggleRow = (id) => {
@@ -649,7 +651,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
   };
   const rowClick = (row, e) => {
     if (!opens) { onRowClick?.(row); return; }
-    if (e.target.closest('button, a, input, select, label') || window.getSelection?.().toString()) return;
+    if (e.target.closest('button, a, input, select, label') || window.getSelection?.().toString() || !can(row)) return;
     toggleRow(row.id);
   };
   const rz = !!resizeKey;
@@ -722,7 +724,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
             <React.Fragment key={row.id || i}>
             <tr data-row-id={row.id}
                 className={clsx('border-b border-gray-800/50 transition-colors',
-                  (onRowClick || opens) && 'cursor-pointer hover:bg-gray-800/50')}
+                  (onRowClick || (opens && can(row))) && 'cursor-pointer hover:bg-gray-800/50')}
                 onClick={e => rowClick(row, e)}>
               {columns.map(col => (
                 col.key === COL_SPACER ? <td key={col.key} /> :
@@ -739,7 +741,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
               <tr className="border-b border-gray-800/50 bg-gray-900/40">
                 <td />
                 <td colSpan={columns.length - 1} className="px-3">
-                  <ExpandPanel closing={closing.has(row.id)} className={folds ? 'card-open py-3 space-y-4' : 'py-3'}>{folds && folded(row)}{renderExpanded?.(row)}
+                  <ExpandPanel closing={closing.has(row.id)} className={folds ? 'card-open py-3 space-y-4' : 'py-3'}>{folds && folded(row)}{inner(row)}
                     {folds && renderExpanded && actionsCol && <div className="card-actions">{actionsCol.render(row)}</div>}</ExpandPanel>
                 </td>
               </tr>
@@ -774,7 +776,7 @@ export function Table({ columns: baseCols, rows, onRowClick, defaultSort, resize
                   {rest.length > 0 && <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
                     {rest.map(x => <div key={x.key} className="min-w-0 break-words"><dt className="text-xs text-gray-500">{x.label}</dt><dd className="text-gray-200">{x.render ? x.render(row) : row[x.key]}</dd></div>)}
                   </dl>}
-                  {renderExpanded?.(row)}
+                  {inner(row)}
                   {actionsCol && <div className="card-actions">{actionsCol.render(row)}</div>}
                 </ExpandPanel>
               )}

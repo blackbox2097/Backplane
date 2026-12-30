@@ -4,23 +4,40 @@ U meniju **Izveštaji** su mesečni izveštaj za klijenta i evidencija prekida o
 
 ## Mesečni izveštaj
 
-PDF na jednoj strani za izabranog tenanta: dostupnost sistema, broj incidenata, planirani radovi, dostupnost po vrsti opreme, dani u mesecu, održavanje i preporuke.
+PDF na jednoj strani za izabranog tenanta: dostupnost sistema, dostupnost po vrsti opreme i po danima, značajni prekidi sa opisom, planirani radovi, održavanje i preporuke.
 
-1. Izaberi **mesec** i **jezik izveštaja**. Ponuđen je poslednji ceo mesec za koji ima podataka. Ako mesec još traje, izveštaj pokriva period do sada.
+1. Izaberi **period** i **jezik izveštaja**. Period je mesec ili **Poslednje 2 nedelje**, tačno 14 dana do trenutka kad preuzmeš PDF (dvonedeljni izveštaj; preporuke se za njega ne čuvaju). Ponuđen je poslednji ceo mesec za koji ima podataka. Ako mesec još traje, izveštaj pokriva period do sada.
 2. Pregledaj **preporuke**. Aplikacija ih predlaže iz trenutnog stanja opreme, a ti ih menjaš, brišeš ili dodaješ.
-3. Ako klijent treba da vidi pojedinačne incidente, uključi **Dodaj spisak svih incidenata u PDF**. Bez toga vidi samo broj i dane.
+3. Pogledaj **značajne prekide**. Ako znaš šta je bilo, upiši razlog **olovkom** u redu: upiše se svim uređajima iz tog prekida. Inače ide automatski opis. Ako klijent treba da vidi i manje prekide, uključi **Dodaj spisak svih prekida u PDF**.
 4. **Preuzmi PDF**. Preporuke se tada sačuvaju, pa isti izveštaj možeš da napraviš ponovo.
 
 **Kako se računa**
 
 - **Dostupnost** je vreme bez prekida u odnosu na vreme kad je nadzor radio, za opremu koja je sada pod nadzorom. Planirani radovi je ne spuštaju. Zaokružuje se naniže, pa 100,00 % znači da prekida
   stvarno nije bilo.
-- **Uptime odlučuje da li se prekid računa.** Kad se uređaj vrati, proveri se koliko dugo radi. Ako je radio sve vreme, pukla je samo veza do njega, pa prekid ne spušta dostupnost i nije incident.
+- **Uptime odlučuje da li se prekid računa.** Kad se uređaj vrati, proveri se koliko dugo radi. Ako je radio sve vreme, pukla je samo veza do njega, pa prekid ne spušta dostupnost i ne broji se.
   Uptime javljaju serveri, mrežni uređaji i NAS. UPS ga ne javlja, pa se gleda šta je bilo sa opremom koja je nestala i vratila se zajedno s njim. Sajtovi i servisi se uvek računaju.
-  Prekidi veze su na stranici izveštaja ispod incidenata, a u PDF ne idu.
-- **Incident** je jedan događaj. Uređaji koji padnu u razmaku od 5 minuta broje se zajedno, kao i uređaj koji ponovo padne do 10 minuta posle povratka.
-- Ako planirani radovi potraju duže od planiranog, ostatak se broji kao incident. To možeš da promeniš u Prekidima.
-- **Rad na UPS-u** nije incident, nego stoji u delu Održavanje.
+  Prekidi veze su na stranici izveštaja ispod ostalih, a u PDF ne idu.
+- **Prekid u izveštaju** je jedan događaj. Uređaji koji padnu u razmaku od 5 minuta broje se zajedno, kao i uređaj koji ponovo padne do 10 minuta posle povratka.
+  Na istoj lokaciji to je jedan prekid i kad ne padnu zajedno, ako je jedan pao dok je drugi još bio nedostupan, a vratili su se u razmaku do 10 minuta.
+- **Planirani radovi** su padovi koje potvrđuje bar jedno od ovoga: ažuriranje ili restart tog servera, zakazana skripta koja ga restartuje, ili zadatak tog tenanta u Kalendaru u isto vreme. Zadatak za ceo dan važi samo
+  ako u naslovu ili napomeni pominje uređaj ili lokaciju. Lični zadaci se ne gledaju. Oznaka ručno promenjena u Prekidima ima prednost, a bez potvrde pad nije planiran. Na stranici izveštaja piše odakle je svaki.
+- **Nadzor nije radio:** odjednom (u razmaku do 5 minuta) nestane bar 80 % uređaja tenanta, najmanje 5, a od onih za koje se po uptime-u zna, bar 80 % je radilo sve vreme. To ne spušta dostupnost, ni za uređaje koji su se
+  usput pokrenuli, jer se ne zna koliko su stajali. Na stranici izveštaja je u posebnom spisku. Klijent ga vidi samo kad upišeš razlog, i to kao jedan red. Uređaj koji treba da se računa označi u Prekidima sa **Računa se**.
+- **Prekid veze kome je upisan razlog** ide klijentu, a dostupnost ostaje ista.
+- Ako planirani radovi potraju duže od planiranog, ostatak se broji kao prekid. To možeš da promeniš u Prekidima.
+- **Rad na UPS-u** nije prekid i ne navodi se u izveštaju, jer UPS vidi samo struju na svom mestu. Koristi se za opis „Nestanak struje“.
+- **Značajan prekid** traje duže od 15 minuta i pogađa server, NAS, sajt ili servis, ili bar 5 uređaja, ili bilo šta što nije radilo 8 sati. Klijent njih vidi po imenu, a od manjih samo broj.
+  Uz značajan prekid su navedeni samo uređaji kojih nije bilo duže od 15 minuta.
+- **Ugašen uređaj** se računa do ponovnog pokretanja, i kad se veza do njega vrati tek kasnije.
+- **Dostupnost po danima:** visina stupca je dostupnost tog dana, od 0 do 100 %. Žuti su dani sa značajnim prekidom.
+
+**Opis prekida** se sastavlja iz podataka, a razlog upisan u Prekidima ima prednost:
+
+- „Nestanak struje“: UPS na istoj lokaciji je u to vreme radio na bateriji. Zato lokacija UPS-a treba da počinje isto kao lokacija opreme, npr. „Uprava“ i „Uprava server soba“.
+- „Oprema je bila bez napajanja“: bar tri uređaja na istoj lokaciji su ugašena zajedno, duže od 15 minuta.
+- „Uređaj je bio isključen ili restartovan“: to se vidi po uptime-u.
+- „Uređaj nije bio dostupan“: ne zna se da li je radio.
 
 **Kad se nešto preporučuje:** disk servera od 85 %, prostor na NAS-u od 80 %, UPS koji javlja lošu bateriju ili baterija od 4 godine i starija (datum se upisuje u izmeni UPS-a), domen koji ističe za 60 dana.
 
@@ -32,6 +49,8 @@ Stranica **Prekidi** pamti šta je palo, kada i koliko je trajalo: serveri, mre�
 servisi. Za UPS se beleži i rad na bateriji. Evidencija se ne briše posle 30 dana kao Logovi, a prekid
 ostaje u njoj i kad se uređaj obriše.
 
+- **Grupiši:** prekidi sa iste lokacije koji su se desili zajedno (u razmaku do 5 minuta, ili su se preklapali i vratili zajedno) stoje u jednom redu. Klik na red pokazuje pojedinačne uređaje, a razlog upisan u redu ide
+  svima iz grupe. Štikliranjem se grupisanje isključuje, i to se pamti u pregledaču.
 - **Period, vrsta uređaja i pretraga** su iznad liste. Vide se i prekidi koji su počeli ranije, a trajali su u tom periodu.
 - **Početak** je poslednja uspešna provera pre pada. Upozorenja (npr. pun disk) nisu prekid.
 - **Planirano:** pad tokom patchinga ili restarta sam dobija tu oznaku. Ako uređaj ostane nedostupan i

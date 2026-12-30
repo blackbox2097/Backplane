@@ -1,18 +1,23 @@
 # app/services/reports.py -- REPORTS_V1 (29.12.2026): podaci za mesecni izvestaj klijentu (crtanje je u report_pdf.py)
-# Izvor je trajna evidencija prekida (OUTAGES_V1). Dostupnost = vreme bez neplaniranog prekida / vreme kad je nadzor radio. Planirani radovi je ne spustaju,
+# Sta je planirano odlucuje planned.py. Izvor je trajna evidencija prekida (OUTAGES_V1). Dostupnost = vreme bez neplaniranog prekida / vreme kad je nadzor radio. Planirani radovi je ne spustaju,
 # kao ni prekid veze za koji uptime kaze da je oprema radila (running()).
 import math
 from datetime import date, datetime, timedelta
 
 from app.config import get_settings
 from app.database import fetch, fetchrow
+from app.services import planned
 
 KINDS = ("server", "network_device", "nas", "ups", "service")
 SAME = timedelta(minutes=5)            # uredjaji koji padnu u ovom razmaku su jedan incident (nestanak struje, prekid linka)
 AGAIN = timedelta(minutes=10)          # isti uredjaj koji ponovo padne ubrzo posle povratka: isti incident
+WEEKS = "2w"                            # REPORT_2W_V1: umesto meseca, poslednje dve nedelje do trenutka zahteva
+TWO = timedelta(days=14)
 WORK = timedelta(minutes=30)           # planirani radovi jedan za drugim
 DISK, POOL = 85, 80                    # popunjenost od koje se predlaze prosirenje
 BATTERY_YEARS, DOMAIN_DAYS = 4, 60
+LONG, VERY_LONG, MANY = 900, 8 * 3600, 5   # znacajan prekid: duzi od 15 min na serveru, NAS-u ili servisu, ili na 5 uredjaja, ili bilo koji od 8 h
+POWER = timedelta(minutes=10)          # UPS na bateriji i pad opreme u ovom razmaku: nestanak struje
 MAIN_DISK = ("/", "C:", "C:\\")
 
 L = {
@@ -22,14 +27,18 @@ L = {
            "replace": ("{name}: bateriju treba zameniti.", "UPS javlja da je baterija oslabila i da pri nestanku struje možda neće izdržati."),
            "old": ("{name}: baterija je stara {n}.", "Predlažemo zamenu pre nego što oslabi."),
            "domain": ("Domen {name} ističe {on}.", "Potrebno je produžiti registraciju."), "gone": ("Domen {name} je istekao {on}.", "Potrebno je odmah produžiti registraciju."),
-           "work": "Planirani radovi", "patch": "Ažuriranje i restart", "more": "{names} i još {n}"},
+           "work": "Planirani radovi", "patch": "Ažuriranje i restart", "more": "{names} i još {n}",
+           "power": "Nestanak struje", "nopower": "Oprema je bila bez napajanja", "off1": "Uređaj je bio isključen ili restartovan", "off": "Uređaji su bili isključeni ili restartovani",
+           "away1": "Uređaj nije bio dostupan", "away": "Uređaji nisu bili dostupni", "svc1": "Servis nije bio dostupan", "svc": "Servisi nisu bili dostupni"},
     "en": {"disk": ("{name}: disk {disk} is {pct}% full.", "We recommend expanding or cleaning it up."),
            "grow": "At the current rate it will be full in about {n}. We recommend expanding it.",
            "pool": ("{name}: storage {disk} is {pct}% full.", "We recommend expanding or cleaning it up."),
            "replace": ("{name}: the battery needs replacing.", "The UPS reports a weak battery that may not hold during a power failure."),
            "old": ("{name}: the battery is {n} old.", "We recommend replacing it before it weakens."),
            "domain": ("Domain {name} expires on {on}.", "The registration needs to be renewed."), "gone": ("Domain {name} expired on {on}.", "The registration needs to be renewed immediately."),
-           "work": "Planned work", "patch": "Updates and restart", "more": "{names} and {n} more"},
+           "work": "Planned work", "patch": "Updates and restart", "more": "{names} and {n} more",
+           "power": "Power failure", "nopower": "The equipment had no power", "off1": "The device was off or restarted", "off": "The devices were off or restarted",
+           "away1": "The device was not available", "away": "The devices were not available", "svc1": "The service was not available", "svc": "The services were not available"},
 }
 
 
@@ -83,6 +92,25 @@ def group(rows: list[dict], near: timedelta, again: timedelta = timedelta(0), ch
     return out
 
 
+def join(gs: list[dict]) -> list[dict]:
+    """REPORT_JOIN_V1: ista lokacija, jedan pao dok je drugi jos bio nedostupan, a vratili su se zajedno (do 10 min): isti dogadjaj i kad nisu pali zajedno."""
+    def place(g):
+        locs = {" ".join((r["location"] or "").lower().split()) for r in g["rows"]}
+        return locs.pop() if len(locs) == 1 else ""
+    back = lambda g: max(r["ended_at"] for r in g["rows"])
+    out: list[dict] = []
+    for g in gs:
+        a, loc = g["rows"][0]["a"], place(g)
+        old = None if not loc or any(r["open"] for r in g["rows"]) else next((
+            x for x in out if place(x) == loc and not any(r["open"] for r in x["rows"]) and a < back(x) and abs(back(x) - back(g)) <= AGAIN), None)
+        if old:
+            old["rows"] = sorted(old["rows"] + g["rows"], key=lambda r: r["a"])
+            old["end"] = max(old["end"], g["end"])
+        else:
+            out.append(g)
+    return out
+
+
 def running(rows: list[dict]) -> set[int]:
     """OUTAGE_UPTIME_V1: prekidi u kojima je oprema radila, a pukla je samo veza do nje. Ne ulaze ni u dostupnost ni u incidente.
     Presudjuje rucni izbor, pa uptime. Ko ga ne javlja (UPS) ili je posle toga restartovan, deli sudbinu onih koji su nestali i vratili se zajedno s njim."""
@@ -96,10 +124,95 @@ def running(rows: list[dict]) -> set[int]:
     return {i for i, v in ran.items() if v}
 
 
+def blind(rows: list[dict], total: int) -> list[dict]:
+    """BLIND_V1: nadzor nije radio. Odjednom nestane bar 80 % uredjaja (najmanje 5), a po uptime-u je od proverenih (bar 3) 80 % radilo sve vreme.
+    Tada se ne zna ni za ostale: uredjaj koji se usput pokrenuo mogao je da stoji i samo minut. Vraca {rows, end}; end = kad se vecina vratila."""
+    out = []
+    for g in group(rows, SAME):
+        gone = _by_device({"rows": [r for r in g["rows"] if r["kind"] != "service"]})
+        sure = [r["ran"] for k in gone.values() for r in k[:1] if r["ran"] is not None]
+        if len(gone) >= 5 and len(gone) >= 0.8 * total and len(sure) >= 3 and sum(sure) >= 0.8 * len(sure):
+            back = sorted(k[0]["ended_at"] for k in gone.values())
+            out.append({"rows": g["rows"], "end": back[math.ceil(0.8 * len(back)) - 1]})
+    return out
+
+
+def places(rows: list[dict]) -> list[str]:
+    """Lokacije iz prekida, prvo one sa najvise uredjaja. "Uprava server soba" je deo lokacije "Uprava"."""
+    by: dict = {}
+    for r in {r["resource_id"]: r for r in rows}.values():
+        if loc := " ".join((r["location"] or "").split()):
+            by[loc] = by.get(loc, 0) + 1
+    keep: dict = {}
+    for loc in sorted(by, key=len):
+        root = next((k for k in keep if f"{loc.lower()} ".startswith(f"{k.lower()} ")), loc)
+        keep[root] = keep.get(root, 0) + by[loc]
+    return sorted(keep, key=lambda k: -keep[k])
+
+
+def notes(rows: list[dict]) -> str:
+    """Upisani razlozi, bez ponavljanja: razlog koji je deo duzeg se izostavlja."""
+    all_ = list(dict.fromkeys(r["note"] for r in rows if r["note"]))
+    return "; ".join(n for n in all_ if not any(n != m and n.lower() in m.lower() for m in all_))
+
+
+def _by_device(g: dict) -> dict:
+    out: dict = {}
+    for r in g["rows"]:
+        out.setdefault(r["resource_id"], []).append(r)
+    return out
+
+
+def major(g: dict) -> dict | None:
+    """REPORT_EVENTS_V1: znacajan prekid ide klijentu po imenu, ostali samo kao broj. Vraca prekid samo sa uredjajima kojih nije bilo duze od 15 min
+    (ko je usput nestao na minut-dva ne sme da izgleda kao da je stajao sve vreme), ili None kad nije znacajan."""
+    long = {i: s for i, k in _by_device(g).items() if (s := secs(merge([(r["a"], r["b"]) for r in k]))) > LONG}
+    rows = [r for r in g["rows"] if r["resource_id"] in long]
+    if len(long) < MANY and not any(r["kind"] in ("server", "nas", "service") or long[r["resource_id"]] >= VERY_LONG for r in rows):
+        return None
+    return {"rows": rows, "end": max(r["b"] for r in rows)}
+
+
+def describe(g: dict, batt: list[dict], lang: str) -> str:
+    """Opis kad korisnik nije upisao razlog: samo ono sto se vidi iz podataka, bez nagadjanja. Presudjuje lokacija sa najvise uredjaja u prekidu."""
+    t, place = L[lang], lambda r: " ".join((r["location"] or "").lower().split())
+    same = lambda x, y: bool(x and y) and (f"{x} ".startswith(f"{y} ") or f"{y} ".startswith(f"{x} "))      # "Uprava server soba" je u "Uprava"
+    gone = lambda rows: secs(merge([(r["a"], r["b"]) for r in rows]))
+    # ugasen = bar pola vremena se zna da je bio ugasen; kratak restart posle duzeg nepoznatog prekida ne objasnjava ceo prekid
+    devs = [k[0] | {"off": 2 * gone([r for r in k if r["ran"] is False]) >= gone(k) > 0, "long": gone(k) > LONG} for k in _by_device(g).values()]
+    by: dict = {}
+    for d in devs:
+        by.setdefault(place(d), []).append(d)
+    if len(by) == 2 and "" in by:                      # serveri nemaju lokaciju: pripadaju jedinoj koja se zna
+        loc = next(x for x in by if x)
+        by = {loc: by[loc] + by[""]}
+    loc, here = max(by.items(), key=lambda x: len(x[1]))
+    most = 2 * len(here) > len(devs)
+    # lokacija ima UPS koji je bas tada radio na bateriji
+    if loc and most and any(d["kind"] != "service" for d in here) and any(same(place(b), loc) and b["a"] <= d["a"] + POWER and b["b"] >= d["a"] - POWER for b in batt for d in here):
+        return t["power"]
+    fell = sorted(d["a"] for d in here if d["off"] and d["long"])
+    if loc and most and any(y - x <= SAME for x, y in zip(fell, fell[2:])):         # bar tri ugasena u isto vreme
+        return t["nopower"]
+    one = len(devs) == 1
+    if all(d["kind"] == "service" for d in devs):
+        return t["svc1" if one else "svc"]
+    return t[("off" if 2 * sum(d["off"] for d in devs) > len(devs) else "away") + ("1" if one else "")]
+
+
 def bounds(month: date) -> tuple[datetime, datetime]:
     """Mesec po vremenu servera (i letnje racunanje), kao i svi datumi u aplikaciji."""
     nxt = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
     return datetime(month.year, month.month, 1).astimezone(), datetime(nxt.year, nxt.month, 1).astimezone()
+
+
+def _split(a: datetime, b: datetime) -> list[tuple[datetime, datetime]]:
+    out = []
+    while a < b:
+        n = datetime.combine(a.astimezone().date() + timedelta(days=1), datetime.min.time()).astimezone()
+        out.append((a, min(n, b)))
+        a = n
+    return out
 
 
 def before(month: date) -> date:
@@ -130,40 +243,74 @@ async def _devices(tid: str) -> list[dict]:
     return [dict(r) for r in await fetch(q, tid)]
 
 
-async def core(tid: str, month: date, first: datetime, lang: str) -> dict:
-    start, end = bounds(month)
+async def core(tid: str, want: datetime, end: datetime, first: datetime, lang: str) -> dict:
+    """Period [want, end); first = od kada podaci postoje."""
     now = datetime.now().astimezone()
-    start, cut = max(start, first), min(end, now)
+    start, cut = max(want, first), min(end, now)
     span = [(start, cut)]
     gaps = await fetch("SELECT kind, started_at, ended_at FROM monitor_gaps WHERE ended_at > $1 AND started_at < $2", start, cut)
     off = {k: merge([(g["started_at"], g["ended_at"]) for g in gaps if g["kind"] == "app" or (k == "service" and g["kind"] == "internet")]) for k in KINDS}
     rows = [dict(r) for r in await fetch(
-        """SELECT id, kind, resource_id, name, location, state, started_at, COALESCE(ended_at, $3) AS ended_at, ended_at IS NULL AS open, planned, planned_until, note, ran, counts
-             FROM outages WHERE tenant_id=$1 AND started_at < $3 AND COALESCE(ended_at, $3) > $2 ORDER BY started_at, id""", tid, start, cut)]
-    down, work, batt, link = [], [], [], []
+        """SELECT o.id, o.kind, o.resource_id, o.name, COALESCE(o.location, u.location) AS location, o.state, o.started_at, COALESCE(o.ended_at, $3) AS ended_at, o.ended_at IS NULL AS open, o.booted_at, o.planned, o.planned_until, o.planned_by, o.note, o.ran, o.counts
+             FROM outages o LEFT JOIN ups_devices u ON o.kind = 'ups' AND u.id = o.resource_id     -- kratak prekid iz dnevnika UPS-a nema lokaciju
+            WHERE o.tenant_id=$1 AND o.started_at < $3 AND COALESCE(o.ended_at, $3) > $2 ORDER BY o.started_at, o.id""", tid, start, cut)]
+    down, work, batt, link, told = [], [], [], [], []
+    devs = await _devices(tid)
+    # a i b su ovde ceo prekid, zbog group(); posle se seku na period
+    dark = blind([{**r, "a": r["started_at"], "b": r["ended_at"]} for r in rows if r["state"] == "offline"], sum(d["kind"] != "service" for d in devs))
+    where = {r["id"]: ev for ev in dark for r in ev["rows"]}
+    for ev in dark:
+        ev["rows"] = []
     up = running([r for r in rows if r["state"] == "offline"])
+    known = await planned.load(tid, start, cut)
     for r in rows:
-        a, b = max(r["started_at"], start), min(r["ended_at"], cut)
-        until = (r["planned_until"] or b) if r["planned"] else a
-        r["open"] = r["open"] and cut == now
+        # OUTAGE_BOOT_V1: ugasen uredjaj ne radi do pokretanja, a ne do povratka veze. Rucno ukljucen prekid racuna se ceo.
+        till = min(r["booted_at"], r["ended_at"]) if r["ran"] is False and r["counts"] is None and r["booted_at"] else r["ended_at"]
+        a, b = max(r["started_at"], start), min(till, cut)
+        r["open"] = r["open"] and now - cut < timedelta(minutes=1)
         if r["state"] == "battery":
             batt.append({**r, "a": a, "b": b})
             continue
-        if r["planned"] and min(b, until) > a:
-            work.append({**r, "a": a, "b": min(b, until)})
+        # PLANNED_PROOF_V1: planirano je samo uz dokaz. Pukla veza ka serveru koji je radio nije posledica azuriranja.
+        p = planned.check(r, known)
+        if p and p["by"] == "patch" and r["id"] in up:
+            p = None
+        ev = where.get(r["id"])
+        if ev and not p and r["counts"] is None:           # dok nadzor nije radio ne racuna se nista; ko je i posle toga nedostupan, racuna se od tada
+            full = min(r["ended_at"], cut)
+            stays = r["ended_at"] > ev["end"] + AGAIN
+            if stays:
+                full = min(full, ev["end"])
+            if full > a:
+                ev["rows"].append({**r, "a": a, "b": full})
+            if not stays:
+                continue
+            a = max(a, ev["end"])
+        until = max(a, p["until"]) if p else a
+        if p and min(b, until) > a:
+            work.append({**r, "a": a, "b": min(b, until), "by": p["by"], "title": p["title"]})
         if b > max(a, until):
-            (link if r["id"] in up else down).append({**r, "a": max(a, until), "b": b})
+            # prekid veze ne spusta dostupnost, ali kad mu je upisan razlog klijent treba da ga vidi (told)
+            (down if r["id"] not in up else told if r["note"] and r["counts"] is None else link).append({**r, "a": max(a, until), "b": b})
 
-    devs = await _devices(tid)
     kinds, known_all, bad_all = [], 0.0, 0.0
-    inc = group(down, SAME, AGAIN)
+    days = _split(start, cut)                  # REPORT_DAYS_V1: dostupnost po danu, za boju u traci
+    daily = [[0.0, 0.0] for _ in days]
+    inc = join(group(down + told, SAME, AGAIN))
+    dark = [{"rows": ev["rows"], "end": max(r["b"] for r in ev["rows"])} for ev in dark if ev["rows"]]
+    seen = [g for g in dark if notes(g["rows"])]                   # objasnjen: jedan red za klijenta
+    inc = sorted(inc + seen, key=lambda g: g["rows"][0]["a"])
     for k in KINDS:
         mine = [d for d in devs if d["kind"] == k]
         known = bad = 0.0
         for d in mine:
             on = minus([(max(start, d["created_at"]), cut)] if d["created_at"] < cut else [], off[k])
             known += secs(on)
-            bad += secs(both(merge([(r["a"], r["b"]) for r in down if r["resource_id"] == d["id"]]), on))
+            lost = both(merge([(r["a"], r["b"]) for r in down if r["resource_id"] == d["id"]]), on)
+            bad += secs(lost)
+            for x, day in zip(daily, days):
+                x[0] += secs(both(lost, [day])) if lost else 0
+                x[1] += secs(both(on, [day]))
         n = sum(any(r["kind"] == k for r in g["rows"]) for g in inc)
         if mine or n:
             kinds.append({"kind": k, "devices": len(mine), "incidents": n, "availability": percent(bad, known)})
@@ -174,18 +321,32 @@ async def core(tid: str, month: date, first: datetime, lang: str) -> dict:
 
     def what(g):
         names = list(dict.fromkeys(r["name"] for r in g["rows"]))
-        locs = {r["location"] for r in g["rows"]}
+        locs = places(g["rows"])
+        bare = any(not (r["location"] or "").strip() for r in g["rows"])                  # serveri i servisi nemaju lokaciju
+        one = locs[0] if len(locs) == 1 and not bare else None
+        if len(names) > 3 and len(locs) > 1:
+            one = ", ".join(locs) if len(locs) <= 6 else t["more"].format(names=", ".join(locs[:4]), n=len(locs) - 4)
         text = ", ".join(names) if len(names) <= 3 else t["more"].format(names=", ".join(names[:2]), n=len(names) - 2)
         return {"start": g["rows"][0]["a"], "end": g["end"], "ongoing": any(r["open"] for r in g["rows"]), "seconds": round(secs(merge([(r["a"], r["b"]) for r in g["rows"]]))),
-                "what": text, "location": locs.pop() if len(locs) == 1 and len(names) > 1 else None, "devices": len(names),
-                "reason": "; ".join(dict.fromkeys(r["note"] for r in g["rows"] if r["note"])), "ids": [r["id"] for r in g["rows"]]}
-    incidents, works = [what(g) for g in inc], [what(g) for g in group(work, WORK, chain=True)]
+                "what": text, "location": one if len(names) > 1 else None, "devices": len(names), "names": names,
+                "reason": notes(g["rows"]), "ids": [r["id"] for r in g["rows"]]}
+    incidents, works = [], [what(g) for g in group(work, WORK, chain=True)]
+    for g in inc:
+        m = major(g)
+        i = what(m or g)
+        incidents.append({**i, "major": bool(m), "auto": describe(m or g, batt, lang), "brief": len(_by_device(g)) - len(_by_device(m)) if m else 0,
+                          "note": i["reason"], "ids": [r["id"] for r in g["rows"]]})          # REPORT_NOTE_V1: razlog se upisuje celoj grupi, i onima koji su pali nakratko
     for w, g in zip(works, group(work, WORK, chain=True)):
-        w["reason"] = w["reason"] or t["patch" if any(r["planned_until"] for r in g["rows"]) else "work"]
-    power = [secs(merge([(r["a"], r["b"]) for r in g["rows"]])) for g in group(batt, SAME, AGAIN)]
-    return {"start": start, "end": cut, "full": end <= now, "late": start > bounds(month)[0], "availability": percent(bad_all, known_all), "devices": len(devs), "kinds": kinds,
-            "incidents": incidents, "works": works, "links": [what(g) for g in group(link, SAME, AGAIN)], "seconds": sum(i["seconds"] for i in incidents), "longest": max((i["seconds"] for i in incidents), default=0),
-            "workSeconds": sum(w["seconds"] for w in works), "power": {"count": len(power), "longest": round(max(power, default=0))}}
+        by = {r["by"] for r in g["rows"]}
+        # naziv zadatka je interni, pa ide samo na stranicu (title), a klijentu opsti opis
+        w["by"], w["title"] = sorted(by), "; ".join(dict.fromkeys(r["title"] for r in g["rows"] if r["title"]))
+        w["note"] = w["reason"]                         # upisan razlog, za olovku na stranici
+        w["reason"] = w["reason"] or t["patch" if by == {"patch"} else "work"]
+    return {"start": start, "end": cut, "full": end <= now, "late": start > want, "availability": percent(bad_all, known_all), "devices": len(devs), "kinds": kinds,
+            "incidents": incidents, "works": works, "links": [{**(i := what(g)), "note": i["reason"]} for g in group(link, SAME, AGAIN)],
+            "blind": [{**(i := what(g)), "note": i["reason"], "restarted": list(dict.fromkeys(r["name"] for r in g["rows"] if r["ran"] is False))} for g in dark], "seconds": sum(i["seconds"] for i in incidents), "longest": max((i["seconds"] for i in incidents), default=0),
+            "days": [{"day": a.day, "date": a.date(), "availability": percent(*x)} for (a, _), x in zip(days, daily)],
+            "workSeconds": sum(w["seconds"] for w in works)}
 
 
 def percent(bad: float, known: float) -> float | None:
@@ -194,15 +355,13 @@ def percent(bad: float, known: float) -> float | None:
 
 
 async def _patching(tid: str, start: datetime, end: datetime) -> dict:
-    rows = await fetch("SELECT server_id, packages, selected FROM patch_runs WHERE tenant_id=$1 AND status='completed' AND completed_at >= $2 AND completed_at < $3", tid, start, end)
+    rows = await fetch("SELECT packages, selected FROM patch_runs WHERE tenant_id=$1 AND status='completed' AND completed_at >= $2 AND completed_at < $3", tid, start, end)
     n = sec = 0
     for r in rows:
         pk = [p for p in (r["packages"] or []) if isinstance(p, dict) and (r["selected"] is None or p.get("name") in r["selected"] or p.get("id") in r["selected"])]
         n += len(pk)
         sec += sum(1 for p in pk if p.get("security"))
-    total = await fetchrow("SELECT count(*) AS n FROM servers WHERE tenant_id=$1 AND active AND os_type IN ('linux', 'windows')", tid)
-    done = len({r["server_id"] for r in rows})
-    return {"servers": done, "of": max(total["n"], done), "updates": n, "security": sec}
+    return {"updates": n, "security": sec}
 
 
 async def _full_in(sid) -> int | None:
@@ -246,14 +405,19 @@ async def advice(tid: str, lang: str) -> list[dict]:
     return out
 
 
-async def monthly(tid: str, month: date | None, lang: str) -> dict | None:
-    """Sve za jedan mesec. None = za taj mesec nema podataka."""
+async def monthly(tid: str, month: date | str | None, lang: str) -> dict | None:
+    """Sve za jedan mesec, ili za poslednje dve nedelje (WEEKS). None = za taj mesec nema podataka."""
     m = await months(tid)
     month = month or m["best"]
-    if month not in m["months"]:
+    if month == WEEKS:
+        end = datetime.now().astimezone()
+        span, prev, past = (end - TWO, end), WEEKS, (end - 2 * TWO, end - TWO)
+    elif month in m["months"]:
+        prev = before(month)
+        span, past = bounds(month), bounds(prev)
+    else:
         return None
-    r = await core(tid, month, m["since"], lang)
-    prev = before(month)
-    old = await core(tid, prev, m["since"], lang) if bounds(prev)[0] >= m["since"] else None
+    r = await core(tid, *span, m["since"], lang)
+    old = await core(tid, *past, m["since"], lang) if past[0] >= m["since"] else None
     return {**r, "month": month, "months": m["months"], "since": m["since"], "patching": await _patching(tid, r["start"], r["end"]),
-            "previous": {"month": prev, "availability": old["availability"], "incidents": len(old["incidents"])} if old and old["availability"] is not None else None}
+            "previous": {"month": prev, "availability": old["availability"], "incidents": len(old["incidents"]), "majors": sum(i["major"] for i in old["incidents"])} if old and old["availability"] is not None else None}

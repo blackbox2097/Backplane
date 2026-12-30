@@ -3936,6 +3936,12 @@
     "titleOf": "Lokacije — {{name}}"
   },
   "outages": {
+    "group": "Grupiši",
+    "groupHint": "Prekidi sa iste lokacije koji su se desili zajedno stoje u jednom redu",
+    "devices": "uređaja: {{n}}",
+    "times": "prekida: {{n}}",
+    "andMore": "{{names}} i još {{n}}",
+    "mixedPh": "Različiti razlozi; prazno polje ih ne menja",
     "title": "Prekidi",
     "reason": "Razlog",
     "reasonPh": "npr. nestanak struje na lokaciji",
@@ -4017,10 +4023,34 @@
     "inNo": "van izveštaja"
   },
   "reports": {
+    "blind": "Nadzor nije radio: {{n}}",
+    "blindHint": "Odjednom je nestalo skoro sve, a oprema je po uptime-u uglavnom radila. Ne ulazi u dostupnost. Klijent ga vidi, kao jedan red, samo ako upišeš razlog.",
+    "blindNoReason": "bez razloga, ne ide klijentu",
+    "restarted": "Usput se pokrenuli, ne zna se koliko su stajali: {{names}}",
+    "twoWeeks": "Dvonedeljni izveštaj",
+    "lastTwo": "Poslednje 2 nedelje",
+    "before": "prethodne 2 nedelje: {{v}}",
+    "twoPeriod": "Period: {{from}} – {{to}}. PDF se računa do trenutka kad ga preuzmeš.",
+    "majors": "Značajni prekidi",
+    "minor": "Manji prekidi",
+    "brief": "(kratko i drugi uređaji: {{n}})",
+    "auto": "automatski opis",
+    "autoHint": "Opis se sam sastavlja iz podataka. Ako znaš šta je bilo, upiši razlog olovkom u redu i on ide umesto njega.",
+    "reasonHint": "Upisuje se svim uređajima iz ovog prekida i ide klijentu umesto automatskog opisa. Prazno polje vraća automatski opis.",
+    "noMajors": "U ovom periodu nije bilo značajnih prekida.",
+    "workList": "Planirani radovi: {{n}}",
+    "workHint": "Planirano je samo ono što potvrđuje zadatak u Kalendaru ili ažuriranje i restart servera. Ako nešto nedostaje, dodaj zadatak u Kalendar, i naknadno, ili označi prekid u Prekidima.",
+    "workBy": {
+      "patch": "Ažuriranje ili restart",
+      "calendar": "Kalendar",
+      "manual": "Ručno označeno u Prekidima"
+    },
+    "minorList": "Manji prekidi: {{n}}",
+    "minorHint": "Klijent vidi samo njihov broj, a uračunati su u dostupnost. Značajan prekid traje duže od 15 min i pogađa server, NAS, sajt ili servis, ili bar 5 uređaja, ili bilo šta što nije radilo 8 h.",
     "monthly": "Mesečni izveštaj",
     "logo": "Logo",
     "lang": "Jezik izveštaja",
-    "month": "Mesec",
+    "month": "Period",
     "download": "Preuzmi PDF",
     "loadError": "Izveštaj nije učitan",
     "pdfError": "PDF nije napravljen. Probaj ponovo.",
@@ -4030,12 +4060,9 @@
     "pickLogo": "Izaberi sliku",
     "logoError": "Logo nije sačuvan",
     "partial": "Mesec još traje, pa izveštaj pokriva period do sada.",
-    "late": "Podaci za ovaj mesec postoje tek od {{date}}.",
+    "late": "Podaci za ovaj period postoje tek od {{date}}.",
     "noLogoYet": "Logo nije dodat, pa će to mesto u izveštaju biti prazno.",
     "availability": "Dostupnost sistema",
-    "incidents": "Incidenti",
-    "total": "Ukupno trajanje",
-    "longest": "najduži: {{v}}",
     "works": "Planirani radovi",
     "worksTotal": "ukupno {{v}}",
     "advice": "Preporuke",
@@ -4047,12 +4074,8 @@
     "titlePh": "Naslov",
     "textPh": "Objašnjenje ili predlog",
     "noAdvice": "Nema preporuka. Taj deo se tada izostavlja.",
-    "withList": "Dodaj spisak svih incidenata u PDF",
-    "withListHint": "Bez toga klijent vidi samo broj incidenata i dane kad ih je bilo.",
-    "bare": "Bez upisanog razloga: {{n}}.",
-    "toOutages": "Upiši u Prekidima",
-    "noReason": "razlog nije upisan",
-    "noIncidents": "U ovom mesecu nije bilo incidenata.",
+    "withList": "Dodaj spisak svih prekida u PDF",
+    "withListHint": "Bez toga klijent po imenu vidi samo značajne prekide.",
     "months": {
       "1": "Januar",
       "2": "Februar",
@@ -4068,6 +4091,6 @@
       "12": "Decembar"
     },
     "links": "Prekidi veze, oprema je radila: {{n}}",
-    "linksHint": "Po uptime-u uređaji su radili sve vreme, pa ovo ne ulazi u PDF. Ako neki treba da se računa, promeni ga u Prekidima."
+    "linksHint": "Po uptime-u uređaji su radili sve vreme, pa ovo ne spušta dostupnost i ne ide u PDF. Ako upišeš razlog, klijent ga vidi, a dostupnost se ne menja."
   }
 }

@@ -393,6 +393,8 @@ kolone `tenant_id`, `name`, `status`, `last_seen_at`, `last_error`.
 - `planned`: u trenutku pada je važio `patch_mute_until` (kod servisa: nekog od njegovih servera); `planned_until` je kraj planiranog dela. Ručna promena oznake važi za ceo prekid.
 - `ran` (`OUTAGE_UPTIME_V1`): po povratku se `device_boot()` (serveri iz `metrics`, mreža iz `sys_uptime_ticks`, NAS iz `uptime_sec`) poredi sa početkom prekida. TRUE = pokrenut pre prekida, dakle
   radio; FALSE = pokrenut u toku; NULL = ne zna se. SNMP brojač se vrti na 497 dana, pa jednom u tom periodu prekid može pogrešno da izgleda kao restart. `counts` je ručna odluka i ima prednost.
+- `booted_at` (`OUTAGE_BOOT_V1`): kad je ugašen uređaj ponovo pokrenut. Izveštaj ga računa do tada, a ne do `ended_at`, jer veza može da se vrati mnogo kasnije.
+- `utils/outageGroups.js` (`OUTAGE_GROUPS_V1`) grupiše prekide na stranici, po istim pravilima kao izveštaj, ali uvek po lokaciji. Menjaju se zajedno sa `group()` i `join()`.
 - Greška u trigeru se samo upiše u log baze i nikad ne zaustavlja upis statusa.
 - `services/outages.py` dodaje ono što baza ne vidi: kratak nestanak struje iz dnevnika UPS-a i `monitor_gaps` (aplikacija ugašena, prema `monitor_heartbeat`; server bez interneta).
 
@@ -402,8 +404,13 @@ kolone `tenant_id`, `name`, `status`, `last_seen_at`, `last_error`.
 
 - Mesec je po vremenu servera. Podaci postoje od uvođenja evidencije minus `log_retention_days` (`since()`), jer su prekidi tada preneti iz Logova; raniji meseci se ne nude.
 - Dostupnost po uređaju: neplanirani `offline` ∩ vreme nadzora / vreme nadzora, gde vreme nadzora ide od `created_at` bez `monitor_gaps`. Zaokružuje se naniže (`percent()`).
+- `month=2w` (`REPORT_2W_V1`): poslednjih 14 dana do trenutka zahteva, uz poređenje sa prethodnih 14. Ne upisuje se u `report_months`.
+- `services/planned.py` (`PLANNED_PROOF_V1`) odlučuje šta je planirano i do kada: `patch_runs`, zakazane skripte sa restartom, `calendar_items`, pa oznaka iz trigera. `planned_by = 'manual'` ima prednost. Računa se pri svakom izveštaju, pa važi i zadatak upisan naknadno.
 - `running()` izdvaja prekide veze (`ran`, `counts`). Ko ne javlja uptime, deli sudbinu bar 3 uređaja koji su nestali u razmaku od 5 min, ako ih je 80 % radilo i ako se vratio kad i oni.
-- `group()` spaja prekide u incidente: početak u razmaku od 5 min, ili isti uređaj ponovo do 10 min po povratku. Kod planiranih se gleda 30 min od kraja prethodnog.
+- `group()` spaja prekide u incidente: početak u razmaku od 5 min, ili isti uređaj ponovo do 10 min po povratku. Kod planiranih se gleda 30 min od kraja prethodnog. `join()` zatim spaja i one sa iste lokacije koji su se preklapali i vratili zajedno.
+- `REPORT_EVENTS_V1`: `major()` odlučuje šta klijent vidi po imenu (pragovi `LONG`, `MANY`, `VERY_LONG`), a `describe()` sastavlja opis iz `ran`, lokacije i rada UPS-a na bateriji (`auto`; `note` ima prednost). Uz značajan prekid idu samo uređaji kojih nije bilo duže od `LONG`. Tvrdi se samo ono što se
+  vidi iz podataka. `days` je dostupnost po danu, visina stupca u PDF-u.
+- `blind()` (`BLIND_V1`): pad nadzora, prepoznaje se pre svega ostalog. Njegovi prekidi ne ulaze u `down`, osim ručno uključenih (`counts`) i onih koji traju i posle povratka nadzora (od tada). `told` su prekidi veze sa upisanim razlogom.
 - `advice()` predlaže preporuke iz sadašnjeg stanja. Rast diska se procenjuje samo za glavni disk, jer `metrics_rollup` čuva samo njega, i samo ako rast traje bar 21 dan.
 
 ## 7. Obaveštenja

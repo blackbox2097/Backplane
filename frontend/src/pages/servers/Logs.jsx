@@ -147,7 +147,7 @@ function detailsSummary(log) {
     const txt = d.changes ? d.changes.map(c => msgT(`${c.what}: ${c.old} -> ${c.new}`)).join(' | ') : msgT(d.reason);
     return <div className="truncate" title={txt || ''}>{d.name}{d.from ? ` (${st(d.from)} → ${st(d.to)})` : ''}{txt ? ` — ${txt}` : ''}</div>;
   }
-  if (log.action === 'report.monthly') return <div className="truncate">{d.month?.split('-').reverse().join('.')}</div>;   // REPORTS_V1
+  if (log.action === 'report.monthly') return <div className="truncate">{d.month === '2w' ? t('reports.lastTwo') : d.month?.split('-').reverse().join('.')}</div>;   // REPORTS_V1
   if (log.action === 'outage.note') return <div className="truncate">{t('logs.d.outages', { n: d.count })}: {d.note || '—'}</div>;   // OUTAGES_V1
   if (log.action.startsWith('topology.')) {   // TOPOLOGY_V1
     if (log.action === 'topology.scan' && d.devices != null) return <div className="truncate">{d.location ? `${d.location}: ` : ''}{t('topology.logScan', { devices: d.devices, links: d.links, failed: d.failed })}</div>;
