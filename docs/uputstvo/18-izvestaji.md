@@ -1,36 +1,54 @@
 # 18. Izveštaji
 
-U meniju **Izveštaji** su mesečni izveštaj za klijenta i evidencija prekida od koje se on pravi.
+U meniju **Izveštaji** su izveštaj za klijenta, sačuvani izveštaji i evidencija prekida od koje se izveštaj pravi.
 
-## Mesečni izveštaj
+## Izveštaj za klijenta
 
-PDF na jednoj strani za izabranog tenanta: dostupnost sistema, dostupnost po vrsti opreme i po danima, značajni prekidi sa opisom, planirani radovi, održavanje i preporuke.
+PDF za izabranog tenanta: dostupnost sistema, dostupnost po vrsti opreme i po danima, značajni prekidi sa opisom, planirani prekidi, održavanje, intervencije, preporuke i napomene.
 
-1. Izaberi **period** i **jezik izveštaja**. Period je mesec ili **Poslednje 2 nedelje**, tačno 14 dana do trenutka kad preuzmeš PDF (dvonedeljni izveštaj; preporuke se za njega ne čuvaju). Ponuđen je poslednji ceo mesec za koji ima podataka. Ako mesec još traje, izveštaj pokriva period do sada.
+1. Izaberi **period** i **jezik izveštaja**. Period je mesec, **cela godina** ili **Poslednje 2 nedelje**, tačno 14 dana do trenutka kad preuzmeš PDF (dvonedeljni izveštaj; preporuke i napomene se za njega ne pamte). Ponuđen je poslednji ceo mesec za koji ima podataka. Ako mesec još traje, izveštaj pokriva period do sada.
 2. Pregledaj **preporuke**. Aplikacija ih predlaže iz trenutnog stanja opreme, a ti ih menjaš, brišeš ili dodaješ.
-3. Pogledaj **značajne prekide**. Ako znaš šta je bilo, upiši razlog **olovkom** u redu: upiše se svim uređajima iz tog prekida. Inače ide automatski opis. Ako klijent treba da vidi i manje prekide, uključi **Dodaj spisak svih prekida u PDF**.
-4. **Preuzmi PDF**. Preporuke se tada sačuvaju, pa isti izveštaj možeš da napraviš ponovo.
+3. Pogledaj **značajne prekide**. Ako znaš šta je bilo, upiši razlog **olovkom** u redu: upiše se svim uređajima iz tog prekida. U istom prozoru štikla **Planirani prekid** prebacuje ceo prekid u planirane prekide. Inače ide automatski opis. Ako klijent treba da vidi i manje prekide, uključi **Dodaj spisak svih prekida u PDF**.
+4. Upiši **intervencije**, na lokaciji i daljinske: datum i šta je urađeno. Čuvaju se odmah i vezane su za datum, pa možeš da ih upisuješ tokom meseca, a isti unos važi za svaki izveštaj koji taj datum pokriva.
+5. Po želji dodaj **napomene**, slobodan tekst na kraju izveštaja. Prazni delovi se ne vide u PDF-u.
+6. **Preuzmi PDF**. Preporuke i napomene se tada zapamte, a PDF ostaje u **Sačuvanim izveštajima**.
+
+**Uzastopni događaji su jedan red.** Značajni prekidi na istoj lokaciji sa istim razlogom (ili bez upisanog razloga), sa pauzom do 12 sati, spajaju se, uz oznaku koliko ih je bilo, npr. „u 3 navrata“. Trajanje je zbir. Isto važi i za planirane prekide, samo je kod njih trajanje od početka do kraja, a broj se ne piše. U Prekidima ostaju odvojeni.
+
+**Planirani prekidi** su u PDF-u posebna tabela, ispod značajnih prekida: od kada do kada, šta se radilo i na kojoj opremi, i trajanje. Ažuriranja i restarti servera nisu u njoj, jer ih je previše; vide se samo na stranici, osim ako im upišeš razlog. U godišnjem je najviše 10 najdužih, a svi idu uz spisak svih prekida.
+
+**TeamViewer daljinska podrška.** U izveštaju su broj konekcija i ukupno trajanje na prvoj strani, a lista (datum, vreme, računar) na kraju. Lista se isključuje štiklom **Dodaj listu konekcija u PDF**, što se pamti u pregledaču za svakog tenanta. U godišnjem izveštaju je isključena dok je ne uključiš. Ko se povezivao vidi se samo na stranici, ne u PDF-u.
+
+- Podešava superadmin, dugmetom **Podesi** u tom delu stranice. Prvi put se unosi **script token**: u TeamViewer konzoli, u administraciji firme pod Apps, sa pravom da čita konekcije. Važi za sve tenante.
+- Za svakog tenanta se biraju **korisnici** i **grupe**. Grupe koje se zovu kao tenant predlože se same, a može da ih bude više, i stare i **managed**. Izbor se pamti i važi i za ranije periode.
+- Računa se svaka konekcija, ma koliko kratka, a trajanje je zbir svih. Konekcije na računare **bez grupe** se ne računaju.
+- Konekcije se preuzimaju na sat i čuvaju u aplikaciji tri godine, prvi put od početka prošle godine ili koliko TeamViewer ima. **Preuzmi sada** u istom prozoru služi kad ti trebaju poslednje.
+- TeamViewer beleži samo konekcije ostvarene dok je korisnik prijavljen na svoj nalog.
+
+**Godišnji izveštaj** pokriva kalendarsku godinu, od 1. januara do 31. decembra. Dok godina traje, pokriva period do sada. Umesto dostupnosti po danima ima pregled po mesecima: dostupnost, broj značajnih prekida i broj
+intervencija. Po imenu navodi najviše 10 najdužih značajnih prekida, a svi prekidi i cele intervencije idu uz **Dodaj spisak svih prekida u PDF**. Dostupnost se računa od kada postoji evidencija prekida, i taj datum
+piše u izveštaju. Intervencije mogu da se upišu i za ranije mesece.
 
 **Kako se računa**
 
-- **Dostupnost** je vreme bez prekida u odnosu na vreme kad je nadzor radio, za opremu koja je sada pod nadzorom. Planirani radovi je ne spuštaju. Zaokružuje se naniže, pa 100,00 % znači da prekida
+- **Dostupnost** je vreme bez prekida u odnosu na vreme kad je nadzor radio, za opremu koja je sada pod nadzorom. Planirani prekidi je ne spuštaju. Zaokružuje se naniže, pa 100,00 % znači da prekida
   stvarno nije bilo.
 - **Uptime odlučuje da li se prekid računa.** Kad se uređaj vrati, proveri se koliko dugo radi. Ako je radio sve vreme, pukla je samo veza do njega, pa prekid ne spušta dostupnost i ne broji se.
   Uptime javljaju serveri, mrežni uređaji i NAS. UPS ga ne javlja, pa se gleda šta je bilo sa opremom koja je nestala i vratila se zajedno s njim. Sajtovi i servisi se uvek računaju.
   Prekidi veze su na stranici izveštaja ispod ostalih, a u PDF ne idu.
 - **Prekid u izveštaju** je jedan događaj. Uređaji koji padnu u razmaku od 5 minuta broje se zajedno, kao i uređaj koji ponovo padne do 10 minuta posle povratka.
   Na istoj lokaciji to je jedan prekid i kad ne padnu zajedno, ako je jedan pao dok je drugi još bio nedostupan, a vratili su se u razmaku do 10 minuta.
-- **Planirani radovi** su padovi koje potvrđuje bar jedno od ovoga: ažuriranje ili restart tog servera, zakazana skripta koja ga restartuje, ili zadatak tog tenanta u Kalendaru u isto vreme. Zadatak za ceo dan važi samo
+- **Planirani prekidi** su padovi koje potvrđuje bar jedno od ovoga: ažuriranje ili restart tog servera, zakazana skripta koja ga restartuje, ili zadatak tog tenanta u Kalendaru u isto vreme. Zadatak za ceo dan važi samo
   ako u naslovu ili napomeni pominje uređaj ili lokaciju. Lični zadaci se ne gledaju. Oznaka ručno promenjena u Prekidima ima prednost, a bez potvrde pad nije planiran. Na stranici izveštaja piše odakle je svaki.
 - **Nadzor nije radio:** odjednom (u razmaku do 5 minuta) nestane bar 80 % uređaja tenanta, najmanje 5, a od onih za koje se po uptime-u zna, bar 80 % je radilo sve vreme. To ne spušta dostupnost, ni za uređaje koji su se
   usput pokrenuli, jer se ne zna koliko su stajali. Na stranici izveštaja je u posebnom spisku. Klijent ga vidi samo kad upišeš razlog, i to kao jedan red. Uređaj koji treba da se računa označi u Prekidima sa **Računa se**.
 - **Prekid veze kome je upisan razlog** ide klijentu, a dostupnost ostaje ista.
-- Ako planirani radovi potraju duže od planiranog, ostatak se broji kao prekid. To možeš da promeniš u Prekidima.
+- Ako planirani prekidi potraju duže od planiranog, ostatak se broji kao prekid. To možeš da promeniš u Prekidima.
 - **Rad na UPS-u** nije prekid i ne navodi se u izveštaju, jer UPS vidi samo struju na svom mestu. Koristi se za opis „Nestanak struje“.
 - **Značajan prekid** traje duže od 15 minuta i pogađa server, NAS, sajt ili servis, ili bar 5 uređaja, ili bilo šta što nije radilo 8 sati. Klijent njih vidi po imenu, a od manjih samo broj.
   Uz značajan prekid su navedeni samo uređaji kojih nije bilo duže od 15 minuta.
 - **Ugašen uređaj** se računa do ponovnog pokretanja, i kad se veza do njega vrati tek kasnije.
-- **Dostupnost po danima:** visina stupca je dostupnost tog dana, od 0 do 100 %. Žuti su dani sa značajnim prekidom.
+- **Dostupnost po danima:** visina stupca je dostupnost tog dana, od 0 do 100 %. Žuti su dani sa značajnim prekidom. Kad prekid traje više dana, žuti su svi, a u tabeli pišu oba datuma.
 
 **Opis prekida** se sastavlja iz podataka, a razlog upisan u Prekidima ima prednost:
 
@@ -42,6 +60,11 @@ PDF na jednoj strani za izabranog tenanta: dostupnost sistema, dostupnost po vrs
 **Kad se nešto preporučuje:** disk servera od 85 %, prostor na NAS-u od 80 %, UPS koji javlja lošu bateriju ili baterija od 4 godine i starija (datum se upisuje u izmeni UPS-a), domen koji ističe za 60 dana.
 
 **Logo** tvoje firme dodaje superadmin, dugmetom **Logo** na istoj stranici. Važi za izveštaje svih tenanata.
+
+## Sačuvani izveštaji
+
+Svaki preuzet PDF se čuva godinu dana i vezan je za tenanta. Klik na red ga otvara, a može i da se preuzme ili obriše. Za svaki period i jezik čuva se poslednji: ako isti izveštaj napraviš ponovo, novi zamenjuje stari.
+Uz izveštaj napravljen pre kraja meseca ili godine piše do kada su podaci.
 
 ## Prekidi
 

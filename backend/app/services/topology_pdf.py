@@ -5,13 +5,13 @@
 import io
 import logging
 import re
-from pathlib import Path
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
+from app.services.pdf_fonts import set_font, use_fonts
+
 logging.getLogger("fontTools").setLevel(logging.WARNING)
-FONTS = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 PAPER = {"a4": (297, 210), "a3": (420, 297)}
 MARGIN, HEAD, FOOT = 10, 15, 9                 # mm: ivica, zaglavlje, legenda
 MAX_K, FIT_K, MAX_PAGE = 0.30, 0.235, 5000     # mm po tacki mape: najvece uvecanje; "prema mapi" (naziv od 8 pt); PDF ne podrzava stranu vecu od 5080 mm
@@ -186,8 +186,7 @@ def render(s: Scene) -> bytes:
 
     # fpdf ocekuje (kraca, duza) strana uz orijentaciju
     pdf = FPDF(orientation="L" if page[0] >= page[1] else "P", unit="mm", format=(min(page), max(page)))
-    pdf.add_font("C", "", FONTS / "LiberationSans-Regular.ttf")
-    pdf.add_font("C", "B", FONTS / "LiberationSans-Bold.ttf")
+    use_fonts(pdf)
     pdf.set_auto_page_break(False)
     pdf.set_margin(0)
     pdf.c_margin = 0
@@ -195,7 +194,7 @@ def render(s: Scene) -> bytes:
     pdf.add_page()
 
     def font(px, bold=False):
-        pdf.set_font("C", "B" if bold else "", px * k * 72 / 25.4)
+        set_font(pdf, bold, px * k * 72 / 25.4)
 
     def cut(text, width):
         """Tekst koji ne staje u width mm zavrsava se sa tri tacke."""
@@ -296,7 +295,7 @@ def render(s: Scene) -> bytes:
 
     # ── zaglavlje i legenda, u mm ──
     def write(x, y, w, h, text, pt, color, bold=False, align="L"):
-        pdf.set_font("C", "B" if bold else "", pt)
+        set_font(pdf, bold, pt)
         pdf.set_text_color(*_rgb(color))
         pdf.set_xy(x, y)
         pdf.cell(w, h, cut(text, w), align=align)
@@ -307,12 +306,12 @@ def render(s: Scene) -> bytes:
     write(page[0] - MARGIN - 38, MARGIN, 38, 6, s.date, 10, "#475569", align="R")
     y = page[1] - MARGIN - FOOT / 2 + 1.5
     x = MARGIN
-    pdf.set_font("C", "", 8)
+    set_font(pdf, False, 8)
     hints = [(i.wire, i.text) for i in s.legend] + ([("clients", s.clientsHint)] if s.clientsHint and any(n.clients for n in s.nodes) else [])
     sum_w = sum(pdf.get_string_width(text) + 14.5 for _, text in hints) - 6
     z = min(1.0, full / sum_w) if hints else 1.0          # svih devet stavki na A4 ne staje u punoj velicini
     for wire, text in hints:
-        pdf.set_font("C", "", 8 * z)
+        set_font(pdf, False, 8 * z)
         wide = pdf.get_string_width(text)
         if wire == "ext":
             art = _rect(1, 1, 22, 10, 3, "#ffffff", "#a16207", 1.2, 'stroke-dasharray="4 3"')

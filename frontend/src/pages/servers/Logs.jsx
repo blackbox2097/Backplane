@@ -148,7 +148,8 @@ function detailsSummary(log) {
     const txt = d.changes ? d.changes.map(c => msgT(`${c.what}: ${c.old} -> ${c.new}`)).join(' | ') : msgT(d.reason);
     return <div className="truncate" title={txt || ''}>{d.name}{d.from ? ` (${st(d.from)} → ${st(d.to)})` : ''}{txt ? ` — ${txt}` : ''}</div>;
   }
-  if (log.action === 'report.monthly') return <div className="truncate">{d.month === '2w' ? t('reports.lastTwo') : d.month?.split('-').reverse().join('.')}</div>;   // REPORTS_V1
+  if (log.action.startsWith('report.work_')) return <div className="truncate">{fmtDate(d.day)}: {d.text}</div>;   // REPORT_WORK_V1
+  if (log.action === 'report.monthly' || log.action === 'report.deleted') return <div className="truncate">{d.month === '2w' ? t('reports.lastTwo') : d.month?.split('-').reverse().join('.')}</div>;   // REPORTS_V1
   if (log.action === 'errorlog.level') return <div className="truncate">{d.name}: {d.source} → {t(d.level ? `errorLogs.level.${d.level}` : 'errorLogs.auto')} ({t(`errorLogs.scope.${d.scope}`)})</div>;   // ERRORLOG_V1
   if (log.action === 'errorlog.server') return <div className="truncate">{d.name}: {t(d.enabled ? 'errorLogs.on' : 'errorLogs.off')}</div>;
   if (log.action === 'outage.note') return <div className="truncate">{t('logs.d.outages', { n: d.count })}: {d.note || '—'}</div>;   // OUTAGES_V1

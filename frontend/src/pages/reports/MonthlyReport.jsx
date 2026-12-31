@@ -1,20 +1,23 @@
 // src/pages/reports/MonthlyReport.jsx -- REPORTS_V1 (29.12.2026)
 // Mesecni izvestaj za klijenta: pregled podataka, sredjivanje preporuka, pa PDF. Logo je jedan za sve tenante (superadmin).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FileDown, Image, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import { FileDown, Image, Pencil, Plus, RotateCcw, Settings, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
 import { LANGUAGES } from '../../i18n';
-import { Alert, Modal, ModalFooter, Select, Spinner } from '../../components/ui';
+import { Alert, ConfirmDialog, DateInput, Modal, ModalFooter, Select, Spinner } from '../../components/ui';
 import HelpBox from '../../components/HelpBox';
-import { fmtDate, fmtDateTime } from '../../utils/dates';
+import { fmtDate, fmtDateTime, toYmd } from '../../utils/dates';
 import { span } from '../servers/Outages';
+import TeamViewerModal from './TeamViewerModal';
+import { isYear, reportFile, savePdf, WEEKS } from './files';
 
-const file = s => s.replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
 let key = 0;
-const WEEKS = '2w';                                  // REPORT_2W_V1: poslednje dve nedelje do sada, umesto meseca
+const hours = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };      // kao u PDF-u: sati, bez dana
 const LANG_KEY = 'bp-report-lang';
+const CALLS_KEY = 'bp-report-calls';                 // TV_LIST_V1: da li lista konekcija ide u PDF; pamti se po tenantu, posebno za godisnji
+const readCalls = () => { try { return JSON.parse(localStorage.getItem(CALLS_KEY)) || {}; } catch { return {}; } };
 const withKeys = list => list.map(a => ({ ...a, k: ++key }));
 
 function LogoModal({ onClose, onSaved }) {
@@ -60,14 +63,17 @@ function LogoModal({ onClose, onSaved }) {
 function ReasonModal({ item, tenantId, onClose, onSaved }) {
   const { t } = useTranslation();
   const [note, setNote] = useState((item.note || '').slice(0, 200));
+  const was = !!item.by;                              // REPORT_PLAN_V1: samo planirani radovi imaju by (odakle je dokaz)
+  const [planned, setPlanned] = useState(was);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const save = async e => {
     e.preventDefault();
     const clean = note.trim().replace(/\s+/g, ' ');
-    if (clean === (item.note || '')) { onClose(); return; }
+    const same = clean === (item.note || '');
+    if (same && planned === was) { onClose(); return; }
     setBusy(true); setError('');
-    try { await api.put(`/tenants/${tenantId}/outages/note`, { ids: item.ids, note: clean }); onSaved(); }
+    try { await api.put(`/tenants/${tenantId}/outages/note`, { ids: item.ids, note: same ? null : clean, ...(planned !== was ? { planned, whole: true } : {}) }); onSaved(); }
     catch (x) { const d = x.response?.data?.detail; setError(typeof d === 'string' ? d : t('outages.saveError')); setBusy(false); }
   };
   return (
@@ -79,9 +85,50 @@ function ReasonModal({ item, tenantId, onClose, onSaved }) {
           <input className="input" autoFocus maxLength={200} value={note} onChange={e => setNote(e.target.value)} placeholder={t('outages.reasonPh')} aria-label={t('outages.reason')} />
           <p className="text-xs text-gray-500 mt-1">{t('reports.reasonHint')}</p>
         </div>
+        <label className="flex items-start gap-2 text-gray-300 cursor-pointer">
+          <input type="checkbox" className="accent-brand-500 w-4 h-4 mt-0.5" checked={planned} onChange={e => setPlanned(e.target.checked)} />
+          <span>{t('outages.plannedLabel')}<span className="block text-xs text-gray-500 mt-0.5">{t('reports.plannedHint')}</span></span>
+        </label>
         <ModalFooter>
           <button type="button" className="btn btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
           <button form="report-reason" className="btn btn-primary" disabled={busy}>{busy ? <Spinner size={14} /> : t('common.saveChanges')}</button>
+        </ModalFooter>
+      </form>
+    </Modal>
+  );
+}
+
+// REPORT_WORK_V1: jedna intervencija. Cuva se odmah i vezana je za datum, pa vazi za svaki izvestaj koji taj datum pokriva
+function WorkModal({ item, tenantId, max, onClose, onSaved }) {
+  const { t } = useTranslation();
+  const [v, setV] = useState(item);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const text = v.text.trim();
+  const save = async e => {
+    e.preventDefault();
+    if (!text || !v.day) return;
+    setBusy(true); setError('');
+    const body = { day: v.day, remote: v.remote, text };
+    const url = `/tenants/${tenantId}/reports/interventions`;
+    try { await (item.id ? api.put(`${url}/${item.id}`, body) : api.post(url, body)); onSaved(); }
+    catch (x) { const d = x.response?.data?.detail; setError(typeof d === 'string' ? d : t('reports.workError')); setBusy(false); }
+  };
+  return (
+    <Modal open onClose={onClose} title={t(v.remote ? 'reports.remote' : 'reports.onsite')}>
+      <form id="report-work" onSubmit={save} className="space-y-4 text-sm">
+        {error && <Alert type="error" message={error} />}
+        <div>
+          <label className="label">{t('reports.workDone')}</label>
+          <input className="input" autoFocus maxLength={500} value={v.text} onChange={e => setV({ ...v, text: e.target.value })} placeholder={t('reports.workPh')} aria-label={t('reports.workDone')} />
+        </div>
+        <div className="flex items-end gap-3 flex-wrap">
+          <div><label className="label">{t('reports.workDay')}</label><DateInput className="w-40" required max={max} value={v.day} onChange={e => setV({ ...v, day: e.target.value })} /></div>
+          <label className="flex items-center gap-2 text-gray-300 cursor-pointer py-2"><input type="checkbox" className="accent-brand-500 w-4 h-4" checked={v.remote} onChange={e => setV({ ...v, remote: e.target.checked })} /> {t('reports.workRemote')}</label>
+        </div>
+        <ModalFooter>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>{t('common.cancel')}</button>
+          <button form="report-work" className="btn btn-primary" disabled={busy || !text || !v.day}>{busy ? <Spinner size={14} /> : t('common.save')}</button>
         </ModalFooter>
       </form>
     </Modal>
@@ -104,6 +151,11 @@ export default function MonthlyReport() {
   const [busy, setBusy] = useState(false);
   const [logo, setLogo] = useState(false);
   const [reason, setReason] = useState(null);        // prekid kome se upisuje razlog
+  const [notes, setNotes] = useState('');            // napomene za klijenta, cuvaju se uz preporuke
+  const [work, setWork] = useState(null);            // intervencija koja se upisuje ili menja
+  const [drop, setDrop] = useState(null);            // intervencija koja se brise
+  const [tv, setTv] = useState(false);               // TV_REPORT_V1: podesavanje TeamViewer-a za tenanta
+  const [calls, setCalls] = useState(readCalls);
   const want = useRef('');
 
   const load = useCallback(async () => {
@@ -116,6 +168,7 @@ export default function MonthlyReport() {
       if (want.current !== me) return;
       setData(r.data);
       setTips(withKeys(r.data.saved || r.data.suggested));
+      setNotes(r.data.notes);
     } catch (e) { if (want.current === me) { const d = e.response?.data?.detail; setError(typeof d === 'string' ? d : t('reports.loadError')); } }
   }, [tenantId, month, lang]);   // eslint-disable-line react-hooks/exhaustive-deps
   const tenant = useRef(tenantId);
@@ -125,19 +178,18 @@ export default function MonthlyReport() {
   }, [load, tenantId, month]);
 
   const two = data?.month === WEEKS;
+  const year = isYear(data?.month);                  // REPORT_YEAR_V1
+  const callsKey = `${tenantId}${year ? '|y' : ''}`;
+  const withCalls = calls[callsKey] ?? !year;        // u godisnjem ih je previse, pa je tu podrazumevano iskljuceno
+  const flipCalls = v => { const x = { ...readCalls(), [callsKey]: v }; setCalls(x); try { localStorage.setItem(CALLS_KEY, JSON.stringify(x)); } catch {} };
   const name = m => `${t(`reports.months.${Number(m.slice(5))}`)} ${m.slice(0, 4)}${i18n.language?.startsWith('en') ? '' : '.'}`;
-  const was = v => two ? t('reports.before', { v }) : `${t(`reports.months.${Number(data.previous.month.slice(5))}`)}: ${v}`;
+  const was = v => two ? null : year ? `${data.previous.month}: ${v}` : `${t(`reports.months.${Number(data.previous.month.slice(5))}`)}: ${v}`;
   const pct = v => (v == null ? '–' : `${v.toFixed(2).replace('.', i18n.language?.startsWith('en') ? '.' : ',')} %`);
   const download = async () => {
     setBusy(true); setError('');
     try {
-      const { data: pdf } = await api.post(`/tenants/${tenantId}/reports/monthly/pdf`, { month: data.month, lang, incidents: list, advice: tips.map(({ title, text }) => ({ title, text })) }, { responseType: 'blob', timeout: 60000 });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(pdf);
-      const kind = lang === 'en' ? (two ? 'Two-week_report' : 'Monthly_report') : two ? 'Dvonedeljni_izvestaj' : 'Mesecni_izvestaj';
-      a.download = `${kind}_${file(activeTenant.name)}_${two ? data.end.slice(0, 10) : data.month}.pdf`;
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      const { data: pdf } = await api.post(`/tenants/${tenantId}/reports/monthly/pdf`, { month: data.month, lang, incidents: list, connections: withCalls, notes, advice: tips.map(({ title, text }) => ({ title, text })) }, { responseType: 'blob', timeout: 60000 });
+      savePdf(pdf, reportFile(data.month, lang, activeTenant.name, data.to));
       if (!two) setData(d => ({ ...d, saved: tips.map(({ title, text }) => ({ title, text })) }));
     } catch { setError(t('reports.pdfError')); }
     setBusy(false);
@@ -154,11 +206,42 @@ export default function MonthlyReport() {
       if (want.current === me) setData(r.data);
     } catch { if (want.current === me) setError(t('reports.loadError')); }
   };
+  const removeWork = async () => {
+    const id = drop.id;
+    setDrop(null); setError('');
+    try { await api.delete(`/tenants/${tenantId}/reports/interventions/${id}`); noted(); } catch { setError(t('reports.workError')); }
+  };
+  const works = remote => {
+    const mine = data.interventions.filter(w => w.remote === remote);
+    return (
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm text-gray-300">{t(remote ? 'reports.remote' : 'reports.onsite')}{mine.length > 0 && <span className="text-gray-500"> ({mine.length})</span>}</h3>
+          <button className="btn btn-ghost btn-sm" onClick={() => setWork({ day: data.to, remote, text: '' })}><Plus size={14} /> {t('reports.add')}</button>
+        </div>
+        {mine.length > 0 && <ul className="divide-y divide-gray-800/60 text-sm max-h-72 overflow-y-auto">
+          {mine.map(w => (
+            <li key={w.id} className="py-2 flex gap-3">
+              <span className="text-gray-500 whitespace-nowrap w-20 flex-shrink-0">{fmtDate(w.day)}</span>
+              <span className="flex-1 min-w-0 break-words">{w.text}</span>
+              <span className="flex self-start -my-1">
+                <button className="btn btn-ghost btn-sm p-1.5" title={t('common.edit')} aria-label={t('common.edit')} onClick={() => setWork(w)}><Pencil size={14} /></button>
+                <button className="btn btn-ghost btn-sm p-1.5" title={t('common.delete')} aria-label={t('common.delete')} onClick={() => setDrop(w)}><Trash2 size={14} /></button>
+              </span>
+            </li>
+          ))}
+        </ul>}
+        {!mine.length && <p className="text-xs text-gray-500">{t('reports.noWork')}</p>}
+      </div>
+    );
+  };
   const pencil = i => <button type="button" className="btn btn-ghost btn-sm p-1.5 self-start -my-1" title={t('outages.reason')} aria-label={t('outages.reason')} onClick={() => setReason(i)}><Pencil size={14} /></button>;
+  // REPORT_SPAN_V1: kad traje vise dana, vidi se i do kada
+  const when = i => <span className="text-gray-500 whitespace-nowrap w-28 flex-shrink-0">{fmtDateTime(i.start)}{fmtDate(i.start) !== fmtDate(i.end) && <span className="block text-xs">{t('reports.till', { at: fmtDateTime(i.end) })}</span>}</span>;
   const row = i => (
     <li key={i.ids[0]} className="py-2 flex gap-3">
-      <span className="text-gray-500 whitespace-nowrap w-28 flex-shrink-0">{fmtDateTime(i.start)}</span>
-      <span className="flex-1 min-w-0 break-words">{i.location ? `${i.location}: ` : ''}{i.what}{i.brief > 0 && <span className="text-gray-500"> {t('reports.brief', { n: i.brief })}</span>}<span className="block text-xs text-gray-500">{i.note || i.auto && <>{i.auto} <span className="text-gray-600">({t('reports.auto')})</span></>}</span></span>
+      {when(i)}
+      <span className="flex-1 min-w-0 break-words">{i.location ? `${i.location}: ` : ''}{i.what}{i.times > 1 && <span className="text-gray-500"> {t('reports.times', { n: i.times })}</span>}{i.brief > 0 && <span className="text-gray-500"> {t('reports.brief', { n: i.brief })}</span>}<span className="block text-xs text-gray-500">{i.note || i.auto && <>{i.auto} <span className="text-gray-600">({t('reports.auto')})</span></>}</span></span>
       <span className="text-gray-400 whitespace-nowrap">{i.ongoing ? t('outages.ongoing') : span(t, i.seconds * 1000)}</span>
       {pencil(i)}
     </li>
@@ -168,18 +251,18 @@ export default function MonthlyReport() {
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center gap-3 flex-wrap sticky top-0 z-10 py-2 page-bar">
-        <h1 className="text-xl font-semibold">{t(two ? 'reports.twoWeeks' : 'reports.monthly')}</h1>
+        <h1 className="text-xl font-semibold">{t(two ? 'reports.twoWeeks' : year ? 'reports.yearly' : 'reports.monthly')}</h1>
         <div className="flex items-center gap-2 flex-wrap">
           {user?.role === 'superadmin' && <button className="btn btn-secondary" onClick={() => setLogo(true)}><Image size={15} /> {t('reports.logo')}</button>}
           <Select className="input py-1.5 text-sm w-32 flex-shrink-0 glass" value={lang} onChange={e => setLang(e.target.value)} title={t('reports.lang')}>{LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}</Select>
-          {data && <Select className="input py-1.5 text-sm w-44 flex-shrink-0 glass" value={data.month} onChange={e => setMonth(e.target.value)} title={t('reports.month')}><option value={WEEKS}>{t('reports.lastTwo')}</option>{data.months.map(m => <option key={m} value={m}>{name(m)}</option>)}</Select>}
+          {data && <Select className="input py-1.5 text-sm w-44 flex-shrink-0 glass" value={data.month} onChange={e => setMonth(e.target.value)} title={t('reports.month')}><option value={WEEKS}>{t('reports.lastTwo')}</option>{data.years.map(y => <option key={y} value={y}>{t('reports.wholeYear', { y })}</option>)}{data.months.map(m => <option key={m} value={m}>{name(m)}</option>)}</Select>}
           <button className="btn btn-primary whitespace-nowrap" disabled={!data || busy} onClick={download}>{busy ? <Spinner size={14} /> : <FileDown size={16} />} {t('reports.download')}</button>
         </div>
       </div>
       <HelpBox topic="reports" />
       {error && <Alert type="error" message={error} />}
       {!data ? !error && <Spinner /> : <>
-        {two ? <p className="text-xs text-gray-500">{t('reports.twoPeriod', { from: fmtDateTime(data.start), to: fmtDateTime(data.end) })}</p> : !data.full && <p className="text-xs text-yellow-400">{t('reports.partial')}</p>}
+        {two ? <p className="text-xs text-gray-500">{t('reports.twoPeriod', { from: fmtDateTime(data.start), to: fmtDateTime(data.end) })}</p> : !data.full && <p className="text-xs text-yellow-400">{t(year ? 'reports.partialYear' : 'reports.partial')}</p>}
         {data.late && <p className="text-xs text-yellow-400">{t('reports.late', { date: fmtDate(data.start) })}</p>}
         {!data.hasLogo && user?.role === 'superadmin' && <p className="text-xs text-yellow-400">{t('reports.noLogoYet')}</p>}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -189,6 +272,43 @@ export default function MonthlyReport() {
           {tile(t('reports.works'), data.works.length, data.works.length ? t('reports.worksTotal', { v: span(t, data.workSeconds * 1000) }) : null)}
         </div>
         <div className="grid gap-4 lg:grid-cols-2 items-start">
+          <div className="space-y-4 min-w-0">
+          <section className="card p-4 space-y-3 min-w-0">
+            <h2 className="font-medium">{t('reports.work')}</h2>
+            <p className="text-xs text-gray-500">{t(year ? 'reports.workNoteYear' : 'reports.workNote')}</p>
+            {works(false)}
+            {works(true)}
+          </section>
+          {(data.support || user?.role === 'superadmin') && (
+            <section className="card p-4 space-y-3 min-w-0">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-medium">{t('reports.tv.title')}</h2>
+                {user?.role === 'superadmin' && <button className="btn btn-ghost btn-sm" onClick={() => setTv(true)}><Settings size={14} /> {t('reports.tv.setup')}</button>}
+              </div>
+              {!data.support ? <p className="text-xs text-gray-500">{t('reports.tv.off')}</p> : <>
+                <p className="text-sm text-gray-300">{t('reports.tv.count')}: <b className="font-semibold text-gray-100">{data.support.count}</b><span className="mx-3 text-gray-600">·</span>{t('reports.tv.total')}: <b className="font-semibold text-gray-100">{hours(data.support.seconds)}</b></p>
+                <p className="text-xs text-gray-500">{t(year ? 'reports.tv.hintYear' : 'reports.tv.hint')}</p>
+                <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                  <input type="checkbox" className="accent-brand-500 w-4 h-4" checked={withCalls} onChange={e => flipCalls(e.target.checked)} /> {t('reports.tv.withList')}
+                </label>
+                {data.support.open > 0 && <p className="text-xs text-gray-500">{t('reports.tv.open', { n: data.support.open })}</p>}
+                {data.support.count > 0 && (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-gray-400">{t('reports.tv.list')}</summary>
+                    <ul className="divide-y divide-gray-800/60 max-h-72 overflow-y-auto mt-1">
+                      {data.support.list.map((c, i) => (
+                        <li key={i} className="py-2 flex gap-3">
+                          <span className="text-gray-500 whitespace-nowrap w-28 flex-shrink-0">{fmtDateTime(c.start)}</span>
+                          <span className="flex-1 min-w-0 break-words">{c.device || t('reports.tv.noname')}<span className="block text-xs text-gray-500">{c.user}</span></span>
+                          <span className="text-gray-400 whitespace-nowrap">{c.seconds == null ? '–' : span(t, c.seconds * 1000)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </>}
+            </section>
+          )}
           <section className="card p-4 space-y-3 min-w-0">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <h2 className="font-medium">{t('reports.advice')}</h2>
@@ -210,10 +330,16 @@ export default function MonthlyReport() {
             {!tips.length && <p className="text-sm text-gray-500">{t('reports.noAdvice')}</p>}
           </section>
           <section className="card p-4 space-y-3 min-w-0">
+            <h2 className="font-medium">{t('reports.notes')}</h2>
+            <textarea className="input text-sm h-24 resize-y" maxLength={3000} value={notes} placeholder={t('reports.notesPh')} aria-label={t('reports.notes')} onChange={e => setNotes(e.target.value)} />
+            <p className="text-xs text-gray-500">{t(two ? 'reports.notesTwo' : 'reports.notesHint')}</p>
+          </section>
+          </div>
+          <section className="card p-4 space-y-3 min-w-0">
             <h2 className="font-medium">{t('reports.majors')}</h2>
             <label className="flex items-start gap-2 text-sm text-gray-300 cursor-pointer">
               <input type="checkbox" className="accent-brand-500 w-4 h-4 mt-0.5" checked={list} onChange={e => setList(e.target.checked)} />
-              <span>{t('reports.withList')}<span className="block text-xs text-gray-500 mt-0.5">{t('reports.withListHint')}</span></span>
+              <span>{t('reports.withList')}<span className="block text-xs text-gray-500 mt-0.5">{t(year ? 'reports.withListYear' : 'reports.withListHint')}</span></span>
             </label>
             {majors.some(i => !i.note) && <p className="text-xs text-gray-500">{t('reports.autoHint')}</p>}
             <ul className="divide-y divide-gray-800/60 text-sm max-h-[28rem] overflow-y-auto">
@@ -246,22 +372,22 @@ export default function MonthlyReport() {
                 </ul>
               </details>
             )}
-            {data.works.length > 0 && (
-              <details className="text-sm">
-                <summary className="cursor-pointer text-gray-400">{t('reports.workList', { n: data.works.length })}</summary>
-                <p className="text-xs text-gray-500 mt-2">{t('reports.workHint')}</p>
+            {[['works', 'workList', 'workHint'], ['updates', 'updateList', 'updateHint']].map(([k, title, hint]) => data[k].length > 0 && (
+              <details key={k} className="text-sm">
+                <summary className="cursor-pointer text-gray-400">{t(`reports.${title}`, { n: data[k].length })}</summary>
+                <p className="text-xs text-gray-500 mt-2">{t(`reports.${hint}`)}</p>
                 <ul className="divide-y divide-gray-800/60 max-h-72 overflow-y-auto mt-1">
-                  {data.works.map(w => (
+                  {data[k].map(w => (
                     <li key={w.ids[0]} className="py-2 flex gap-3">
-                      <span className="text-gray-500 whitespace-nowrap w-28 flex-shrink-0">{fmtDateTime(w.start)}</span>
-                      <span className="flex-1 min-w-0 break-words">{w.location ? `${w.location}: ` : ''}{w.what}<span className="block text-xs text-gray-500">{w.by.map(b => t(`reports.workBy.${b}`)).join(', ')}{w.title ? `: ${w.title}` : ''}{w.note ? ` · ${w.note}` : ''}</span></span>
+                      {when(w)}
+                      <span className="flex-1 min-w-0 break-words">{w.location ? `${w.location}: ` : ''}{w.what}{w.times > 1 && <span className="text-gray-500"> {t('reports.times', { n: w.times })}</span>}<span className="block text-xs text-gray-500">{w.by.map(b => t(`reports.workBy.${b}`)).join(', ')}{w.title ? `: ${w.title}` : ''}{w.note ? ` · ${w.note}` : ''}</span></span>
                       <span className="text-gray-400 whitespace-nowrap">{span(t, w.seconds * 1000)}</span>
                       {pencil(w)}
                     </li>
                   ))}
                 </ul>
               </details>
-            )}
+            ))}
             {data.links.length > 0 && (
               <details className="text-sm">
                 <summary className="cursor-pointer text-gray-400">{t('reports.links', { n: data.links.length })}</summary>
@@ -273,6 +399,9 @@ export default function MonthlyReport() {
         </div>
       </>}
       {reason && <ReasonModal item={reason} tenantId={tenantId} onClose={() => setReason(null)} onSaved={noted} />}
+      {work && <WorkModal item={work} tenantId={tenantId} max={toYmd(new Date())} onClose={() => setWork(null)} onSaved={() => { setWork(null); noted(); }} />}
+      <ConfirmDialog open={!!drop} danger title={t('reports.workDelete')} message={drop ? `${fmtDate(drop.day)}: ${drop.text}` : ''} onConfirm={removeWork} onCancel={() => setDrop(null)} />
+      {tv && <TeamViewerModal tenant={activeTenant} onClose={() => setTv(false)} onSaved={() => { setTv(false); noted(); }} />}
       {logo && <LogoModal onClose={() => setLogo(false)} onSaved={has => setData(d => d && ({ ...d, hasLogo: has }))} />}
     </div>
   );

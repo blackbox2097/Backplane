@@ -1,36 +1,54 @@
 # 18. Reports
 
-The **Reports** menu holds the monthly client report and the outage record it is built from.
+The **Reports** menu holds the client report, saved reports and the outage record the report is built from.
 
-## Monthly report
+## Client report
 
-A one-page PDF for the selected tenant: system availability, availability by equipment type and by day, major outages with a description, planned work, maintenance and recommendations.
+A PDF for the selected tenant: system availability, availability by equipment type and by day, major outages with a description, planned outages, maintenance, interventions, recommendations and notes.
 
-1. Choose the **period** and the **report language**. The period is a month or the **Last 2 weeks**, exactly 14 days up to the moment you download the PDF (a two-week report; its recommendations are not saved). The last full month with data is offered. If the month is not over, the report covers the period so far.
+1. Choose the **period** and the **report language**. The period is a month, a **full year** or the **Last 2 weeks**, exactly 14 days up to the moment you download the PDF (a two-week report; its recommendations and notes are not remembered). The last full month with data is offered. If the month is not over, the report covers the period so far.
 2. Review the **recommendations**. The application suggests them from the current state of the equipment; edit, delete or add your own.
-3. Look at the **major outages**. If you know what happened, add a reason with the **pencil** in the row: it is added to all devices in that outage. Otherwise an automatic description is used. If the client should also see minor outages, turn on **Add the list of all outages to the PDF**.
-4. **Download PDF**. The recommendations are saved at that point, so you can create the same report again.
+3. Look at the **major outages**. If you know what happened, add a reason with the **pencil** in the row: it is added to all devices in that outage. In the same window, **Planned outage** moves the whole outage to planned outages. Otherwise an automatic description is used. If the client should also see minor outages, turn on **Add the list of all outages to the PDF**.
+4. Add **interventions**, on-site and remote: the date and what was done. They are saved right away and tied to the date, so you can add them during the month, and the same entry applies to every report that covers that date.
+5. Add **notes** if you like, free text at the end of the report. Empty sections are left out of the PDF.
+6. **Download PDF**. The recommendations and notes are remembered at that point, and the PDF is kept in **Saved reports**.
+
+**Consecutive events are one row.** Major outages at the same location with the same reason (or without a reason), with a break of up to 12 hours, are merged and marked with how many there were, e.g. "3 separate times". The duration is the sum. The same applies to planned outages, except that their duration runs from start to end and the number is not shown. In Outages they stay separate.
+
+**Planned outages** are a separate table in the PDF, below major outages: from when to when, what was done and on which equipment, and the duration. Server updates and restarts are not in it, because there are too many; they are shown only on the page, unless you add a reason to them. The annual report has at most the 10 longest; all of them come with the list of all outages.
+
+**TeamViewer remote support.** The report has the number of connections and their total duration on the first page, and the list (date, time, computer) at the end. The list is turned off with **Add the list of connections to the PDF**, which is remembered in the browser for each tenant. In the annual report it is off until you turn it on. Who connected is shown only on the page, not in the PDF.
+
+- A superadmin sets it up with the **Set up** button in that part of the page. The first time, a **script token** is entered: in the TeamViewer console, in the company administration under Apps, with permission to read connections. It applies to all tenants.
+- **Users** and **groups** are chosen for each tenant. Groups named like the tenant are suggested, and there can be several, both old and **managed**. The selection is remembered and applies to earlier periods too.
+- Every connection counts, however short, and the duration is the sum of all of them. Connections to computers **without a group** are not counted.
+- Connections are read every hour and kept in the application for three years; the first time from the start of last year, or as far back as TeamViewer has them. Use **Read now** in the same window when you need the latest ones.
+- TeamViewer records only connections made while the user is signed in to their account.
+
+The **annual report** covers the calendar year, from 1 January to 31 December. While the year is not over, it covers the period so far. Instead of availability by day it has an overview by month: availability, the number of
+major outages and the number of interventions. It names at most the 10 longest major outages; all outages and the full list of interventions come with **Add the list of all outages to the PDF**. Availability is calculated from
+the date the outage record starts, and the report states that date. Interventions can also be added for earlier months.
 
 **How it is calculated**
 
-- **Availability** is the time without outages relative to the time monitoring was running, for equipment that is monitored now. Planned work does not lower it. It is rounded down, so 100.00% means there
+- **Availability** is the time without outages relative to the time monitoring was running, for equipment that is monitored now. Planned outages do not lower it. It is rounded down, so 100.00% means there
   really were no outages.
 - **Uptime decides whether an outage counts.** When a device comes back, its uptime is checked. If it was running all along, only the connection was lost, so the outage does not lower availability and is
   not counted. Servers, network devices and NAS report uptime. A UPS does not, so the equipment that disappeared and came back together with it decides. Websites and services always count.
   Connection losses are listed below the others on the report page and do not go into the PDF.
 - An **outage in the report** is one event. Devices that go down within 5 minutes of each other are counted together, and so is a device that goes down again within 10 minutes of coming back.
   At the same location it is also one outage when they did not go down together, if one went down while the other was still unavailable and they came back within 10 minutes of each other.
-- **Planned work** is an outage confirmed by at least one of these: an update or restart of that server, a scheduled script that restarts it, or a task of that tenant in the Calendar at the same time. An all-day task counts
+- A **planned outage** is an outage confirmed by at least one of these: an update or restart of that server, a scheduled script that restarts it, or a task of that tenant in the Calendar at the same time. An all-day task counts
   only if its title or note mentions the device or location. Personal tasks are ignored. A mark changed by hand in Outages takes precedence, and without confirmation an outage is not planned. The report page shows where each one comes from.
 - **Monitoring was down:** at once (within 5 minutes) at least 80% of the tenant's devices disappear, no fewer than 5, and of those whose uptime is known at least 80% kept running. It does not lower availability, not even for
   devices that started again meanwhile, because it is not known how long they were off. It has its own list on the report page. The client sees it only when you add a reason, as one row. To count a device, set it to **Counted** in Outages.
 - **A connection loss with a reason** is shown to the client, and availability stays the same.
-- If planned work takes longer than planned, the rest counts as an outage. You can change that in Outages.
+- If a planned outage takes longer than planned, the rest counts as an outage. You can change that in Outages.
 - **Running on UPS** is not an outage and is not mentioned in the report, because a UPS only sees the power where it stands. It is used for the "Power failure" description.
 - A **major outage** lasts over 15 minutes and affects a server, NAS, website or service, or at least 5 devices, or anything that was down for 8 hours. The client sees these by name, and only the number of minor ones.
   Only devices that were gone for over 15 minutes are listed with a major outage.
 - **A device that was off** counts until it started again, even if the connection to it came back later.
-- **Availability by day:** the height of a bar is the availability on that day, from 0 to 100%. Days with a major outage are yellow.
+- **Availability by day:** the height of a bar is the availability on that day, from 0 to 100%. Days with a major outage are yellow. When an outage lasts several days, all of them are yellow and the table shows both dates.
 
 The **description** is put together from the data, and a reason entered in Outages takes precedence:
 
@@ -42,6 +60,11 @@ The **description** is put together from the data, and a reason entered in Outag
 **When something is recommended:** a server disk from 85%, NAS storage from 80%, a UPS reporting a weak battery or a battery 4 years old or older (the date is entered when editing the UPS), a domain expiring within 60 days.
 
 Your company's **logo** is added by the superadmin with the **Logo** button on the same page. It applies to the reports of all tenants.
+
+## Saved reports
+
+Every downloaded PDF is kept for a year, separately for each tenant. Click a row to open it; it can also be downloaded or deleted. The latest one is kept for each period and language: if you create the same report again, the
+new one replaces the old one. A report created before the end of the month or year shows the date its data goes up to.
 
 ## Outages
 

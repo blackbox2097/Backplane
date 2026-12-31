@@ -6,13 +6,14 @@ from datetime import date, datetime, timedelta
 
 from app.config import get_settings
 from app.database import fetch, fetchrow
-from app.services import planned
+from app.services import planned, teamviewer
 
 KINDS = ("server", "network_device", "nas", "ups", "service")
 SAME = timedelta(minutes=5)            # uredjaji koji padnu u ovom razmaku su jedan incident (nestanak struje, prekid linka)
 AGAIN = timedelta(minutes=10)          # isti uredjaj koji ponovo padne ubrzo posle povratka: isti incident
 WEEKS = "2w"                            # REPORT_2W_V1: umesto meseca, poslednje dve nedelje do trenutka zahteva
 TWO = timedelta(days=14)
+CALM = timedelta(hours=12)             # REPORT_MERGE_V1: ista lokacija i isti razlog, sa manjom pauzom: jedan red za klijenta
 WORK = timedelta(minutes=30)           # planirani radovi jedan za drugim
 DISK, POOL = 85, 80                    # popunjenost od koje se predlaze prosirenje
 BATTERY_YEARS, DOMAIN_DAYS = 4, 60
@@ -236,6 +237,28 @@ async def months(tid: str) -> dict:
     return {"months": out, "best": last if last in out and bounds(last)[0] >= first else out[0], "since": first}
 
 
+def year_bounds(y: int) -> tuple[datetime, datetime]:
+    return datetime(y, 1, 1).astimezone(), datetime(y + 1, 1, 1).astimezone()
+
+
+def _by_month(days, daily, incidents) -> list[dict]:
+    """REPORT_YEAR_V1: isti racun kao za dane, sabran po mesecima."""
+    out: dict = {}
+    for (a, _), x in zip(days, daily):
+        m = out.setdefault(a.date().replace(day=1), [0.0, 0.0, 0])
+        m[0] += x[0]
+        m[1] += x[1]
+    for i in incidents:
+        if i["major"]:
+            out[i["start"].astimezone().date().replace(day=1)][2] += 1
+    return [{"month": m, "availability": percent(bad, known), "majors": n} for m, (bad, known, n) in out.items()]
+
+
+async def interventions(tid: str, a: date, b: date) -> list[dict]:
+    """REPORT_WORK_V1: upisane intervencije od a do b, ukljucujuci i b."""
+    return [dict(r) for r in await fetch("SELECT id, day, remote, text FROM report_interventions WHERE tenant_id=$1 AND day BETWEEN $2 AND $3 ORDER BY day, id", tid, a, b)]
+
+
 async def _devices(tid: str) -> list[dict]:
     """Ono sto je sada pod nadzorom i bar jednom se javilo."""
     q = " UNION ALL ".join(f"SELECT id, '{k}' AS kind, created_at FROM {t} WHERE tenant_id=$1 AND active AND last_seen_at IS NOT NULL{x}" for k, t, x in (
@@ -329,7 +352,7 @@ async def core(tid: str, want: datetime, end: datetime, first: datetime, lang: s
         text = ", ".join(names) if len(names) <= 3 else t["more"].format(names=", ".join(names[:2]), n=len(names) - 2)
         return {"start": g["rows"][0]["a"], "end": g["end"], "ongoing": any(r["open"] for r in g["rows"]), "seconds": round(secs(merge([(r["a"], r["b"]) for r in g["rows"]]))),
                 "what": text, "location": one if len(names) > 1 else None, "devices": len(names), "names": names,
-                "reason": notes(g["rows"]), "ids": [r["id"] for r in g["rows"]]}
+                "reason": notes(g["rows"]), "ids": [r["id"] for r in g["rows"]], "spans": merge([(r["a"], r["b"]) for r in g["rows"]])}
     incidents, works = [], [what(g) for g in group(work, WORK, chain=True)]
     for g in inc:
         m = major(g)
@@ -342,11 +365,44 @@ async def core(tid: str, want: datetime, end: datetime, first: datetime, lang: s
         w["by"], w["title"] = sorted(by), "; ".join(dict.fromkeys(r["title"] for r in g["rows"] if r["title"]))
         w["note"] = w["reason"]                         # upisan razlog, za olovku na stranici
         w["reason"] = w["reason"] or t["patch" if by == {"patch"} else "work"]
+    # REPORT_UPDATES_V1: samo azuriranje i restart, bez upisanog razloga. Ne spusta dostupnost, ali ga klijent ne vidi medju radovima: bilo bi ih previse
+    updates = [w for w in works if w["by"] == ["patch"] and not w["note"]]
+    works = fold([w for w in works if w not in updates])
+    for w in works:                                    # posao traje od pocetka do kraja, i kad je struja usput dolazila
+        if w["times"] > 1:
+            w["seconds"] = round((w["end"] - w["start"]).total_seconds())
+    incidents = sorted(fold([i for i in incidents if i["major"]]) + [i for i in incidents if not i["major"]], key=lambda i: i["start"])
+    plain = lambda xs: [{k: v for k, v in x.items() if k != "spans"} for x in xs]
+    incidents, updates = plain(incidents), plain(updates)
     return {"start": start, "end": cut, "full": end <= now, "late": start > want, "availability": percent(bad_all, known_all), "devices": len(devs), "kinds": kinds,
-            "incidents": incidents, "works": works, "links": [{**(i := what(g)), "note": i["reason"]} for g in group(link, SAME, AGAIN)],
-            "blind": [{**(i := what(g)), "note": i["reason"], "restarted": list(dict.fromkeys(r["name"] for r in g["rows"] if r["ran"] is False))} for g in dark], "seconds": sum(i["seconds"] for i in incidents), "longest": max((i["seconds"] for i in incidents), default=0),
+            "incidents": incidents, "works": works, "updates": updates, "links": plain([{**(i := what(g)), "note": i["reason"]} for g in group(link, SAME, AGAIN)]),
+            "blind": plain([{**(i := what(g)), "note": i["reason"], "restarted": list(dict.fromkeys(r["name"] for r in g["rows"] if r["ran"] is False))} for g in dark]), "seconds": sum(i["seconds"] for i in incidents), "longest": max((i["seconds"] for i in incidents), default=0),
             "days": [{"day": a.day, "date": a.date(), "availability": percent(*x)} for (a, _), x in zip(days, daily)],
+            "byMonth": _by_month(days, daily, incidents),
             "workSeconds": sum(w["seconds"] for w in works)}
+
+
+def fold(xs: list[dict]) -> list[dict]:
+    """REPORT_MERGE_V1: uzastopni dogadjaji na istom mestu (ili istim uredjajima, kad lokacije nema) sa istim upisanim razlogom su jedan red; times = koliko ih je.
+    Bez upisanog razloga spajaju se medjusobno, a opis daje najduzi. Dostupnost se racuna pre ovoga, pa je spajanje ne menja."""
+    out: list[dict] = []
+    for i in sorted(xs, key=lambda x: x["start"]):
+        key = (i["location"] or i["what"], i["note"])
+        o = next((o for o in reversed(out) if o["key"] == key and i["start"] - o["end"] <= CALM), None)
+        if not o:
+            out.append({**i, "key": key, "times": 1, "top": i["seconds"]})
+            continue
+        names = list(dict.fromkeys(o["names"] + i["names"]))
+        if i["seconds"] > o["top"]:                        # opis i spisak uredjaja po najduzem
+            o.update({k: i[k] for k in ("reason", "auto", "what") if k in i}, top=i["seconds"])
+        for k in ("by", "title"):
+            if k in i:
+                o[k] = sorted({*o[k], *i[k]}) if k == "by" else "; ".join(dict.fromkeys(x for x in (o[k], i[k]) if x))
+        spans = merge(o["spans"] + i["spans"])
+        o.update(end=max(o["end"], i["end"]), ongoing=o["ongoing"] or i["ongoing"], spans=spans, seconds=round(secs(spans)), names=names, devices=len(names), ids=o["ids"] + i["ids"], times=o["times"] + 1)
+        if "brief" in i:
+            o["brief"] = max(o["brief"], i["brief"])
+    return [{k: v for k, v in o.items() if k not in ("key", "top", "spans")} for o in out]
 
 
 def percent(bad: float, known: float) -> float | None:
@@ -405,13 +461,18 @@ async def advice(tid: str, lang: str) -> list[dict]:
     return out
 
 
-async def monthly(tid: str, month: date | str | None, lang: str) -> dict | None:
-    """Sve za jedan mesec, ili za poslednje dve nedelje (WEEKS). None = za taj mesec nema podataka."""
+async def monthly(tid: str, month: date | int | str | None, lang: str) -> dict | None:
+    """Sve za jedan mesec, za kalendarsku godinu (broj, REPORT_YEAR_V1) ili za poslednje dve nedelje (WEEKS). None = za taj mesec nema podataka."""
     m = await months(tid)
     month = month or m["best"]
     if month == WEEKS:
         end = datetime.now().astimezone()
         span, prev, past = (end - TWO, end), WEEKS, (end - 2 * TWO, end - TWO)
+    elif isinstance(month, int):
+        if month not in {x.year for x in m["months"]}:
+            return None
+        prev = month - 1
+        span, past = year_bounds(month), year_bounds(prev)
     elif month in m["months"]:
         prev = before(month)
         span, past = bounds(month), bounds(prev)
@@ -419,5 +480,7 @@ async def monthly(tid: str, month: date | str | None, lang: str) -> dict | None:
         return None
     r = await core(tid, *span, m["since"], lang)
     old = await core(tid, *past, m["since"], lang) if past[0] >= m["since"] else None
-    return {**r, "month": month, "months": m["months"], "since": m["since"], "patching": await _patching(tid, r["start"], r["end"]),
+    # upisane intervencije ne zavise od toga od kada postoji evidencija prekida, pa se gleda ceo trazeni period
+    a, b = span[0].date(), (min(span[1], datetime.now().astimezone()) - timedelta(seconds=1)).date()
+    return {**r, "month": month, "months": m["months"], "years": sorted({x.year for x in m["months"]}, reverse=True), "from": a, "to": b, "interventions": await interventions(tid, a, b), "support": await teamviewer.support(tid, *span), "since": m["since"], "patching": await _patching(tid, r["start"], r["end"]),
             "previous": {"month": prev, "availability": old["availability"], "incidents": len(old["incidents"]), "majors": sum(i["major"] for i in old["incidents"])} if old and old["availability"] is not None else None}

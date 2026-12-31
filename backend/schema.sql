@@ -2496,7 +2496,56 @@ CREATE TABLE IF NOT EXISTS report_months (
     saved_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (tenant_id, month, lang)
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON report_settings, report_months TO backplane;
+ALTER TABLE report_months ADD COLUMN IF NOT EXISTS notes TEXT NOT NULL DEFAULT '';      -- REPORT_WORK_V1: slobodan tekst za klijenta. Godisnji izvestaj je u redu sa month = 31.12.
+-- REPORT_WORK_V1 (31.12.2026): intervencije koje korisnik upisuje. Vezane su za datum, pa isti unos vazi za dvonedeljni, mesecni i godisnji izvestaj.
+CREATE TABLE IF NOT EXISTS report_interventions (
+    id          BIGSERIAL   PRIMARY KEY,
+    tenant_id   UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    day         DATE        NOT NULL,
+    remote      BOOLEAN     NOT NULL,                                   -- FALSE = na lokaciji
+    text        TEXT        NOT NULL,
+    created_by  TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_report_interventions ON report_interventions (tenant_id, day);
+-- REPORT_ARCHIVE_V1 (31.12.2026): napravljeni PDF-ovi, cuvaju se godinu dana. period: 2026-12, 2026 ili 2w:<poslednji dan>; ponovo napravljen zamenjuje stari
+CREATE TABLE IF NOT EXISTS report_archive (
+    id          BIGSERIAL   PRIMARY KEY,
+    tenant_id   UUID        NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    period      TEXT        NOT NULL,
+    lang        TEXT        NOT NULL CHECK (lang IN ('sr', 'en')),
+    start_on    DATE        NOT NULL,
+    end_on      DATE        NOT NULL,
+    pdf         BYTEA       NOT NULL,
+    created_by  TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (tenant_id, period, lang)
+);
+-- TV_REPORT_V1 (31.12.2026): TeamViewer konekcije za izvestaj (services/teamviewer.py)
+ALTER TABLE report_settings ADD COLUMN IF NOT EXISTS tv_token_enc TEXT;
+ALTER TABLE report_settings ADD COLUMN IF NOT EXISTS tv_read_to TIMESTAMPTZ;         -- dokle je sve preuzeto
+ALTER TABLE report_settings ADD COLUMN IF NOT EXISTS tv_error TEXT;                  -- greska poslednjeg preuzimanja
+CREATE TABLE IF NOT EXISTS tv_connections (
+    id          TEXT        PRIMARY KEY,                                -- id iz TeamViewer-a
+    user_id     TEXT        NOT NULL,
+    user_name   TEXT        NOT NULL,
+    device_id   TEXT        NOT NULL,
+    device_name TEXT        NOT NULL,
+    group_keys  TEXT[]      NOT NULL DEFAULT '{}',                      -- old:<id> i managed:<id>; prazno = bez grupe, ne ulazi u izvestaj
+    groups      JSONB       NOT NULL DEFAULT '[]',                      -- key, name, managed
+    started_at  TIMESTAMPTZ NOT NULL,
+    ended_at    TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_tv_connections ON tv_connections (started_at);
+CREATE TABLE IF NOT EXISTS report_tv (                                  -- ciji korisnici i koje grupe ulaze u izvestaj tenanta
+    tenant_id   UUID        PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    users       TEXT[]      NOT NULL DEFAULT '{}',
+    groups      TEXT[]      NOT NULL DEFAULT '{}',
+    updated_by  TEXT,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON report_settings, report_months, report_interventions, report_archive, tv_connections, report_tv TO backplane;
+GRANT USAGE, SELECT ON SEQUENCE report_interventions_id_seq, report_archive_id_seq TO backplane;
 
 -- OUTAGE_UPTIME_V1, jednom: raniji prekidi po sadasnjem uptime-u. Pokrenut pre prekida = radio je sve vreme; pokrenut u toku prekida = bio je ugasen;
 -- pokrenut kasnije = za taj prekid se vise ne zna.

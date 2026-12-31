@@ -185,7 +185,17 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Vrsta se menja samo uredjaju van nadzora": ("Vrsta se menja samo uređaju van nadzora", "The type can be changed only for an unmonitored device"),
     "Izaberi uredjaj iz nadzora": ("Izaberi uređaj iz nadzora", "Choose a monitored device"),
     "Neispravan mesec": (None, "Invalid month"),   # REPORTS_V1
-    "Za taj mesec nema podataka": (None, "There is no data for that month"),
+    "Za taj mesec nema podataka": ("Za taj period nema podataka", "There is no data for that period"),
+    "Izvestaj nije pronadjen": ("Izveštaj nije pronađen", "Report not found"),   # REPORT_ARCHIVE_V1
+    "Intervencija nije pronadjena": ("Intervencija nije pronađena", "Intervention not found"),   # REPORT_WORK_V1
+    "TeamViewer je odbio token": (None, "TeamViewer rejected the token"),   # TV_REPORT_V1
+    "Token nema pravo da cita konekcije": ("Token nema pravo da čita konekcije", "The token is not allowed to read connections"),
+    "TeamViewer nije odgovorio na vreme": (None, "TeamViewer did not respond in time"),
+    "TeamViewer je vratio neocekivan odgovor": ("TeamViewer je vratio neočekivan odgovor", "TeamViewer returned an unexpected response"),
+    "Preuzimanje iz TeamViewer-a nije uspelo": (None, "Reading from TeamViewer failed"),
+    "Sacuvani token ne moze da se desifruje, unesi ga ponovo": ("Sačuvani token ne može da se dešifruje, unesi ga ponovo", "The saved token cannot be decrypted, enter it again"),
+    "Upisi sta je uradjeno": ("Upiši šta je urađeno", "Enter what was done"),
+    "Datum intervencije ne moze biti u buducnosti": ("Datum intervencije ne može biti u budućnosti", "The intervention date cannot be in the future"),
     "Datum zamene baterije ne moze biti u buducnosti": ("Datum zamene baterije ne može biti u budućnosti", "The battery replacement date cannot be in the future"),   # UPS_BATTERY_V1
     "Prekid nije pronadjen": ("Prekid nije pronađen", "Outage not found"),   # OUTAGES_V1
     "Zapis nije pronadjen": ("Zapis nije pronađen", "Entry not found"),   # ERRORLOG_V1
@@ -367,6 +377,8 @@ WORDS: dict[str, tuple[str | None, str]] = {
 # poruke sa promenljivim delom: regex nad srpskom porukom -> (srpski sablon, engleski sablon)
 # {0}, {1}... su grupe iz regexa; {w0} je grupa 0 prevedena preko WORDS
 _P = [
+    (r"Konekcija sa TeamViewer-om neuspesna: (.+)", "Konekcija sa TeamViewer-om neuspešna: {0}", "Connection to TeamViewer failed: {0}"),   # TV_REPORT_V1
+    (r"TeamViewer je vratio gresku (\d+)", "TeamViewer je vratio grešku {0}", "TeamViewer returned error {0}"),
     # TOPOLOGY_EDIT_V1
     (r"^(.+): uredjaj sa tim imenom vec postoji na ovoj lokaciji$", r"{0}: uređaj sa tim imenom već postoji na ovoj lokaciji", r"{0}: a device with that name already exists at this location"),
     (r"^Lokacija (.+) nije prazna, prvo premesti ili obrisi njene uredjaje$", r"Lokacija {0} nije prazna, prvo premesti ili obriši njene uređaje", r"Location {0} is not empty, move or delete its devices first"),

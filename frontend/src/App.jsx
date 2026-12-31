@@ -34,6 +34,7 @@ import Services from './pages/services/Services';   // SERVICES_V1
 import ErrorLogs from './pages/servers/ErrorLogs';   // ERRORLOG_V1
 import Outages from './pages/servers/Outages';   // OUTAGES_V1
 import MonthlyReport from './pages/reports/MonthlyReport';   // REPORTS_V1
+import ReportArchive from './pages/reports/ReportArchive';   // REPORT_ARCHIVE_V1
 import Domains from './pages/services/Domains';   // DOMAINS_V1
 import Calendar from './pages/calendar/Calendar';   // GLOBAL_CAL_V1
 import Inventory from './pages/inventory/Inventory';   // INVENTORY_V1
@@ -95,6 +96,7 @@ export default function App() {
       <Route path="/alerts"        element={<Page component={Alerts}     />} />
       <Route path="/outages"       element={<Page component={Outages}    />} />
       <Route path="/reports/monthly" element={<Page component={MonthlyReport} />} />
+      <Route path="/reports/archive" element={<Page component={ReportArchive} />} />
       <Route path="/logs"          element={<Page component={Logs}       />} />
       <Route path="/scripts"       element={<Page component={Scripts}    />} />
       <Route path="/schedules"     element={<Page component={Schedules}  />} />

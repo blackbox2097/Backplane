@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from 'react';   // MENU_DISMISS_V1
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
-  AtSign, CalendarDays, Server, Activity, Terminal, BookOpen, Users,
+  Archive, AtSign, CalendarDays, Server, Activity, Terminal, BookOpen, Users,
   ChevronDown, LogOut, Shield, Menu, X, KeyRound, RefreshCw, Key, Clock, Bell, Mail, FileText, Database, Zap, Router, BatteryCharging, HardDrive, Boxes, Building2, Warehouse, ClipboardList, LayoutDashboard, List, Workflow, PackageCheck, Languages, Globe, MonitorCheck, Waypoints, Unplug, BarChart3, ScrollText
 } from 'lucide-react';
 import clsx from 'clsx';
@@ -46,6 +46,7 @@ const nav = [
   { to: '/alerts', icon: Bell,     label: 'nav.alerts' },
   { id: 'Izvestaji', label: 'nav.reports', icon: BarChart3, items: [   // REPORTS_V1
     { to: '/reports/monthly', icon: FileText, label: 'nav.monthlyReport' },
+    { to: '/reports/archive', icon: Archive, label: 'nav.reportArchive' },   // REPORT_ARCHIVE_V1
     { to: '/outages', icon: Unplug, label: 'nav.outages' },   // OUTAGES_V1
   ] },
   { to: '/logs',   icon: FileText, label: 'nav.logs' },

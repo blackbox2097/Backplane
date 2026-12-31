@@ -6,13 +6,15 @@ export const HELP_EN = {
   reports: {   // REPORTS_V1
     title: 'How is the report calculated?',
     items: [
-      '**Availability** is the time without outages relative to the time monitoring was running. Planned work does not lower it, and it is rounded down.',
+      '**Availability** is the time without outages relative to the time monitoring was running. Planned outages do not lower it, and it is rounded down.',
       'When a device comes back, its **uptime** is checked. If it kept running, only the connection was lost and the outage is not counted. UPS devices and services do not report uptime.',
       'An **outage** in the report is one event: devices that go down within 5 minutes of each other are counted together, e.g. in a power failure. A UPS running on battery is not an outage.',
       'A **major outage** lasts over 15 minutes and affects a server, NAS, website or service, or at least 5 devices, or anything that was down for 8 hours. The client sees these by name, and only the number of minor ones.',
       'The **description** is put together automatically: “Power failure” when a UPS at the same location was running on battery, “The equipment had no power” when several devices were off together. A reason entered in Outages takes precedence.',
-      '**Planned work** is only what a Calendar task or a server update and restart confirms. An all-day task has to mention the device or location.',
+      'A **planned outage** is only what a Calendar task or a server update and restart confirms. An all-day task has to mention the device or location.',
       '**Recommendations** are suggested from the current state: a full disk (85%) or NAS (80%), the UPS battery, a domain expiring within 60 days. Edit them as you like; they are saved when you download the PDF.',
+      '**Interventions** are saved right away and tied to a date, so add them as you do them: they go into every report that covers that date.',
+      'The **annual report** covers the calendar year. Availability is calculated from the date the outage record starts, and the PDF states that date.',
     ],
   },
   errorLogs: {   // ERRORLOG_V1

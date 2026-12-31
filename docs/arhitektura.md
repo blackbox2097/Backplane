@@ -413,13 +413,20 @@ kolone `tenant_id`, `name`, `status`, `last_seen_at`, `last_error`.
 - `_bad_sudo`: odbijena sudo lozinka se ne pokušava sama dok se ne promeni, da se nalog na serveru ne zaključa.
 - `context()` čita ceo log oko trenutka i ne čuva ga.
 
-### Mesečni izveštaj
+### Izveštaj za klijenta
 
-`REPORTS_V1`. `services/reports.py` računa podatke, `services/report_pdf.py` crta (fpdf2, bez čitanja baze), `routers/reports.py` je API. PDF se ne čuva, pravi se svaki put iz evidencije prekida.
+`REPORTS_V1`. `services/reports.py` računa podatke, `services/report_pdf.py` crta (fpdf2, bez čitanja baze), `routers/reports.py` je API. PDF se svaki put pravi iz evidencije prekida, a poslednji za svaki period i jezik ostaje u arhivi. Font izveštaja i mape mreže je Outfit (`services/pdf_fonts.py`, `PDF_FONT_V1`), a slova kojih u njemu nema (ćirilica) uzimaju se iz Liberation Sans. Dokumenti inventara ostaju na Liberation Sans.
 
 - Mesec je po vremenu servera. Podaci postoje od uvođenja evidencije minus `log_retention_days` (`since()`), jer su prekidi tada preneti iz Logova; raniji meseci se ne nude.
 - Dostupnost po uređaju: neplanirani `offline` ∩ vreme nadzora / vreme nadzora, gde vreme nadzora ide od `created_at` bez `monitor_gaps`. Zaokružuje se naniže (`percent()`).
-- `month=2w` (`REPORT_2W_V1`): poslednjih 14 dana do trenutka zahteva, uz poređenje sa prethodnih 14. Ne upisuje se u `report_months`.
+- `month=2w` (`REPORT_2W_V1`): poslednjih 14 dana do trenutka zahteva, bez prikaza poređenja sa prethodnim periodom. Ne upisuje se u `report_months`.
+- `month=2026` (`REPORT_YEAR_V1`): kalendarska godina, u kodu `int`. `byMonth` je isti račun kao `days`, sabran po mesecima. U `report_months` je red sa `month` = 31.12, jer je 1.1. januar. U PDF-u po imenu ide `TOP` najdužih prekida.
+- `report_interventions` (`REPORT_WORK_V1`): upisane intervencije, vezane za datum, a ne za izveštaj. Traže se od početka celog perioda (`from`), i kad evidencija prekida počinje kasnije. `report_months.notes` su napomene, po jeziku.
+- `services/teamviewer.py` (`TV_REPORT_V1`): na sat čita `reports/connections` i upisuje u `tv_connections` (token u `report_settings.tv_token_enc`). Svaki put čita i dva dana unazad, ili od najstarije konekcije bez kraja. `report_tv` je izbor po tenantu.
+  Ključ grupe je `old:<id>` ili `managed:<id>`, jer ih TeamViewer šalje u odvojenim poljima. `support()` bira pri svakom izveštaju, pa promena izbora važi i unazad. Izbor i token vidi samo superadmin, jer su u spisku grupe svih klijenata.
+- `fold()` (`REPORT_MERGE_V1`): značajni prekidi i planirani radovi sa istog mesta i sa istim razlogom, u razmaku do `CALM`, jedan su red (`times`). Radi se posle računanja dostupnosti.
+- PDF: svaka sekcija je funkcija `section(y)`, a `keep()` (`PAGE_BREAK_V1`) joj prvo izmeri visinu crtanjem u `_Quiet`. Sekcija koja staje na jednu stranu ne seče se. Nova sekcija ide kroz `keep()`.
+- `report_archive` (`REPORT_ARCHIVE_V1`): napravljeni PDF-ovi, jedan po tenantu, periodu i jeziku. Stariji od godinu dana brišu se pri sledećem pravljenju bilo kog izveštaja, a u listi se ne vide ni pre toga.
 - `services/planned.py` (`PLANNED_PROOF_V1`) odlučuje šta je planirano i do kada: `patch_runs`, zakazane skripte sa restartom, `calendar_items`, pa oznaka iz trigera. `planned_by = 'manual'` ima prednost. Računa se pri svakom izveštaju, pa važi i zadatak upisan naknadno.
 - `running()` izdvaja prekide veze (`ran`, `counts`). Ko ne javlja uptime, deli sudbinu bar 3 uređaja koji su nestali u razmaku od 5 min, ako ih je 80 % radilo i ako se vratio kad i oni.
 - `group()` spaja prekide u incidente: početak u razmaku od 5 min, ili isti uređaj ponovo do 10 min po povratku. Kod planiranih se gleda 30 min od kraja prethodnog. `join()` zatim spaja i one sa iste lokacije koji su se preklapali i vratili zajedno.
@@ -648,7 +655,7 @@ Grupe tabela:
 | Obaveštenja i automatizacija | `alert_recipients`, `smtp_settings`, `pending_notifications`, `automation_rules`, `automation_groups`, `automation_events`, `automation_pending`, `automation_last_run`, `automation_fires` |
 | Infrastruktura (rack) | `infra_sites`, `infra_rooms`, `infra_racks`, `infra_devices`, `infra_port_info`, `infra_cables`, `infra_cable_ends`, `infra_device_nics` |
 | Inventar | `inv_devices`, `inv_refs` (osobe, mesta, lokacije, odeljenja), `inv_assignments` (istorija zaduženja), `inv_documents` (reversi i razduženja), `inv_company` (zaglavlje dokumenata, oznake vrsta), `inv_parts` i `inv_part_moves` (rezervni delovi i promene stanja), `inv_licenses` i `inv_license_assignments` (licence i dodele), `inv_purchases` i `inv_purchase_files` (nabavke i računi) |
-| Izveštaji | `report_settings` (logo naše firme), `report_months` (preporuke kako su sačuvane) |
+| Izveštaji | `report_settings` (logo naše firme), `report_months` (preporuke i napomene kako su sačuvane), `report_interventions`, `report_archive` (PDF-ovi), `tv_connections` (TeamViewer konekcije), `report_tv` (izbor korisnika i grupa po tenantu) |
 | Prekidi | `outages`, `monitor_gaps`, `monitor_heartbeat` |
 | Logovi grešaka | `error_logs`, `error_log_days` (broj po danu), `error_log_reads` (dokle je pročitano), `error_log_rules` (odluke korisnika), pogled `error_log_view` |
 | Ostalo | `audit_log`, `dashboard_dismissals`, `web_proxy_sessions`, `backup_settings`, `schema_versions` |

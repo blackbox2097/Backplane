@@ -6,13 +6,15 @@ export const HELP = {
   reports: {   // REPORTS_V1
     title: 'Kako se računa izveštaj?',
     items: [
-      '**Dostupnost** je vreme bez prekida u odnosu na vreme kad je nadzor radio. Planirani radovi je ne spuštaju, a zaokružuje se naniže.',
+      '**Dostupnost** je vreme bez prekida u odnosu na vreme kad je nadzor radio. Planirani prekidi je ne spuštaju, a zaokružuje se naniže.',
       'Kad se uređaj vrati, gleda se njegov **uptime**. Ako je radio sve vreme, pukla je samo veza, pa se prekid ne računa. UPS i servisi ne javljaju uptime.',
       '**Prekid** u izveštaju je jedan događaj: uređaji koji padnu u razmaku od 5 minuta broje se zajedno, npr. kad nestane struje. Rad UPS-a na bateriji nije prekid.',
       '**Značajan prekid** traje duže od 15 minuta i pogađa server, NAS, sajt ili servis, ili bar 5 uređaja, ili bilo šta što nije radilo 8 sati. Klijent njih vidi po imenu, a od manjih samo broj.',
       '**Opis prekida** se sam sastavlja: „Nestanak struje“ kad je UPS na istoj lokaciji bio na bateriji, „Oprema je bila bez napajanja“ kad je zajedno ugašeno više uređaja. Razlog upisan u Prekidima ima prednost.',
-      '**Planirani radovi** su samo padovi koje potvrđuje zadatak u Kalendaru ili ažuriranje i restart servera. Zadatak za ceo dan mora da pominje uređaj ili lokaciju.',
+      '**Planirani prekidi** su samo padovi koje potvrđuje zadatak u Kalendaru ili ažuriranje i restart servera. Zadatak za ceo dan mora da pominje uređaj ili lokaciju.',
       '**Preporuke** aplikacija predlaže iz trenutnog stanja: pun disk (85 %) ili NAS (80 %), baterija UPS-a, domen koji ističe za 60 dana. Menjaš ih po želji, a sačuvaju se kad preuzmeš PDF.',
+      '**Intervencije** se čuvaju odmah i vezane su za datum, pa ih upisuj kad ih uradiš: ući će u svaki izveštaj koji taj datum pokriva.',
+      '**Godišnji izveštaj** je za kalendarsku godinu. Dostupnost se računa od kada postoji evidencija prekida, i taj datum piše u PDF-u.',
     ],
   },
   errorLogs: {   // ERRORLOG_V1

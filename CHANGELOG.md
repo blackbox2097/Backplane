@@ -11,9 +11,14 @@ napraviti git tag `vX.Y.Z`.
 
 - **Logovi grešaka:** nova stavka pod Serverima. Na 5 minuta se sa Linux i Windows servera čitaju greške, upozorenja i neuspele prijave, a na Docker hostovima i greške iz kontejnera. Iste poruke su jedan red sa brojem
   ponavljanja, kategorijom i hitnošću, uz savet i ceo log oko tog vremena. Poznata buka je sklonjena, a hitnost može da se promeni ili utiša za server, tenant ili sve. <!-- ERRORLOG_V1 -->
-- **Izveštaji:** nova grupa u meniju sa **mesečnim izveštajem za klijenta** u PDF-u: dostupnost ukupno i po danima, značajni prekidi, planirani radovi, održavanje i preporuke, na srpskom ili engleskom, sa logom naše
+- **Izveštaji, dopuna:** u izveštaj se upisuju **intervencije na lokaciji**, **daljinske intervencije** i **napomene**. Intervencije su vezane za datum, pa isti unos važi za svaki izveštaj koji ga pokriva. Novi su
+  **godišnji izveštaj** za kalendarsku godinu, sa pregledom po mesecima, i **Sačuvani izveštaji**: svaki preuzet PDF se čuva godinu dana.
+  **Planirani prekidi** su posebna tabela, a prekid može da se označi kao planiran i na stranici izveštaja. Prekid koji traje više dana ima oba datuma, a uzastopni na istoj lokaciji sa istim razlogom su jedan red.
+  Izveštaj i PDF mape mreže su u fontu Outfit.
+  **Daljinska podrška:** broj, ukupno trajanje i lista TeamViewer konekcija, za korisnike i grupe izabrane po tenantu. <!-- REPORT_WORK_V1, REPORT_YEAR_V1, REPORT_ARCHIVE_V1, REPORT_PLAN_V1, REPORT_SPAN_V1, REPORT_MERGE_V1, REPORT_ROW_V1, PAGE_BREAK_V1, PDF_FONT_V1, TV_REPORT_V1 -->
+- **Izveštaji:** nova grupa u meniju sa **mesečnim izveštajem za klijenta** u PDF-u: dostupnost ukupno i po danima, značajni prekidi, planirani prekidi, održavanje i preporuke, na srpskom ili engleskom, sa logom naše
   firme. Opis prekida se sam sastavlja (npr. „Nestanak struje“ kad je UPS bio na bateriji), a upisan razlog ima prednost i upisuje se na stranici izveštaja, jednom za sve uređaje iz prekida. Spisak svih prekida ide samo kad se izabere. Preporuke se predlažu iz stanja opreme i menjaju pre pravljenja. Kad odjednom nestane skoro sve, a oprema je radila, to se vodi kao
-  pad nadzora, a ne opreme. Osim za mesec, može i za poslednje dve nedelje. Planirani radovi su samo oni
+  pad nadzora, a ne opreme. Osim za mesec, može i za poslednje dve nedelje. Planirani prekidi su samo oni
   koje potvrđuje zadatak u Kalendaru ili ažuriranje i restart servera. <!-- REPORTS_V1, REPORT_EVENTS_V1, PLANNED_PROOF_V1, REPORT_2W_V1, REPORT_NOTE_V1, BLIND_V1 -->
 - **Prekid veze nije pad opreme:** kad se uređaj vrati, po uptime-u se utvrdi da li je radio sve vreme. Ako jeste, prekid se vodi kao „bez veze“ i ne ulazi u dostupnost ni u broj prekida. Raniji
   prekidi su provereni unazad, a odluka može i ručno da se promeni. Ugašen uređaj se računa do ponovnog pokretanja,
