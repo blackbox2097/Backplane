@@ -15,7 +15,8 @@ napraviti git tag `vX.Y.Z`.
   **godišnji izveštaj** za kalendarsku godinu, sa pregledom po mesecima, i **Sačuvani izveštaji**: svaki preuzet PDF se čuva godinu dana.
   **Planirani prekidi** su posebna tabela, a prekid može da se označi kao planiran i na stranici izveštaja. Prekid koji traje više dana ima oba datuma, a uzastopni na istoj lokaciji sa istim razlogom su jedan red.
   Izveštaj i PDF mape mreže su u fontu Outfit.
-  **Daljinska podrška:** broj, ukupno trajanje i lista TeamViewer konekcija, za korisnike i grupe izabrane po tenantu. <!-- REPORT_WORK_V1, REPORT_YEAR_V1, REPORT_ARCHIVE_V1, REPORT_PLAN_V1, REPORT_SPAN_V1, REPORT_MERGE_V1, REPORT_ROW_V1, PAGE_BREAK_V1, PDF_FONT_V1, TV_REPORT_V1 -->
+  **Daljinska podrška:** broj, ukupno trajanje i lista TeamViewer konekcija, za korisnike i grupe izabrane po tenantu.
+  **Zammad tiketi:** primljeni i rešeni u periodu, po želji i spisak. TeamViewer i Zammad mogu da se isključe za svakog tenanta. <!-- REPORT_WORK_V1, REPORT_YEAR_V1, REPORT_ARCHIVE_V1, REPORT_PLAN_V1, REPORT_SPAN_V1, REPORT_MERGE_V1, REPORT_ROW_V1, PAGE_BREAK_V1, PDF_FONT_V1, TV_REPORT_V1, ZM_REPORT_V1, REPORT_MODULE_V1 -->
 - **Izveštaji:** nova grupa u meniju sa **mesečnim izveštajem za klijenta** u PDF-u: dostupnost ukupno i po danima, značajni prekidi, planirani prekidi, održavanje i preporuke, na srpskom ili engleskom, sa logom naše
   firme. Opis prekida se sam sastavlja (npr. „Nestanak struje“ kad je UPS bio na bateriji), a upisan razlog ima prednost i upisuje se na stranici izveštaja, jednom za sve uređaje iz prekida. Spisak svih prekida ide samo kad se izabere. Preporuke se predlažu iz stanja opreme i menjaju pre pravljenja. Kad odjednom nestane skoro sve, a oprema je radila, to se vodi kao
   pad nadzora, a ne opreme. Osim za mesec, može i za poslednje dve nedelje. Planirani prekidi su samo oni

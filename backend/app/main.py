@@ -72,6 +72,8 @@ async def lifespan(app: FastAPI):
     start_domains()
     from app.services import teamviewer   # TV_REPORT_V1
     teamviewer.start()
+    from app.services import zammad   # ZM_REPORT_V1
+    zammad.start()
     from app.services.topology import recover as recover_topology   # TOPOLOGY_V1
     await recover_topology()
     from app.services.notify import start as start_notify_digest

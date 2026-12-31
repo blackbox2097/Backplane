@@ -2544,7 +2544,33 @@ CREATE TABLE IF NOT EXISTS report_tv (                                  -- ciji 
     updated_by  TEXT,
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
-GRANT SELECT, INSERT, UPDATE, DELETE ON report_settings, report_months, report_interventions, report_archive, tv_connections, report_tv TO backplane;
+ALTER TABLE report_tv ADD COLUMN IF NOT EXISTS enabled BOOLEAN NOT NULL DEFAULT TRUE;      -- REPORT_MODULE_V1: ceo deo ukljucen u izvestaj tenanta; izbor ostaje i kad je iskljucen
+-- ZM_REPORT_V1 (31.12.2026): Zammad tiketi za izvestaj (services/zammad.py)
+ALTER TABLE report_settings ADD COLUMN IF NOT EXISTS zm_url TEXT;
+ALTER TABLE report_settings ADD COLUMN IF NOT EXISTS zm_token_enc TEXT;
+ALTER TABLE report_settings ADD COLUMN IF NOT EXISTS zm_read_to TIMESTAMPTZ;
+ALTER TABLE report_settings ADD COLUMN IF NOT EXISTS zm_error TEXT;
+ALTER TABLE report_settings ADD COLUMN IF NOT EXISTS zm_orgs JSONB;                 -- sve organizacije, i one bez tiketa: id, name
+CREATE TABLE IF NOT EXISTS zm_tickets (
+    id          BIGINT      PRIMARY KEY,                                -- id iz Zammad-a
+    number      TEXT        NOT NULL,
+    title       TEXT        NOT NULL,
+    org_id      TEXT,
+    org_name    TEXT        NOT NULL DEFAULT '',
+    state       TEXT        NOT NULL,                                   -- vrsta stanja: new, open, pending ..., closed, merged
+    opened_at   TIMESTAMPTZ NOT NULL,
+    closed_at   TIMESTAMPTZ,                                            -- poslednje zatvaranje; NULL dok nije resen
+    hidden      BOOLEAN     NOT NULL DEFAULT FALSE                      -- korisnik ga je izbacio iz izvestaja
+);
+CREATE INDEX IF NOT EXISTS idx_zm_tickets ON zm_tickets (org_id, opened_at);
+CREATE TABLE IF NOT EXISTS report_zm (                                  -- koje organizacije ulaze u izvestaj tenanta
+    tenant_id   UUID        PRIMARY KEY REFERENCES tenants(id) ON DELETE CASCADE,
+    enabled     BOOLEAN     NOT NULL DEFAULT TRUE,
+    orgs        TEXT[]      NOT NULL DEFAULT '{}',
+    updated_by  TEXT,
+    updated_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+GRANT SELECT, INSERT, UPDATE, DELETE ON report_settings, report_months, report_interventions, report_archive, tv_connections, report_tv, zm_tickets, report_zm TO backplane;
 GRANT USAGE, SELECT ON SEQUENCE report_interventions_id_seq, report_archive_id_seq TO backplane;
 
 -- OUTAGE_UPTIME_V1, jednom: raniji prekidi po sadasnjem uptime-u. Pokrenut pre prekida = radio je sve vreme; pokrenut u toku prekida = bio je ugasen;

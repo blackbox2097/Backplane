@@ -182,8 +182,8 @@ async def choices(tid: str, tenant: str) -> dict:
 
 
 async def support(tid: str, a: datetime, b: datetime) -> dict | None:
-    """Konekcije tenanta koje su pocele u [a, b). None = za tenanta nije podeseno. Svaka se broji jednom, i kad je racunar u vise izabranih grupa."""
-    s = await fetchrow("SELECT users, groups FROM report_tv WHERE tenant_id=$1", tid)
+    """Konekcije tenanta koje su pocele u [a, b). None = za tenanta nije podeseno ili je iskljuceno. Svaka se broji jednom, i kad je racunar u vise izabranih grupa."""
+    s = await fetchrow("SELECT users, groups FROM report_tv WHERE tenant_id=$1 AND enabled", tid)
     if not s or not s["users"] or not s["groups"]:
         return None
     rows = await fetch("""SELECT device_name AS device, user_name AS "user", started_at AS start, ended_at AS stop FROM tv_connections

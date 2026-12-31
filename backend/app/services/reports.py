@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 
 from app.config import get_settings
 from app.database import fetch, fetchrow
-from app.services import planned, teamviewer
+from app.services import planned, teamviewer, zammad
 
 KINDS = ("server", "network_device", "nas", "ups", "service")
 SAME = timedelta(minutes=5)            # uredjaji koji padnu u ovom razmaku su jedan incident (nestanak struje, prekid linka)
@@ -254,6 +254,11 @@ def _by_month(days, daily, incidents) -> list[dict]:
     return [{"month": m, "availability": percent(bad, known), "majors": n} for m, (bad, known, n) in out.items()]
 
 
+async def modules(tid: str) -> dict:
+    """REPORT_MODULE_V1: spoljni izvori u izvestaju tenanta. None = nije podeseno, inace da li je ukljuceno."""
+    return dict(await fetchrow("SELECT (SELECT enabled FROM report_tv WHERE tenant_id=$1) AS teamviewer, (SELECT enabled FROM report_zm WHERE tenant_id=$1) AS zammad", tid))
+
+
 async def interventions(tid: str, a: date, b: date) -> list[dict]:
     """REPORT_WORK_V1: upisane intervencije od a do b, ukljucujuci i b."""
     return [dict(r) for r in await fetch("SELECT id, day, remote, text FROM report_interventions WHERE tenant_id=$1 AND day BETWEEN $2 AND $3 ORDER BY day, id", tid, a, b)]
@@ -482,5 +487,5 @@ async def monthly(tid: str, month: date | int | str | None, lang: str) -> dict |
     old = await core(tid, *past, m["since"], lang) if past[0] >= m["since"] else None
     # upisane intervencije ne zavise od toga od kada postoji evidencija prekida, pa se gleda ceo trazeni period
     a, b = span[0].date(), (min(span[1], datetime.now().astimezone()) - timedelta(seconds=1)).date()
-    return {**r, "month": month, "months": m["months"], "years": sorted({x.year for x in m["months"]}, reverse=True), "from": a, "to": b, "interventions": await interventions(tid, a, b), "support": await teamviewer.support(tid, *span), "since": m["since"], "patching": await _patching(tid, r["start"], r["end"]),
+    return {**r, "month": month, "months": m["months"], "years": sorted({x.year for x in m["months"]}, reverse=True), "from": a, "to": b, "interventions": await interventions(tid, a, b), "support": await teamviewer.support(tid, *span), "tickets": await zammad.tickets(tid, *span), "modules": await modules(tid), "since": m["since"], "patching": await _patching(tid, r["start"], r["end"]),
             "previous": {"month": prev, "availability": old["availability"], "incidents": len(old["incidents"]), "majors": sum(i["major"] for i in old["incidents"])} if old and old["availability"] is not None else None}

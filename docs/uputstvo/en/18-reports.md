@@ -25,6 +25,15 @@ A PDF for the selected tenant: system availability, availability by equipment ty
 - Connections are read every hour and kept in the application for three years; the first time from the start of last year, or as far back as TeamViewer has them. Use **Read now** in the same window when you need the latest ones.
 - TeamViewer records only connections made while the user is signed in to their account.
 
+**Zammad tickets.** The first page shows how many tickets were received and resolved in the period, and **Add the list of tickets to the PDF** also adds the list: date, number, title and status, without names.
+
+- A superadmin enters the address and token once (in Zammad, in the profile under Token Access, with the `ticket.agent` permission) and chooses **organizations** for each tenant. Those named like the tenant are suggested.
+- The **eye** in a row leaves a ticket out of the report, both the numbers and the list. Tickets merged into another one are not counted.
+- A ticket that was reopened and closed again counts as resolved on its last closing. The status in the list is the current one, for earlier periods too.
+- Tickets are read every hour and kept for three years, like TeamViewer connections.
+
+**Turning on and off.** The switch in **TeamViewer remote support** and **Zammad tickets** turns that whole section on or off in the report for the selected tenant. When it is off, it is not in the PDF, and the selection of users, groups and organizations is kept.
+
 The **annual report** covers the calendar year, from 1 January to 31 December. While the year is not over, it covers the period so far. Instead of availability by day it has an overview by month: availability, the number of
 major outages and the number of interventions. It names at most the 10 longest major outages; all outages and the full list of interventions come with **Add the list of all outages to the PDF**. Availability is calculated from
 the date the outage record starts, and the report states that date. Interventions can also be added for earlier months.

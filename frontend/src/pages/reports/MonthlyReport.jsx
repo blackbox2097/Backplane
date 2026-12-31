@@ -1,22 +1,22 @@
 // src/pages/reports/MonthlyReport.jsx -- REPORTS_V1 (29.12.2026)
 // Mesecni izvestaj za klijenta: pregled podataka, sredjivanje preporuka, pa PDF. Logo je jedan za sve tenante (superadmin).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FileDown, Image, Pencil, Plus, RotateCcw, Settings, Trash2, X } from 'lucide-react';
+import { Eye, EyeOff, FileDown, Image, Pencil, Plus, RotateCcw, Settings, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '../../services/api';
 import useAuthStore from '../../store/authStore';
 import { LANGUAGES } from '../../i18n';
-import { Alert, ConfirmDialog, DateInput, Modal, ModalFooter, Select, Spinner } from '../../components/ui';
+import { Alert, ConfirmDialog, DateInput, Modal, ModalFooter, Select, Spinner, Switch } from '../../components/ui';
 import HelpBox from '../../components/HelpBox';
 import { fmtDate, fmtDateTime, toYmd } from '../../utils/dates';
 import { span } from '../servers/Outages';
-import TeamViewerModal from './TeamViewerModal';
+import SourceModal from './SourceModal';
 import { isYear, reportFile, savePdf, WEEKS } from './files';
 
 let key = 0;
 const hours = s => { const m = Math.round(s / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };      // kao u PDF-u: sati, bez dana
 const LANG_KEY = 'bp-report-lang';
-const CALLS_KEY = 'bp-report-calls';                 // TV_LIST_V1: da li lista konekcija ide u PDF; pamti se po tenantu, posebno za godisnji
+const CALLS_KEY = 'bp-report-calls';                 // TV_LIST_V1: da li lista konekcija (i spisak tiketa, |zm) ide u PDF; pamti se po tenantu, posebno za godisnji
 const readCalls = () => { try { return JSON.parse(localStorage.getItem(CALLS_KEY)) || {}; } catch { return {}; } };
 const withKeys = list => list.map(a => ({ ...a, k: ++key }));
 
@@ -154,7 +154,7 @@ export default function MonthlyReport() {
   const [notes, setNotes] = useState('');            // napomene za klijenta, cuvaju se uz preporuke
   const [work, setWork] = useState(null);            // intervencija koja se upisuje ili menja
   const [drop, setDrop] = useState(null);            // intervencija koja se brise
-  const [tv, setTv] = useState(false);               // TV_REPORT_V1: podesavanje TeamViewer-a za tenanta
+  const [setup, setSetup] = useState(null);          // izvor koji se podesava: teamviewer | zammad
   const [calls, setCalls] = useState(readCalls);
   const want = useRef('');
 
@@ -181,14 +181,15 @@ export default function MonthlyReport() {
   const year = isYear(data?.month);                  // REPORT_YEAR_V1
   const callsKey = `${tenantId}${year ? '|y' : ''}`;
   const withCalls = calls[callsKey] ?? !year;        // u godisnjem ih je previse, pa je tu podrazumevano iskljuceno
-  const flipCalls = v => { const x = { ...readCalls(), [callsKey]: v }; setCalls(x); try { localStorage.setItem(CALLS_KEY, JSON.stringify(x)); } catch {} };
+  const withTickets = calls[`${callsKey}|zm`] ?? !year;
+  const flipCalls = (v, k = callsKey) => { const x = { ...readCalls(), [k]: v }; setCalls(x); try { localStorage.setItem(CALLS_KEY, JSON.stringify(x)); } catch {} };
   const name = m => `${t(`reports.months.${Number(m.slice(5))}`)} ${m.slice(0, 4)}${i18n.language?.startsWith('en') ? '' : '.'}`;
   const was = v => two ? null : year ? `${data.previous.month}: ${v}` : `${t(`reports.months.${Number(data.previous.month.slice(5))}`)}: ${v}`;
   const pct = v => (v == null ? '–' : `${v.toFixed(2).replace('.', i18n.language?.startsWith('en') ? '.' : ',')} %`);
   const download = async () => {
     setBusy(true); setError('');
     try {
-      const { data: pdf } = await api.post(`/tenants/${tenantId}/reports/monthly/pdf`, { month: data.month, lang, incidents: list, connections: withCalls, notes, advice: tips.map(({ title, text }) => ({ title, text })) }, { responseType: 'blob', timeout: 60000 });
+      const { data: pdf } = await api.post(`/tenants/${tenantId}/reports/monthly/pdf`, { month: data.month, lang, incidents: list, connections: withCalls, tickets: withTickets, notes, advice: tips.map(({ title, text }) => ({ title, text })) }, { responseType: 'blob', timeout: 60000 });
       savePdf(pdf, reportFile(data.month, lang, activeTenant.name, data.to));
       if (!two) setData(d => ({ ...d, saved: tips.map(({ title, text }) => ({ title, text })) }));
     } catch { setError(t('reports.pdfError')); }
@@ -235,6 +236,26 @@ export default function MonthlyReport() {
       </div>
     );
   };
+  // REPORT_MODULE_V1: ceo deo (TeamViewer, Zammad) se ukljucuje i iskljucuje za tenanta; izbor ostaje sacuvan
+  const turn = async (kind, enabled) => {
+    setError('');
+    try { await api.put(`/tenants/${tenantId}/reports/${kind}/enabled`, { enabled }); noted(); } catch { setError(t('reports.src.error')); }
+  };
+  const sourceHead = (kind, title) => (
+    <div className="flex items-center justify-between gap-3">
+      <h2 className="font-medium">{title}</h2>
+      <div className="flex items-center gap-2">
+        {user?.role === 'superadmin' && <button className="btn btn-ghost btn-sm" onClick={() => setSetup(kind)}><Settings size={14} /> {t('reports.src.setup')}</button>}
+        {data.modules[kind] != null && <Switch checked={data.modules[kind]} onChange={v => turn(kind, v)} title={t('reports.src.switch')} />}
+      </div>
+    </div>
+  );
+  const sourceOff = kind => <p className="text-xs text-gray-500">{t(data.modules[kind] === false ? 'reports.src.disabled' : 'reports.src.off')}</p>;
+  const hideTicket = async (k, hidden) => {
+    setError('');
+    try { await api.put(`/tenants/${tenantId}/reports/tickets/${k.id}`, { hidden }); noted(); } catch { setError(t('reports.src.error')); }
+  };
+  const ticketState = k => (k.closed ? t('reports.zm.closed', { d: fmtDate(k.closed) }) : t(k.state === 'new' ? 'reports.zm.new' : 'reports.zm.open'));
   const pencil = i => <button type="button" className="btn btn-ghost btn-sm p-1.5 self-start -my-1" title={t('outages.reason')} aria-label={t('outages.reason')} onClick={() => setReason(i)}><Pencil size={14} /></button>;
   // REPORT_SPAN_V1: kad traje vise dana, vidi se i do kada
   const when = i => <span className="text-gray-500 whitespace-nowrap w-28 flex-shrink-0">{fmtDateTime(i.start)}{fmtDate(i.start) !== fmtDate(i.end) && <span className="block text-xs">{t('reports.till', { at: fmtDateTime(i.end) })}</span>}</span>;
@@ -279,13 +300,10 @@ export default function MonthlyReport() {
             {works(false)}
             {works(true)}
           </section>
-          {(data.support || user?.role === 'superadmin') && (
+          {(data.modules.teamviewer != null || user?.role === 'superadmin') && (
             <section className="card p-4 space-y-3 min-w-0">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-medium">{t('reports.tv.title')}</h2>
-                {user?.role === 'superadmin' && <button className="btn btn-ghost btn-sm" onClick={() => setTv(true)}><Settings size={14} /> {t('reports.tv.setup')}</button>}
-              </div>
-              {!data.support ? <p className="text-xs text-gray-500">{t('reports.tv.off')}</p> : <>
+              {sourceHead('teamviewer', t('reports.tv.title'))}
+              {!data.support ? sourceOff('teamviewer') : <>
                 <p className="text-sm text-gray-300">{t('reports.tv.count')}: <b className="font-semibold text-gray-100">{data.support.count}</b><span className="mx-3 text-gray-600">·</span>{t('reports.tv.total')}: <b className="font-semibold text-gray-100">{hours(data.support.seconds)}</b></p>
                 <p className="text-xs text-gray-500">{t(year ? 'reports.tv.hintYear' : 'reports.tv.hint')}</p>
                 <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
@@ -306,6 +324,32 @@ export default function MonthlyReport() {
                     </ul>
                   </details>
                 )}
+              </>}
+            </section>
+          )}
+          {(data.modules.zammad != null || user?.role === 'superadmin') && (
+            <section className="card p-4 space-y-3 min-w-0">
+              {sourceHead('zammad', t('reports.zm.title'))}
+              {!data.tickets ? sourceOff('zammad') : <>
+                <p className="text-sm text-gray-300">{t('reports.zm.received')}: <b className="font-semibold text-gray-100">{data.tickets.received}</b><span className="mx-3 text-gray-600">·</span>{t('reports.zm.resolved')}: <b className="font-semibold text-gray-100">{data.tickets.resolved}</b></p>
+                <p className="text-xs text-gray-500">{t('reports.zm.hint')}</p>
+                {data.tickets.list.length > 0 && <>
+                  <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+                    <input type="checkbox" className="accent-brand-500 w-4 h-4" checked={withTickets} onChange={e => flipCalls(e.target.checked, `${callsKey}|zm`)} /> {t('reports.zm.withList')}
+                  </label>
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-gray-400">{t('reports.zm.list', { n: data.tickets.list.length })}</summary>
+                    <ul className="divide-y divide-gray-800/60 max-h-72 overflow-y-auto mt-1">
+                      {data.tickets.list.map(k => (
+                        <li key={k.id} className="py-2 flex gap-3">
+                          <span className="text-gray-500 whitespace-nowrap w-20 flex-shrink-0">{fmtDate(k.opened)}</span>
+                          <span className={`flex-1 min-w-0 break-words ${k.hidden ? 'line-through text-gray-600' : ''}`}>{k.title}<span className="block text-xs text-gray-500">{k.number}, {ticketState(k)}</span></span>
+                          <button className="btn btn-ghost btn-sm p-1.5 self-start -my-1" title={t(k.hidden ? 'reports.zm.show' : 'reports.zm.hide')} aria-label={t(k.hidden ? 'reports.zm.show' : 'reports.zm.hide')} onClick={() => hideTicket(k, !k.hidden)}>{k.hidden ? <EyeOff size={14} /> : <Eye size={14} />}</button>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </>}
               </>}
             </section>
           )}
@@ -401,7 +445,7 @@ export default function MonthlyReport() {
       {reason && <ReasonModal item={reason} tenantId={tenantId} onClose={() => setReason(null)} onSaved={noted} />}
       {work && <WorkModal item={work} tenantId={tenantId} max={toYmd(new Date())} onClose={() => setWork(null)} onSaved={() => { setWork(null); noted(); }} />}
       <ConfirmDialog open={!!drop} danger title={t('reports.workDelete')} message={drop ? `${fmtDate(drop.day)}: ${drop.text}` : ''} onConfirm={removeWork} onCancel={() => setDrop(null)} />
-      {tv && <TeamViewerModal tenant={activeTenant} onClose={() => setTv(false)} onSaved={() => { setTv(false); noted(); }} />}
+      {setup && <SourceModal source={setup} tenant={activeTenant} onClose={() => setSetup(null)} onSaved={() => { setSetup(null); noted(); }} />}
       {logo && <LogoModal onClose={() => setLogo(false)} onSaved={has => setData(d => d && ({ ...d, hasLogo: has }))} />}
     </div>
   );

@@ -25,6 +25,15 @@ PDF za izabranog tenanta: dostupnost sistema, dostupnost po vrsti opreme i po da
 - Konekcije se preuzimaju na sat i čuvaju u aplikaciji tri godine, prvi put od početka prošle godine ili koliko TeamViewer ima. **Preuzmi sada** u istom prozoru služi kad ti trebaju poslednje.
 - TeamViewer beleži samo konekcije ostvarene dok je korisnik prijavljen na svoj nalog.
 
+**Zammad tiketi.** Na prvoj strani je koliko je tiketa primljeno i koliko rešeno u periodu, a štikla **Dodaj spisak tiketa u PDF** dodaje i spisak: datum, broj, naslov i stanje, bez imena.
+
+- Superadmin jednom unosi adresu i token (u Zammad-u, u profilu pod Token Access, sa pravom `ticket.agent`), a za svakog tenanta bira **organizacije**. Predlažu se one koje se zovu kao tenant.
+- **Okom** u redu izbacuješ tiket iz izveštaja, i iz brojeva i iz spiska. Tiketi spojeni sa drugim se ne broje.
+- Tiket koji je ponovo otvoren pa zatvoren računa se kao rešen po poslednjem zatvaranju. Stanje u spisku je sadašnje, i za ranije periode.
+- Preuzimaju se na sat i čuvaju tri godine, kao i TeamViewer konekcije.
+
+**Uključivanje i isključivanje.** Prekidač u delu **TeamViewer daljinska podrška** i **Zammad tiketi** uključuje ili isključuje ceo taj deo u izveštaju izabranog tenanta. Kad je isključen, u PDF-u ga nema, a izbor korisnika, grupa i organizacija ostaje sačuvan.
+
 **Godišnji izveštaj** pokriva kalendarsku godinu, od 1. januara do 31. decembra. Dok godina traje, pokriva period do sada. Umesto dostupnosti po danima ima pregled po mesecima: dostupnost, broj značajnih prekida i broj
 intervencija. Po imenu navodi najviše 10 najdužih značajnih prekida, a svi prekidi i cele intervencije idu uz **Dodaj spisak svih prekida u PDF**. Dostupnost se računa od kada postoji evidencija prekida, i taj datum
 piše u izveštaju. Intervencije mogu da se upišu i za ranije mesece.

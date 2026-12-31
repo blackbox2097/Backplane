@@ -11,7 +11,7 @@ TOP = 10                                      # REPORT_YEAR_V1: koliko znacajnih
 
 T = {
     "sr": {"title": "Mesečni izveštaj", "title2": "Dvonedeljni izveštaj", "title3": "Godišnji izveštaj", "bymonth": "Pregled po mesecima", "mon": "Mesec", "maj": "Značajnih prekida", "onsite": "Intervencije na lokaciji", "remote": "Daljinske intervencije",
-           "c_on": "Na lokaciji", "c_rem": "Daljinski", "done": "Šta je urađeno", "notes": "Napomene", "tv": "Daljinska podrška", "tv_n": "Broj konekcija", "tv_t": "Ukupno trajanje", "tv_list": "Daljinska podrška, lista konekcija", "pc": "Računar", "noname": "bez naziva", "c_tv": "Konekcija", "c_tvt": "Trajanje", "top": "Najduži značajni prekidi", "rest": "Ostalih značajnih prekida: {n}. ", "wtop": "Najduži planirani prekidi", "wrest": "Ostalih planiranih prekida: {n}.", "avail": "Dostupnost sistema", "longest": "najduži: {v}", "work": "Planirani prekidi",
+           "c_on": "Na lokaciji", "c_rem": "Daljinski", "done": "Šta je urađeno", "notes": "Napomene", "tv": "Daljinska podrška", "tv_n": "Broj konekcija", "tv_t": "Ukupno trajanje", "tv_list": "Daljinska podrška, lista konekcija", "pc": "Računar", "noname": "bez naziva", "c_tv": "Konekcija", "c_tvt": "Trajanje", "zm": "Tiketi", "zm_in": "Primljeno", "zm_out": "Rešeno", "zm_no": "Broj", "zm_title": "Naslov", "zm_state": "Stanje", "z_new": "nov", "z_open": "u radu", "z_closed": "rešen {d}", "top": "Najduži značajni prekidi", "rest": "Ostalih značajnih prekida: {n}. ", "wtop": "Najduži planirani prekidi", "wrest": "Ostalih planiranih prekida: {n}.", "avail": "Dostupnost sistema", "longest": "najduži: {v}", "work": "Planirani prekidi",
            "all": "ukupno {v}", "no": "nije ih bilo", "kinds": "Dostupnost po vrsti opreme", "kind": "Vrsta", "watched": "Pod nadzorom", "av": "Dostupnost", "days": "Dostupnost po danima",
            "l_ok": "bez značajnih prekida", "l_mid": "dan sa značajnim prekidom", "scale": "visina stupca = dostupnost tog dana", "calm": "Bez značajnih prekida", "dd": "dana", "majors": "Značajnih prekida",
            "events": "Značajni prekidi", "quiet": "U ovom periodu nije bilo značajnih prekida.", "minor": "Manjih prekida: {n}. Kratki ili na pojedinačnim uređajima, uračunati u dostupnost.",
@@ -21,7 +21,7 @@ T = {
            "server": "Serveri", "network_device": "Mrežni uređaji", "nas": "NAS uređaji", "ups": "UPS uređaji", "service": "Sajtovi i servisi", "dec": ",", "pct": " %", "devs": "uređaja: {n}", "times": "{n} puta", "turns": "u {n} navrata", "when": "Kada", "event": "Šta se desilo", "job": "Šta se radilo", "dev1": "uređaj", "devn": "uređaja",
            "m": "januar februar mart april maj jun jul avgust septembar oktobar novembar decembar"},
     "en": {"title": "Monthly report", "title2": "Two-week report", "title3": "Annual report", "bymonth": "Overview by month", "mon": "Month", "maj": "Major outages", "onsite": "On-site interventions", "remote": "Remote interventions",
-           "c_on": "On-site", "c_rem": "Remote", "done": "What was done", "notes": "Notes", "tv": "Remote support", "tv_n": "Connections", "tv_t": "Total duration", "tv_list": "Remote support, list of connections", "pc": "Computer", "noname": "unnamed", "c_tv": "Connections", "c_tvt": "Duration", "top": "Longest major outages", "rest": "Other major outages: {n}. ", "wtop": "Longest planned outages", "wrest": "Other planned outages: {n}.", "avail": "System availability", "longest": "longest: {v}", "work": "Planned outages",
+           "c_on": "On-site", "c_rem": "Remote", "done": "What was done", "notes": "Notes", "tv": "Remote support", "tv_n": "Connections", "tv_t": "Total duration", "tv_list": "Remote support, list of connections", "pc": "Computer", "noname": "unnamed", "c_tv": "Connections", "c_tvt": "Duration", "zm": "Tickets", "zm_in": "Received", "zm_out": "Resolved", "zm_no": "Number", "zm_title": "Title", "zm_state": "Status", "z_new": "new", "z_open": "in progress", "z_closed": "resolved {d}", "top": "Longest major outages", "rest": "Other major outages: {n}. ", "wtop": "Longest planned outages", "wrest": "Other planned outages: {n}.", "avail": "System availability", "longest": "longest: {v}", "work": "Planned outages",
            "all": "{v} in total", "no": "none", "kinds": "Availability by equipment type", "kind": "Type", "watched": "Monitored", "av": "Availability", "days": "Availability by day",
            "l_ok": "no major outages", "l_mid": "day with a major outage", "scale": "bar height = availability that day", "calm": "No major outages", "dd": "days", "majors": "Major outages",
            "events": "Major outages", "quiet": "There were no major outages in this period.", "minor": "Minor outages: {n}. Brief or on single devices, included in availability.",
@@ -67,7 +67,7 @@ def hours(s: float) -> str:
     return f"{m // 60} h {m % 60} min" if m >= 60 else f"{m} min"
 
 
-def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_list: bool, lang: str, notes: str = "", calls_list: bool = True) -> bytes:
+def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_list: bool, lang: str, notes: str = "", calls_list: bool = True, tickets_list: bool = True) -> bytes:
     from fpdf import FPDF
     t = T[lang]
     day = lambda d: d.astimezone().strftime("%d.%m.%Y")
@@ -78,6 +78,8 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
     title = t["title2"] if two else t["title3"] if year else t["title"]
     did = [[w for w in r.get("interventions", []) if w["remote"] == x] for x in (False, True)]          # REPORT_WORK_V1: na lokaciji, daljinske
     tv = r.get("support") if (r.get("support") or {}).get("count") else None      # TV_REPORT_V1
+    zm = r.get("tickets")                                  # ZM_REPORT_V1; izbacen tiket ne ulazi nigde
+    zm = zm if zm and (zm["received"] or zm["resolved"]) else None
     thing = lambda i: (f"{i['location']}, {t['devs'].format(n=i['devices'])}" if i["location"] else i["what"]) + (f" ({t['times'].format(n=i['times'])})" if i.get("times", 1) > 1 else "")
 
     class Doc(FPDF):
@@ -295,16 +297,18 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
         if r["late"]:
             put(LEFT, 70.5, WIDTH, 5, t["since"].format(d=day(r["start"])), 8.5, SUB)
             y += 3
-        if tv:
-            top = y - 4 if not r["late"] else y - 1
+        strips = ([(t["tv"], ((80, "tv_n", str(tv["count"])), (126, "tv_t", hours(tv["seconds"]))))] if tv else []) + ([(t["zm"], ((80, "zm_in", str(zm["received"])), (126, "zm_out", str(zm["resolved"]))))] if zm else [])
+        top = y - 4 if not r["late"] else y - 1
+        for name, vals in strips:
             box(LEFT, top, WIDTH, 13, SOFT)
-            put(21, top, 60, 13, t["tv"], 10, INK, True)
-            for x, lab, val in ((80, "tv_n", str(tv["count"])), (126, "tv_t", hours(tv["seconds"]))):
+            put(21, top, 60, 13, name, 10, INK, True)
+            for x, lab, val in vals:
                 font(9.5)
                 w = pdf.get_string_width(t[lab] + ":") + 2
                 put(x, top, w + 1, 13, t[lab] + ":", 9.5, SUB)
                 put(x + w, top, 40, 13, val, 11, INK, True)
             y = top + 18
+            top += 14.5
         def kinds(y):
             return table(h2(y, t["kinds"]), [(t["kind"], 62, "L"), (t["watched"], 30, "R"), (t["av"], 86, "R")],
                          [(t[k["kind"]], str(k["devices"]), (pct(k["availability"]),)) for k in r["kinds"]])
@@ -315,11 +319,12 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
             count = lambda ws, m: str(sum(w["day"].month == m for w in ws))
             some = any(did)
             calls = {m["month"].month: m for m in tv["byMonth"]} if tv else {}
-            cols = [(t["mon"], 30, "L"), (t["av"], 24, "R"), (t["maj"], 34, "R")] + ([(t["c_on"], 24, "R"), (t["c_rem"], 20, "R")] if some else []) + ([(t["c_tv"], 22, "R"), (t["c_tvt"], 24, "R")] if tv else [])
+            asked = {m["month"].month: m for m in zm["byMonth"]} if zm else {}
+            cols = [(t["mon"], 30, "L"), (t["av"], 24, "R"), (t["maj"], 34, "R")] + ([(t["c_on"], 24, "R"), (t["c_rem"], 20, "R")] if some else []) + ([(t["c_tv"], 22, "R"), (t["c_tvt"], 24, "R")] if tv else []) + ([(t["zm"], 16, "R"), (t["zm_out"], 16, "R")] if zm else [])
             wide = WIDTH / sum(c[1] for c in cols)          # uvek do ivice, koliko god kolona da ima
             cols = [(a, w * wide, al) for a, w, al in cols]
-            return table(y, cols, [(month[m - 1].capitalize(), pct(has[m]["availability"]) if m in has else "–", str(has[m]["majors"]) if m in has else "–") + ((count(did[0], m), count(did[1], m)) if some else ()) + ((str(calls[m]["count"]) if m in calls else "0", hours(calls[m]["seconds"]) if m in calls else "–") if tv else ())
-                                   for m in range(1, 13) if m in has or m in calls or any(w["day"].month == m for ws in did for w in ws)]) + 1
+            return table(y, cols, [(month[m - 1].capitalize(), pct(has[m]["availability"]) if m in has else "–", str(has[m]["majors"]) if m in has else "–") + ((count(did[0], m), count(did[1], m)) if some else ()) + ((str(calls[m]["count"]) if m in calls else "0", hours(calls[m]["seconds"]) if m in calls else "–") if tv else ()) + ((str(asked[m]["received"]) if m in asked else "0", str(asked[m]["resolved"]) if m in asked else "0") if zm else ())
+                                   for m in range(1, 13) if m in has or m in calls or m in asked or any(w["day"].month == m for ws in did for w in ws)]) + 1
 
         def note(y, s):
             y = need(y + 1.5, 5)
@@ -383,6 +388,11 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
                     y += 5
             return y
 
+        def tickets(y):
+            state = lambda k: t["z_closed"].format(d=f"{k['closed'].astimezone():%d.%m.}") if k["closed"] else t["z_new"] if k["state"] == "new" else t["z_open"]
+            return table(h2(y + 6, t["zm"]), [(t["date"], 18, "L"), (t["zm_no"], 24, "L"), (t["zm_title"], 104, "L"), (t["zm_state"], 32, "L")],
+                         [(f"{k['opened'].astimezone():%d.%m.}", k["number"], k["title"], state(k)) for k in zm["list"] if not k["hidden"]]) + 1
+
         y = kinds(y)
         y = keep(y, by_month if year else lambda y: bars(y, hit))
         if r["days"]:
@@ -393,6 +403,8 @@ def render(r: dict, tenant: str, logo: bytes | None, advice: list[dict], full_li
             y = keep(y, upkeep)
         if not year:                                        # godisnji ima broj po mesecima, a ceo spisak uz spisak svih prekida
             y = work_lists(y)
+        if zm and tickets_list:
+            y = keep(y, tickets)
         if advice:
             y = keep(y, tips)
         if notes:

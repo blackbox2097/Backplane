@@ -5,12 +5,12 @@ import re
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from app.database import execute, fetch, fetchrow, fetchval
-from app.services import report_pdf, reports, teamviewer
+from app.services import report_pdf, reports, teamviewer, zammad
 from app.services.audit import log_event
 from app.services.auth import check_tenant_perm, get_current_user, require_superadmin
 from app.services.bgtasks import create_bg_task
@@ -75,6 +75,7 @@ class MonthlyIn(BaseModel):
     lang: Lang = "sr"
     incidents: bool = False                            # spisak svih incidenata; bez njega klijent vidi samo broj
     connections: bool = True                           # TV_LIST_V1: lista TeamViewer konekcija; broj i trajanje idu uvek
+    tickets: bool = True                               # ZM_REPORT_V1: spisak tiketa; brojevi idu uvek
     advice: Annotated[list[Tip], Field(max_length=20)] = []
     notes: str = Field("", max_length=3000)            # REPORT_WORK_V1
 
@@ -88,7 +89,7 @@ async def monthly_pdf(tid: str, body: MonthlyIn, req: Request, user=Depends(get_
     notes = "\n".join(" ".join(x.split()) for x in body.notes.strip().splitlines())
     tenant = await fetchrow("SELECT name FROM tenants WHERE id=$1", tid)
     logo = await fetchrow("SELECT logo FROM report_settings WHERE id=1")
-    pdf = await asyncio.to_thread(report_pdf.render, r, tenant["name"], bytes(logo["logo"]) if logo and logo["logo"] else None, tips, body.incidents, body.lang, notes, body.connections)
+    pdf = await asyncio.to_thread(report_pdf.render, r, tenant["name"], bytes(logo["logo"]) if logo and logo["logo"] else None, tips, body.incidents, body.lang, notes, body.connections, body.tickets)
     if r["month"] != reports.WEEKS:
         await execute("""INSERT INTO report_months (tenant_id, month, lang, advice, saved_by, notes) VALUES ($1,$2,$3,$4::jsonb,$5,$6)
                          ON CONFLICT (tenant_id, month, lang) DO UPDATE SET advice=EXCLUDED.advice, notes=EXCLUDED.notes, saved_by=EXCLUDED.saved_by, saved_at=NOW()""", tid, _key(r["month"]), body.lang, tips, user["username"], notes)
@@ -179,74 +180,6 @@ async def work_delete(tid: str, wid: int, req: Request, user=Depends(get_current
     return {"ok": True}
 
 
-# ── TV_REPORT_V1: TeamViewer. Token i izbor grupa su za superadmina, jer se u spisku vide grupe svih klijenata ──
-@router.get("/reports/teamviewer")
-async def tv_status(req: Request, user=Depends(require_superadmin)):
-    return await _tv_status(req)
-
-
-async def _tv_status(req: Request) -> dict:
-    s = await teamviewer.status()
-    return {**s, "error": translate(s["error"], lang_of(req))}
-
-
-class TokenIn(BaseModel):
-    token: str | None = Field(None, max_length=500)
-
-
-@router.put("/reports/teamviewer")
-async def tv_token(body: TokenIn, req: Request, user=Depends(require_superadmin)):
-    """Prazan token prekida vezu; vec preuzete konekcije ostaju."""
-    token = (body.token or "").strip()
-    if token:
-        if not token.isascii() or any(c.isspace() for c in token):
-            raise HTTPException(400, "TeamViewer je odbio token")
-        try:
-            await teamviewer.check(token)
-        except teamviewer.TVError as e:
-            raise HTTPException(400, str(e))
-    await execute("INSERT INTO report_settings (id, tv_token_enc) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET tv_token_enc=$1, tv_error=NULL, updated_at=NOW()", encrypt(token))
-    await log_event("report.tv_token", user_id=str(user["id"]), username=user["username"], ip_address=req.client.host if req.client else None, resource_type="report", details={"removed": not token})
-    if token:
-        create_bg_task(teamviewer.read())
-        await asyncio.sleep(0)                          # da odgovor vec kaze da preuzimanje traje
-    return await _tv_status(req)
-
-
-@router.post("/reports/teamviewer/read")
-async def tv_read(req: Request, user=Depends(require_superadmin)):
-    if not teamviewer.reading():
-        create_bg_task(teamviewer.read())
-        await asyncio.sleep(0)
-    return await _tv_status(req)
-
-
-@router.get("/tenants/{tid}/reports/teamviewer")
-async def tv_choices(tid: str, user=Depends(require_superadmin)):
-    t = await fetchrow("SELECT name FROM tenants WHERE id=$1", tid)
-    if not t:
-        raise HTTPException(404, "Tenant nije pronadjen")
-    return await teamviewer.choices(tid, t["name"])
-
-
-Key = Annotated[str, Field(max_length=300)]
-
-
-class ChoiceIn(BaseModel):
-    users: Annotated[list[Key], Field(max_length=500)] = []
-    groups: Annotated[list[Key], Field(max_length=1000)] = []
-
-
-@router.put("/tenants/{tid}/reports/teamviewer")
-async def tv_choose(tid: str, body: ChoiceIn, req: Request, user=Depends(require_superadmin)):
-    if not await fetchrow("SELECT 1 FROM tenants WHERE id=$1", tid):
-        raise HTTPException(404, "Tenant nije pronadjen")
-    await execute("""INSERT INTO report_tv (tenant_id, users, groups, updated_by) VALUES ($1,$2,$3,$4)
-                     ON CONFLICT (tenant_id) DO UPDATE SET users=EXCLUDED.users, groups=EXCLUDED.groups, updated_by=EXCLUDED.updated_by, updated_at=NOW()""", tid, list(dict.fromkeys(body.users)), list(dict.fromkeys(body.groups)), user["username"])
-    await _log("report.tv_choice", tid, user, req, {"users": len(set(body.users)), "groups": len(set(body.groups))})
-    return {"ok": True}
-
-
 @router.get("/reports/logo")
 async def get_logo(user=Depends(require_superadmin)):
     r = await fetchrow("SELECT logo FROM report_settings WHERE id=1")
@@ -271,3 +204,122 @@ async def set_logo(body: LogoIn, req: Request, user=Depends(require_superadmin))
     await execute("INSERT INTO report_settings (id, logo) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET logo=$1, updated_at=NOW()", data)
     await log_event("report.logo", user_id=str(user["id"]), username=user["username"], ip_address=req.client.host if req.client else None, resource_type="report", details={"removed": data is None})
     return {"logo": base64.b64encode(data).decode() if data else None}
+
+
+# ── TV_REPORT_V1 i ZM_REPORT_V1: TeamViewer i Zammad. Token i izbor su za superadmina, jer se u spisku vide grupe i organizacije svih klijenata ──
+SOURCES = {"teamviewer": teamviewer, "zammad": zammad}
+Source = Literal["teamviewer", "zammad"]
+
+
+async def _source(kind: str, req: Request) -> dict:
+    s = await SOURCES[kind].status()
+    return {**s, "error": translate(s["error"], lang_of(req))}
+
+
+async def _start(kind: str):
+    if not SOURCES[kind].reading():
+        create_bg_task(SOURCES[kind].read())
+        await asyncio.sleep(0)                          # da odgovor vec kaze da preuzimanje traje
+
+
+@router.get("/reports/{kind}")
+async def source_status(kind: Source, req: Request, user=Depends(require_superadmin)):
+    return await _source(kind, req)
+
+
+class TokenIn(BaseModel):
+    token: str | None = Field(None, max_length=500)
+    url: str | None = Field(None, max_length=300)       # samo Zammad
+
+
+@router.put("/reports/{kind}")
+async def source_token(kind: Source, body: TokenIn, req: Request, user=Depends(require_superadmin)):
+    """Prazan token prekida vezu; vec preuzeti podaci ostaju."""
+    token, url, zm = (body.token or "").strip(), (body.url or "").strip().rstrip("/"), kind == "zammad"
+    if token:
+        if zm and not re.fullmatch(r"https?://[^\s/@?#]+(/[^\s@?#]*)?", url):
+            raise HTTPException(400, "Adresa mora da pocne sa http:// ili https://")
+        if not token.isascii() or any(c.isspace() for c in token):
+            raise HTTPException(400, "Zammad je odbio token" if zm else "TeamViewer je odbio token")
+        try:
+            await (zammad.check(url, token) if zm else teamviewer.check(token))
+        except (teamviewer.TVError, zammad.ZMError) as e:
+            raise HTTPException(400, str(e))
+    if zm:                                               # druga adresa: sve se cita ispocetka
+        await execute("""INSERT INTO report_settings (id, zm_token_enc, zm_url) VALUES (1, $1, $2) ON CONFLICT (id) DO UPDATE SET zm_token_enc=$1, zm_error=NULL, updated_at=NOW(),
+                         zm_read_to=CASE WHEN $1::text IS NULL OR report_settings.zm_url IS NOT DISTINCT FROM $2 THEN report_settings.zm_read_to END, zm_url=CASE WHEN $1::text IS NULL THEN report_settings.zm_url ELSE $2 END""", encrypt(token), url or None)
+    else:
+        await execute("INSERT INTO report_settings (id, tv_token_enc) VALUES (1, $1) ON CONFLICT (id) DO UPDATE SET tv_token_enc=$1, tv_error=NULL, updated_at=NOW()", encrypt(token))
+    await log_event("report.zm_token" if zm else "report.tv_token", user_id=str(user["id"]), username=user["username"], ip_address=req.client.host if req.client else None, resource_type="report", details={"removed": not token, **({"url": url} if zm and token else {})})
+    if token:
+        await _start(kind)
+    return await _source(kind, req)
+
+
+@router.post("/reports/{kind}/read")
+async def source_read(kind: Source, req: Request, user=Depends(require_superadmin)):
+    await _start(kind)
+    return await _source(kind, req)
+
+
+async def _tenant(tid: str) -> str:
+    t = await fetchrow("SELECT name FROM tenants WHERE id=$1", tid)
+    if not t:
+        raise HTTPException(404, "Tenant nije pronadjen")
+    return t["name"]
+
+
+class ModuleIn(BaseModel):
+    enabled: bool
+
+
+@router.put("/tenants/{tid}/reports/{kind}/enabled")
+async def source_enable(tid: str, kind: Source, body: ModuleIn, req: Request, user=Depends(get_current_user)):
+    """REPORT_MODULE_V1: ceo deo ulazi u izvestaj tenanta ili ne. Izbor korisnika, grupa i organizacija ostaje sacuvan."""
+    await check_tenant_perm(tid, user)
+    table = "report_zm" if kind == "zammad" else "report_tv"
+    if not await fetchrow(f"UPDATE {table} SET enabled=$2 WHERE tenant_id=$1 RETURNING 1", tid, body.enabled):
+        raise HTTPException(404, "Prvo podesi sta ulazi u izvestaj")
+    await _log("report.module", tid, user, req, {"module": kind, "enabled": body.enabled})
+    return {"ok": True}
+
+
+@router.get("/tenants/{tid}/reports/{kind}/choices")
+async def source_choices(tid: str, kind: Source, user=Depends(require_superadmin)):
+    return await SOURCES[kind].choices(tid, await _tenant(tid))
+
+
+Key = Annotated[str, Field(max_length=300)]
+
+
+class ChoiceIn(BaseModel):
+    users: Annotated[list[Key], Field(max_length=500)] = []             # samo TeamViewer
+    groups: Annotated[list[Key], Field(max_length=5000)] = []           # TeamViewer grupe ili Zammad organizacije
+
+
+@router.put("/tenants/{tid}/reports/{kind}/choices")
+async def source_choose(tid: str, kind: Source, body: ChoiceIn, req: Request, user=Depends(require_superadmin)):
+    await _tenant(tid)
+    users, groups = list(dict.fromkeys(body.users)), list(dict.fromkeys(body.groups))
+    if kind == "zammad":
+        await execute("""INSERT INTO report_zm (tenant_id, orgs, updated_by) VALUES ($1,$2,$3) ON CONFLICT (tenant_id) DO UPDATE SET orgs=EXCLUDED.orgs, updated_by=EXCLUDED.updated_by, updated_at=NOW()""", tid, groups, user["username"])
+        await _log("report.zm_choice", tid, user, req, {"organizations": len(groups)})
+    else:
+        await execute("""INSERT INTO report_tv (tenant_id, users, groups, updated_by) VALUES ($1,$2,$3,$4)
+                         ON CONFLICT (tenant_id) DO UPDATE SET users=EXCLUDED.users, groups=EXCLUDED.groups, updated_by=EXCLUDED.updated_by, updated_at=NOW()""", tid, users, groups, user["username"])
+        await _log("report.tv_choice", tid, user, req, {"users": len(users), "groups": len(groups)})
+    return {"ok": True}
+
+
+class HideIn(BaseModel):
+    hidden: bool
+
+
+@router.put("/tenants/{tid}/reports/tickets/{ticket}")
+async def ticket_hide(tid: str, ticket: Annotated[int, Path(ge=1, le=2**62)], body: HideIn, req: Request, user=Depends(get_current_user)):
+    await check_tenant_perm(tid, user)
+    r = await zammad.hide(tid, ticket, body.hidden)
+    if not r:
+        raise HTTPException(404, "Tiket nije pronadjen")
+    await _log("report.ticket", tid, user, req, {"number": r["number"], "hidden": body.hidden})
+    return {"ok": True}

@@ -188,6 +188,15 @@ EXACT: dict[str, tuple[str | None, str]] = {
     "Za taj mesec nema podataka": ("Za taj period nema podataka", "There is no data for that period"),
     "Izvestaj nije pronadjen": ("Izveštaj nije pronađen", "Report not found"),   # REPORT_ARCHIVE_V1
     "Intervencija nije pronadjena": ("Intervencija nije pronađena", "Intervention not found"),   # REPORT_WORK_V1
+    "Zammad je odbio token": (None, "Zammad rejected the token"),   # ZM_REPORT_V1
+    "Token nema pravo da cita tikete": ("Token nema pravo da čita tikete", "The token is not allowed to read tickets"),
+    "Zammad nije odgovorio na vreme": (None, "Zammad did not respond in time"),
+    "Zammad je vratio neocekivan odgovor": ("Zammad je vratio neočekivan odgovor", "Zammad returned an unexpected response"),
+    "Zammad ne vraca sve tikete": ("Zammad ne vraća sve tikete", "Zammad does not return all tickets"),
+    "Preuzimanje iz Zammad-a nije uspelo": (None, "Reading from Zammad failed"),
+    "Adresa mora da pocne sa http:// ili https://": ("Adresa mora da počne sa http:// ili https://", "The address must start with http:// or https://"),
+    "Prvo podesi sta ulazi u izvestaj": ("Prvo podesi šta ulazi u izveštaj", "First set up what goes into the report"),
+    "Tiket nije pronadjen": ("Tiket nije pronađen", "Ticket not found"),
     "TeamViewer je odbio token": (None, "TeamViewer rejected the token"),   # TV_REPORT_V1
     "Token nema pravo da cita konekcije": ("Token nema pravo da čita konekcije", "The token is not allowed to read connections"),
     "TeamViewer nije odgovorio na vreme": (None, "TeamViewer did not respond in time"),
@@ -378,6 +387,8 @@ WORDS: dict[str, tuple[str | None, str]] = {
 # {0}, {1}... su grupe iz regexa; {w0} je grupa 0 prevedena preko WORDS
 _P = [
     (r"Konekcija sa TeamViewer-om neuspesna: (.+)", "Konekcija sa TeamViewer-om neuspešna: {0}", "Connection to TeamViewer failed: {0}"),   # TV_REPORT_V1
+    (r"Konekcija sa Zammad-om neuspesna: (.+)", "Konekcija sa Zammad-om neuspešna: {0}", "Connection to Zammad failed: {0}"),   # ZM_REPORT_V1
+    (r"Zammad je vratio gresku (\d+)", "Zammad je vratio grešku {0}", "Zammad returned error {0}"),
     (r"TeamViewer je vratio gresku (\d+)", "TeamViewer je vratio grešku {0}", "TeamViewer returned error {0}"),
     # TOPOLOGY_EDIT_V1
     (r"^(.+): uredjaj sa tim imenom vec postoji na ovoj lokaciji$", r"{0}: uređaj sa tim imenom već postoji na ovoj lokaciji", r"{0}: a device with that name already exists at this location"),

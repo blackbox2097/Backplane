@@ -149,6 +149,8 @@ function detailsSummary(log) {
     return <div className="truncate" title={txt || ''}>{d.name}{d.from ? ` (${st(d.from)} → ${st(d.to)})` : ''}{txt ? ` — ${txt}` : ''}</div>;
   }
   if (log.action.startsWith('report.work_')) return <div className="truncate">{fmtDate(d.day)}: {d.text}</div>;   // REPORT_WORK_V1
+  if (log.action === 'report.module') return <div className="truncate">{d.module === 'zammad' ? 'Zammad' : 'TeamViewer'}: {t(d.enabled ? 'errorLogs.on' : 'errorLogs.off')}</div>;   // REPORT_MODULE_V1
+  if (log.action === 'report.ticket') return <div className="truncate">{d.number}: {t(d.hidden ? 'reports.zm.hide' : 'reports.zm.show')}</div>;   // ZM_REPORT_V1
   if (log.action === 'report.monthly' || log.action === 'report.deleted') return <div className="truncate">{d.month === '2w' ? t('reports.lastTwo') : d.month?.split('-').reverse().join('.')}</div>;   // REPORTS_V1
   if (log.action === 'errorlog.level') return <div className="truncate">{d.name}: {d.source} → {t(d.level ? `errorLogs.level.${d.level}` : 'errorLogs.auto')} ({t(`errorLogs.scope.${d.scope}`)})</div>;   // ERRORLOG_V1
   if (log.action === 'errorlog.server') return <div className="truncate">{d.name}: {t(d.enabled ? 'errorLogs.on' : 'errorLogs.off')}</div>;
